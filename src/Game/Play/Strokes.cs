@@ -36,13 +36,14 @@ internal sealed class Strokes(LandView land, Crowd crowd)
     /// <param name="from">The body comes from this side.</param>
     /// <param name="height">The height of the body.</param>
     /// <param name="isAtEyes">The camera is at the eyes, so the arms are a little farther before the body.</param>
-    public Stance? For(Act act, Vector2 from, float height, bool isAtEyes)
+    /// <param name="hasStone">The person has no axe, and hits with a stone in the hand.</param>
+    public Stance? For(Act act, Vector2 from, float height, bool isAtEyes, bool hasStone)
     {
         if (act.Deed != Deed.Chop || land.TreeOf(act.Target) is not { } tree)
         {
             return null;
         }
-        var (edge, cut) = crowd.Hit(Move.Chop, height, isAtEyes);
+        var (edge, cut) = crowd.Hit(hasStone ? Move.Hammer : Move.Chop, height, isAtEyes, hasStone);
         var (middle, radius) = tree.TrunkAt(edge.Y);
         return Stance.At(Plain(from), Plain(middle), radius, new(edge.X, edge.Z), new(cut.X, cut.Z));
     }
@@ -73,9 +74,9 @@ internal sealed class Strokes(LandView land, Crowd crowd)
     public void Leave(int person) => _builders.Remove(person);
 
     /// <summary>The place of the edge at a hit of this body.</summary>
-    public Vector3 Edge(Move motion, Vector3 feet, float direction, float height, bool isAtEyes)
+    public Vector3 Edge(Move motion, Vector3 feet, float direction, float height, bool isAtEyes, bool hasStone)
     {
-        var edge = crowd.Hit(motion, height, isAtEyes).Edge;
+        var edge = crowd.Hit(motion, height, isAtEyes, hasStone).Edge;
         return feet + new Vector3(edge.X, edge.Y, edge.Z).Rotated(Vector3.Up, direction);
     }
 

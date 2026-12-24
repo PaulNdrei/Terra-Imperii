@@ -13,6 +13,7 @@ public sealed record Sound(string Name, string Bus = AudioBuses.Sounds, float Re
     public static readonly Sound BuildingReady = new("building-ready", Reach: 300);
 
     public static readonly Sound Axe = new("axe");
+    public static readonly Sound StoneOnTrunk = new("stone-on-trunk", Reach: 130);
     public static readonly Sound FallingTree = new("falling-tree", Reach: 250);
     public static readonly Sound Pick = new("pick");
     public static readonly Sound Hammer = new("hammer");

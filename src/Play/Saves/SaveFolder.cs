@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using Terra.Sim.Core;
 using Terra.Sim.Saves;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 
 namespace Terra.Play.Saves;
@@ -131,7 +132,7 @@ public sealed class SaveFolder(string path)
     {
         var bytes = ReadAll(file);
         var world = SaveFile.Read(bytes, systems);
-        if (world.All<Land>() is not [{ Component.IsWhole: true }])
+        if (world.All<Land>() is not [{ Component.IsWhole: true }] || !Sights.IsWhole(world))
         {
             throw new SaveException(SaveProblem.Damaged);
         }

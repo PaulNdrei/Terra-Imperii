@@ -29,7 +29,7 @@ public sealed class KnowledgeTests
 
     private static bool Has(SmallTown town, NoticeKind kind) => town.World.All<Notice>().Any(item => item.Component.Kind == kind);
 
-    private static Refusal Place(SmallTown town, BuildingType type) => Placement.Check(town.World, new(type, 20, 20, 0));
+    private static Refusal Place(SmallTown town, BuildingType type) => Placement.Check(town.World, new(type, 20, 20, 0), Ownership.FirstCity);
 
     [Fact]
     public void Every_piece_of_every_people_can_be_learned_and_gives_something()
@@ -44,7 +44,7 @@ public sealed class KnowledgeTests
 
                 // An old city has no neighbor, so a school must be enough.
                 Assert.True(next.Lessons > 0, $"{next.Piece}");
-                Assert.True(next.Opens != null || (next.Gain != Gain.None && Gains.Shown(next.Gain, 100 + next.Percent) > Gains.Shown(next.Gain, 100)), $"{next.Piece}");
+                Assert.True(next.Opens != null || (next.Gain != Gain.None && Gains.Shown(next.Gain, 100 + next.Percent, civilization) > Gains.Shown(next.Gain, 100, civilization)), $"{next.Piece}");
                 Assert.Equal(next.Practice > 0, next.Skill != Skill.None);
             }
             Assert.Equal([], book.Select(kind => kind.Piece).Except(known));
@@ -234,7 +234,7 @@ public sealed class KnowledgeTests
         town.Do(me, Act.Enter(bakery));
         town.Do(me, Act.Work(Deed.Bake, bakery));
         Assert.Equal(7, town.Stored(bakery, Good.Bread));
-        Assert.Equal((6, 7), (Gains.Shown(Gain.Bread, 100), Gains.Shown(Gain.Bread, 120)));
+        Assert.Equal((6, 7), (Gains.Shown(Gain.Bread, 100, Civilization.Rome), Gains.Shown(Gain.Bread, 120, Civilization.Rome)));
         Assert.Equal(100, Storage.Limit(town.World, town.Building(BuildingType.Store, 10, 10), Good.Wood));
         Assert.Equal(60, Storage.Limit(town.World, town.Building(BuildingType.Farm, 40, 10), Good.Grain));
     }
@@ -267,8 +267,8 @@ public sealed class KnowledgeTests
         world.Tick();
         var known = KnowledgeRules.Of(world)!;
         Assert.Equal([Piece.Mortar, Piece.Bricks, Piece.Weights], known.Pieces.Items.Select(item => item.Piece));
-        Assert.Equal(Refusal.NotKnown, Placement.Check(world, new(BuildingType.Temple, 44, 44, 0)));
-        Assert.Equal(Refusal.None, Placement.Check(world, new(BuildingType.BrickHouse, 44, 44, 0)));
+        Assert.Equal(Refusal.NotKnown, Placement.Check(world, new(BuildingType.Temple, 44, 44, 0), Ownership.FirstCity));
+        Assert.Equal(Refusal.None, Placement.Check(world, new(BuildingType.BrickHouse, 44, 44, 0), Ownership.FirstCity));
     }
 
     [Fact]

@@ -28,6 +28,11 @@ def slide(clip):
     return worst * 100
 
 
+def stands(clip):
+    """The share of the poses with a foot on the ground. When it is low, `slide` says nothing."""
+    return sum(any(p.place("Toes" + side)[2] < 0.022 for side in "LR") for p in clip.poses) / len(clip.poses)
+
+
 def weapon_line(pose, low, high, count=30):
     """Points along a weapon in the right hand."""
     place, turn = pose.tool_frame()

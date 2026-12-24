@@ -195,7 +195,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "steady" => _jumps == 0,
             "clear" => _heads == 0,
             "led" => !_isPulled,
-            _ when (War(parts, number) ?? InBody(parts, number) ?? Life(parts, number) ?? Plate(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
+            _ when (War(parts, number) ?? InBody(parts, number) ?? IsCart(parts, number) ?? Life(parts, number) ?? Plate(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
             _ => IsSaveTrue(parts[0], parts[^1], number) ?? throw new FormatException($"The robot cannot ask \"{what}\"."),
         };
     }
@@ -225,7 +225,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             return MenuButton(text);
         }
         var at = Ground(text);
-        var high = Kinds(text) is Thing.Adult ? 0.9f : Kinds(text) is Thing.Tree ? 1.5f : text.Split(':')[0] is "ground" or "bridge" ? 0 : 1.2f;
+        var high = Kinds(text) is Thing.Adult ? 0.9f : Kinds(text) is Thing.Tree ? 1.5f : text.Split(':')[0] is "ground" or "bridge" ? 0 : text == "wheels" ? 0.7f : 1.2f;
         var floor = Kinds(text) is Thing.Adult ? _floor : land.SurfaceAt(at.X, at.Y);
         var pixel = GetViewport().GetCamera3D().UnprojectPosition(new(at.X, floor + high, at.Y));
         return GetViewport().GetVisibleRect().HasPoint(pixel) ? pixel : throw new InvalidOperationException($"\"{text}\" is not on the screen.");
@@ -301,7 +301,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 var wish = Pair(parts[2]);
                 var draft = Demo.Near(world, Enum.Parse<BuildingType>(parts[1]), (int)wish.X, (int)wish.Y, 0) ?? throw new InvalidOperationException("Nothing fits.");
                 return new(draft.Building.Middle.X / 1000f, draft.Building.Middle.Z / 1000f);
-            case "traveller" or "messenger" or "theirs" or "their-place" or "their-person" or "their-tree":
+            case "traveller" or "messenger" or "theirs" or "their-place" or "their-person" or "their-tree" or "cart" or "wheels":
                 return Abroad(parts);
             default:
                 var type = Enum.Parse<BuildingType>(parts[0]);

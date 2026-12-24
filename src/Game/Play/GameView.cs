@@ -17,6 +17,7 @@ using Terra.Game.Net;
 using Terra.Game.People;
 using Terra.Game.Saves;
 using Terra.Game.Shell;
+using Terra.Game.Transport;
 using Terra.Play.Achievements;
 using Terra.Play.Cities;
 using Terra.Play.Orders;
@@ -50,6 +51,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
     private RoadView _roads = null!;
     private GoodsView _goods = null!;
     private PeopleView _people = null!;
+    private CartsView _carts = null!;
     private Waders _waders = null!;
     private PlayState _play = null!;
     private DirectControl _direct = null!;
@@ -90,6 +92,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
             crowd.UseClouds(clouds);
         }
         _people = new PeopleView(_clock, land, _city, crowd, new FightView(_clock));
+        AddChild(_carts = new CartsView(_clock, land, _people, paints));
         var chips = new Chips();
         AddChild(chips);
         AddChild(new Stones(_clock, land));
@@ -124,7 +127,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         _play = new PlayState(world, _clock, _city, camera, Language.Texts);
         AddChild(_direct = new DirectControl(_play, land, _people, _goods));
         _city.IsSelected = _play.Selection.Has;
-        var pointer = _pointer = new Pointer(world, land, _city, _people);
+        var pointer = _pointer = new Pointer(world, land, _city, _people, _carts);
         if (Arguments.Value("robot") is { } script)
         {
             AddChild(new Robot(script, _play, land, pointer, _direct, id => _people.Figures.Where(figure => figure.Id == id).Select(figure => (Vector3?)figure.Place).FirstOrDefault()));
@@ -142,7 +145,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         var keeper = new SaveKeeper(_play, start, rewards);
         AddChild(keeper);
         var placer = new Placer(_play, land, paints);
-        var marks = new Marks(_play, land, _people);
+        var marks = new Marks(_play, land, _people, _carts);
         AddChild(placer);
         var petals = new Petals(land);
         AddChild(petals);
@@ -201,6 +204,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         _city.Speed = _clock.IsPaused ? 0 : _clock.Speed;
         _direct.Move(delta);
         _people.Show(delta);
+        _carts.Show((float)delta, _clock.IsPaused ? 0 : _clock.Speed);
         _direct.Look(delta);
         land.Wet.IsHelp = _play is { Mode: Mode.Placing, Type: BuildingType.Farm or BuildingType.Canal };
         _waders.Show(_people.Figures, _clock.IsPaused ? 0 : (float)delta);

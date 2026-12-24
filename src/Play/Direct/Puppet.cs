@@ -2,6 +2,7 @@ using System.Numerics;
 using Terra.Sim.Actions;
 using Terra.Sim.Core;
 using Terra.Sim.Paths;
+using Terra.Sim.Transport;
 
 namespace Terra.Play.Direct;
 
@@ -24,6 +25,9 @@ public sealed class Puppet
     private const float Patience = 0.6f;
     private const float ReturnSpeed = 5;
 
+    // Millimetres: the place that a player who holds the key wants to reach.
+    private const int Ahead = 20_000;
+
     private readonly World _world;
     private readonly Entity _me;
     private readonly Ways _ways = new();
@@ -44,6 +48,9 @@ public sealed class Puppet
 
     /// <summary>The place of the body on the screen, in metres. Y is south.</summary>
     public Vector2 Place { get; private set; }
+
+    /// <summary>The wheels of the cart that this body pulls, or null. They follow the body of the screen too.</summary>
+    public Position? Wheels { get; private set; }
 
     /// <summary>The movement of this picture, in metres of a second.</summary>
     public Vector2 Speed { get; private set; }
@@ -116,22 +123,51 @@ public sealed class Puppet
             }
         }
         Speed = seconds > 0 ? (Place - before) / seconds : Vector2.Zero;
+        Pull();
         return orders;
+    }
+
+    private void Pull()
+    {
+        if (Carriers.Led(_world, _me) is not { } cart)
+        {
+            Wheels = null;
+            return;
+        }
+        var kind = _world.Get<Carrier>(cart).Kind;
+        Wheels = Hitch.Behind(_world, _ways.For(kind.Travel), Wheels ?? _world.Get<Position>(cart), Exact, kind.Pole);
     }
 
     private void Step(Vector2 way, float seconds, float most = 1)
     {
         var from = Exact;
+        var ways = Carriers.WaysOf(_world, _ways, _me);
         var pace = Stride.Pace(_world, _ways, _me, from) / 1000f * World.TicksPerSecond;
         var brake = Math.Clamp((MostAhead - Vector2.Distance(Place, _rules)) / (MostAhead - SlowFrom), 0, 1);
 
         // After a long picture, the step must still be shorter than a cell.
         var goal = Place + (way * Math.Min(most, pace * brake * seconds));
+        if (Turned(ways, from, way, (int)(Vector2.Distance(Place, goal) * 1000)) is { } turn)
+        {
+            Place = Metres(turn);
+            return;
+        }
         var wish = new Position((int)MathF.Round(goal.X * 1000), (int)MathF.Round(goal.Y * 1000));
-        var next = Stride.Slide(_world, _ways, _me, from, wish);
+        var next = Stride.Slide(_world, ways, _me, from, wish);
 
         // The parts of a millimetre count, or a fast screen would make the body slow.
         Place = new(next.X == wish.X ? goal.X : next.X / 1000f, next.Z == wish.Z ? goal.Y : next.Z / 1000f);
+    }
+
+    // Who wants to go to the side of the own cart walks around it, as all people do. Nobody pushes it backward.
+    private Position? Turned(Ways ways, Position from, Vector2 way, int step)
+    {
+        if (step == 0 || Wheels is not { } wheels || Carriers.Led(_world, _me) is not { } cart)
+        {
+            return null;
+        }
+        var far = new Position(from.X + (int)(way.X * Ahead), from.Z + (int)(way.Y * Ahead));
+        return Hitch.Around(wheels, from, far, step, _world.Get<Carrier>(cart).Kind.Pole, place => Stride.HasRoom(_world, ways, place));
     }
 
     private static Vector2 Toward(Vector2 from, Vector2 to, float most) =>

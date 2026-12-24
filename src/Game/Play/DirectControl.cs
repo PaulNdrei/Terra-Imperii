@@ -206,7 +206,8 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         }
         people.Led = new(
             puppet.Person, new(puppet.Place.X, puppet.Place.Y), new(puppet.Speed.X, puppet.Speed.Y),
-            _camera.IsFirstPerson ? _camera.Turn + Mathf.Pi : null, _camera.IsAtEyes);
+            _camera.IsFirstPerson ? _camera.Turn + Mathf.Pi : null, _camera.IsAtEyes,
+            puppet.Wheels is { } wheels ? new(wheels.X / 1000f, wheels.Z / 1000f) : null);
         _sinceLook += (float)delta;
         if (_sinceLook >= SecondsBetweenLooks)
         {

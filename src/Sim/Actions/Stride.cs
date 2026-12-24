@@ -5,6 +5,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Forests;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 
 namespace Terra.Sim.Actions;
 
@@ -30,8 +31,7 @@ public static class Stride
     public static int Pace(World world, Ways ways, Entity person, Position at)
     {
         var cost = ways.Cost(world, Cell.Of(at)) is var known and > 0 ? known : CostMap.Flat;
-        var pace = Body.Pace(world.Get<Citizen>(person), world.Get<Hands>(person), world.Now);
-        return pace * CostMap.Flat / Math.Max(CostMap.Flat / 2, cost);
+        return Carriers.Pace(world, person, Math.Max(CostMap.Flat / 2, cost));
     }
 
     /// <summary>
@@ -43,15 +43,21 @@ public static class Stride
     // The search for the trees is slow, and nobody else who walks goes around a trunk.
     internal static Position Slide(World world, Ways ways, Entity person, Position from, Position to, bool seesTrees)
     {
+        var place = Slide(world, ways, from, to, seesTrees);
+        var free = Elbows.Around(world, person, from, place);
+        return free == place || IsFree(world, ways, from, free) ? free : from;
+    }
+
+    /// <summary>The same for a thing with no enemy, such as the wheels of a cart.</summary>
+    internal static Position Slide(World world, Ways ways, Position from, Position to, bool seesTrees)
+    {
         var land = Placement(world);
         to = BeforeRock(world, from, to);
         var x = Math.Clamp(to.X, Girth, (land.Columns * Land.CellSize) - Girth - 1);
         var z = Math.Clamp(to.Z, Girth, (land.Rows * Land.CellSize) - Girth - 1);
         var side = Along(from.X, x, at => IsFree(world, ways, from, new(at, from.Z)));
         var place = new Position(side, Along(from.Z, z, at => IsFree(world, ways, new(side, from.Z), new(side, at))));
-        place = seesTrees ? AroundTrees(world, ways, from, place) : place;
-        var free = Elbows.Around(world, person, from, place);
-        return free == place || IsFree(world, ways, from, free) ? free : from;
+        return seesTrees ? AroundTrees(world, ways, from, place) : place;
     }
 
     // The body slides along the rock. Someone who already stands in it, such as a worker, can only go out.
@@ -103,6 +109,19 @@ public static class Stride
             }
         }
         return to;
+    }
+
+    /// <summary>A body can stand here and touches no wall.</summary>
+    public static bool HasRoom(World world, Ways ways, Position at)
+    {
+        for (var i = 0; i < 4; i++)
+        {
+            if (ways.Cost(world, Cell.Of(new(at.X + (i % 2 == 0 ? -Girth : Girth), at.Z + (i < 2 ? -Girth : Girth)))) <= 0)
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static IEnumerable<(Entity Entity, int Size)> Trunks(World world) =>

@@ -95,6 +95,7 @@ public sealed class WarTests
         }
         var wrong = world.Create();
         world.Set(wrong, new Grievance(them, Ownership.FirstCity, GrievanceCause.Violence, Zone.Center, 0, Ownership.Middle(world, them), 60, Talks.Refused, 0));
+        world.Set(world.Create(), new Relation(them, Ownership.FirstCity, RelationReasons.None, Stance.Closed));
         world.Set(world.Create(), new Raid(them, Ownership.FirstCity, wrong.Id, RaidStage.Plan, 0));
         return world;
     }

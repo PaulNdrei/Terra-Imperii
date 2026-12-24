@@ -8,6 +8,7 @@ using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
+using Terra.Sim.Sight;
 using Terra.Sim.Tests;
 using Terra.Sim.Tests.Cities;
 using Xunit;
@@ -251,6 +252,48 @@ public sealed class DiplomacyWordTests
         town.Run(120);
         Assert.Contains(CityWords.AllNotices(town.World, English), notice => notice.Key == "notice.MatterSolved");
         Assert.False(MessengerWords.IsAnswerOnTheWay(town.World));
+    }
+
+    [Fact]
+    public void In_the_fog_the_reasons_say_who_told_them_and_what_they_did_not_see_yet()
+    {
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        // Its land reaches far to the north, where nobody lives.
+        town.Site(BuildingType.Temple, 52, 3).For(town, city);
+        town.Meet(city);
+        Sights.Begin(town.World, new(IsMapKnown: true, HasFog: true));
+        var quarry = town.Building(BuildingType.Quarry, 62, 5);
+        var trader = Ownership.All<Citizen>(town.World, city)[0].Entity;
+        town.World.Set(trader, SmallTown.At(66, 9));
+        town.World.Set(trader, new Journey(Ownership.FirstCity, Purpose.Trade, 0, Stage.Return, town.World.Now, Load.None, Load.None));
+        town.Run(20);
+        town.World.Remove<Journey>(trader);
+        town.World.Set(trader, SmallTown.At(88, 58));
+        town.Run(220);
+        string Reason(string meter) => RelationWords.Meters(town.World, English, city).Single(item => item.Name == meter).Reasons[0].Text;
+        Assert.StartsWith("Quarry northwest of their city. Their traders told them about it.", Reason("Grievances"), StringComparison.Ordinal);
+        Assert.Equal("You build close to them. Their traders told them about your quarry", Reason("Fear"));
+        town.World.Destroy(quarry);
+        Assert.EndsWith("They did not see yet that it is gone", Reason("Grievances"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_shared_view_is_an_agreement_on_the_page()
+    {
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        town.Meet(city);
+        IReadOnlyList<Deal> Deals() => RelationWords.Deals(town.World, English, city);
+        Assert.Equal(English["deal.none"], RelationWords.NextDeal(town.World, English, Deals()));
+        Sights.Begin(town.World, new(IsMapKnown: true, HasFog: true));
+        var trade = town.World.Create();
+        town.World.Set(trade, new Agreement(city, 0, new(Good.Bread, 3), new(Good.Wood, 1), 2, true, 90 * Day, 4, 0));
+        Assert.Equal(English["deal.view.none"], RelationWords.NextDeal(town.World, English, Deals()));
+        town.World.Destroy(trade);
+        town.World.Set(town.World.Create(), new SharedView(city, 0, Calendar.TicksPerYear));
+        var deal = Assert.Single(Deals());
+        Assert.Equal(("It ends in Spring, year 2", true, true), (deal.State, deal.CanEnd, deal.IsView));
+        Assert.Null(RelationWords.NextDeal(town.World, English, Deals()));
+        Assert.Equal("All is quiet.", RelationWords.Summary(town.World, English, city));
     }
 
     [Fact]

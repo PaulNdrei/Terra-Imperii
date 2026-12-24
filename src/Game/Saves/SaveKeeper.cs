@@ -7,6 +7,7 @@ using Terra.Play.Achievements;
 using Terra.Play.Cities;
 using Terra.Play.Keys;
 using Terra.Play.Saves;
+using Terra.Play.Wishes;
 using Terra.Sim.Citizens;
 using Terra.Sim.Orders;
 using Terra.Sim.Saves;
@@ -27,7 +28,6 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
     private readonly Saver _saver = new(Session.Folder, start.File is { } file ? (start.World.Moment, file) : null);
     private readonly double _every = double.Parse(Arguments.Value("save-every") ?? "300", CultureInfo.InvariantCulture);
     private readonly bool _isByItself = start.Turns is not Guest && (Session.IsForPlayer || Arguments.Value("save-every") is not null);
-    private string _savedWins = start.Header.Wins;
     private double _played = start.Header.Played;
     private double _sinceSave;
     private Task<byte[]>? _picture;
@@ -47,6 +47,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
     {
         play.Hints.State = start.Header.Hints;
         play.HasGoals = !start.Header.Hints.EndsWith('-');
+        play.Wishes = new(start.Header.Wish);
         if (play.Clock.IsPaused)
         {
             play.PausedWords = "saves.paused";
@@ -122,11 +123,14 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
     }
 
     /// <summary>The city of this moment, for a new scene with another language.</summary>
-    public Start Now() => new(play.Clock.Whole.Copy([]), Header(), File: _saver.FileOf(play.Clock.Whole));
+    public Start Now() => new(play.Clock.Whole.Copy([]), Header(), File: _saver.FileOf(play.Clock.Whole), SavedWish: Saved.Wish);
+
+    // A save that failed leaves the old choices on the disk.
+    private (string Wins, string Wish) Saved => _saver.Saved is { } last ? (last.Wins, last.Wish) : (start.Header.Wins, start.SavedWish ?? start.Header.Wish);
 
     // After an error the city may be broken, so it must not replace a good save. A paused city can have new orders,
     // and the player can see a win there.
-    private bool IsSafe => !_isByItself || play.Problem is not null || (_saver.IsSafe(play.Clock.Whole) && _savedWins == rewards.Wins);
+    private bool IsSafe => !_isByItself || play.Problem is not null || (_saver.IsSafe(play.Clock.Whole) && Saved == (rewards.Wins, play.Wishes.State));
 
     private void SaveByItself()
     {
@@ -140,7 +144,6 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
     private void Write(SaveKind kind, string? target)
     {
         var picture = _picture ?? Photo(() => SmallPicture.Take(GetViewport()));
-        _savedWins = target is null ? rewards.Wins : _savedWins;
         _saver.Save(kind, play.Clock.Whole, Header(), () => picture.Wait(TimeSpan.FromSeconds(SecondsForPicture)) ? picture.Result : [], target);
     }
 
@@ -169,6 +172,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
         View = play.Camera.View.ToString(),
         Hints = play.Hints.State + (play.HasGoals ? "" : "-"),
         Wins = rewards.Wins,
+        Wish = play.Wishes.State,
         Speed = HeldSpeed ?? (play.Clock.IsPaused ? 0 : play.Clock.Speed),
     };
 

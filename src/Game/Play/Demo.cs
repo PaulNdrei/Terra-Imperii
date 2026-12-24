@@ -19,7 +19,7 @@ namespace Terra.Game.Play;
 /// <summary>
 /// Prepares a world for a picture or a measure, before the first frame. `--scene=village` orders some buildings,
 /// `--scene=town` gives forty ready ones, `--citizens=100` adds people, and `--play-for=120` runs the rules for that
-/// many seconds of the game. `--neighbors=60` makes the other city larger. `--almost=Crafts` gives all achievements of a
+/// many seconds of the game. `--neighbors=60` makes each other city larger. `--almost=Crafts` gives all achievements of a
 /// branch but the first one.
 /// </summary>
 internal static class Demo
@@ -45,14 +45,13 @@ internal static class Demo
         Prepare(world, Arguments.Value("scene"), (int)Number("citizens"), Number("play-for"));
     }
 
-    /// <summary>Gives the other city this number of people and the buildings for them. Without a neighbor it does nothing.</summary>
+    /// <summary>Gives each other city this number of people and the buildings for them.</summary>
     public static void GrowNeighbor(SimWorld world, int people)
     {
-        var neighbor = world.All<City>().Select(item => item.Entity.Id).FirstOrDefault();
-        if (people > 0 && neighbor != 0)
+        foreach (var city in people > 0 ? Ownership.Cities(world).Skip(1) : [])
         {
-            AddPeople(world, people, neighbor);
-            AddTown(world, neighbor);
+            AddPeople(world, people, city);
+            AddTown(world, city);
         }
     }
 

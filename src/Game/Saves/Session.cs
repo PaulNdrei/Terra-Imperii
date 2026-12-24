@@ -87,19 +87,30 @@ internal static class Session
         new(NewGame.Create(choices, []), new SaveHeader { City = Random.Shared.NextInt64(1, long.MaxValue), Speed = 1 });
 
     // `--map=latium` is a real place, and `--seed=2` a new land. `--civilization=egypt` also opens a civilization that is not
-    // ready for a player. `--neighbor=egypt` chooses the people of the other city, and `--neighbor=0` leaves it out.
+    // ready for a player. `--neighbor=egypt,rome` chooses the people of the other cities,
+    // `--neighbor=3` takes three by surprise, and `--neighbor=0` leaves them out.
     private static GameChoices OfOptions()
     {
         var people = Arguments.Value("civilization") is { } name ? Enum.Parse<Civilization>(name, true) : Civilization.Rome;
-        Civilization? wished = Enum.TryParse<Civilization>(Arguments.Value("neighbor"), true, out var found) ? found : null;
         var land = Arguments.Value("map") is { } map
             ? GameChoices.At(map)
             : GameChoices.Land(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap);
-        return land with { People = people, Neighbor = NeighborOf(people, land.Number, wished) };
+        return land with { People = people, Neighbors = NeighborsOf(people, land.Number) };
     }
 
-    private static Civilization? NeighborOf(Civilization people, ulong number, Civilization? wished = null) =>
-        Arguments.Value("neighbor") == "0" ? null : wished ?? CivilizationKinds.NeighborOf(people, Offered, number);
+    private static PeopleList NeighborsOf(Civilization people, ulong number)
+    {
+        if (Arguments.Value("neighbor") is { } wished && !int.TryParse(wished, CultureInfo.InvariantCulture, out _))
+        {
+            return [.. wished.Split(',').Select(name => Enum.Parse<Civilization>(name, true))];
+        }
+        List<Civilization> there = [people];
+        for (var i = 0; i < int.Parse(Arguments.Value("neighbor") ?? "1", CultureInfo.InvariantCulture); i++)
+        {
+            there.Add(CivilizationKinds.NeighborOf(there, Offered, number));
+        }
+        return [.. there.Skip(1)];
+    }
 
     /// <summary>
     /// The town of the benchmark, and a neighbor that grew as much as in a long game. It is the same each time.
@@ -108,7 +119,7 @@ internal static class Session
     public static Start ForTrip()
     {
         var land = GameChoices.Land(Trip.Map);
-        var world = NewGame.Create(land with { Neighbor = NeighborOf(land.People, land.Number) }, []);
+        var world = NewGame.Create(land with { Neighbors = NeighborsOf(land.People, land.Number) }, []);
         Demo.GrowNeighbor(world, Trip.Neighbors);
         Demo.Prepare(world, "town", Trip.People, Trip.SecondsBefore);
         return new(world, new SaveHeader { Speed = 1 }, true, IsTrip: true);

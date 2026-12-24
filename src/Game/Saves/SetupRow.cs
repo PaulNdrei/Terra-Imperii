@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Interface;
+using Terra.Play.Cities;
 using Terra.Play.Setup;
 using Terra.Play.Words;
 
@@ -7,12 +8,16 @@ namespace Terra.Game.Saves;
 
 /// <summary>
 /// One choice on the page of a new game: its name, the option with an arrow at each side, and a sentence about it. The
-/// arrows of the keyboard change it too. A choice with one option is only words.
+/// arrows of the keyboard change it too. A choice with one option is only words. The row of a neighbor is small: its flag
+/// says which city it is, and it has no sentence.
 /// </summary>
 internal sealed partial class SetupRow : VBoxContainer
 {
     public const float Width = 330;
     private const float OptionWidth = 150;
+
+    // The row of a neighbor has no title, so all words fit.
+    private const float SmallOptionWidth = 205;
 
     // The sentence has always the same room, so the page never moves under the mouse.
     private const float HelpHeight = 60;
@@ -20,7 +25,7 @@ internal sealed partial class SetupRow : VBoxContainer
     private readonly GameSetup _setup = null!;
     private readonly SetupChoice _choice = null!;
     private readonly Texts _texts = null!;
-    private readonly Glyph? _flag;
+    private readonly FlagSign? _flag;
     private readonly StoneButton? _option;
     private readonly Label _help = null!;
     private readonly Label _only = null!;
@@ -34,24 +39,26 @@ internal sealed partial class SetupRow : VBoxContainer
         (_setup, _choice, _texts) = (setup, choice, texts);
         Style.Quiet(this);
         AddThemeConstantOverride("separation", 4);
-        var title = Style.Text(texts[$"setup.{choice.Key}"], 19, Style.TerracottaDark, true);
+        var isSmall = choice.Part == SetupPart.Neighbor;
+        var title = Style.Text(isSmall ? "" : texts[$"setup.{choice.Topic}"], 19, Style.TerracottaDark, true);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         title.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         var row = Style.Row(6);
         row.CustomMinimumSize = new(Width, 0);
-        if (choice.Part == SetupPart.City)
+        if (isSmall || choice.Key == GameSetup.People)
         {
-            row.AddChild(_flag = new Glyph(Sign.Pennant, 26, Style.Neighbor));
+            row.AddChild(_flag = new FlagSign(CityFlag.Of(0), 26));
         }
         row.AddChild(title);
         _only = Style.Text("", 19, Style.Ink, true);
-        _only.CustomMinimumSize = new(0, 40);
+        var height = isSmall ? 34 : 40;
+        _only.CustomMinimumSize = new(0, height);
         _only.VerticalAlignment = VerticalAlignment.Center;
         row.AddChild(_only);
         if (choice.Options.Count > 1)
         {
             _only.Visible = false;
-            _option = new($"menu.setup.{choice.Key}", "", () => Turn(1), 18) { CustomMinimumSize = new(OptionWidth, 40), ClipText = true };
+            _option = new($"menu.setup.{choice.Key}", "", () => Turn(1), 18) { CustomMinimumSize = new(isSmall ? SmallOptionWidth : OptionWidth, height), ClipText = true };
             _option.GuiInput += input =>
             {
                 if ((input.IsActionPressed("ui_left", true) ? -1 : input.IsActionPressed("ui_right", true) ? 1 : 0) is var step and not 0)
@@ -67,7 +74,10 @@ internal sealed partial class SetupRow : VBoxContainer
         AddChild(row);
         _help = Style.Paragraph("", Width, 14, Style.SoftInk);
         _help.CustomMinimumSize = new(Width, HelpHeight);
-        AddChild(_help);
+        if (!isSmall)
+        {
+            AddChild(_help);
+        }
     }
 
     /// <summary>The player chose another option.</summary>
@@ -82,9 +92,9 @@ internal sealed partial class SetupRow : VBoxContainer
     public bool Shows(string option) => option == $"{_choice.Key}={_setup[_choice.Key]}";
 
     /// <summary>Shows the option of this moment.</summary>
-    /// <param name="flag">The color of the city.</param>
+    /// <param name="flag">The flag of the city, for a row that has one.</param>
     /// <param name="help">Another sentence than the one of the option.</param>
-    public void Refresh(Color flag, string? help = null)
+    public void Refresh(CityFlag? flag, string? help = null)
     {
         _only.Text = _setup.NameOf(_choice, _texts);
         _help.Text = help ?? _setup.HelpOf(_choice, _texts);
@@ -92,10 +102,18 @@ internal sealed partial class SetupRow : VBoxContainer
         {
             _option.Text = _only.Text;
         }
-        if (_flag is not null)
+        if (_flag is not null && flag is not null)
         {
-            _flag.Color = flag;
+            _flag.Flag = flag;
         }
+    }
+
+    /// <summary>A city that the player does not want has an empty row. One with no room on the land is pale.</summary>
+    public void Show(bool isWanted, bool hasRoom)
+    {
+        Modulate = !isWanted ? Colors.Transparent : new(1, 1, 1, hasRoom ? 1 : 0.35f);
+        MouseBehaviorRecursive = isWanted ? MouseBehaviorRecursiveEnum.Inherited : MouseBehaviorRecursiveEnum.Disabled;
+        _option?.FocusMode = isWanted ? FocusModeEnum.All : FocusModeEnum.None;
     }
 
     private StoneButton Arrow(string name, string sign, int step) =>

@@ -24,12 +24,13 @@ public sealed class GameSetupTests
     public void Each_choice_reaches_the_game()
     {
         var setup = New(Rome, Egypt);
-        (setup[GameSetup.Place], setup[GameSetup.People], setup[GameSetup.Neighbor]) = ("latium", "Egypt", "none");
+        (setup[GameSetup.Place], setup[GameSetup.People], setup[GameSetup.Neighbors]) = ("latium", "Egypt", "0");
 
         // The number is only for a new land.
         Assert.Equal(GameChoices.At("latium") with { People = Egypt }, setup.Choose(12, 3));
-        setup[GameSetup.Neighbor] = "Egypt";
-        Assert.Equal(Egypt, setup.Choose(12, 3).Neighbor);
+        (setup[GameSetup.Neighbors], setup[GameSetup.NeighborAt(0)], setup[GameSetup.NeighborAt(2)]) = ("3", "Egypt", "Rome");
+        Assert.Equal([Egypt, Rome, Rome], setup.Choose(12, 3).Neighbors);
+        Assert.Equal(3, setup.NeighborCount);
         Assert.Throws<ArgumentException>(() => setup[GameSetup.People] = "Atlantis");
     }
 
@@ -39,29 +40,39 @@ public sealed class GameSetupTests
         var setup = New(Rome, Egypt);
         setup[GameSetup.People] = "surprise";
         Assert.Equal((Rome, Egypt), (setup.Choose(2, 1).People, setup.Choose(3, 0).People));
-        Assert.All(Enumerable.Range(0, 4), number => Assert.NotEqual(setup.Choose((ulong)number, 0).People, setup.Choose((ulong)number, 0).Neighbor));
+        Assert.All(Enumerable.Range(0, 4), number => Assert.NotEqual(setup.Choose((ulong)number, 0).People, setup.Choose((ulong)number, 0).Neighbors.Single()));
         setup[GameSetup.Place] = "athens";
         Assert.Equal((Rome, Egypt), (setup.Choose(3, 0).People, setup.Choose(2, 1).People));
     }
 
     [Fact]
     public void With_one_civilization_nothing_is_left_to_the_surprise() =>
-        Assert.Equal(["Rome", "Rome", "none"], New(Rome).Choices.Where(choice => choice.Part == SetupPart.City).SelectMany(choice => choice.Options));
+        Assert.Equal(["Rome", "0", "1", "2", "3", "4", "5"], New(Rome).Choices.Where(choice => choice.Part == SetupPart.City).SelectMany(choice => choice.Options));
+
+    [Fact]
+    public void A_new_player_meets_one_neighbor_and_five_by_surprise_are_a_mix()
+    {
+        var setup = New(Rome, Egypt);
+        Assert.Equal(1, setup.NeighborCount);
+        setup[GameSetup.Neighbors] = "5";
+        var five = setup.Choose(12, 0).Neighbors;
+        Assert.Equal((5, Egypt, 2), (five.Count, five[0], five.Count(people => people == Rome)));
+    }
 
     [Fact]
     public void It_begins_with_the_last_game_and_a_strange_memory_gives_the_first_option()
     {
-        var last = new Dictionary<string, string> { [GameSetup.Place] = "naples", [GameSetup.People] = "Atlantis", [GameSetup.Neighbor] = "none" };
-        Assert.Equal(GameChoices.At("naples"), new GameSetup([Rome], key => last[key]).Choose(1, 1));
+        var last = new Dictionary<string, string> { [GameSetup.Place] = "naples", [GameSetup.People] = "Atlantis", [GameSetup.Neighbors] = "0" };
+        Assert.Equal(GameChoices.At("naples"), new GameSetup([Rome], key => last.GetValueOrDefault(key, "")).Choose(1, 1));
     }
 
     [Fact]
     public void An_arrow_goes_around_all_options()
     {
         var setup = New(Rome, Egypt);
-        var choice = setup.Choices.Single(choice => choice.Key == GameSetup.Neighbor);
+        var choice = setup.Choices.Single(choice => choice.Key == GameSetup.NeighborAt(0));
         setup.Turn(choice, -1);
-        Assert.Equal("none", setup[choice.Key]);
+        Assert.Equal("Egypt", setup[choice.Key]);
         setup.Turn(choice, 1);
         setup.Turn(choice, 1);
         Assert.Equal("Rome", setup[choice.Key]);
@@ -75,7 +86,7 @@ public sealed class GameSetupTests
         {
             foreach (var choice in setup.Choices)
             {
-                Assert.True(texts.Has($"setup.{choice.Key}"), choice.Key);
+                Assert.True(texts.Has($"setup.{choice.Topic}"), choice.Key);
                 foreach (var option in choice.Options)
                 {
                     setup[choice.Key] = option;
@@ -96,6 +107,6 @@ public sealed class GameSetupTests
         Assert.Equal(land.Columns, LandPreview.Of(choices, 5_000).Side);
         var (mine, other) = (land.Start, world.All<Terra.Sim.Cities.City>().Single().Component.Middle);
         Assert.Equal(mine.X, preview.Mine.East * land.Columns * Land.CellSize, 1.0);
-        Assert.Equal(other.Z, preview.Neighbor!.Value.South * land.Rows * Land.CellSize, 1.0);
+        Assert.Equal(other.Z, preview.Neighbors[0].South * land.Rows * Land.CellSize, 1.0);
     }
 }

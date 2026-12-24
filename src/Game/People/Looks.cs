@@ -1,4 +1,3 @@
-using Terra.Play.Cities;
 using Terra.Play.Civilizations;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
@@ -11,14 +10,14 @@ internal static class Looks
 {
     /// <summary>A person wears the clothes of the own city, and a neighbor wears them in other colors.</summary>
     public static Look Of(SimWorld world, int id, bool male, int age) =>
-        Of(CivilizationKinds.Filled(Culture.OfThing(world, new Entity(id))).Clothes!.Value, id, male, age, world.IsForeign(id));
+        Of(CivilizationKinds.Filled(Culture.OfThing(world, new Entity(id))).Clothes!.Value, id, male, age, Livery.Of(world, id));
 
-    public static Look Of(Clothes clothes, int id, bool male, int age, bool isForeign = false) => clothes switch
+    public static Look Of(Clothes clothes, int id, bool male, int age, Livery? livery = null) => clothes switch
     {
-        Clothes.Roman => RomanLooks.Of(id, male, age, isForeign),
-        Clothes.Egyptian => Wardrobes.Egypt.Of(id, male, age, isForeign),
-        Clothes.Greek => Wardrobes.Greece.Of(id, male, age, isForeign),
-        Clothes.Punic => Wardrobes.Carthage.Of(id, male, age, isForeign),
+        Clothes.Roman => RomanLooks.Of(id, male, age, livery),
+        Clothes.Egyptian => Wardrobes.Egypt.Of(id, male, age, livery),
+        Clothes.Greek => Wardrobes.Greece.Of(id, male, age, livery),
+        Clothes.Punic => Wardrobes.Carthage.Of(id, male, age, livery),
         _ => throw new NotSupportedException($"{clothes} has no chooser."),
     };
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Terra.Play.Civilizations;
 using Terra.Play.Maps;
 using Terra.Play.Words;
@@ -16,10 +17,14 @@ public sealed class GameSetup
     public const string NewLand = "new";
     public const string Place = "place";
     public const string People = "people";
-    public const string Neighbor = "neighbor";
+
+    /// <summary>How many cities the computer leads.</summary>
+    public const string Neighbors = "neighbors";
 
     private const string Surprise = "surprise";
-    private const string Nobody = "none";
+
+    /// <summary>One neighbor gives the calm start that we know best.</summary>
+    private const int UsualNeighbors = 1;
 
     private readonly Dictionary<string, string> _chosen;
 
@@ -31,19 +36,32 @@ public sealed class GameSetup
         string[] surprise = offered.Count > 1 ? [Surprise] : [];
         Civilization Of(string option, Civilization other) => option == Surprise ? other : Enum.Parse<Civilization>(option);
 
-        // The order counts: the surprise of the neighbor is another civilization than the own one.
+        // The order counts: a neighbor by surprise is another civilization than the ones before it.
         Choices =
         [
             new(Place, SetupPart.Map, [NewLand, .. RealPlaces.Names], "place", (game, option, _) => game with { Place = option == NewLand ? "" : option }),
             new(People, SetupPart.City, [.. names, .. surprise], "civilization", (game, option, luck) =>
                 game with { People = Of(option, offered[(int)(luck % (ulong)offered.Count)]) }),
-            new(Neighbor, SetupPart.City, [.. surprise, .. names, Nobody], "civilization", (game, option, luck) =>
-                game with { Neighbor = option == Nobody ? null : Of(option, CivilizationKinds.NeighborOf(game.People, offered, luck)) }),
+            new(Neighbors, SetupPart.City, [.. Enumerable.Range(0, GameChoices.MostNeighbors + 1).Select(count => $"{count}")], "number", (game, option, _) =>
+                game with { Neighbors = [.. Enumerable.Repeat(game.People, int.Parse(option, CultureInfo.InvariantCulture))] }) { Usual = $"{UsualNeighbors}" },
+            .. Enumerable.Range(0, GameChoices.MostNeighbors).Select(place => new SetupChoice(
+                NeighborAt(place), SetupPart.Neighbor, [.. surprise, .. names], "civilization", (game, option, luck) =>
+                {
+                    Civilization[] before = [game.People, .. game.Neighbors.Take(place)];
+                    return place >= game.Neighbors.Count ? game
+                        : game with { Neighbors = [.. game.Neighbors.Take(place), Of(option, CivilizationKinds.NeighborOf(before, offered, luck)), .. game.Neighbors.Skip(place + 1)] };
+                }) { Topic = "neighbor" }),
         ];
-        _chosen = Choices.ToDictionary(choice => choice.Key, choice => last(choice.Key) is var option && choice.Options.Contains(option) ? option : choice.Options[0]);
+        _chosen = Choices.ToDictionary(choice => choice.Key, choice => last(choice.Key) is var option && choice.Options.Contains(option) ? option : choice.Usual);
     }
 
     public IReadOnlyList<SetupChoice> Choices { get; }
+
+    /// <summary>The choice of the people of a neighbor, by its place in the list.</summary>
+    public static string NeighborAt(int place) => place == 0 ? "neighbor" : $"neighbor{place + 1}";
+
+    /// <summary>The number of the neighbors that the player wants. A small land can have room for fewer.</summary>
+    public int NeighborCount => int.Parse(this[Neighbors], CultureInfo.InvariantCulture);
 
     /// <summary>The option of a choice.</summary>
     public string this[string key]
@@ -72,11 +90,11 @@ public sealed class GameSetup
 
     /// <summary>The name of the option of this moment.</summary>
     public string NameOf(SetupChoice choice, Texts texts) =>
-        texts[Own(choice) is var own && texts.Has(own) ? own : $"{choice.Words}.{this[choice.Key]}"];
+        ((string[])[Own(choice), $"{choice.Words}.{this[choice.Key]}"]).FirstOrDefault(texts.Has) is { } key ? texts[key] : this[choice.Key];
 
     /// <summary>One sentence about the option of this moment.</summary>
     public string HelpOf(SetupChoice choice, Texts texts) =>
-        texts[((string[])[$"{Own(choice)}.help", $"{choice.Words}.{this[choice.Key]}.help"]).FirstOrDefault(texts.Has) ?? $"setup.{choice.Key}.help"];
+        texts[((string[])[$"{Own(choice)}.help", $"{choice.Words}.{this[choice.Key]}.help"]).FirstOrDefault(texts.Has) ?? $"setup.{choice.Topic}.help"];
 
-    private string Own(SetupChoice choice) => $"setup.{choice.Key}.{this[choice.Key]}";
+    private string Own(SetupChoice choice) => $"setup.{choice.Topic}.{this[choice.Key]}";
 }

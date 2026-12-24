@@ -45,7 +45,7 @@ internal static class RuleNotices
     /// <summary>What happened a short time ago.</summary>
     public static IEnumerable<Notice> News(World world, Texts texts) =>
         Say(world, texts, notice => notice.Until > 0 && IsFresh(world, notice)
-            && (notice.Kind != NoticeKind.DoorsClosed || Relations.IsShunned(world, Ownership.FirstCity)));
+            && (notice.Kind != NoticeKind.DoorsClosed || RelationWords.Of(world, notice) is not { } city || Relations.ClosedTo(world, Ownership.FirstCity).Contains(city)));
 
     private static IEnumerable<Notice> Say(World world, Texts texts, Func<RuleNotice, bool> isWanted) =>
         world.All<RuleNotice>().Select(item => item.Component).Where(isWanted)
@@ -60,6 +60,8 @@ internal static class RuleNotices
     private static Notice Say(World world, Texts texts, RuleNotice notice)
     {
         var help = Help(world, notice.Kind);
+        var neighbor = RelationWords.Of(world, notice);
+        var name = neighbor is { } known ? RelationWords.Name(world, known) : "";
         var text = notice.Kind switch
         {
             // With hungry people, the days of food are not the news. The food can also be too far away.
@@ -70,14 +72,17 @@ internal static class RuleNotices
             NoticeKind.Birth when notice.Count == 1 && Youngest(world) is { } child =>
                 texts[$"notice.Birth.{world.Get<Citizen>(new(child)).Sex}", PersonWords.Name(world, texts, child)],
             NoticeKind.MessengerWaits when notice.Count == 1 => texts["notice.messenger-waits", world.CityName(notice.Place)],
-            NoticeKind.DoorsClosed or NoticeKind.NoFamilies when RelationWords.Neighbor(world) is { } city =>
-                $"{texts[notice.Key]}. {RelationWords.WayOut(world, texts, city)}",
+            NoticeKind.NoFamilies when neighbor is { } city =>
+                $"{texts[notice.Key, texts.List([.. Relations.ClosedTo(world, Ownership.FirstCity).Select(each => RelationWords.Name(world, each))])]}. {RelationWords.WayOut(world, texts, city)}",
+            NoticeKind.DoorsClosed when neighbor is { } city => $"{texts[notice.Key, name]}. {RelationWords.WayOut(world, texts, city)}",
+            NoticeKind.DoorsOpened or NoticeKind.TradeStopped or NoticeKind.TradeWaits => texts[notice.Key, name],
+            NoticeKind.TradeMissed or NoticeKind.GiftCame => texts[notice.Key, notice.Count, name],
             NoticeKind.Learned or NoticeKind.NewIdea or NoticeKind.Forgotten or NoticeKind.KnowledgeFades => KnowledgeWords.Say(world, texts, notice),
             _ => texts[notice.Key, notice.Count],
         };
         return new(
             help is null ? text : $"{text}. {texts[$"notice.help.{help}"]}",
-            Person(world, notice) ?? notice.Place, help, notice.Severity, notice.At, notice.Key);
+            neighbor ?? Person(world, notice) ?? notice.Place, help, notice.Severity, notice.At, notice.Key);
     }
 
     // A person who suffers says more than a place on the ground: the panel shows the reasons.

@@ -30,16 +30,19 @@ public static class MessengerWords
     private const int Near = 120_000;
 
     /// <summary>The messenger who waits for the player, or null.</summary>
-    public static int? Waiting(World world) =>
-        world.All<Journey>().Where(item => IsWaiting(item.Component)).Select(item => (int?)item.Entity.Id).FirstOrDefault();
+    /// <param name="world">The world.</param>
+    /// <param name="city">Only a messenger of this city, or of each one with null.</param>
+    public static int? Waiting(World world, int? city = null) =>
+        world.All<Journey>().Where(item => IsWaiting(item.Component) && (city is null || Ownership.Of(world, item.Entity) == city))
+            .Select(item => (int?)item.Entity.Id).FirstOrDefault();
 
     public static bool IsWaiting(World world, int person) => world.TryGet<Journey>(new(person), out var journey) && IsWaiting(journey);
 
     /// <summary>
-    /// Somebody carries our answer home. The city hears it only then, so the relation does not change before.
+    /// Somebody carries our answer home to this city. The city hears it only then, so the relation does not change before.
     /// </summary>
-    public static bool IsAnswerOnTheWay(World world) =>
-        world.All<Journey>().Any(item => item.Component is { Host: Ownership.FirstCity, Answer: not Choice.None } && item.Component.Choices.Contains(item.Component.Answer));
+    public static bool IsAnswerOnTheWay(World world, int city) =>
+        world.All<Journey>().Any(item => Ownership.Of(world, item.Entity) == city && item.Component is { Host: Ownership.FirstCity, Answer: not Choice.None } && item.Component.Choices.Contains(item.Component.Answer));
 
     /// <summary>
     /// How far the talk about this wrong is, or null when nobody speaks about it now. The city of the messenger hears the

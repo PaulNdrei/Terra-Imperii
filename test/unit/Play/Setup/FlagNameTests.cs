@@ -47,7 +47,7 @@ public sealed class FlagNameTests
         foreach (var name in RealPlaces.Names)
         {
             var land = LandPreview.Of(GameChoices.At(name), 20);
-            IsClear([(land.Neighbor!.Value.East * Side, land.Neighbor.Value.South * Side, Widest), (land.Mine.East * Side, land.Mine.South * Side, 40)]);
+            IsClear([(land.Neighbors[0].East * Side, land.Neighbors[0].South * Side, Widest), (land.Mine.East * Side, land.Mine.South * Side, 40)]);
         }
     }
 }

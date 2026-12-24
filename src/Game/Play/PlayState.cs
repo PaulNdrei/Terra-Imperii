@@ -234,7 +234,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     {
         if (RelationWords.IsOnThePage(notice))
         {
-            IsRelationOpen = true;
+            OpenRelation(notice.Target);
             return;
         }
         Selection.Set(world.Has<Position>(new(notice.Target)) ? [notice.Target] : []);

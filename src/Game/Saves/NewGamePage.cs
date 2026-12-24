@@ -1,6 +1,7 @@
 using System.Globalization;
 using Godot;
 using Terra.Game.Interface;
+using Terra.Play.Cities;
 using Terra.Play.Civilizations;
 using Terra.Play.Maps;
 using Terra.Play.Setup;
@@ -82,11 +83,18 @@ internal abstract partial class MenuLayer
             other.MouseDefaultCursorShape = isNew ? Control.CursorShape.PointingHand : Control.CursorShape.Arrow;
             map.Mine = ColorOf(setup[GameSetup.People]);
             map.Refresh();
-            foreach (var row in rows)
+            var isFull = map.Room is { } room && room < setup.NeighborCount;
+            foreach (var row in Rows(SetupPart.City))
             {
-                var isAlone = row.Key == GameSetup.Neighbor && !map.HasRoom && Choices().Neighbor is not null;
-                var flag = row.Key != GameSetup.Neighbor ? map.Mine : new Color(Style.Neighbor, isAlone || Choices().Neighbor is null ? 0.3f : 1);
-                row.Refresh(flag, isAlone ? Texts["setup.neighbor.no-room"] : null);
+                row.Refresh(CityFlag.Ours(map.Mine.ToHtml(false)), !isFull || row.Key != GameSetup.Neighbors ? null
+                    : map.Room == 0 ? Texts["setup.neighbors.no-room"] : Texts["setup.neighbors.room", map.Room!.Value]);
+            }
+
+            // Each row keeps its place, so the page never moves under the mouse.
+            foreach (var (place, row) in Rows(SetupPart.Neighbor).Index())
+            {
+                row.Refresh(CityFlag.Of(place));
+                row.Show(place < setup.NeighborCount, map.Room is null || place < map.Room);
             }
         }
         map.Finished += (_, _) => Show();
@@ -119,7 +127,7 @@ internal abstract partial class MenuLayer
         lands.AddChild(Style.Column(LandGap, [.. cards]));
         var last = Style.Row(12, back, begin);
         last.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
-        Page(Texts[NewWords.Title], Style.Row(20, lands, Style.Column(8, map, about, other), Style.Column(8, [.. Rows(SetupPart.City), more, behind])), last);
+        Page(Texts[NewWords.Title], Style.Row(20, lands, Style.Column(8, map, about, other), Style.Column(8, [.. Rows(SetupPart.City), Style.Column(3, [.. Rows(SetupPart.Neighbor)]), more, behind])), last);
         var beside = rows.Select(row => row.Holder).OfType<Control>().FirstOrDefault() ?? more;
         cards.ForEach(card => (card.Holder.FocusNeighborRight, card.Holder.FocusNeighborBottom) = (beside.GetPath(), begin.GetPath()));
         Show();

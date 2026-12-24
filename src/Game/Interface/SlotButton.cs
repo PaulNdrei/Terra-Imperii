@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Play.Cities;
 
 namespace Terra.Game.Interface;
 
@@ -20,7 +21,7 @@ internal sealed partial class SlotButton : Control
     {
     }
 
-    public SlotButton(float size, string key, Action press, Texture2D? picture = null, Sign sign = Sign.None)
+    public SlotButton(float size, string key, Action press, Texture2D? picture = null, Sign sign = Sign.None, CityFlag? flag = null)
     {
         (_key, _press, _picture) = (key, press, picture);
         CustomMinimumSize = new(size, size);
@@ -30,6 +31,11 @@ internal sealed partial class SlotButton : Control
         {
             var inner = Vector2.One * size * (key.Length > 0 ? 0.5f : 0.62f);
             AddChild(new Glyph(sign, inner.X) { Size = inner, Position = ((Vector2.One * size) - inner) / 2 });
+        }
+        if (flag is not null)
+        {
+            var inner = Vector2.One * size * 0.7f;
+            AddChild(new FlagSign(flag, inner.X) { Size = inner, Position = ((Vector2.One * size) - inner) / 2 });
         }
         MouseEntered += () => Hover(true);
         MouseExited += () => Hover(false);

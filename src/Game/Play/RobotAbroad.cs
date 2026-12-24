@@ -11,11 +11,11 @@ using SimLand = Terra.Sim.Terrain.Land;
 
 namespace Terra.Game.Play;
 
-/// <summary>What the robot does and asks about the other city.</summary>
+/// <summary>What the robot does and asks about the other cities. All questions are about the neighbor of the open page, or about the first one.</summary>
 internal sealed partial class Robot
 {
     // `messenger:Greet` (somebody waits with it), `coming:30` (a messenger walks, and is so many metres from our store), `trust:8` and `trust:-5` (at least so good or so bad), `wrongs:20`,
-    // `gift` (somebody can carry one), `closed:1` (their doors), `deals:1`, `trades:2` and `relation:1` (the page is open).
+    // `gift` (somebody can carry one), `closed:1` (their doors), `deals:1`, `trades:2` and `relation:1` (the page is open), and `whose:2` (it is about the second neighbor).
     private bool? Neighbor(string[] parts, int number)
     {
         var world = play.World;
@@ -38,6 +38,7 @@ internal sealed partial class Robot
             "beside" => play.Selection.Items is [var only] && world.Get<Sim.Core.Position>(new(only)) is var at
                 && new Vector2(at.X / 1000f, at.Z / 1000f).DistanceTo(Abroad(["theirs", "0,14"])) < number,
             "foreign" => play.Selection.Items.Count(world.IsForeign) == number,
+            "whose" => play.IsRelationOpen && play.Neighbor == play.Neighbors[number - 1],
             "relation" => play.IsRelationOpen == (number != 0),
             _ => null,
         };
@@ -64,7 +65,7 @@ internal sealed partial class Robot
         }
         if (parts[0] == "their-person")
         {
-            var place = world.Get<Sim.Core.Position>(world.All<Citizen>().Select(item => item.Entity).First(person => world.IsForeign(person.Id) && CanClick(person)));
+            var place = world.Get<Sim.Core.Position>(world.All<Citizen>().Select(item => item.Entity).First(person => Ownership.Of(world, person) == play.Neighbor && CanClick(person)));
             return new(place.X / 1000f, place.Z / 1000f);
         }
         var middle = Ownership.Middle(world, play.Neighbor ?? throw new InvalidOperationException("No neighbor."));

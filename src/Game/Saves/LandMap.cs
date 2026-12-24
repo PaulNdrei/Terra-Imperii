@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Interface;
+using Terra.Play.Cities;
 using Terra.Play.Setup;
 using Terra.Play.Words;
 using Terra.Sim.Terrain;
@@ -73,8 +74,8 @@ internal sealed partial class LandMap : PanelContainer
         }
     }
 
-    /// <summary>The land of this moment has room for another city. It is true until the land is ready.</summary>
-    public bool HasRoom => Now is not { } now || now.Land.Neighbor is not null;
+    /// <summary>How many other cities the land of this moment has room for, or null until the land is ready.</summary>
+    public int? Room => Now is { Land.Pixels.Count: > 0 } now ? now.Land.Neighbors.Count : null;
 
     private Painted? Now => _painted.GetValueOrDefault(KeyOf(_wish()));
 
@@ -106,7 +107,7 @@ internal sealed partial class LandMap : PanelContainer
         }
     }
 
-    /// <summary>The neighbor came or went.</summary>
+    /// <summary>A neighbor came or went.</summary>
     public void Refresh() => _flags.QueueRedraw();
 
     private void Show((string, ulong) key, Texture2D texture)
@@ -145,7 +146,7 @@ internal sealed partial class LandMap : PanelContainer
             GD.PushWarning($"The land {key} was not painted: {error}");
             if (IsInstanceValid(this) && IsInsideTree())
             {
-                _painted[key] = new(new(0, [], default, null), new ImageTexture());
+                _painted[key] = new(new(0, [], default, []), new ImageTexture());
             }
         }
         finally
@@ -160,18 +161,20 @@ internal sealed partial class LandMap : PanelContainer
         {
             return;
         }
-        List<(Spot Spot, Color Color, string Name)> cities = [(now.Land.Mine, Mine, _texts["setup.people"])];
-        if (_wish().Neighbor is not null && now.Land.Neighbor is { } other)
-        {
-            cities.Insert(0, (other, Style.Neighbor, _texts["setup.neighbor"]));
-        }
+        // The flags of several neighbors are the ones of their rows. So many names would only hide the land.
+        var others = now.Land.Neighbors.Take(_wish().Neighbors.Count).ToArray();
+        List<(Spot Spot, CityFlag Flag, string Name)> cities =
+        [
+            .. others.Select((spot, place) => (spot, CityFlag.Of(place), others.Length == 1 ? _texts["setup.neighbor"] : "")),
+            (now.Land.Mine, CityFlag.Ours(Mine.ToHtml(false)), _texts["setup.people"]),
+        ];
         Vector2 FootOf(Spot spot) => new Vector2((float)spot.East, (float)spot.South) * _flags.Size;
         var names = FlagNames.Of(
             [.. cities.Select(city => ((double)FootOf(city.Spot).X, (double)FootOf(city.Spot).Y, (double)Style.Title.GetStringSize(city.Name, HorizontalAlignment.Left, -1, Letters).X + (2 * Outline)))],
             _flags.Size.X);
         foreach (var city in cities)
         {
-            DrawFlag(FootOf(city.Spot), city.Color);
+            DrawFlag(FootOf(city.Spot), city.Flag);
         }
 
         // After all flags, so nothing covers a name.
@@ -184,16 +187,14 @@ internal sealed partial class LandMap : PanelContainer
     }
 
     // The foot of the pole is the exact place. `FlagNames.FlagAt` knows the size.
-    private void DrawFlag(Vector2 foot, Color color)
+    private void DrawFlag(Vector2 foot, CityFlag flag)
     {
         var top = foot - new Vector2(0, 30);
         _flags.DrawCircle(foot, 6.5f, Style.Marble, true, -1, true);
-        _flags.DrawCircle(foot, 4.5f, color, true, -1, true);
+        _flags.DrawCircle(foot, 4.5f, new(flag.Cloth), true, -1, true);
         _flags.DrawLine(foot, top, Style.Marble, 5, true);
         _flags.DrawLine(foot, top, Style.BronzeDark, 2.5f, true);
-        Vector2[] cloth = [top, top + new Vector2(24, 2), top + new Vector2(18, 8), top + new Vector2(24, 14), top + new Vector2(0, 16)];
-        _flags.DrawColoredPolygon(cloth, color);
-        _flags.DrawPolyline([.. cloth, cloth[0]], Style.Marble, 1.5f, true);
+        FlagSign.DrawCloth(_flags, top, new(24, 16), flag, 1.5f, Style.Marble);
     }
 
     public static Image ImageOf(int side, byte[] pixels) => Image.CreateFromData(side, side, false, Image.Format.Rgb8, pixels);

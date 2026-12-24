@@ -7,6 +7,11 @@ click menu.setup.people
 expect option:people=Egypt
 click menu.setup.neighbor.next
 expect option:neighbor=Rome
+click menu.setup.neighbors.next
+click menu.setup.neighbors.next
+expect option:neighbors=3
+click menu.setup.neighbor3.before
+expect option:neighbor3=Egypt
 click menu.place.alexandria
 expect chosen:alexandria
 expect option:people=Egypt
@@ -16,7 +21,7 @@ reload
 expect menu:0
 expect place:alexandria
 expect civilization:Egypt
-expect others:Rome
+expect others:Rome,Rome,Egypt
 key Esc
 click menu.to-start
 reload
@@ -25,3 +30,4 @@ wait 1
 expect chosen:alexandria
 expect option:people=Egypt
 expect option:neighbor=Rome
+expect option:neighbors=3

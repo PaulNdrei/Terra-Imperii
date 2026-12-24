@@ -53,8 +53,11 @@ public sealed class CivilizationKindTests
     [Fact]
     public void A_neighbor_has_another_civilization_when_there_is_one()
     {
-        Assert.Equal(Civilization.Rome, CivilizationKinds.NeighborOf(Civilization.Rome, [Civilization.Rome], 5));
-        Assert.Equal(Civilization.Egypt, CivilizationKinds.NeighborOf(Civilization.Rome, Enum.GetValues<Civilization>(), 5));
+        Assert.Equal(Civilization.Rome, CivilizationKinds.NeighborOf([Civilization.Rome], [Civilization.Rome], 5));
+        Assert.Equal(Civilization.Egypt, CivilizationKinds.NeighborOf([Civilization.Rome], [Civilization.Rome, Civilization.Egypt], 5));
+
+        // The next one is again a people that this land has the least.
+        Assert.Equal(Civilization.Rome, CivilizationKinds.NeighborOf([Civilization.Rome, Civilization.Egypt, Civilization.Egypt], [Civilization.Rome, Civilization.Egypt], 5));
     }
 
     [Fact]

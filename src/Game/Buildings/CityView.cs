@@ -4,6 +4,7 @@ using Terra.Game.Land;
 using Terra.Game.Moments;
 using Terra.Play.Cities;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Homes;
 using SimWorld = Terra.Sim.Core.World;
@@ -63,7 +64,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
             }
             if (!_views.TryGetValue(entity.Id, out var view))
             {
-                _views[entity.Id] = view = new(land, paints, building, world.IsForeign(entity.Id));
+                _views[entity.Id] = view = new(land, paints, building, world.IsForeign(entity.Id) ? CityFlag.Of(world, Ownership.Of(world, entity)) : null);
                 AddChild(view);
                 Covered?.Invoke(Outline(view));
                 if (!_isFirst)

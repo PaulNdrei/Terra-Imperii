@@ -11,8 +11,8 @@ internal static class Style
     public static readonly Color Care = new("c07f16");
     public static readonly Color Bad = new("b03a24");
 
-    /// <summary>The color of another city, as on its flags.</summary>
-    public static readonly Color Neighbor = new("2f6fb0");
+    /// <summary>The mark of a hard winter in the charts.</summary>
+    public static readonly Color Frost = new("2f6fb0");
 
     /// <summary>
     /// The lines of the charts. A script proved that people who do not see red and green can tell each pair apart on

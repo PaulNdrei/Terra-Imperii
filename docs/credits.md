@@ -4,6 +4,8 @@
 
 The page of credits in the start menu shows the same sources. Its list is `src/Play/Words/Credits.cs`. A test checks that each of its links is also here, with the same name.
 
+An installed game also has the full license notices of all that it contains, in the file `LICENSES.txt` beside the program. `bun run build` writes it (`scripts/lib/licenses.ts`), and the page of credits opens it. When the game gets a new library, add its notices there.
+
 ## Maps of real places
 
 We changed both sources: the maps are smaller, their heights are stretched, some coasts are corrected, and rivers and hills are added by hand.

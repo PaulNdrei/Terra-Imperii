@@ -1,5 +1,5 @@
 // `bun run build [--version X.Y.Z] [--only game|launcher]`: exports the game for this system and puts two files in `dist`:
-// the zip of the game, and the launcher. An export for the other system runs on that system.
+// the zip of the game with its license notices, and the launcher. An export for the other system runs on that system.
 import { mkdirSync, readFileSync, rmSync, writeFileSync, copyFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -12,6 +12,7 @@ import {
   withVersion,
 } from "./lib/build-plan.ts";
 import { importAssets } from "./lib/import-assets.ts";
+import { licensesFile, licensesText, noticesOf } from "./lib/licenses.ts";
 import { giveWay, programPath, toolEnvironment } from "./lib/tools.ts";
 
 giveWay();
@@ -56,14 +57,11 @@ function exportGame(): void {
     writeFileSync(settings, original);
   }
   // Godot can end with code 0 after a failed C# build. The files show the truth.
-  const code = join(
-    game,
-    `data_Terra.Game_${hostPlatform === "linux" ? "linuxbsd" : hostPlatform}_x86_64`,
-    "Terra.Game.dll",
-  );
-  for (const file of [join(game, gameProgram(hostPlatform)), code]) {
+  const code = join(game, `data_Terra.Game_${hostPlatform === "linux" ? "linuxbsd" : hostPlatform}_x86_64`);
+  for (const file of [join(game, gameProgram(hostPlatform)), join(code, "Terra.Game.dll")]) {
     if (!existsSync(file)) throw new Error(`Godot did not export ${file}.`);
   }
+  writeFileSync(join(game, licensesFile), licensesText(noticesOf(root, join(code, "Terra.Game.deps.json"))));
 }
 
 function zipGame(): void {

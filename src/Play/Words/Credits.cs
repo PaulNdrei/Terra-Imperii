@@ -18,6 +18,9 @@ public sealed record CreditGroup(string Id, IReadOnlyList<Credit> Credits, bool 
 /// <summary>The page of credits. docs/credits.md says the same, with the full citations.</summary>
 public static class Credits
 {
+    /// <summary>The file beside the installed game with all license notices. `scripts/lib/licenses.ts` writes it.</summary>
+    public const string LicensesFile = "LICENSES.txt";
+
     /// <summary>The person who has the idea, directs the game and designs it.</summary>
     public static readonly Credit Author = new("author", [new("Guillem Poy", "https://triunitystudios.com/")]);
 

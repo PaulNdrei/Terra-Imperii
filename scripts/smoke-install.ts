@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { assetName, hostPlatform, launcherAsset, launcherProgram } from "./lib/build-plan.ts";
 import { leaksOf } from "./lib/capture-log.ts";
+import { licensesFile } from "./lib/licenses.ts";
 import { checksumsText, signChecksums } from "./lib/release-files.ts";
 
 const root = join(import.meta.dirname, "..");
@@ -78,6 +79,19 @@ const env = {
 };
 const version = (name: string, ...rest: string[]): string => join(installed, "versions", name, ...rest);
 
+// One sentence of each part: the game, Godot, a library in Godot, .NET and a library in .NET.
+function hasNotices(name: string): boolean {
+  const file = version(name, licensesFile);
+  const text = existsSync(file) ? readFileSync(file, "utf8") : "";
+  return [
+    "Required Notice: Copyright",
+    "Copyright (c) 2014-present Godot Engine contributors",
+    "The FreeType Project",
+    "Copyright (c) .NET Foundation and Contributors",
+    "License notice for zlib",
+  ].every((notice) => text.includes(notice));
+}
+
 async function start(): Promise<void> {
   const launcher = Bun.spawn(
     [join(installed, launcherProgram(hostPlatform)), "--headless", "--", "--quit-after-update-check=1"],
@@ -123,10 +137,12 @@ try {
     throw new Error("The install failed.");
   }
   await until("the game is installed", () => existsSync(version("0.0.1")));
+  if (!hasNotices("0.0.1")) throw new Error(`The installed game has no full ${licensesFile}.`);
   latest = "0.0.2";
   await start();
   await until("the installed game starts and closes well", () => existsSync(version("0.0.1", ".healthy")));
   await until("the game installs the new version", () => existsSync(version("0.0.2")));
+  if (!hasNotices("0.0.2")) throw new Error(`The updated game has no full ${licensesFile}.`);
   await start();
   await until("the next start opens the new version", () => existsSync(version("0.0.2", ".healthy")));
   // The last game needs a moment to close its files.

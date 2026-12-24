@@ -2,6 +2,7 @@ using Terra.Sim;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Farming;
@@ -36,7 +37,7 @@ internal static class GrownCity
 
     public static World Create(int people, Vision? vision = null)
     {
-        var world = NewGame.Create(Seed, GameRules.Systems(), hasNeighbor: true);
+        var world = NewGame.Create(GameChoices.Land(Seed) with { Neighbor = Civilization.Rome }, GameRules.Systems());
         var random = new SimRandom(Seed);
         var middle = Cell.Of(Placement.TheLand(world).Start);
         AddRoads(world, middle, people);

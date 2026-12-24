@@ -212,6 +212,15 @@ The rules exist, but no screen offers them yet. [A]
 - Campaigns by region on large maps: North America, South America, Europe, the Mediterranean with North Africa, Africa, and regions of Asia. Place the important cities of the time. [P]
 - One compressed map of the whole world is a wish. Try it after the regions work. [P]
 
+## The start of a game
+
+- A page sets up the game before it starts: the map, the number of players and the civilizations. [P]
+- The choices about what the player sees belong there too: a known map or a map to explore, and fog of war or absolute vision. **A known map with fog of war is the choice at the start.** [P]
+- The page shows only what works today. A new choice comes with its part of the game, so the two choices of the view wait for the picture of the fog. [A]
+- One click starts a good game, and the page remembers the choices of the last one. It does not remember the number of a new land, so each new game is another land. [A]
+- "Surprise me" can choose a civilization. It appears when there are two or more. [A]
+- Friends who play together begin a new city on the same page. [A]
+
 ## Look
 
 - Polished low poly with a soft, drawn cartoon look. Strong light, sunsets and night lamps. Detailed textures are not a goal. [P]

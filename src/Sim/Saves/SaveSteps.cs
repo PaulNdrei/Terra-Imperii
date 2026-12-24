@@ -66,7 +66,10 @@ internal static class SaveSteps
         // 14: the player can choose more or less of a kind of work. In an old city, each choice is normal.
         _ => { },
 
-        // 15: a traveller says why nobody comes. An old city waits a season for the first one.
+        // 15: what the player chose before the game. An old city does not know it.
+        _ => { },
+
+        // 16: a traveller says why nobody comes. An old city waits a season for the first one.
         _ => { },
     ];
 

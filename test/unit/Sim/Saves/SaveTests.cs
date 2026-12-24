@@ -84,7 +84,7 @@ public sealed partial class SaveTests
     [Fact]
     public void A_village_that_lives_goes_on_in_the_same_way_after_each_load()
     {
-        var world = NewGame.Create(12, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(12), GameRules.Systems());
         var start = Cell.Of(world.All<Land>()[0].Component.Start);
         List<World> loaded = [];
         for (var tick = 0; tick < 6_000; tick++)
@@ -111,7 +111,7 @@ public sealed partial class SaveTests
     [Fact]
     public void A_new_game_with_its_real_land_comes_back()
     {
-        var world = NewGame.Create(3, []);
+        var world = NewGame.Create(GameChoices.Land(3), []);
         Assert.Equal(world.StateHash(), Again(world).StateHash());
     }
 

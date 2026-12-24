@@ -169,6 +169,10 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         {
             high = Mathf.Max(high, floor);
         }
+        else if (deed == Deed.Herd && motion != Move.Walk && world.TryGet<Terra.Sim.Herding.Flock>(new(doing!.Act.Target), out var flock))
+        {
+            face = Metres(flock.At) - place;
+        }
         else if (doing is { Act.Target: > 0 } && motion != Move.Walk && world.TryGet<Position>(new(doing.Act.Target), out var target))
         {
             face = Metres(target) - place;
@@ -239,10 +243,10 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         var turned = Swing.InAction(motion, doing, world.Now - 1 + clock.Blend, SoftNoise.Hash(person.Id, 2, 350));
         Advance(person, body, motion, motion == Move.Walk ? pace : 1, step * speed, turned, new(place.X, body.High.Value, place.Y), led is { IsAtEyes: true });
 
-        if (body.Look is null || body.Age != Terra.Sim.Citizens.Body.Age(citizen, world.Now))
+        var wants = (Age: Terra.Sim.Citizens.Body.Age(citizen, world.Now), IsWarm: Looks.IsWarm(world, person.Id));
+        if (body.Look is null || body.Seen != wants)
         {
-            body.Age = Terra.Sim.Citizens.Body.Age(citizen, world.Now);
-            body.Look = Looks.Of(world, person.Id, citizen.Sex == Sex.Male, body.Age);
+            (body.Seen, body.Look) = (wants, Looks.Of(world, person.Id, citizen.Sex == Sex.Male, wants.Age, wants.IsWarm));
         }
         var hands = world.Get<Hands>(person);
 

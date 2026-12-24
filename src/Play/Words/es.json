@@ -81,6 +81,8 @@
   "notice.Hungry.one": "{0} persona pasa hambre",
   "notice.help.Hut": "Construye una cabaña",
   "notice.help.Well": "Construye un pozo cerca",
+  "notice.help.Sheepfold": "Construye un redil",
+  "notice.help.Weaver": "Construye una tejeduría",
   "good.Wood": "madera",
   "good.Stone": "piedra",
   "good.Grain": "grano",

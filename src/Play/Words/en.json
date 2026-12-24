@@ -81,6 +81,8 @@
   "notice.Hungry.one": "{0} person is starving",
   "notice.help.Hut": "Build a hut",
   "notice.help.Well": "Build a well near them",
+  "notice.help.Sheepfold": "Build a sheepfold",
+  "notice.help.Weaver": "Build a weaver's house",
   "good.Wood": "wood",
   "good.Stone": "stone",
   "good.Grain": "grain",

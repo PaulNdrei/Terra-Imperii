@@ -5,6 +5,7 @@ using Terra.Game.World;
 using Terra.Play.Details;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using SimWorld = Terra.Sim.Core.World;
 
@@ -61,10 +62,11 @@ internal sealed partial class GoodsView : Node3D
         _stacks.Clear();
         foreach (var (entity, pile) in _world.All<Pile>())
         {
-            var at = _world.Get<Position>(entity);
-            var place = new Vector3(at.X / 1000f, 0, at.Z / 1000f);
-            var turn = new Transform3D(new Basis(Vector3.Up, SoftNoise.Hash(entity.Id, 0, 340) * Mathf.Tau), place);
-            Put(pile.Good, pile.Amount, entity.Id, turn, Stacks.Loose(pile.Good), true);
+            _world.TryGet<Laid>(entity, out var laid);
+            foreach (var place in LoosePiles.Units(pile.Good, pile.Amount, _world.Get<Position>(entity), laid, _land.HeightAt))
+            {
+                Add(_values[pile.Good], place);
+            }
         }
         foreach (var (entity, stock) in _world.All<Stock>())
         {

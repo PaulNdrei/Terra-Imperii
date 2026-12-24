@@ -8,9 +8,6 @@ namespace Terra.Game.Land;
 /// <summary>Draws the land of the world: the ground, the water, the trees and the small plants.</summary>
 public sealed partial class LandView : Node3D
 {
-    // More trees in one moment are only noise.
-    private const int MostFalls = 4;
-
     private readonly SimWorld _world;
     private readonly Relief _relief;
     private readonly LandTextures _textures;
@@ -29,11 +26,11 @@ public sealed partial class LandView : Node3D
         _textures = new LandTextures(_relief);
     }
 
-    /// <summary>The rules cut a tree. It gives the place of its foot.</summary>
-    public event Action<Vector3>? TreeFell;
-
     /// <summary>The strength of the winter now, from 0 to 1. Some trees lose their leaves with it.</summary>
     public Func<float> Winter { get; init; } = () => 0;
+
+    /// <summary>The strength of the autumn now, from 0 to 1. Some trees have golden leaves.</summary>
+    public Func<float> Autumn { get; init; } = () => 0;
 
     /// <summary>The length of each side of the map, in metres.</summary>
     public float MapSize => _relief.MapSize;
@@ -72,6 +69,9 @@ public sealed partial class LandView : Node3D
 
     /// <summary>A building took the place of this large rock.</summary>
     internal bool IsRockGone(int entity) => _outcrops?.IsGone(entity) ?? false;
+
+    /// <summary>The shapes of the trees. It is there after the first frame.</summary>
+    internal ForestView Forest { get; private set; } = null!;
 
     /// <summary>The trees of the rules now. After a change it is a new list.</summary>
     internal IReadOnlyList<PlantedTree> Trees => _trees;
@@ -141,16 +141,14 @@ public sealed partial class LandView : Node3D
         AddChild(new WarmUp(Scatter.Make(SmallMeshes.Bush(3), changing, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.Off)));
         _cover = new GroundCover(_relief, _trees, country, [ground, grass], watch, Undergrowth.Shapes(Low("foliage"), Low("changing_foliage"), Low("stone")));
         AddChild(_cover);
-        var forest = new ForestView(_world, _relief, watch, foliage, Material("near_foliage"), changing, country) { Winter = Winter };
+        var forest = Forest = new ForestView(_world, _relief, watch, foliage, Material("near_foliage"), changing, country) { Winter = Winter };
         forest.Changed += () =>
         {
-            var left = forest.Trees.Select(tree => tree.Id).ToHashSet();
-            var fallen = _trees.Where(tree => !left.Contains(tree.Id)).Take(MostFalls).ToList();
             (_trees, _treesByPlace, _treesById) = (forest.Trees, null, null);
             _cover.Follow(_trees);
-            fallen.ForEach(tree => TreeFell?.Invoke(new(tree.X, HeightAt(tree.X, tree.Z), tree.Z)));
         };
         AddChild(forest);
+        AddChild(new Regrowth(_world, forest, watch, foliage));
         AddChild(_outcrops = new Outcrops(_world, _relief, stone));
         AddChild(new GrassCarpet(_relief, grass));
     }

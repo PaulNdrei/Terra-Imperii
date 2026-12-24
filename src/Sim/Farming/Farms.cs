@@ -136,6 +136,7 @@ public static class Farms
         if (world.Has<Site>(farm))
         {
             Construction.MarkTrees(world, farm, cells.Contains);
+            Forests.Fells.Clear(world, cells.Contains);
         }
     }
 

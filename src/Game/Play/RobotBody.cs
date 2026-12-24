@@ -10,6 +10,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Buildings;
 using Terra.Sim.Families;
 using Terra.Sim.Farming;
+using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
@@ -260,6 +261,20 @@ internal sealed partial class Robot
     private Vector2 Ripe() => play.World.Ours<Plot>().Where(item => item.Component.Stage(play.World.Now) == PlotStage.Ripe)
         .Select(item => play.World.Get<Position>(item.Entity)).Select(at => new Vector2(at.X / 1000f, at.Z / 1000f))
         .MinBy(at => at.DistanceTo(direct.Place));
+
+    // What a script can ask about the body that the player leads: `offer:Take:Wood`, `hands:Wood:2`, `work:85`.
+    private bool? InBody(string[] parts, int number) => parts[0] switch
+    {
+        "leading" => number == 0 ? direct.Person == 0 : direct.Person > 0,
+        "first-person" => direct.IsFirstPerson,
+        "hands" => play.World.TryGet<Hands>(new(direct.Person), out var hands) && hands.Holds(Enum.Parse<Good>(parts[1])) is var held && (number == 0 ? held == 0 : held >= number),
+        "offer" => direct.Pick >= 0 && direct.Hand.Choices[direct.Pick].Act is var act && (act is { Deed: Deed.Put, Target: 0 } ? "Drop" : $"{act.Deed}") == parts[1] && (parts.Length < 3 || $"{act.Good}" == parts[2]),
+        "busy" => direct.Progress is not null == (number != 0),
+        // The work of the hands is so far, in hundredths.
+        "work" => direct.Progress is { } part && part * 100 >= number,
+        "falls" => play.World.All<Falling>().Any(),
+        _ => null,
+    };
 
     // `carrier:Grain`: of the people with this good in the hands, the one who is nearest to the middle of the view.
     private Entity Carrier(string good) => play.World.Ours<Hands>()

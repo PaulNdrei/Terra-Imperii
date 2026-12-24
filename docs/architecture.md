@@ -95,7 +95,7 @@ To add a choice:
 
 1. `art/maps/recipes/<name>.json`: the rectangle of the Earth, the city, the river and the hills. Read `art/maps/AGENTS.md`.
 2. `src/Play/Words/en.json` and `es.json`: `place.<name>` and `place.<name>.help`.
-3. `bun run maps <name>` writes `src/Sim/Terrain/Maps/<name>.map` and the picture of its card, `src/Play/Maps/Pictures/<name>.jpg`. The page of a new game finds both by the name, so the code of the game does not change.
+3. `bun run maps <name>` writes `src/Sim/Terrain/Maps/<name>.map` and its two pictures, `src/Play/Maps/Pictures/<name>.webp` and `<name>-small.webp`. The page of a new game finds them by the name, so the code of the game does not change.
 4. `bun run capture <file.png> --map=<name>`: look at it.
 
 ## Add a good

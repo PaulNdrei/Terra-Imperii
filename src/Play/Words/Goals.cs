@@ -214,6 +214,7 @@ public sealed class GoalList
     public int Update(World world)
     {
         var reached = Current >= 0 && !Goals.IsWood(world, Current) && Goals.IsDone(world, Current) ? Current : -1;
+        _waiting.Remove(reached);
         var next = -1;
         var late = -1;
 

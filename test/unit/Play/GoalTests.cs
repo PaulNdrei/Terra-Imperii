@@ -32,11 +32,16 @@ public sealed class GoalTests
     [Fact]
     public void After_the_food_the_goals_wait_for_the_quarry()
     {
-        AddFood();
+        _town.Building(BuildingType.Well, 4, 4);
         var quarry = _town.Site(BuildingType.Quarry, 40, 40);
+        Assert.Equal(("Mill", null), Next());
+        AddFood();
         Assert.Equal(("Quarry", null), Next());
+
+        // The good news comes once, also for a goal that waited before.
         World.Remove<Site>(quarry);
         Assert.Equal(("Homes", "Quarry"), Next());
+        Assert.Equal(("Homes", null), Next());
     }
 
     [Fact]

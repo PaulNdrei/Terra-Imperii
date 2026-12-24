@@ -255,7 +255,7 @@ internal sealed partial class TopBar : HFlowContainer
         idle.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         row.AddChild(Style.Row(4, idle, _idle));
         plate.AddChild(row);
-        plate.AddChild(Hanging(_growth, 25));
+        plate.AddChild(Hanging(_growth, 17));
         return plate;
     }
 

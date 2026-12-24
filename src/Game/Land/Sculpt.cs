@@ -102,6 +102,15 @@ internal sealed class Sculpt
         }
     }
 
+    /// <summary>Gives each point that is there now another color.</summary>
+    public void Tone(Func<Color, Color> paint)
+    {
+        for (var i = 0; i < _colors.Count; i++)
+        {
+            _colors[i] = paint(_colors[i]);
+        }
+    }
+
     /// <summary>Moves each point, then paints it again from its new place.</summary>
     public Sculpt Moved(Func<Vector3, Vector3> move, Func<Vector3, Color> paint)
     {

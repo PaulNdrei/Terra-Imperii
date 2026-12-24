@@ -29,7 +29,6 @@ internal static class Undergrowth
 
     private const float SmallEnd = 130;
     private const float FlowersChange = 62;
-    private const float BushChange = 26;
     private const float BushEnd = 280;
 
     private static readonly Color[] Petals =
@@ -86,8 +85,7 @@ internal static class Undergrowth
         {
             float[] limits = group.Key switch
             {
-                PlantKind.Bush or PlantKind.LowBush => [BushChange, BushEnd],
-                PlantKind.Stone => [BushEnd],
+                PlantKind.Bush or PlantKind.LowBush or PlantKind.Stone => [BushEnd],
                 PlantKind.Flowers => [FlowersChange, SmallEnd],
                 _ => [SmallEnd],
             };
@@ -101,16 +99,11 @@ internal static class Undergrowth
     public static Dictionary<PlantKind, DetailShape[][]> Shapes(Material plants, Material changing, Material stone)
     {
         DetailShape[][] Large(Mesh mesh, Material material) => [[new(mesh, material, Shadow: GeometryInstance3D.ShadowCastingSetting.On)], []];
-        DetailShape[][] Bush(int seed)
-        {
-            DetailShape Shape(bool isNear) => new(SmallMeshes.Bush(seed, isNear), plants, changing, GeometryInstance3D.ShadowCastingSetting.On);
-            return [[Shape(isNear: true)], [Shape(isNear: false)], []];
-        }
         DetailShape[][] Small(Mesh mesh, Material material) => [[new(mesh, material)], []];
         return new()
         {
-            [PlantKind.Bush] = Bush(3),
-            [PlantKind.LowBush] = Bush(14),
+            [PlantKind.Bush] = Large(SmallMeshes.Bush(3), plants),
+            [PlantKind.LowBush] = Large(SmallMeshes.Bush(14), plants),
             [PlantKind.Flowers] = [[new(SmallMeshes.Flowers(), plants, changing)], [new(SmallMeshes.Flowers(isFar: true), plants, changing)], []],
             [PlantKind.Reeds] = Small(SmallMeshes.Reeds(), plants),
             [PlantKind.TallGrass] = Small(SmallMeshes.TallGrass(), plants),

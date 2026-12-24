@@ -120,7 +120,7 @@ internal static class TreeMeshes
     {
         var (height, radius) = Wood(shape);
         var dark = color.Darkened(0.25f);
-        var sides = detail <= 1 ? 8 : detail == 2 ? 6 : detail == 4 ? 3 : 4;
+        var sides = detail == 0 ? 8 : detail <= 2 ? 6 : detail == 4 ? 3 : 4;
         var bend = Bend(height, radius);
         if (detail == 4)
         {
@@ -146,6 +146,9 @@ internal static class TreeMeshes
         var middle = balls.Aggregate(Vector3.Zero, (sum, ball) => sum + ball.Center) / balls.Length;
         middle.Y = Mathf.Lerp(low, high, 0.3f);
         var used = detail == 4 ? Few(balls, flat) : detail is 3 or Shadow ? [.. balls.OrderByDescending(ball => ball.Radius).Take(4)] : balls;
+
+        // The leaves cover the line between two balls, so less of each ball must go into the next one.
+        var inside = detail <= 1 ? 0.97f : 0.86f;
         for (var i = 0; i < used.Length; i++)
         {
             var own = i;
@@ -161,7 +164,7 @@ internal static class TreeMeshes
             {
                 for (var j = 0; j < used.Length; j++)
                 {
-                    if (j != own && ((point - used[j].Center) / new Vector3(1, flat, 1)).Length() < used[j].Radius * 0.86f)
+                    if (j != own && ((point - used[j].Center) / new Vector3(1, flat, 1)).Length() < used[j].Radius * inside)
                     {
                         return true;
                     }
@@ -240,8 +243,8 @@ internal static class TreeMeshes
     {
         var (shade, light) = (new Color("23452f"), new Color("5f8b4a"));
         sculpt.Tube(new(0, -0.5f, 0), new(0, 2.4f, 0), 0.34f, 0.22f, detail <= 2 ? 6 : 3, Bark.Darkened(0.2f), Bark);
-        var layers = detail <= 1 ? 8 : detail == 2 ? 6 : detail == 4 ? 2 : 4;
-        var sides = detail <= 1 ? 13 : detail == 2 ? 9 : detail == 4 ? 5 : 6;
+        var layers = detail <= 2 ? 6 : detail == 4 ? 2 : 4;
+        var sides = detail <= 2 ? 9 : detail == 4 ? 5 : 6;
         for (var layer = 0; layer < layers; layer++)
         {
             var part = (float)layer / layers;
@@ -281,7 +284,7 @@ internal static class TreeMeshes
     {
         var (shade, light) = (new Color("24422c"), new Color("5d8246"));
         sculpt.Tube(new(0, -0.5f, 0), new(0, 1.2f, 0), 0.24f, 0.2f, detail <= 2 ? 6 : 3, Bark, Bark);
-        var (rings, sides) = detail <= 1 ? (14, 11) : detail == 2 ? (9, 8) : detail == 4 ? (3, 4) : (5, 6);
+        var (rings, sides) = detail <= 2 ? (9, 8) : detail == 4 ? (3, 4) : (5, 6);
         var before = 0;
         for (var ring = 0; ring <= rings; ring++)
         {

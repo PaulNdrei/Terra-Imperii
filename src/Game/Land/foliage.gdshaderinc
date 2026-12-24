@@ -96,7 +96,7 @@ void vertex() {
 #ifdef NEAR
 	// A tree between the player and the city goes away. At eye level it stays, because then the player is in the wood.
 	vec3 eye = CAMERA_POSITION_WORLD - root;
-	gone = is_low ? 0.0 : smoothstep(2.8, 3.6, eye.y) * (1.0 - smoothstep(9.0, 15.0, length(eye - vec3(0.0, 5.0, 0.0))));
+	gone = smoothstep(2.8, 3.6, eye.y) * (1.0 - smoothstep(9.0, 15.0, length(eye - vec3(0.0, 5.0, 0.0))));
 #ifdef FALLING
 	gone *= hides;
 #endif
@@ -130,16 +130,25 @@ void fragment() {
 	float far = length(VERTEX);
 	vec3 face = normalize(cross(dFdy(VERTEX), dFdx(VERTEX)));
 	face *= dot(face, NORMAL) < 0.0 ? -1.0 : 1.0;
-	NORMAL = normalize(mix(NORMAL, face, mix(0.15, 0.32, smoothstep(25.0, 60.0, far)) * (1.0 - smoothstep(60.0, 160.0, far))));
+	float edge = 0.32 * (1.0 - smoothstep(50.0, 160.0, far));
+#ifdef NEAR
+	// Only the nearest trees have leaves of their own. This part ends before they change to the next detail.
+	float near = is_low ? 0.0 : 1.0 - smoothstep(24.0, 40.0, far);
+	edge *= 1.0 - near * 0.5;
+#endif
+	NORMAL = normalize(mix(NORMAL, face, edge));
 
-	// Dabs of light and dark, as from a brush. With large ones, a near crown looks like painted cloth. So they are as small
-	// as leaves there, and also weak next to the camera, where the mesh has its own leaves.
+	// Dabs of light and dark, as from a brush.
 	vec3 side = abs(turned);
 	vec2 around = side.y > max(side.x, side.z) ? place.xz : side.x > side.z ? place.zy : place.xy;
 	float dabs = texture(noise_map, around / 6.0).b * 0.5 + texture(noise_map, around / 2.6 + 0.3).g * 0.5;
+	float dab = smoothstep(0.38, 0.62, dabs);
+#ifdef NEAR
+	// Large dabs make a near crown look like painted cloth. So they are as small as leaves there, and soft.
 	float small = dot(texture(noise_map, around / 1.1).gb, vec2(0.5));
-	float near = 1.0 - smoothstep(26.0, 62.0, far);
-	float dab = mix(smoothstep(0.38, 0.62, dabs), 0.5 + (smoothstep(0.32, 0.68, small) - 0.5) * mix(0.3, 1.1, smoothstep(16.0, 34.0, far)), near) * smoothstep(0.1, 0.4, leaf);
+	dab = mix(dab, 0.5 + (smoothstep(0.32, 0.68, small) - 0.5) * mix(0.3, 1.1, smoothstep(16.0, 34.0, far)), near);
+#endif
+	dab *= smoothstep(0.1, 0.4, leaf);
 	vec3 color = COLOR.rgb * mix(0.88, 1.12, dab);
 	color.r += dab * 0.025 * step(0.1, leaf);
 	// Snow lies on the top of the leaves.

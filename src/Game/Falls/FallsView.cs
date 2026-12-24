@@ -92,7 +92,7 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
         var place = new Vector3(tree.X, land.HeightAt(tree.X, tree.Z), tree.Z);
         var far = GetViewport().GetCamera3D()?.GlobalPosition.DistanceTo(place) ?? 0;
         var (butt, crown) = _forms[tree.Shape];
-        var node = new FallingTree(tree, new(falling.AlongX, falling.AlongZ), land, Math.Min(ForestView.DetailAt(far), MostDetail), butt, crown, Fells.Lengths(Fells.Logs(stump)));
+        var node = new FallingTree(tree, new(falling.AlongX, falling.AlongZ), land, Math.Min(land.Forest.DetailOf(tree, far), MostDetail), butt, crown, Fells.Lengths(Fells.Logs(stump)));
         AddChild(node);
         var logs = new TrunkLogs(node, Fells.Logs(stump), land, _logs);
         AddChild(logs);

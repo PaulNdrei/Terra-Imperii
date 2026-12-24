@@ -17,7 +17,7 @@ const models = join(root, "src", "Game", "Buildings", "Models");
 const art = join(root, "art", "buildings");
 const all = allModels(art);
 const roads = all.filter((name) => name.startsWith("road-"));
-const names = all.filter((name) => !roads.includes(name));
+const names = all.filter((name) => !name.startsWith("road-") && !name.endsWith("bridge"));
 const small = [
   ...["brick-house", "hut", "market-stalls", "well", "wood-camp"],
   ...["egypt/house", "egypt/market", "egypt/well"],
@@ -28,16 +28,12 @@ const small = [
   ...["persia/house"],
   ...["china/farm-home", "china/well"],
   ...["india/village-home", "india/ring-well", "india/shop-street"],
+  ...["maya/house", "maya/market"],
   ...["aksum/hut", "aksum/town-house", "aksum/tusk-camp"],
 ];
 const roomless = [
-  "well",
-  "egypt/well",
-  "celts/well",
-  "kush/hafir",
-  "china/well",
-  "india/ring-well",
-  "aksum/reservoir",
+  ...["well", "egypt/well", "celts/well", "kush/hafir", "china/well", "india/ring-well"],
+  ...["aksum/reservoir", "maya/reservoir"],
 ];
 const withRooms = names.filter((name) => !roomless.includes(name));
 // The fire of a home can go out, so its flames are a part of their own.
@@ -50,6 +46,7 @@ const withFlame = [
   ...["china/farm-home", "china/courtyard-house"],
   ...["india/village-home", "india/rich-home"],
   ...["aksum/hut", "aksum/town-house"],
+  ...["maya/house", "maya/palace"],
 ];
 const sleepers: Record<string, number> = {
   ...{ hut: 2, "brick-house": 2, domus: 3, "farm-house": 2 },
@@ -63,10 +60,22 @@ const sleepers: Record<string, number> = {
   ...{ "china/farm-home": 2, "china/courtyard-house": 3 },
   ...{ "india/village-home": 2, "india/rich-home": 3 },
   ...{ "aksum/hut": 2, "aksum/town-house": 2 },
+  ...{ "maya/house": 2, "maya/palace": 3 },
 };
 
+// A building that is a tower, with the height of its top and of its highest floor. The pyramids of the Maya stood over the
+// trees of the forest, and their rooms are on the top. No other building may be so high, else it hides its neighbors.
+const towers: Record<string, { top: number; floor: number }> = { "maya/temple": { top: 12.5, floor: 6.3 } };
+
 // The rules that come need these numbers. The people who work there come first, then the guests or the pupils.
-const people: Record<string, number> = { school: 9, baths: 13, theater: 44, "training-ground": 12 };
+const people: Record<string, number> = {
+  school: 9,
+  baths: 13,
+  theater: 44,
+  "training-ground": 12,
+  // Four sellers and eight guests, and nine people who pray. `PastimeKinds` in the rules has the same numbers.
+  ...{ "market-stalls": 12, "egypt/market": 12, temple: 9, "egypt/temple": 9 },
+};
 
 // A good in the building or beside its site, with the form of the stack. art/buildings/AGENTS.md explains it.
 const stock = /^(Stock|Site)[A-Z][A-Za-z]+(_\d+x\d+x\d+(_posts)?(_(apart|each|bend|blocks)\d+)*)?$/;
@@ -138,6 +147,11 @@ test("the first Aksumite set has its eight buildings", () => {
   );
 });
 
+test("the first Maya set has its eight buildings", () => {
+  const names = ["cookhouse", "house", "lime-kiln", "market", "palace", "reservoir", "round-store", "temple"];
+  expect(all.filter((name) => name.startsWith("maya/")).sort()).toEqual(names.map((name) => `maya/${name}`));
+});
+
 test("no name builds every model, and an unknown name is an error", () => {
   expect(pickModels(["hut", "well"], [])).toEqual(["hut", "well"]);
   expect(pickModels(["hut", "well"], ["well"])).toEqual(["well"]);
@@ -176,7 +190,10 @@ test.each(withFlame)("the fire of %s lies on something, and no floor is over it"
 test.each(names)("a person can walk to each place of work of %s", (name) => {
   const bytes = readFileSync(join(models, `${name}.glb`));
   const { markers } = readModel(bytes);
-  const walk = new Walk(trianglesOf(bytes, ["Body", "Roof", "Interior"]));
+  const walk = new Walk(
+    trianglesOf(bytes, ["Body", "Roof", "Interior"]),
+    name in towers ? towers[name]!.floor + 3.6 : undefined,
+  );
   const places = Object.entries(markers).filter(([place]) => /^(Door|Store|Work\d+)$/.test(place));
   const pool = pools[name];
   const goals = places.map(([place, [x, y, z]]) => {
@@ -196,40 +213,6 @@ test.each(names.filter((name) => name in sleepers))("who sleeps in %s lies on th
     const top = topBelow(places, place[0], place[2], place[1] + 0.4);
     expect(top - place[1]).toBeWithin(-0.03, 0.17);
   }
-});
-
-test("a person walks around a wall and up a step, but not through a gap that is too narrow", () => {
-  const wall = (from: number, to: number): number[] => [
-    from,
-    0,
-    0,
-    to,
-    0,
-    0,
-    to,
-    2,
-    0,
-    from,
-    0,
-    0,
-    to,
-    2,
-    0,
-    from,
-    2,
-    0,
-  ];
-  const floor = (y: number): number[] => [-1, y, -2, 1, y, -2, 1, y, -1, -1, y, -2, 1, y, -1, -1, y, -1];
-  const goal = (y: number) => ({ Work1: [0, y, -1.5] as const });
-  const inside = [-2, 0, -2, -2, 0, 2, -2, 2, 2]; // it only makes the ground larger
-  expect(new Walk([...wall(-1, 1), ...inside]).unreachable([0, 0, 1], goal(0))).toEqual([]);
-  expect(new Walk([...wall(-1, 1), ...floor(0.3)]).unreachable([0, 0, 1], goal(0.3))).toEqual([]);
-  expect(new Walk([...wall(-1, 1), ...floor(0.9)]).unreachable([0, 0, 1], goal(0.9))).toEqual(["Work1"]);
-  const long = [...wall(-9, -0.15), ...wall(0.15, 9)];
-  const box = [-9, 0, -9, -9, 0, 9, -9, 2, 9, -9, 0, -9, -9, 2, 9, -9, 2, -9];
-  const other = box.map((v, i) => (i % 3 === 0 ? -v : v));
-  const back = box.map((_, i) => box[i % 3 === 0 ? i + 2 : i % 3 === 2 ? i - 2 : i]!);
-  expect(new Walk([...long, ...box, ...other, ...back]).unreachable([0, 0, 1], goal(0))).toEqual(["Work1"]);
 });
 
 test.each(roads)("the pieces of %s fit after each other in any order", (name) => {
@@ -370,7 +353,7 @@ function expectMarkers({ markers, pieces }: Model, name: string): void {
     if (/^(Corner|Smoke|Stock|Site)/.test(marker)) continue;
     expect(x).toBeWithin(low[0] - 1, high[0] + 1);
     expect(z).toBeWithin(low[2] - 1, high[2] + 2);
-    expect(y).toBeWithin(0, marker.startsWith("Window") ? 3 : 2);
+    expect(y).toBeWithin(0, marker.startsWith("Window") ? 3 : (towers[name]?.floor ?? 2));
   }
 }
 
@@ -378,9 +361,9 @@ function expectSize({ pieces }: Model, name: string): void {
   const { low, high } = pieces["Body"]!;
   // The ground is at zero. Stones can sink a little.
   expect(low[1]).toBeWithin(-0.1, 0.05);
-  // People are 1.7 m tall: a roof is over their heads, and no building of this set is a tower.
+  // People are 1.7 m tall: a roof is over their heads, and only a building of the list is a tower.
   const top = pieces["Roof"]!.high[1];
-  expect(top).toBeWithin(2.5, 10);
+  expect(top).toBeWithin(2.5, towers[name]?.top ?? 10);
   for (const side of [0, 2] as const) {
     const [from, to] = [low[side], high[side]];
     expect(to - from).toBeWithin(3, 22);

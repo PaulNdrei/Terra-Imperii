@@ -12,7 +12,8 @@ const open = (name: string, parts: readonly string[]): Record<string, Faces> => 
   const bytes = readFileSync(join(models, `${name}.glb`));
   return Object.fromEntries(parts.map((part) => [part, facesOf(bytes, [part])]));
 };
-const buildings = names.filter((name) => !name.startsWith("road-"));
+const bridges = names.filter((name) => name.endsWith("bridge"));
+const buildings = names.filter((name) => !name.startsWith("road-") && !bridges.includes(name));
 
 /** A square of one metre that looks up. */
 function square(y: number, color: number, slope = 0, flip = false): Faces {
@@ -62,6 +63,16 @@ test.each(buildings)("no face of %s flickers", (name) => {
 test.each(names.filter((name) => name.startsWith("road-")))("no face of %s flickers", (name) => {
   for (const piece of ["Near1", "Near2", "Near3", "Far", "End"])
     expect(words(flickers(open(name, [piece])))).toEqual([]);
+});
+
+// The pieces of one span lie together in the game.
+test.each(bridges)("no face of %s flickers", (name) => {
+  for (const number of [1, 2, 3]) {
+    const kind = number === 3 ? 1 : number;
+    const span = [`Piles${kind}`, `Cap${kind}`, "Beams", `Floor${number}`, `Rail${number}`];
+    expect(words(flickers(open(name, span), span))).toEqual([]);
+  }
+  expect(words(flickers(open(name, ["RampFloor", "RampRail", "Heads"])))).toEqual([]);
 });
 
 test("no face of a tool in a hand flickers", () => {

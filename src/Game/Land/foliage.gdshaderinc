@@ -6,6 +6,10 @@
 
 // True for a bush, a flower and high grass, which go away under many feet. A tree stays.
 uniform bool is_low = false;
+#ifdef NEAR
+// Where the look of a near crown begins to go away, and where it is gone. `NearLeaves.LookAt` gives both.
+global uniform vec2 near_look;
+#endif
 
 varying vec3 place;
 varying float leaf;
@@ -102,6 +106,8 @@ void vertex() {
 	COLOR.rgb = mix(COLOR.rgb, gold * (0.35 + light_part * 1.35), turning);
 	COLOR.rgb = mix(COLOR.rgb, vec3(0.56, 0.48, 0.42) * (0.5 + light_part), bare);
 	COLOR.rgb = mix(COLOR.rgb, vec3(light_part) * vec3(0.96, 1.0, 0.92), leaf * winter() * 0.28 * (1.0 - falls));
+	float is_blade = step(0.03, UV.y) * step(UV.y, 0.09);
+	COLOR.rgb = mix(COLOR.rgb, vec3(0.92, 0.78, 0.50) * (0.25 + light_part), is_blade * (summer() * 0.25 + autumn() * 0.55 + winter() * 0.5));
 	cloud = cloud_light(root.xz);
 
 	// A slow wave of wind goes over the land, and each leaf also shakes a little.
@@ -156,13 +162,25 @@ void fragment() {
 	float far = length(VERTEX);
 	vec3 face = normalize(cross(dFdy(VERTEX), dFdx(VERTEX)));
 	face *= dot(face, NORMAL) < 0.0 ? -1.0 : 1.0;
-	NORMAL = normalize(mix(NORMAL, face, 0.32 * (1.0 - smoothstep(50.0, 160.0, far))));
+	float edge = 0.32 * (1.0 - smoothstep(50.0, 160.0, far));
+#ifdef NEAR
+	// Only the nearest trees have leaves of their own. This part ends before they change to the next detail.
+	float near = is_low ? 0.0 : 1.0 - smoothstep(near_look.x, near_look.y, far);
+	edge *= 1.0 - near * 0.5;
+#endif
+	NORMAL = normalize(mix(NORMAL, face, edge));
 
 	// Dabs of light and dark, as from a brush.
 	vec3 side = abs(turned);
 	vec2 around = side.y > max(side.x, side.z) ? place.xz : side.x > side.z ? place.zy : place.xy;
 	float dabs = texture(noise_map, around / 6.0).b * 0.5 + texture(noise_map, around / 2.6 + 0.3).g * 0.5;
-	float dab = smoothstep(0.38, 0.62, dabs) * smoothstep(0.1, 0.4, leaf);
+	float dab = smoothstep(0.38, 0.62, dabs);
+#ifdef NEAR
+	// Large dabs make a near crown look like painted cloth. So they are as small as leaves there, and soft.
+	float small = dot(texture(noise_map, around / 1.1).gb, vec2(0.5));
+	dab = mix(dab, 0.5 + (smoothstep(0.42, 0.58, small) - 0.5) * mix(0.3, 1.2, smoothstep(near_look.x * 0.8, near_look.y, far)), near);
+#endif
+	dab *= smoothstep(0.1, 0.4, leaf);
 	vec3 color = COLOR.rgb * mix(0.88, 1.12, dab);
 	color.r += dab * 0.025 * step(0.1, leaf);
 	// Snow lies on the top of the leaves.

@@ -68,7 +68,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         Clock.IsWinter(world.Now) && Clock.TimeOfDay(world.Now) - Bedtime(world, person) is >= 0 and < NeedSystem.Interval;
 
     // With warm clothes, the walk home in the dark is no danger, so the winter day is longer.
-    private static int Bedtime(World world, Entity person) =>
+    internal static int Bedtime(World world, Entity person) =>
         Clock.NightStart + (person.Id % 7 * 40) + (Clock.IsWinter(world.Now) && Garment.IsWarm(world, person) ? Garment.LongerDay : 0);
 
     /// <summary>A person sleeps until the morning, and longer after a bad night.</summary>

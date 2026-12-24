@@ -28,9 +28,16 @@ A machine can stop at any moment: a limit, a crash, a closed session. **Only wha
 - **Built files wait.** Push the script of a model, a sound or a picture at each step. Push the built file only when it is good, because each version stays in the repository for ever.
 - **Never push a secret,** also not for one commit.
 
-## Spend little
+## Spend well
 
-- **Opus decides, Sonnet writes.** Use Opus for research, design, visual work and reviews of risky code. Give Sonnet a piece when you know exactly what the result must be.
+The person wants very good results more than a small bill. So save only where the result stays the same.
+
+- **Opus decides, Sonnet writes.** Before you write a piece yourself, ask: could I say in some lines what is right, and does a test or a command prove it? Then start a sub-agent with Sonnet 5.6 for it. It is faster, and it keeps your own context for the hard parts.
+  - **Sonnet:** code after a clear plan and a failing test, more tests of a known kind, a new row of data, texts in both languages, a rename, a move or a split of a file, a simple merge conflict, docs, pictures and long checks.
+  - **Opus:** the plan, the rules of play, the architecture, saves and network, everything that somebody must judge with the eyes, a fault with no known cause, a conflict where two wishes meet, and the last review.
+  - **Give it all that it needs:** the files, the result, the pattern to follow, the command that proves it, and what it must not touch. Then read its diff yourself.
+  - **When its result is wrong two times,** do the piece with Opus. Never accept a weaker result because it was cheap.
+  - **Do a very small piece yourself.** A brief that is longer than the change saves nothing.
 - **Work in parallel only on pieces that touch different files.** When the pieces need each other, do them in order.
 - **Give each parallel writer its own copy of the repository.** Use a fresh clone in a temporary folder. Remove it after the merge.
 - **When you cannot start sub-agents,** do each review yourself as a separate step: read only the issue and the diff, as if another agent wrote it. For a change with rules, saves or a new look, this is not enough: add the label `needs-review` to the PR, and leave auto-merge off until another session answers.

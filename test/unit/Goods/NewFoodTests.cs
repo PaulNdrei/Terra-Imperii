@@ -88,6 +88,12 @@ public sealed class NewFoodTests
     public void Two_cities_trade_a_new_food()
     {
         var (town, city, ours, _) = Neighbors.Two([(Good.Stone, 80)], [(Good.Barley, 80)]);
+
+        // Three people who are thirsty at the same moment have no messenger. Real people are not so equal.
+        foreach (var ((person, needs), i) in Ownership.All<Needs>(town.World, city).Select((item, i) => (item, i)).ToArray())
+        {
+            town.World.Set(person, needs with { Water = 500 + (i * 200) });
+        }
         town.Meet(city);
         var offer = Market.Offer(town.World, city, Ownership.FirstCity, 0);
         Assert.Equal((Good.Barley, Good.Stone), (offer?.Brings.Good, offer?.Takes.Good));

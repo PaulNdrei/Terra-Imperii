@@ -43,11 +43,25 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 
 One entity has the whole life of a tree (`Sim/Forests`): `Tree`, then `Stump` with `Falling`, then `Sapling`, then `Tree` again. `ForestSystem` looks at one stump and one young tree in two seconds, so a large forest costs nothing. `Game/Falls` shows the fall from the clock of the rules, with the curve of `Play/Falls/TreeFall.cs`. The logs roll to `Fells.PilePlace`, and `LoosePiles` gives the place of each log, so the pile of the rules takes their place with no jump. The sound (`falling_tree` in `art/music/synth/work.py`), the curve and `Falling.Ticks` have the same moments: change them together. `Game/Land/Regrowth.cs` draws the stumps and the young trees.
 
+A tree has five details (`Game/Land/TreeMeshes.cs`), and `ForestView` has their distances. The two nearest ones have many leaves, from `NearLeaves`: one row says the form of the leaves of each kind. The leaves lie on the faces of the crown. The second detail has about half of them, at the same places and in a simple form. So the outline stays the same when the detail changes. A dense wood is near the limit of triangles in `scripts/capture.ts`: when a near tree gets more, the second detail must get less. `TreeTests` checks the sum. A tree that falls asks `ForestView.DetailOf` for the detail that it had.
+
 ## The paths in the grass
 
 `Sim/Trails` remembers where people walk, as a component of the land. Once in a second, `TrailSystem` adds a little to the cell of each walker with an aim, or to the worn cell beside it, so that many equal ways become one path. The squares heal in turns. No rule reads it, so a path never makes a walk faster: each change of the speed would repair the ways of everybody. `Play/Trails` makes one picture of the whole map, and `Game/Land/TrailView` gives it to the shaders. `worn_at` in `common.gdshaderinc` is the wear of a place. With fog, `Veil` keeps the paths as they were at the last look.
 
 `Sim/Herding` knows only the place of a flock and its wool. `Play/Herding` makes twelve sheep from it: they follow the trail of the shepherd, go through the gate one after another, and keep out of walls, fields and water. No rule reads them and no save has them. `Game/Life/FlockView` draws them. `Pen` has the plan of `art/buildings/sheepfold.py` in numbers: change them together.
+
+## Bridges and other floors over the ground
+
+A bridge is a building with a `Deck` in its row of `BuildingKinds`, and with a `Length` in the world. No rule asks for the type, so a new kind of bridge is a new row with a model. `Crossings.Plan` finds the banks from any cell before the water. The order, the plan at the pointer and the tests all use it.
+
+- **The ways**: `CostMap.Pave` puts the floor in the map of the ways. Two bits of each cell say along which axis its floor goes, so people come on it only at its ends. The third value of these bits is free for the floor of a city wall (#248).
+- **The height**: `Floors.HeightAt` in the rules. On the screen, use `LandView.FloorAt` for the feet, and `WaterAt` for the water below a bridge.
+- **The work**: in the rules, the builders stand on the first cell and only count work. On the screen, `Play/Build/DeckPlan` has one job for each log, pile and group of boards, and `DeckCrew` gives the jobs to the people. `BridgeView` gives the crew as much time as the rules say. A job goes backwards when people take the bridge down. Nothing moves without a person who holds it, and `DeckCrewTests` keep it so. When you change a job, change the work in `BuildingKinds` too, or the people run.
+- **The model** has pieces and no fixed size. `Game/Buildings/DeckPieces` bends them along the bridge, and it moves only the points. So a long thing in the model needs many points along its length.
+- **The river**: `LandView.StirAt` makes the foam at a thing that stands in the water.
+
+`--scene=crossing` shows a bridge with homes on the other bank, and `--bridge=400` stops the work there.
 
 ## Combat
 
@@ -85,9 +99,15 @@ A viewer is the number of a city, or of a person on the way to another city. `Si
 
 **The shaders read one picture of the land:** `Play/Sight/SightPicture` paints how well each place is seen and known, before and after the last look, and `Game/Land/SightView` gives it to `World/air.gdshaderinc`. `air_at` lays the fog over each thing. Use `drawn(root)` for a plant or a rock, and `is_out_of_sight` for an animal.
 
-And before the neighbor thinks with it (#163): a map holds no buildings of its own city and no number of people, and it does not say who told the news.
+**The mind of a computer city asks `Outlook`,** and never the world, about another city. `Outlook` gives its known buildings, the people whom it believes to live there, and the stores as its last traveller saw them (`StoreNews`). With absolute vision it gives the true world. `OneDoorTests` reads the text of the files of the mind and fails when it finds a usual way to look past `Outlook`. It has a list of these files and of each look at the truth that is right, with its reason. It cannot find each possible way, so a new file of the mind or a new kind of question needs its line there.
 
-The mind of the neighbor (#163) still knows all, so absolute vision is the first option of a new game. When the neighbor asks `Sights` too, put `Fog` first in the row `Sight` of `Play/Setup/GameSetup.cs`. `GameChoices.Land(12) with { Vision = new(IsMapKnown: true, HasFog: true) }` turns the fog on in a test, and `--vision=fog` in the game.
+- `KnownBuilding.Told` says who told the city about a building first: its own eyes, a messenger, a trader, a scout, a guest or a friend. `Rumors` gives it to the page of the relation.
+- `Scouts` sends people to look for the other city, at an old wrong, and at land where the mayor wants to build.
+- `KnownBorders` gives the borders that a city knows. `Territory` alone gives the true ones, for the player's rules and the picture.
+- `SharedView` is the agreement of two friends to see what the other one sees. `SightSystem` adds the eyes of the friend. It ends after its time, by the order `EndAgreement`, or when the doors close.
+- What happens at the door of the other city is true, because the messenger stands there. What the own city knows changes only when that person is home.
+
+A new game has a known map with fog of war, because the picture and the mind of the neighbor both follow the fog. A test and `bun run capture` have absolute vision without an option. `GameChoices.Land(12) with { Vision = new(IsMapKnown: true, HasFog: true) }` turns the fog on in a test, and `--vision=fog` in the game.
 
 ## Play together
 
@@ -110,9 +130,10 @@ To add a choice:
 
 1. `art/maps/recipes/<name>.json`: the rectangle of the Earth, the city, the river and the hills. Read `art/maps/AGENTS.md`.
 2. `src/Play/Words/en.json` and `es.json`: `place.<name>` and `place.<name>.help`.
-3. `bun run maps <name>` writes `src/Sim/Terrain/Maps/<name>.map` and the picture of its card, `src/Play/Maps/Pictures/<name>.jpg`. The page of a new game finds both by the name, so the code of the game does not change.
-4. `src/Sim/Water/Climate.cs`: the rain of the place. Without a row, it has enough rain. Then play some years with no player, because a dry land can starve a village.
-5. `bun run capture <file.png> --map=<name>`: look at it.
+3. `bun run maps <name>` writes `src/Sim/Terrain/Maps/<name>.map` and its pictures in each style of a people, `src/Play/Maps/Pictures/<name>-<style>.webp` and `<name>-<style>-small.webp`. The page of a new game finds them by the name, so the page needs no other code.
+4. `src/Play/Maps/LandCharacter.cs` and `src/Play/Maps/WaterLook.cs`: a row with the colors of the place. Without one, it looks like the middle of Italy.
+5. `src/Sim/Water/Climate.cs`: the rain of the place. Without a row, it has enough rain. Then play some years with no player, because a dry land can starve a village.
+6. `bun run capture <file.png> --map=<name>`: look at it.
 
 ## Add a good
 
@@ -121,7 +142,7 @@ The rules read a good from its row, and a test names each place that is missing.
 1. `Sim/Goods/Good.cs`: the name at the end of the list, and its row. The row says the weight, the price, how much it feeds, the mood of the meal, how homes keep it, which peoples grow it, and if people wear it or fight with it. A meal with a new mood needs a `MoodCause` in `Sim/Moods/Mood.cs` and its `mood.*` words. A weapon needs its numbers in `Sim/Combat/Weapons.cs`. `test/unit/Goods` adds such a row and plays with it.
 2. `Play/Words/en.json` and `es.json`: `good.*` and `units.*`, and `life.chart.*` for food. A people can have another word, such as `good.Bread@Egypt` in its own file `en/egypt.json`.
 3. `Game/Goods/GoodLooks.cs`: its row, with the form, the pile, the load of a person, the sound and the picture of the buttons. A people can have its own row.
-4. Each model of a building that keeps it needs a marker with its form, such as `StockBread_4x2x2` (`art/buildings/AGENTS.md`).
+4. Each model of a building that keeps it needs a marker with its form, such as `StockBread_4x2x2` (`art/buildings/AGENTS.md`). A good that a market shows is also in `StockPlaces.OnStalls`, and each market has a marker for it.
 
 A people whose crop is not grain also needs its own words for the sentences that name grain, such as `about.Farm@Egypt`. `CivilizationKinds.CropWords` lists them, and each missing one is a gap of that people. Its field still looks like grain, because `Game/Farms/FieldView.cs` and `crop.gdshader` have only one form. It also needs its own way to bread. The mill takes only grain (`Sim/Buildings/BuildingKinds.cs`).
 
@@ -163,6 +184,18 @@ To see all places, search for `BuildingType.Bakery`.
 5. Its sound \* (`art/music/recipes.py`, `Game/Audio/Sound.cs`). A new `Deed` needs its sound in `Game/Audio/WorkSounds.cs`, and a test names a missing one. A place that sounds all the time goes in `Play/Hearing/TownEar.cs`. Then add its place in the pictures \* (`Demo.cs`), and the web page when it is a large feature \*.
 
 6. If the city must learn it first: `Opens` in a row of `PieceKinds`. See the next part.
+
+## Add a place for the free time
+
+People visit it when nothing needs them, and the visit makes them happier.
+
+1. `Sim/Pastimes/Pastime.cs`: one row in `Shared` for all peoples. For one people, such as the baths of Rome, set `Pastimes` in its file of `Sim/Civilizations/Peoples`. The row says how many visitors fit in, how much joy they get and how often they choose it.
+2. The reason of the mood: `Sim/Moods/Mood.cs`, one for near and one for far. Add them at the end.
+3. A new movement needs a `Deed` in `Sim/Actions/Act.cs`, a clip in `art/people/moves/` and a line in `Game/Play/Motions.cs` \*.
+4. The model needs the marker `Work1`, `Work2` and so on, one for each visitor. `IndoorsTests` proves that a body can walk to each one and that nobody stands in another one. A place where people also work needs own places for the workers.
+5. `Play/Words/en.json` and `es.json`: `mood.*`, `goes.*`, `does.*`, `order.out.*` and `hand.*`.
+
+`Sim/Pastimes/PastimePlan.cs` decides who goes where. The rules only know that a visitor is in the building. `Game/Play/VisitorView.cs` walks the body between the tables.
 
 ## Add a piece of knowledge
 

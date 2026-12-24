@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Godot;
 using Terra.Game.Land;
+using Terra.Play.Maps;
 using Terra.Sim.Terrain;
 using Xunit;
 using SimLand = Terra.Sim.Terrain.Land;
@@ -79,20 +80,31 @@ public sealed class RiverBankTests
     }
 
     [Fact]
+    public void A_pile_of_a_bridge_makes_less_foam_than_a_stone_and_only_beside_it()
+    {
+        var land = ReliefOf("12");
+        var (cleared, flow) = (Enumerable.Repeat(1f, land.Size * land.Size).ToArray(), new Vector2[land.Size * land.Size]);
+        var foam = GroundCover.Foam(land, cleared, flow, [new(300, 300)]);
+        Assert.InRange(land.Sample(foam, 300, 300), 0.3f, 0.7f);
+        Assert.InRange(land.Sample(foam, 304, 300), 0, 0.05f);
+        Assert.Equal(0, GroundCover.Foam(land, cleared, flow, []).Max());
+    }
+
+    [Fact]
     public void The_foam_goes_away_together_with_its_stone()
     {
         var land = ReliefOf("12");
         var (cleared, flow) = (new float[land.Size * land.Size], new Vector2[land.Size * land.Size]);
         float FoamAt(float[] foam, RiverStone stone) => land.Sample(foam, stone.Place.X, stone.Place.Z);
-        var before = GroundCover.Foam(land, cleared, flow);
+        var before = GroundCover.Foam(land, cleared, flow, []);
         Assert.All(land.Stones, stone => Assert.True(FoamAt(before, stone) > 0.2f));
 
         // A building takes the first stone and all the others of its group.
         var (x, z) = (land.Stones[0].Place.X, land.Stones[0].Place.Z);
         GroundCover.Fill(land, cleared, [new(x - 25, z - 25), new(x + 25, z - 25), new(x + 25, z + 25), new(x - 25, z + 25)]);
-        var after = GroundCover.Foam(land, cleared, flow);
-        var side = Undergrowth.Tiles(land);
-        var drawn = Enumerable.Range(0, side * side).SelectMany(tile => Undergrowth.Find(land, cleared, cleared, tile % side, tile / side))
+        var after = GroundCover.Foam(land, cleared, flow, []);
+        var (kinds, side) = (new GroundKinds(land, LandCharacter.New), Undergrowth.Tiles(land));
+        var drawn = Enumerable.Range(0, side * side).SelectMany(tile => Undergrowth.Find(land, kinds, cleared, cleared, tile % side, tile / side))
             .Where(item => item.Kind == PlantKind.RiverStone).Select(item => item.Copy.Place).ToHashSet();
         var alone = land.Stones.Where(stone => !drawn.Any(place => place.DistanceTo(stone.Place) < 12)).ToList();
         Assert.Contains(land.Stones[0], alone);
@@ -105,8 +117,8 @@ public sealed class RiverBankTests
 
     private static List<(PlantKind Kind, Copy Copy)> Plants(Relief land)
     {
-        var (none, side) = (new float[land.Size * land.Size], Undergrowth.Tiles(land));
-        return [.. Enumerable.Range(0, side * side).AsParallel().SelectMany(tile => Undergrowth.Find(land, none, none, tile % side, tile / side))];
+        var (none, kinds, side) = (new float[land.Size * land.Size], new GroundKinds(land, LandCharacter.New), Undergrowth.Tiles(land));
+        return [.. Enumerable.Range(0, side * side).AsParallel().SelectMany(tile => Undergrowth.Find(land, kinds, none, none, tile % side, tile / side))];
     }
 
     private static bool IsOn(HashSet<(int, int)> ways, Vector3 place, float reach)

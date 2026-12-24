@@ -89,4 +89,12 @@ public sealed class BridgeDraftTests
             (Refusal[])[Refusal.NothingToCross, Refusal.TooWide, Refusal.BanksTooDifferent, Refusal.OnlyWayOver],
             reason => Assert.NotEqual($"refusal.{reason}", texts[$"refusal.{reason}"]));
     }
+
+    [Fact]
+    public void A_click_finds_each_part_of_a_bridge()
+    {
+        var bridge = Construction.Found(_town.World, Drag(new(37, 20), new(47, 20)).Building, true);
+        var flat = FlatPlace.All(_town.World);
+        Assert.All(_town.World.Get<Building>(bridge).Cells(), cell => Assert.Equal(new(bridge.Id, 0), flat[cell]));
+    }
 }

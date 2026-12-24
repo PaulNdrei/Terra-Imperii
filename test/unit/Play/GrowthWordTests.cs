@@ -39,7 +39,7 @@ public sealed class GrowthWordTests
         }
         var lines = GrowthWords.Families(town.World, English);
         Assert.Equal(
-            ["No home has two free beds. Build a hut", $"Little food: for {CityWords.Days(English, Pantry())} days with the new family, and 3.5 are needed. Build a farm", "Little wood to welcome more people: 3 of 4 logs. Build a wood camp", "People are unhappy. What hurts most: Has nothing to do. Give them work"],
+            ["No home has two free beds. Build a hut", $"Little food: for {CityWords.Days(English, Pantry())} days with the new family, and 3.5 are needed. Build a farm", "Little wood to welcome more people: 3 of 4 logs. Build a wood camp", "People are unhappy. What hurts most: the lack of work. Give people work"],
             Missing(lines));
         Assert.Equal([BuildingType.Hut, BuildingType.Farm, BuildingType.WoodCamp, null], lines.Select(line => line.Help!.Build));
         Assert.Equal(4, lines[^1].People.Count);
@@ -150,18 +150,19 @@ public sealed class GrowthWordTests
 
     // Each reason that hurts has something that helps. When nothing can help, the words say so.
     [Theory]
-    [InlineData(MoodCause.Hungry, 1, "Build a farm", BuildingType.Farm)]
-    [InlineData(MoodCause.Hungry, 80, "The city has enough. Leave more people free to carry it", null)]
-    [InlineData(MoodCause.Porridge, 80, "Build a farm", BuildingType.Farm)]
-    [InlineData(MoodCause.Cold, 1, "Build a wood camp", BuildingType.WoodCamp)]
-    [InlineData(MoodCause.Cold, 80, "The city has enough. Leave more people free to carry it", null)]
-    [InlineData(MoodCause.Thirsty, 80, "Build a well near the homes", BuildingType.Well)]
-    [InlineData(MoodCause.WaterFar, 80, "Build a well near the homes", BuildingType.Well)]
-    [InlineData(MoodCause.Homeless, 80, "Build a hut", BuildingType.Hut)]
-    [InlineData(MoodCause.LongWalk, 80, "Build a hut near the work", BuildingType.Hut)]
-    [InlineData(MoodCause.Tired, 80, "Build a hut near the work", BuildingType.Hut)]
-    [InlineData(MoodCause.Ill, 80, "Food, water and a warm home heal them", null)]
-    [InlineData(MoodCause.Grief, 80, "Only time helps", null)]
+    [InlineData(MoodCause.Hungry, 1, "hunger. Build a farm", BuildingType.Farm)]
+    [InlineData(MoodCause.Hungry, 80, "hunger. The city has enough. Leave more people free to carry it", null)]
+    [InlineData(MoodCause.Porridge, 80, "meals without bread. Build a farm", BuildingType.Farm)]
+    [InlineData(MoodCause.Cold, 1, "the cold. Build a wood camp", BuildingType.WoodCamp)]
+    [InlineData(MoodCause.Cold, 80, "the cold. The city has enough. Leave more people free to carry it", null)]
+    [InlineData(MoodCause.Thirsty, 80, "thirst. Build a well near the homes", BuildingType.Well)]
+    [InlineData(MoodCause.WaterFar, 80, "water far from home. Build a well near the homes", BuildingType.Well)]
+    [InlineData(MoodCause.Homeless, 80, "the lack of a home. Build a hut", BuildingType.Hut)]
+    [InlineData(MoodCause.LongWalk, 80, "the long walk to work. Build a hut near the work", BuildingType.Hut)]
+    [InlineData(MoodCause.Tired, 80, "too little sleep. Build a hut near the work", BuildingType.Hut)]
+    [InlineData(MoodCause.Ill, 80, "bad health. Food, water and warm homes help", null)]
+    [InlineData(MoodCause.NoWork, 80, "the lack of work. Give people work", null)]
+    [InlineData(MoodCause.Grief, 80, "the loss of a relative. Only time helps", null)]
     public void Each_reason_of_a_bad_mood_has_its_repair(MoodCause cause, int goods, string repair, BuildingType? build)
     {
         var (town, _) = Hamlet(1, 2, (Good.Bread, goods), (Good.Wood, goods));
@@ -173,7 +174,7 @@ public sealed class GrowthWordTests
         foreach (var line in new[] { GrowthWords.Families(town.World, English)[^1], GrowthWords.Births(town.World, English)[^1] })
         {
             Assert.Equal(GrowthPart.Mood, line.Part);
-            Assert.EndsWith($". {repair}", line.Text);
+            Assert.EndsWith($". What hurts most: {repair}", line.Text);
             Assert.Equal(build, line.Help!.Build);
 
             // A click goes to the repair, or to the people when no place helps.
@@ -285,6 +286,12 @@ public sealed class GrowthWordTests
         Assert.Equal("Goes on to another place", PersonWords.Doing(town.World, English, person.Id));
         Assert.DoesNotContain(CityWords.AllNotices(town.World, English), item => item.Key == "notice.traveller");
     }
+
+    [Theory]
+    [InlineData(1, 1, "Aquí viven 1 adulto y 1 niño.")]
+    [InlineData(5, 0, "Aquí viven 5 adultos y 0 niños.")]
+    public void One_child_is_not_one_children(int adults, int children, string words) =>
+        Assert.Equal(words, GrowthWords.Inhabitants(Texts.Load("es"), adults, children));
 
     // The code makes these keys from parts, so nothing else finds a missing one.
     [Theory]

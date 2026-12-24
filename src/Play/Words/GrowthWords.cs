@@ -35,6 +35,10 @@ public static class GrowthWords
     /// <summary>The conditions of a birth.</summary>
     public static IReadOnlyList<GrowthLine> Births(World world, Texts texts) => [.. Growth.Births(world).Select(need => Line(world, texts, need, "birth"))];
 
+    /// <summary>How many adults and children live here.</summary>
+    public static string Inhabitants(Texts texts, int adults, int children) =>
+        texts["top.beds.help", texts["many.grown", adults], texts["many.Child", children]];
+
     /// <summary>What comes next, when it is none of the four conditions. It is null while the player can repair one of them.</summary>
     public static string? Outlook(World world, Texts texts, IReadOnlyList<GrowthLine> families) =>
         Relations.IsShunned(world, Ownership.FirstCity) ? texts["growth.doors"]
@@ -141,7 +145,7 @@ public static class GrowthWords
             return ("", null, mother, []);
         }
         var (advice, build, target, _) = Comfort(world, texts, worst.Key);
-        var words = texts["growth.advice.Mood", texts[new MoodReason(worst.Key, 0).Key], advice];
+        var words = texts["growth.advice.Mood", texts[$"growth.hurts.{worst.Key}"], advice];
 
         // The people show the problem only when no place shows the repair.
         return build is null && target == 0 ? (words, null, 0, [.. worst.Select(item => item.Id)]) : (words, build, target, []);

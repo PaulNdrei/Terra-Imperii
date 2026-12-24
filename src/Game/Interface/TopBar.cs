@@ -211,7 +211,7 @@ internal sealed partial class TopBar : HFlowContainer
         {
             var world = _play.World;
             var adults = world.Ours<Citizen>().Count(item => Body.IsAdult(item.Component, world.Now) && !world.Has<Leaving>(item.Entity));
-            return new(Texts["top.beds", _state.People, _state.Beds], Texts["top.beds.help", adults, _state.People - adults], Texts["life.open"]) { Conditions = GrowthTip() };
+            return new(Texts["top.beds", _state.People, _state.Beds], GrowthWords.Inhabitants(Texts, adults, _state.People - adults), Texts["life.open"]) { Conditions = GrowthTip() };
         }));
         Opens(row.GetChild<Control>(0), LifePage.People).Name = "People";
         row.AddChild(TipLayer.For(Style.Row(3, new Glyph(Sign.Free, 22, Style.TerracottaDark), _free), () => new(Texts["free"], Texts["free.help"])));

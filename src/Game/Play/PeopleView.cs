@@ -81,6 +81,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         crowd.Speed = speed;
         crowd.TickSeconds = Mathf.Max(0.0001f, step * speed);
         crowd.AtEyes = Led is { IsAtEyes: true } led ? led.Person : 0;
+        crowd.Led = Led?.Person ?? 0;
         crowd.IsNear = IsNear;
         crowd.Show(_figures);
         if (_bodies.Count > _figures.Count)

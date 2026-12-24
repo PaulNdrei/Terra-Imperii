@@ -106,7 +106,9 @@ public sealed partial class Main : Node3D
         }
         if (Arguments.Value("people") is { } people)
         {
-            var center = new Vector2(start.X / 1000f, start.Z / 1000f);
+            // `--at=x,z` shows them at another place, away from the village.
+            var at = Arguments.Value("at")?.Split(',').Select(part => float.Parse(part, CultureInfo.InvariantCulture)).ToArray();
+            var center = at is null ? new Vector2(start.X / 1000f, start.Z / 1000f) : new(at[0], at[1]);
             AddChild(new PeopleDemo(land, center, int.Parse(people, CultureInfo.InvariantCulture), Arguments.Value("parade")));
         }
         if (Arguments.Value("motion") is { } trip)

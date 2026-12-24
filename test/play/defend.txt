@@ -24,9 +24,9 @@ until clear 90
 key Space
 attack 10
 key Space
+until target:1 5
 until hurt:1 60
-expect target:1
-speed 5
+speed 20
 until raid:0 400
 speed 1
 wait 2

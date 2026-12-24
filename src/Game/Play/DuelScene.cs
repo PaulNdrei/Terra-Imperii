@@ -20,7 +20,7 @@ namespace Terra.Game.Play;
 
 /// <summary>
 /// Two fighters on open ground with the real rules, to look at a blow from near: `--duel=CutRight` or another name of
-/// `Attack`, `--duel=Dodge`, or `--duel=Fall` for a last blow. `--shield=up` lets the other one hold a shield, and
+/// `Attack`, `--duel=Dodge`, `--duel=Fall` for a last blow, or `--duel=Fight` for a real fight. `--shield=up` lets the other one hold a shield, and
 /// `--aside=3` is the way of the camera in metres. It needs a neighbor on the map.
 /// </summary>
 internal sealed partial class DuelScene(GameClock clock, LandView land) : Node
@@ -33,6 +33,7 @@ internal sealed partial class DuelScene(GameClock clock, LandView land) : Node
     private long _next = 20;
     private int _count;
     private bool _isTaken;
+    private Vector2? _middle;
 
     public DuelScene()
         : this(null!, null!)
@@ -76,7 +77,20 @@ internal sealed partial class DuelScene(GameClock clock, LandView land) : Node
         }
         _mine = Body(0, Ownership.FirstCity, hands, 1_000);
         _other = Body(apart, them, new(Good.Sword, 1, Arguments.Value("shield") == "up" ? Good.Shield : Good.None), kind == "Fall" ? 60 : 1_000);
-        if (Arguments.Value("shield") == "up")
+        if (kind == "Fight")
+        {
+            // A real fight. Without `--lead`, both fight on their own.
+            foreach (var (person, enemy, city) in ((Entity, Entity, int)[])[(_mine, _other, Ownership.FirstCity), (_other, _mine, them)])
+            {
+                world.Set(person, new Hands(Good.Sword, 1, Good.Shield));
+                if (person == _other || Arguments.Value("lead") is null)
+                {
+                    world.Remove<Controlled>(person);
+                    OrderSystem.Give(world, new StartDuty(person.Id, DutyKind.Attack, enemy.Id, new([])), 0, city);
+                }
+            }
+        }
+        else if (Arguments.Value("shield") == "up")
         {
             world.Set(_other, new Doing(Act.Guard(middle, 100_000), 0, 100_000));
         }
@@ -92,13 +106,14 @@ internal sealed partial class DuelScene(GameClock clock, LandView land) : Node
             return;
         }
         var there = world.TryGet<Position>(_other, out var place) ? place : at with { X = at.X + 1_200 };
-        if (!_isTaken)
+        var isFight = _kind == "Fight";
+        if (!_isTaken && !isFight)
         {
             // A game that starts lets go of all bodies, so this comes after it.
             _isTaken = true;
             clock.Give(new TakeControl(_mine.Id));
         }
-        if (world.Now >= _next && _count < 40)
+        if (!isFight && world.Now >= _next && _count < 40)
         {
             _next = world.Now + Cycle;
             Position[] sides = [at with { X = at.X - 5_000 }, at with { X = at.X + 5_000 }, at with { Z = at.Z - 5_000 }, at with { Z = at.Z + 5_000 }];
@@ -108,6 +123,9 @@ internal sealed partial class DuelScene(GameClock clock, LandView land) : Node
         var (from, to) = (new Vector2(at.X, at.Z) / 1000, new Vector2(there.X, there.Z) / 1000);
         var middle = _kind == "Dodge" ? from : (from + to) / 2;
         var aside = float.Parse(Arguments.Value("aside") ?? "3", CultureInfo.InvariantCulture);
+        // Two who fight go around, and the camera follows softly.
+        _middle = isFight && _middle is { } last ? last.Lerp(middle, 1 - Mathf.Exp(-2 * (float)delta)) : middle;
+        middle = _middle.Value;
         var feet = new Vector3(middle.X, land.HeightAt(middle.X, middle.Y), middle.Y);
         _lens.LookAtFromPosition(feet + new Vector3(0, 1.35f, aside), feet + (Vector3.Up * 0.95f));
         _lens.MakeCurrent();

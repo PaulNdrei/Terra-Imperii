@@ -256,6 +256,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return Of(world.Ours<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now) && world.Get<Hands>(item.Entity) == Hands.Empty).Select(item => item.Entity).First(CanClick));
             case "deer":
                 return Deer();
+            case "foe":
+                return Foe();
             case "family":
                 return FullHome();
             case "doing":

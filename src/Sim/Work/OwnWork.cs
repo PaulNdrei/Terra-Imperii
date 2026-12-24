@@ -16,7 +16,7 @@ using Terra.Sim.Terrain;
 namespace Terra.Sim.Work;
 
 /// <summary>Finds the next piece of work for a person in the own workplace.</summary>
-internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap trees, Territory territory)
+internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap trees, KnownBorders borders)
 {
     /// <summary>With this many logs on the ground near the camp, the cutters help to carry.</summary>
     private const int MostLogs = 4;
@@ -74,7 +74,7 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         }
         var here = Cell.Of(world.Get<Position>(person));
         var door = building.Entrance;
-        var isFree = Woods.FreeFor(world, camp, territory);
+        var isFree = Woods.FreeFor(world, camp, borders);
         var (best, tree) = (int.MaxValue, 0);
         foreach (var (entity, cell) in trees.Read(world))
         {

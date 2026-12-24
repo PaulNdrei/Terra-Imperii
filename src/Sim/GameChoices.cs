@@ -26,7 +26,7 @@ public sealed record GameChoices
     public Materials Materials { get; init; }
 
     /// <summary>
-    /// What the cities see. Until the picture (#162) and the neighbor (#163) follow the fog, a game without a choice has none.
+    /// What the cities see. Until the picture (#162) follows the fog, a game without a choice has none.
     /// </summary>
     public Vision Vision { get; init; } = Vision.Absolute;
 

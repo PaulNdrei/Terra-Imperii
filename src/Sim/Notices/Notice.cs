@@ -103,6 +103,12 @@ public enum NoticeKind : byte
 
     /// <summary>It lasts like a problem: quarries with nothing in the ground any more. The count is their number.</summary>
     NothingLeftToDig,
+
+    /// <summary>A neighbor and our city see now what the other one sees.</summary>
+    ViewShared,
+
+    /// <summary>That is over.</summary>
+    ViewEnded,
 }
 
 public enum Severity : byte

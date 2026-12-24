@@ -96,6 +96,7 @@ internal sealed partial class Robot
         "says" => play.Texts[key].Split('{')[0] is var words && Of<Label>().Any(label => label.IsVisibleInTree() && label.Text.StartsWith(words, StringComparison.Ordinal)),
         "same" => (play.World.Now, play.Clock.Whole.StateHash()) == _remembered,
         "saved" => GetParent().GetChildren().OfType<SaveKeeper>().Single().Written >= number,
+        "drawn" => Of<LandMap>().Any(map => map.Drawn == key),
         "chosen" => Of<LandCard>().Any(card => card.IsChosen && card.Place == key),
         "place" => NewGame.Maps.FirstOrDefault(IsHere) == (key == "none" ? null : key),
         // `land:4711`: this new land, and not only its number.

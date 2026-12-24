@@ -18,7 +18,7 @@ internal static class DigTalks
     private const int LeastTrust = -20;
 
     /// <summary>What the neighbor wants to ask now, or null. The subject is the zone, or the building of the other city.</summary>
-    public static (Purpose Purpose, int Subject)? Choose(World world, int city, int other, Relation relation, Territory territory)
+    public static (Purpose Purpose, int Subject)? Choose(World world, int city, int other, Relation relation, KnownBorders borders)
     {
         const Good good = Good.Stone;
         if (relation.Trust <= LeastTrust || relation.NextDig > world.Now)
@@ -33,7 +33,7 @@ internal static class DigTalks
         {
             return null;
         }
-        var zones = DigRights.Around(world, city, good, territory);
+        var zones = DigRights.Around(world, city, good, borders.For(world, city));
         return zones.Any(zone => zone.IsOpen) ? null
             : zones.Where(zone => zone.Rival == other).OrderBy(zone => Digging.Apart(zone.Deposit.Heart, Ownership.Middle(world, city)))
                 .Select(zone => ((Purpose, int)?)(Purpose.AskToDig, zone.Entity.Id)).FirstOrDefault();

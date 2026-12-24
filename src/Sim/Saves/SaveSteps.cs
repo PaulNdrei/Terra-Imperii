@@ -106,7 +106,15 @@ internal static class SaveSteps
             save.AddField("Terra.Sim.Farming.Plot", "Kept", _ => 0L);
         },
 
-        // 21: zones of materials. An old land has none, so its stone never ends.
+        // 21: a known building says who told of it, and how old its claim to the land is.
+        saved =>
+        {
+            const string Known = "Terra.Sim.Sight.KnownBuilding";
+            saved.AddField(Known, "First", building => building["Id"]);
+            saved.AddField(Known, "Told", _ => "Eyes");
+        },
+
+        // 22: zones of materials. An old land has none, so its stone never ends.
         saved =>
         {
             saved.AddField("Terra.Sim.Terrain.Land", "_zone", _ => null);

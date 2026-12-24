@@ -106,6 +106,21 @@ public sealed class CityPlannerTests
         Assert.Single(Decide(town, With([Temple], sites: 2)));
     }
 
+    // A trade can take the stone that a site still needs. One city waited eight years for it and built no home.
+    [Fact]
+    public void A_site_that_waits_for_goods_that_nobody_has_stops_the_other_work_only_for_a_day()
+    {
+        var town = Town((Good.Wood, 60));
+        var site = town.Site(BuildingType.Temple, 40, 50);
+        Assert.Empty(Decide(town, Plans(Beds)));
+        town.World.Set(site, new Site(-Calendar.TicksPerDay));
+        Assert.Equal(BuildingType.Hut, Placed(town, Plans(Beds)).Type);
+        // With its stone in the store, it is work like any other.
+        var rich = Town((Good.Wood, 60), (Good.Stone, 60));
+        rich.World.Set(rich.Site(BuildingType.Temple, 40, 50), new Site(-Calendar.TicksPerDay));
+        Assert.Empty(Decide(rich, Plans(Beds)));
+    }
+
     [Fact]
     public void A_home_stands_near_the_well_and_in_a_row_with_the_next_one()
     {

@@ -1,5 +1,6 @@
 using System.Numerics;
 using Terra.Play.Maps;
+using Terra.Play.Maps.Drawing;
 using Terra.Play.Trails;
 using Terra.Sim.Terrain;
 using Terra.Sim.Trails;
@@ -61,19 +62,21 @@ public sealed class FordTests
         Assert.Equal(0, At(7, 12));
     }
 
-    /// <summary>The large map of a new game shows a bright line over the river at each ford.</summary>
+    /// <summary>The drawn map of a new game shows a bright way over the river at each ford.</summary>
     [Fact]
-    public void The_large_map_has_a_sign_at_each_ford()
+    public void The_drawn_map_has_a_sign_at_each_ford()
     {
         const int side = 320;
         var world = NewGame.Create(GameChoices.Land(2), []);
         var land = world.All<Land>()[0].Component;
-        var pixels = LandPainter.Paint(world, side);
-        foreach (var ford in Fords.Of(land))
+        var pixels = new LandDrawing(world).Small(MapStyle.Atlas, side);
+        Assert.All(Fords.Of(land), ford =>
         {
-            var (column, row) = ((int)(ford.Middle.X * 1000 * side / (land.Columns * Land.CellSize)), (int)(ford.Middle.Y * 1000 * side / (land.Rows * Land.CellSize)));
-            var at = ((row * side) + column) * 3;
-            Assert.True(pixels[at] > 200 && pixels[at + 1] > 180, $"{pixels[at]}, {pixels[at + 1]}, {pixels[at + 2]}");
-        }
+            var middle = ford.Middle * 1000 * side / (land.Columns * Land.CellSize);
+
+            // The river of the map is a soft line, so its middle can be a little beside the true one.
+            var near = Enumerable.Range(0, 25).Select(i => ((((int)middle.Y + (i / 5) - 2) * side) + (int)middle.X + (i % 5) - 2) * 4);
+            Assert.Contains(near, at => pixels[at] > 200 && pixels[at + 1] > 180);
+        });
     }
 }

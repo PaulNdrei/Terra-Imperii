@@ -16,7 +16,7 @@ namespace Terra.Sim.Cities.Planning;
 /// Finds the place of a building. It compares some places that are allowed, and takes the one with the shortest walks.
 /// Lengths are cells, and 10 is one cell of flat grass where the real way counts.
 /// </summary>
-internal sealed class Places(World world, int city, Outlook outlook, Ways ways, Woods woods, Territory territory)
+internal sealed class Places(World world, int city, Prospect prospect, Ways ways, Woods woods, Territory territory, Surveyor surveyor)
 {
     private const int Farthest = 44;
     private const int FarStone = 80;
@@ -45,12 +45,12 @@ internal sealed class Places(World world, int city, Outlook outlook, Ways ways, 
 
     private readonly Cell _middle = Cell.Of(Ownership.Middle(world, city));
     // The goods go to the store, and the middle of a city can lie under a house.
-    private readonly Cell _door = outlook.Buildings.OrderBy(item => Storage.IsStore(world, item.Entity) ? 0 : 1)
+    private readonly Cell _door = prospect.Buildings.OrderBy(item => Storage.IsStore(world, item.Entity) ? 0 : 1)
         .Select(item => (Cell?)item.Building.Entrance).FirstOrDefault() ?? Cell.Of(Ownership.Middle(world, city));
     private readonly WornGround _worn = WornGround.Of(world);
 
-    /// <summary>The order that builds it in the best place, or null when it fits nowhere.</summary>
-    public Order? Find(Want want, BuildingType type) => want switch
+    /// <summary>The best place that the city knows and the order that builds there, or null when it fits nowhere.</summary>
+    public (Building Place, Order Order)? Find(Want want, BuildingType type) => want switch
     {
         Want.Field => Field(),
         Want.Stone => Order(Stone()),
@@ -60,7 +60,8 @@ internal sealed class Places(World world, int city, Outlook outlook, Ways ways, 
         _ => Order(Best(type, _middle, 5, place => Apart(place.Entrance, _middle) + Row(place))),
     };
 
-    private static PlaceBuilding? Order(Building? place) => place is null ? null : new PlaceBuilding(place.Type, place.Column, place.Row, place.Turn);
+    private static (Building, Order)? Order(Building? place) =>
+        place is null ? null : (place, new PlaceBuilding(place.Type, place.Column, place.Row, place.Turn));
 
     // People drink and eat each day, so the way to the well counts most. Near water is near enough.
     private int HomeWalk(Building place) =>
@@ -70,16 +71,16 @@ internal sealed class Places(World world, int city, Outlook outlook, Ways ways, 
     // The mean walk of all homes when the new well is here too.
     private int WaterWalk(Building place)
     {
-        var homes = outlook.Buildings.Where(item => Homes.HomeKinds.Of(item.Building.Type) != null).Select(item => item.Building.Entrance).ToArray();
+        var homes = prospect.Buildings.Where(item => Homes.HomeKinds.Of(item.Building.Type) != null).Select(item => item.Building.Entrance).ToArray();
         Cell[] wells = [.. Wells(), place.Entrance];
         return homes.Length == 0 ? 0 : homes.Sum(home => Math.Max(NearWell, wells.Min(well => Apart(home, well)))) / homes.Length;
     }
 
-    private IEnumerable<Cell> Wells() => outlook.Buildings.Where(item => item.Building.Type == BuildingType.Well).Select(item => item.Building.Entrance);
+    private IEnumerable<Cell> Wells() => prospect.Buildings.Where(item => item.Building.Type == BuildingType.Well).Select(item => item.Building.Entrance);
 
     // Less than zero in a street, and more on a path that people use.
     private int Row(Building place) =>
-        (outlook.Buildings.Any(item => item.Building is { Kind.Open: false } other && other.Turn == place.Turn && (place.Turn % 2 == 0
+        (prospect.Buildings.Any(item => item.Building is { Kind.Open: false } other && other.Turn == place.Turn && (place.Turn % 2 == 0
             ? other.Entrance.R == place.Entrance.R && Gap(place.Column, place.Columns, other.Column, other.Columns) <= 2
             : other.Entrance.C == place.Entrance.C && Gap(place.Row, place.Rows, other.Row, other.Rows) <= 2)) ? -InARow : 0)
         + (place.Cells().Any(cell => _worn.At(cell) >= Worn) ? OnAPath : 0);
@@ -91,21 +92,21 @@ internal sealed class Places(World world, int city, Outlook outlook, Ways ways, 
             .OrderBy(item => item.Walk).ThenBy(item => item.Place.Row).ThenBy(item => item.Place.Column).FirstOrDefault().Place;
 
     // A good soil grows faster, so it is worth some steps.
-    private PlaceFarm? Field()
+    private (Building, Order)? Field()
     {
         var land = Placement.TheLand(world);
-        List<(PlaceFarm Order, int Value)> fields = [];
+        List<(Building Place, PlaceFarm Order, int Value)> fields = [];
         for (var from = 12; from < Farthest && fields.Count < ComparedFields; from += 8)
         {
             if (Near(BuildingType.Farm, _middle, from, Farthest).FirstOrDefault() is { } place
-                && Farms.Suggest(world, place, FieldCells, city: city) is { Count: >= LeastField } field && field.All(IsFree)
-                && Farms.Check(world, place, field, city) == Refusal.None)
+                && Farms.Suggest(world, place, FieldCells, city: city, asKnown: true) is { Count: >= LeastField } field && field.All(IsFree)
+                && Farms.Check(world, place, field, city, true) == Refusal.None)
             {
-                fields.Add((new(place.Column, place.Row, place.Turn, field),
+                fields.Add((place, new(place.Column, place.Row, place.Turn, field),
                     (field.Sum(cell => land.FertilityAt(cell.Center.X, cell.Center.Z)) / FieldCells) - Apart(place.Entrance, _middle)));
             }
         }
-        return fields.OrderByDescending(item => item.Value).FirstOrDefault().Order;
+        return fields.Count == 0 ? null : fields.OrderByDescending(item => item.Value).Select(item => (item.Place, item.Order)).First();
     }
 
     // The nearest stone that is not on the land of somebody else. Without it, the city must trade.
@@ -140,7 +141,7 @@ internal sealed class Places(World world, int city, Outlook outlook, Ways ways, 
             .Where(item => item.Walk != FlowField.NoWay)
             .OrderBy(item => (item.Walk / CostMap.Flat)
                 - (2 * Math.Min(DenseGrove, trees.Count(other => Apart(other, item.Cell) < Grove)))
-                + (100 * outlook.Camps.Count(camp => Apart(camp.Building.Entrance, item.Cell) < Grove)))
+                + (100 * prospect.Camps.Count(camp => Apart(camp.Building.Entrance, item.Cell) < Grove)))
             .ThenBy(item => item.Cell.R).ThenBy(item => item.Cell.C).Take(3)
             .Select(item => Near(BuildingType.WoodCamp, item.Cell, 0, 12).FirstOrDefault()).FirstOrDefault(place => place != null);
     }
@@ -166,11 +167,11 @@ internal sealed class Places(World world, int city, Outlook outlook, Ways ways, 
         }
     }
 
-    private bool Fits(Building place) => IsFree(Cell.Of(place.Middle)) && Placement.Check(world, place, city) == Refusal.None
+    private bool Fits(Building place) => IsFree(Cell.Of(place.Middle)) && !surveyor.IsRefused(place) && Placement.Check(world, place, city, asKnown: true) == Refusal.None
         && woods.CanWalk(world, _door, place.Entrance);
 
     // One free cell on each side, so that nobody walks around a long wall of houses.
-    private bool HasLane(Building place) => outlook.Buildings.All(item => item.Building is var other && (other.Kind.Open
+    private bool HasLane(Building place) => prospect.Buildings.All(item => item.Building is var other && (other.Kind.Open
         || Gap(place.Column, place.Columns, other.Column, other.Columns) > 0 || Gap(place.Row, place.Rows, other.Row, other.Rows) > 0));
 
     /// <summary>The land of nobody else.</summary>

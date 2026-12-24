@@ -59,7 +59,7 @@ public sealed class CityPlannerTests
     private static int Fear(SmallTown town, Fear fear, int daysAhead)
     {
         var woods = new Woods(new Ways());
-        return new Outlook(town.World, Ownership.FirstCity, new Mayor("test"), With([], daysAhead: daysAhead), woods).Of(fear);
+        return new Prospect(town.World, Ownership.FirstCity, new Mayor("test"), With([], daysAhead: daysAhead), woods).Of(fear);
     }
 
     [Theory]

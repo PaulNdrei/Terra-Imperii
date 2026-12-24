@@ -14,7 +14,7 @@ A rival must be interesting to live beside, not only strong. It uses the orders 
 ## The parts
 
 - **A version of the intelligence is a row** in `src/Sim/Cities/Mayor.cs`, such as `mayor-1`. The last four rows are the skills that a player can choose, from easy to very hard. `Mayors.Now` is the normal one.
-- **How a city plans** is in `src/Sim/Cities/Planning`. `PlanTable` has the points of each wish. `Plans` has the numbers of the skill. `Outlook` says what the city fears, `CityPlanner` chooses the order, and `Places` and `Paving` find the place. `mayor-1` and `mayor-2` are older and have their own code in `MayorSystem.cs`.
+- **How a city plans** is in `src/Sim/Cities/Planning`. `PlanTable` has the points of each wish. `Plans` has the numbers of the skill. `Prospect` says what the city fears, `CityPlanner` chooses the order, and `Places` and `Paving` find the place. `mayor-1` and `mayor-2` are older and have their own code in `MayorSystem.cs`.
 - **The skills must stay apart.** After a change, `bun run rivals skills --lands=100 --from=<number>` must give each skill at least 70 wins of 100 against the one below. When you make one better, move the others too.
 - **`bun run rivals robot <version>`** puts the mayor and a robot that plays like a person in the same place. "Very hard" must grow at least as well.
 - **A land** is a map from a number. A city has place 1 (the one of the player) or place 2 (the one of the neighbor). Only place 2 sends messengers today.

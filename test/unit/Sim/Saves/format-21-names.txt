@@ -111,20 +111,8 @@ record Terra.Sim.Buildings.Site
 record Terra.Sim.Cities.City
   Middle Thing Terra.Sim.Core.Position
   Name Text
-record Terra.Sim.Cities.Leadership
-  Skill Name Terra.Sim.Cities.RivalSkill
 record Terra.Sim.Cities.Owner
   City Number
-record Terra.Sim.Cities.Planning.CityPlan
-  Goal Name Terra.Sim.Buildings.BuildingType
-  NoPlace Number
-  NoPlaceUntil Number
-  Since Number
-enum Terra.Sim.Cities.RivalSkill
-  Easy
-  Hard
-  Normal
-  VeryHard
 record Terra.Sim.Citizens.Citizen
   Born Number
   Fitness Number
@@ -302,6 +290,10 @@ record Terra.Sim.Diplomacy.Journey
 record Terra.Sim.Diplomacy.Load
   Amount Number
   Good Name Terra.Sim.Goods.Good
+record Terra.Sim.Diplomacy.Lookout
+  City Number
+  IsSearch Number
+  Place Thing Terra.Sim.Core.Position
 enum Terra.Sim.Diplomacy.Pause
   NobodyCanGo
   None
@@ -316,8 +308,10 @@ enum Terra.Sim.Diplomacy.Purpose
   ComplainOfTrees
   ComplainOfViolence
   Greet
+  Look
   OfferPeace
   OfferTrade
+  OfferView
   Trade
   Visit
   Warn
@@ -385,6 +379,10 @@ record Terra.Sim.Diplomacy.RelationReason
   Tenths Number
 record Terra.Sim.Diplomacy.RelationReasons
   _items List Thing Terra.Sim.Diplomacy.RelationReason
+record Terra.Sim.Diplomacy.SharedView
+  From Number
+  To Number
+  Until Number
 enum Terra.Sim.Diplomacy.Stage
   Collect
   Deliver
@@ -395,6 +393,20 @@ enum Terra.Sim.Diplomacy.Stage
 enum Terra.Sim.Diplomacy.Stance
   Closed
   Open
+record Terra.Sim.Diplomacy.StoreNews
+  All Thing Terra.Sim.Goods.Amounts
+  City Number
+  FoodDays Number
+  FuelDays Number
+  Held Thing Terra.Sim.Goods.Amounts
+  Of Number
+  Seen Number
+  WantedWood Number
+  Wood Number
+record Terra.Sim.Diplomacy.Tale
+  At Thing Terra.Sim.Core.Position
+  IsDeath Number
+  Offender Number
 enum Terra.Sim.Diplomacy.Talks
   Apologized
   Failed
@@ -708,6 +720,8 @@ enum Terra.Sim.Notices.NoticeKind
   TradeStopped
   TradeWaits
   Unhappy
+  ViewEnded
+  ViewShared
   WaterFar
 enum Terra.Sim.Notices.Severity
   Danger
@@ -797,8 +811,10 @@ record Terra.Sim.Paths.Waypoint
 record Terra.Sim.Sight.KnownBuilding
   Building Thing Terra.Sim.Buildings.Building
   City Number
+  First Number
   Id Number
   IsReady Number
+  Told Name Terra.Sim.Sight.Teller
 record Terra.Sim.Sight.SightMap
   Columns Number
   Rows Number
@@ -806,6 +822,13 @@ record Terra.Sim.Sight.SightMap
   _parts List Thing Terra.Sim.Sight.SightPart
 record Terra.Sim.Sight.SightPart
   Looks Numbers
+enum Terra.Sim.Sight.Teller
+  Eyes
+  Friend
+  Guest
+  Messenger
+  Scout
+  Trader
 record Terra.Sim.Sight.Vision
   HasFog Number
   IsMapKnown Number
@@ -816,8 +839,6 @@ record Terra.Sim.Terrain.CellList
   _cells List Thing Terra.Sim.Terrain.Cell
 record Terra.Sim.Terrain.GameChoices
   Neighbor Name Terra.Sim.Civilizations.Civilization
-  NeighborSkill Name Terra.Sim.Cities.RivalSkill
-  NeighborTrait Name Terra.Sim.Diplomacy.Trait
   Number Number
   People Name Terra.Sim.Civilizations.Civilization
   Place Text

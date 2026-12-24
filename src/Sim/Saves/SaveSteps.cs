@@ -106,7 +106,15 @@ internal static class SaveSteps
             save.AddField("Terra.Sim.Farming.Plot", "Kept", _ => 0L);
         },
 
-        // 21: a computer city has a skill and a plan. In an old game, it goes on as a normal one, with no plan yet.
+        // 21: a known building says who told of it, and how old its claim to the land is.
+        saved =>
+        {
+            const string Known = "Terra.Sim.Sight.KnownBuilding";
+            saved.AddField(Known, "First", building => building["Id"]);
+            saved.AddField(Known, "Told", _ => "Eyes");
+        },
+
+        // 22: a computer city has a skill and a plan. In an old game, it goes on as a normal one, with no plan yet.
         saved =>
         {
             // A save from before the choices has none.

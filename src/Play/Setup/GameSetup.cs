@@ -55,8 +55,7 @@ public sealed class GameSetup
             new(NeighborTrait, SetupPart.More, [Surprise, .. Enum.GetValues<Trait>().Where(trait => trait != Trait.None).Select(trait => $"{trait}")], "trait", (game, option, _) =>
                 game with { NeighborTrait = option == Surprise ? Trait.None : Enum.Parse<Trait>(option) }),
             new(Map, SetupPart.More, [Known, Explore], "setup.map", (game, option, _) => game with { Vision = game.Vision with { IsMapKnown = option == Known } }),
-            // The fog becomes the first option when the computer players follow it too (#163).
-            new(Sight, SetupPart.More, [All, Fog], "setup.sight", (game, option, _) => game with { Vision = game.Vision with { HasFog = option == Fog } }),
+            new(Sight, SetupPart.More, [Fog, All], "setup.sight", (game, option, _) => game with { Vision = game.Vision with { HasFog = option == Fog } }),
         ];
         _chosen = Choices.ToDictionary(choice => choice.Key, choice => last(choice.Key) is var option && choice.Options.Contains(option) ? option : choice.Options[0]);
     }

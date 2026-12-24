@@ -112,6 +112,15 @@ internal sealed class Planner
             _world.Remove<Errand>(person);
             return Turn.Busy;
         }
+        if (_world.TryGet<Traveller>(person, out var traveller))
+        {
+            // A closed way can open again.
+            if (ActionRules.Start(_world, person, TravellerSystem.Next(_world, _ways, person, traveller)) != Refusal.None)
+            {
+                ActionRules.Start(_world, person, Act.Wait(JourneyPause));
+            }
+            return Turn.Busy;
+        }
         if (JourneySteps.Next(_world, _ways, _springs, person) is { } trip)
         {
             // A closed way can open again. After a day, the journey ends by itself.

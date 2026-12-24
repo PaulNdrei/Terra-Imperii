@@ -193,7 +193,7 @@ internal static class StockPlaces
         var (x, y, z, turn, form) = (rooms.Model, good) switch
         {
             ("hut", Good.Bread) => (-1.55f, 0.05f, 1.15f, 0f, HomeBread),
-            ("hut", Good.Grain) => (-1.02f, 0.05f, -1.4f, 0, HomeSacks),
+            ("hut", Good.Grain) => (-0.8f, 0.05f, -1.38f, 0, HomeSacks),
             ("brick-house", Good.Bread) => (-0.17f, 0.12f, -1.1f, 0, HomeBread),
             ("brick-house", Good.Grain) => (-0.17f, 0.12f, 0.1f, 0, HomeSacks),
             ("bakery", Good.Flour) => (3.5f, 0.12f, -2.5f, 0, FourPieces),

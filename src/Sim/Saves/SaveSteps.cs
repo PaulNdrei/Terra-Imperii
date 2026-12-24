@@ -69,7 +69,10 @@ internal static class SaveSteps
         // 15: what the player chose before the game. An old city does not know it.
         _ => { },
 
-        // 16: free people visit places. In an old city, nobody was anywhere yet, and all go in the first days.
+        // 16: a traveller says why nobody comes. An old city waits a season for the first one.
+        _ => { },
+
+        // 17: free people visit places. In an old city, nobody was anywhere yet, and all go in the first days.
         _ => { },
     ];
 

@@ -33,7 +33,7 @@ internal static class HomePlaces
         },
         ["egypt/house"] = new(
             0.36f,
-            [At(-0.9f, 0.1f, 1.95f, Mathf.Pi / 2)],
+            [At(-0.7f, 0.1f, 1.95f, 0)],
             [At(-1.45f, 0.08f, 2.35f, Mathf.Pi * 0.75f), At(1.25f, 0.08f, 1.5f, -Mathf.Pi / 2)])
         {
             // Over the hood for the wind, which is above the oven.
@@ -50,29 +50,37 @@ internal static class HomePlaces
     };
 
     /// <summary>The place of a sleeper. The body lies on its back, with the feet to the front of the place.</summary>
-    public static Transform3D Bed(BuildingModel model, int number)
+    public static Transform3D Bed(BuildingModel model, int number) => Bed(model.Name, model.Count("Bed"), model.Fit, model.Marker, number);
+
+    /// <summary>The same for a model that a test reads.</summary>
+    /// <param name="model">The name of the model.</param>
+    /// <param name="made">The beds that the model has.</param>
+    /// <param name="fit">From the model to its site.</param>
+    /// <param name="marker">A place of the model on its site.</param>
+    /// <param name="number">The number of the person in the home.</param>
+    public static Transform3D Bed(string model, int made, Transform3D fit, Func<string, Transform3D> marker, int number)
     {
         var (plan, bed) = (Of(model), number / InOneBed);
-        var beds = plan.Floor.Length > 0 ? Math.Min(2, model.Count("Bed")) : model.Count("Bed");
+        var beds = plan.Floor.Length > 0 ? Math.Min(2, made) : made;
         if (bed >= beds && plan.Floor.Length > 0)
         {
-            return model.Fit * plan.Floor[(number - (beds * InOneBed)) % plan.Floor.Length];
+            return fit * plan.Floor[(number - (beds * InOneBed)) % plan.Floor.Length];
         }
-        return model.Marker($"Bed{(bed % beds) + 1}") * new Transform3D(Basis.Identity, new(number % InOneBed == 0 ? -BedHalf : BedHalf, plan.BedHeight, 0));
+        return marker($"Bed{(bed % beds) + 1}") * new Transform3D(Basis.Identity, new(number % InOneBed == 0 ? -BedHalf : BedHalf, plan.BedHeight, 0));
     }
 
     /// <summary>A stool or a bench, or null when all are taken.</summary>
     public static Transform3D? Seat(BuildingModel model, int number)
     {
-        var seats = Of(model).Seats;
+        var seats = Of(model.Name).Seats;
         return number < seats.Length ? model.Fit * seats[number] : null;
     }
 
     /// <summary>Where the smoke of the fire comes out, on the site.</summary>
     public static Vector3 Smoke(BuildingModel model) =>
-        Of(model).Smoke is { } place ? model.Fit * place : new Vector3(0, model.Height - 0.15f, 0);
+        Of(model.Name).Smoke is { } place ? model.Fit * place : new Vector3(0, model.Height - 0.15f, 0);
 
-    private static Plan Of(BuildingModel model) => Plans.GetValueOrDefault(model.Name, Plans["hut"]);
+    private static Plan Of(string model) => Plans.GetValueOrDefault(model, Plans["hut"]);
 
     private static Transform3D At(float right, float up, float front, float turn) => new(new Basis(Vector3.Up, turn), new(right, up, front));
 

@@ -114,7 +114,7 @@ public static class Visits
     /// <summary>Something else began, or somebody else decides about this person now.</summary>
     internal static bool IsOver(World world, Entity person) =>
         world.Has<Errand>(person) || world.Has<Controlled>(person) || world.Has<Stay>(person) || world.Has<Journey>(person)
-        || world.Has<Leaving>(person) || world.Has<Flight>(person);
+        || world.Has<Traveller>(person) || world.Has<Leaving>(person) || world.Has<Flight>(person);
 
     private static int? Next(ReadOnlySpan<bool> taken, int from, int to)
     {

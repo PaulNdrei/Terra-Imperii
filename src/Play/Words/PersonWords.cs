@@ -29,6 +29,10 @@ public static class PersonWords
     {
         var entity = new Entity(person);
         var citizen = world.Get<Citizen>(entity);
+        if (world.Has<Traveller>(entity))
+        {
+            return texts["job.traveller"];
+        }
         if (world.CityName(person) is { Length: > 0 } city)
         {
             return texts["job.foreign", city];
@@ -75,6 +79,10 @@ public static class PersonWords
         if (world.Has<Leaving>(entity))
         {
             return texts["doing.leaves"];
+        }
+        if (world.TryGet<Traveller>(entity, out var traveller))
+        {
+            return texts[traveller.Stood < 0 ? "doing.traveller.comes" : traveller.Speaks(world) ? "doing.traveller.rests" : "doing.traveller.goes"];
         }
         if (world.TryGet<Journey>(entity, out var journey))
         {

@@ -230,7 +230,7 @@ export const showcase: readonly Item[] = [
       "move 1100,400",
       // The words about the music key go away.
       "wait 5",
-      "expect wish:Bricks",
+      "expect study:Bricks",
     ],
     width: 1400,
     languages: ["en", "es"],

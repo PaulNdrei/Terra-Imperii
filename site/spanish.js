@@ -48,9 +48,9 @@ window.spanish = {
   "land.alt": "Unos ciervos comen al borde de un bosque, junto al río",
   "places.title": "Empieza en lugares de verdad",
   "places.text":
-    "Funda tu ciudad junto al Tíber, al pie de la Acrópolis o del Vesubio, en el golfo de Túnez o donde el Nilo llega al mar. O elige una tierra nueva que nadie conoce todavía. El mapa enseña dónde empezáis tú y tu vecino, y tú decides si alguien vive a tu lado.",
+    "Funda tu ciudad junto al Tíber, al pie de la Acrópolis o del Vesubio, en el golfo de Túnez o donde el Nilo llega al mar. O elige una tierra nueva que nadie conoce todavía. El mapa enseña dónde empiezas, y tú decides quién vive a tu lado y lo bien que planea.",
   "places.alt":
-    "La página de una partida nueva. A la izquierda hay seis tierras: una nueva, Lacio, Alejandría, Atenas, Cartago y Nápoles. Un mapa grande de Atenas enseña con banderas dónde empezáis tú y tu vecino. A la derecha eliges a tu vecino y lo bien que planea.",
+    "La página de una partida nueva. A la izquierda hay seis tierras: una nueva, Lacio, Alejandría, Atenas, Cartago y Nápoles. Un mapa grande de Atenas, dibujado a mano, enseña dónde empiezas. A la derecha eliges a tu vecino y lo bien que planea.",
   "canal.title": "Lleva el río hasta tu campo",
   "canal.text":
     "Cada tierra tiene su propia lluvia, y algunos años son secos. Arrastra una línea desde el río hasta tu campo, y tu gente cava el canal. La tierra seca se vuelve verde a su lado.",

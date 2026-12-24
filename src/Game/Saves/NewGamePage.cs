@@ -107,6 +107,8 @@ internal abstract partial class MenuLayer
             map.Refresh();
             foreach (var row in rows)
             {
+                // Nobody lives there, so nobody plans.
+                row.Modulate = new Color(Colors.White, row.Key == GameSetup.NeighborSkill && Choices().Neighbor is null ? 0.4f : 1);
                 var isAlone = row.Key == GameSetup.Neighbor && !map.HasRoom && Choices().Neighbor is not null;
                 var flag = row.Key == GameSetup.People ? map.Mine : new Color(Style.Neighbor, isAlone || Choices().Neighbor is null ? 0.3f : 1);
                 row.Refresh(flag, isAlone ? Texts["setup.neighbor.no-room"] : null);

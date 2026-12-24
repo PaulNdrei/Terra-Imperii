@@ -65,6 +65,7 @@ public sealed class GameSetupTests
     {
         var setup = New(Rome);
         Assert.Equal((SetupPart.City, SetupPart.More), (Part("skill"), Part("trait")));
+        Assert.Equal(GameSetup.Neighbor, setup.Choices.Single(choice => choice.Key == "skill").Below);
         setup["skill"] = "VeryHard";
         setup["trait"] = "Greedy";
         Assert.Equal(GameChoices.Land(12) with { Neighbor = Rome, NeighborSkill = RivalSkill.VeryHard, NeighborTrait = Trait.Greedy, Vision = Usual }, setup.Choose(12, 0));

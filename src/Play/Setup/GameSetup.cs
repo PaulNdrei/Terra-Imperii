@@ -51,7 +51,10 @@ public sealed class GameSetup
                 game with { Neighbor = option == Nobody ? null : Of(option, CivilizationKinds.NeighborOf(game.People, offered, luck)) }),
             // The usual skill comes first, and an arrow to the left gives the easy one.
             new(NeighborSkill, SetupPart.City, [$"{RivalSkill.Normal}", $"{RivalSkill.Hard}", $"{RivalSkill.VeryHard}", $"{RivalSkill.Easy}"], "skill", (game, option, _) =>
-                game with { NeighborSkill = Enum.Parse<RivalSkill>(option) }),
+                game with { NeighborSkill = Enum.Parse<RivalSkill>(option) })
+            {
+                Below = Neighbor,
+            },
             new(NeighborTrait, SetupPart.More, [Surprise, .. Enum.GetValues<Trait>().Where(trait => trait != Trait.None).Select(trait => $"{trait}")], "trait", (game, option, _) =>
                 game with { NeighborTrait = option == Surprise ? Trait.None : Enum.Parse<Trait>(option) }),
             new(Map, SetupPart.More, [Known, Explore], "setup.map", (game, option, _) => game with { Vision = game.Vision with { IsMapKnown = option == Known } }),

@@ -41,12 +41,21 @@ internal sealed partial class SetupRow : VBoxContainer
         (_setup, _choice, _texts, _width) = (setup, choice, texts, width);
         Style.Quiet(this);
         AddThemeConstantOverride("separation", 2);
-        AddChild(new PartLine());
-        var seal = hasHelp ? LargeSeal : SmallSeal;
+        var place = hasHelp ? LargeSeal : SmallSeal;
         var row = Style.Row(12);
-        if (choice.Part == SetupPart.City)
+        if (choice.Below is not null)
         {
-            row.AddChild(_seal = new Seal(seal));
+            // It belongs to the city above it: no line, no second seal, and its sentence is in the tip.
+            row.AddChild(Style.Quiet(new Control { CustomMinimumSize = new(place, 0) }));
+            (hasHelp, place) = (false, SmallSeal);
+        }
+        else
+        {
+            AddChild(new PartLine());
+        }
+        if (choice.Part == SetupPart.City && choice.Below is null)
+        {
+            row.AddChild(_seal = new Seal(place));
         }
         _whose = Style.Text(texts[$"setup.{choice.Key}"], Style.Small, Style.SoftInk);
         _only = Style.Text("", Style.Part, Style.Ink, true);
@@ -76,7 +85,7 @@ internal sealed partial class SetupRow : VBoxContainer
             all.AddChild(_option);
             all.AddChild(inside);
         }
-        all.CustomMinimumSize = new(width, seal + 8);
+        all.CustomMinimumSize = new(width, place + (choice.Below is null ? 8 : 0));
         AddChild(all);
         if (hasHelp)
         {

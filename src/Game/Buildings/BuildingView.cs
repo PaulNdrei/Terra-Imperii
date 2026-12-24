@@ -199,9 +199,14 @@ internal sealed partial class BuildingView : Node3D
         var burning = IsLit && Stands(Whole) >= 1 ? 1f : 0f;
         _burning = _isFirst ? burning : Mathf.MoveToward(_burning, burning, step);
         SetPart(_flame, Mathf.Min(_burning, inside));
-        _staked = Mathf.MoveToward(_staked, _hasStakes ? 1 : 0, step);
+
+        // The first stage has its own stakes. These ones wait until they stand.
+        var isStaked = _hasStakes || (!IsGone && _change is { Before: 0, Risen: < 1 });
+        _staked = Mathf.MoveToward(_staked, isStaked ? 1 : 0, step);
         SetPart(_stakes, Mathf.Min(_staked, _small.Follow(far, (float)delta)));
-        var roof = IsOpen && IsReady ? 0f : 1f;
+
+        // An open roof does not come back while the walls below it go away.
+        var roof = IsOpen && IsReady ? 0f : IsGone || (_change.Now != Whole && Stands(Whole) > 0) ? _roofShown : 1f;
         if (_roofShown != roof)
         {
             SetRoof(_isFirst ? roof : Mathf.MoveToward(_roofShown, roof, step));

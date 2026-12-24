@@ -29,6 +29,19 @@ public sealed class FenceTests
     }
 
     [Fact]
+    public void A_builder_who_gets_another_wall_goes_around_too()
+    {
+        (Vector2 Place, Vector2 Way)[] walls = [(new(-3.8f, 1), new(1, 0)), (new(3.8f, 1), new(-1, 0)), (new(1, -2.8f), new(0, 1)), (new(1, 2.8f), new(0, -1))];
+        foreach (var (old, stood) in walls)
+        {
+            foreach (var (place, way) in walls)
+            {
+                Assert.All(Walk(old, place, way, stood), at => Assert.True(IsAllowed(at, old, stood) || IsAllowed(at, place, way), $"{at} is in the site from {old} to {place}."));
+            }
+        }
+    }
+
+    [Fact]
     public void The_way_is_the_shorter_one()
     {
         Assert.All(Walk(new(3, 4), new(3, -4), new(0, 1)), at => Assert.True(at.X > 0));

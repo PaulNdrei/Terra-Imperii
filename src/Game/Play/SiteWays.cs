@@ -53,7 +53,6 @@ internal sealed class SiteWays(CityView city)
     {
         var around = _around[person];
         var way = front is { } side ? Plain(side) : (System.Numerics.Vector2?)null;
-        around.Stood = way ?? around.Stood;
         var isSite = GodotObject.IsInstanceValid(around.View) && !around.View.IsWhole;
         var isInside = front is null && around.Fence.IsInside(Plain(goal));
         if (isSite && isInside && around.Stood is not null && around.Fence.IsInside(Plain(from)))
@@ -66,6 +65,8 @@ internal sealed class SiteWays(CityView city)
         // A fast game makes long steps, so one step can go over some corners.
         for (var i = 0; i < 6 && far > 0; i++)
         {
+            // It leaves its old wall first, before it goes to a wall at another side.
+            around.Stood = around.Stood is null || !around.Fence.IsInside(Plain(at)) ? way ?? around.Stood : around.Stood;
             var next = around.Fence.Next(Plain(at), Plain(goal), way, around.Stood);
             to = new(next.X, next.Y);
             var made = at.DistanceTo(to);

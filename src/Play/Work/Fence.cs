@@ -99,6 +99,6 @@ public readonly record struct Fence(Vector2 Low, Vector2 High)
         var way = to - from;
         var far = way.Length();
         return far > Same && MathF.Abs(((at.X - from.X) * way.Y) - ((at.Y - from.Y) * way.X)) / far < 0.02f
-            && Vector2.Dot(at - from, way) >= 0;
+            && Vector2.Dot(at - from, way) >= 0 && Vector2.Dot(at - to, way) <= Same;
     }
 }

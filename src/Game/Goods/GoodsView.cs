@@ -94,7 +94,7 @@ internal sealed partial class GoodsView : Node3D
                 }
             }
         }
-        foreach (var (mesh, places) in before.Where(site => !_world.Has<Site>(new(site.Key))).SelectMany(site => site.Value).Where(item => item.Places.Length > 0))
+        foreach (var (mesh, places) in before.Where(site => !_world.Has<Site>(new(site.Key)) && _world.Has<Building>(new(site.Key))).SelectMany(site => site.Value).Where(item => item.Places.Length > 0))
         {
             AddChild(new UsedGoods(mesh, places, Values, _paints));
         }

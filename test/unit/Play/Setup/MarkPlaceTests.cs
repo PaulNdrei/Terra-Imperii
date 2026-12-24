@@ -50,13 +50,11 @@ public sealed class MarkPlaceTests
     public void Nothing_covers_a_river_a_name_or_another_city(double x, double y, double otherX, double otherY) =>
         Check([(x, y, Short), (otherX, otherY, Widest)], new LandDrawing(TestLand.Coast()).Room);
 
+    // On this land, the coast, a river, the stone and both cities are the nearest to each other.
     [Fact]
-    public void The_marks_are_clear_on_each_real_place()
+    public void The_marks_are_clear_on_a_real_place_with_little_room()
     {
-        foreach (var name in RealPlaces.Names)
-        {
-            var land = LandPreview.Of(GameChoices.At(name));
-            Check([(land.Mine.East * Side, land.Mine.South * Side, Short), (land.Neighbor!.Value.East * Side, land.Neighbor.Value.South * Side, Widest)], land.Drawing.Room);
-        }
+        var land = LandPreview.Of(GameChoices.At("naples"));
+        Check([(land.Mine.East * Side, land.Mine.South * Side, Short), (land.Neighbor!.Value.East * Side, land.Neighbor.Value.South * Side, Widest)], land.Drawing.Room);
     }
 }

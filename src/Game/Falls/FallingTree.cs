@@ -57,7 +57,7 @@ internal sealed partial class FallingTree : Node3D
         // The same shadow as before the last blow, so it does not jump.
         AddChild(Part(land.Forest.ShadowOf(tree.Shape), _wood, GeometryInstance3D.ShadowCastingSetting.ShadowsOnly));
         _crown = [Part(shapes[0].Mesh, _wood)];
-        _limbs = [.. shapes.Skip(1).Select(shape => Part(shape.Mesh, _wood))];
+        _limbs = [.. shapes.Skip(1).Take(1).Select(shape => Part(shape.Mesh, _wood))];
         foreach (var part in _crown.Concat(_limbs))
         {
             AddChild(part);

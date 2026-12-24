@@ -7,6 +7,7 @@ using Terra.Sim.Farming;
 using Terra.Sim.Homes;
 using Terra.Sim.Tests;
 using Terra.Sim.Tests.Cities;
+using Terra.Sim.Water;
 using Xunit;
 
 namespace Terra.Play.Tests.Hearing;
@@ -174,6 +175,14 @@ public sealed class TownEarTests
         Assert.Equal(Footing.Snow, On(50, 50, snow: 1));
         Assert.Equal(Footing.Water, On(50, 50, snow: 1, water: 0.3f));
         Assert.Equal(Footing.Wood, On(12, 12, snow: 1));
+
+        // In a full canal, the foot is in the water. A road over it is a bridge.
+        World.Set(_town.Building(BuildingType.Canal, 44, 10), new Channel(4_800, true));
+        World.Set(_town.Building(BuildingType.Canal, 45, 10), new Channel(4_800, false));
+        Assert.Equal(Footing.Water, On(44, 10));
+        Assert.Equal(Footing.Earth, On(45, 10));
+        _town.Building(BuildingType.Road, 44, 10);
+        Assert.Equal(Footing.Paved, On(44, 10));
 
         // An Egyptian granary is an open court.
         World.Set(store, World.Get<Building>(store) with { Builders = Civilization.Egypt });

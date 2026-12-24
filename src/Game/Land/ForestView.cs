@@ -13,6 +13,7 @@ internal sealed partial class ForestView : Node3D
     private const float Tile = 64;
 
     private static readonly StringName Leaves = "leaves";
+    private static readonly StringName Thinning = "thinning leaves";
     private static readonly StringName Limbs = "limbs";
 
     // The distances where a tree changes its detail.
@@ -28,8 +29,7 @@ internal sealed partial class ForestView : Node3D
     private readonly DetailShape[][][] _shadows = new DetailShape[Enum.GetValues<TreeShape>().Length][][];
     private readonly Dictionary<(int, int), (long Mark, TreeTile Node)> _tiles = [];
     private long _shown = -1;
-    private bool _hasLeaves = true;
-    private bool _hasLimbs = true;
+    private (bool Crown, bool Thinning, bool Limbs) _parts = BareTrees.Shown(0);
 
     /// <param name="world">The trees of the rules.</param>
     /// <param name="relief">The shape of the land.</param>
@@ -37,8 +37,9 @@ internal sealed partial class ForestView : Node3D
     /// <param name="material">The look of a tree.</param>
     /// <param name="near">The same look, for a tree that can hide the city from the camera.</param>
     /// <param name="changing">The same look, for a tree that changes its detail now.</param>
+    /// <param name="thinning">The same look, for a tree that loses its leaves now.</param>
     /// <param name="country">The trees outside the map.</param>
-    public ForestView(SimWorld world, Relief relief, DetailWatch watch, Material material, Material near, Material changing, IEnumerable<PlantedTree> country)
+    public ForestView(SimWorld world, Relief relief, DetailWatch watch, Material material, Material near, Material changing, Material thinning, IEnumerable<PlantedTree> country)
     {
         (_world, _relief, _watch) = (world, relief, watch);
         foreach (var shape in Enum.GetValues<TreeShape>())
@@ -49,7 +50,12 @@ internal sealed partial class ForestView : Node3D
                 var paint = detail == 0 ? near : material;
                 var leaves = new DetailShape(TreeMeshes.Make(shape, detail), paint, changing);
                 details[detail] = BareTrees.Is(shape) && detail < BareTrees.Details
-                    ? [leaves with { Group = Leaves }, new(BareTrees.Make(shape, detail), paint, changing, Group: Limbs)]
+                    ?
+                    [
+                        leaves with { Group = Leaves },
+                        new(BareTrees.Make(shape, detail), paint, changing, Group: Limbs),
+                        new(leaves.Mesh, thinning, thinning, Group: Thinning),
+                    ]
                     : [leaves];
             }
             _details[(int)shape] = details;
@@ -75,24 +81,25 @@ internal sealed partial class ForestView : Node3D
     public event Action? Changed;
 
     // Changes the shape of the near trees with the strength of the winter, from 0 to 1. While the leaves go away, a tree
-    // has both shapes. Before and after that, the card draws only one.
+    // has its limbs and a crown with holes. Before and after that, the card draws only one shape.
     private void ShowWinter(float winter)
     {
-        var (leaves, limbs) = (winter < 0.995f, winter > 0.005f);
-        if ((leaves, limbs) == (_hasLeaves, _hasLimbs))
+        var parts = BareTrees.Shown(winter);
+        if (parts == _parts)
         {
             return;
         }
-        (_hasLeaves, _hasLimbs) = (leaves, limbs);
-        foreach (var tree in GetTree().GetNodesInGroup(Leaves).OfType<Node3D>())
+        _parts = parts;
+        foreach (var group in (StringName[])[Leaves, Thinning, Limbs])
         {
-            tree.Visible = leaves;
-        }
-        foreach (var tree in GetTree().GetNodesInGroup(Limbs).OfType<Node3D>())
-        {
-            tree.Visible = limbs;
+            foreach (var tree in GetTree().GetNodesInGroup(group).OfType<Node3D>())
+            {
+                tree.Visible = IsShown(group);
+            }
         }
     }
+
+    private bool IsShown(StringName part) => part == Leaves ? _parts.Crown : part == Thinning ? _parts.Thinning : _parts.Limbs;
 
     public override void _Process(double delta)
     {
@@ -130,7 +137,8 @@ internal sealed partial class ForestView : Node3D
 
     private static (int, int) TileOf(PlantedTree tree) => (Mathf.FloorToInt(tree.X / Tile), Mathf.FloorToInt(tree.Z / Tile));
 
-    /// <summary>The shapes of one detail: the crown with its trunk, and the limbs of a tree that is bare in winter.</summary>
+    /// <summary>The shapes of one detail: the crown with its trunk, and then the limbs and the thin crown of a
+    /// tree that is bare in winter.</summary>
     public DetailShape[] ShapesOf(TreeShape shape, int detail) => _details[(int)shape][detail];
 
     /// <summary>The simple shape that makes the shadow of a near tree.</summary>
@@ -145,7 +153,7 @@ internal sealed partial class ForestView : Node3D
         var largest = _details[(int)shape][0][0].Mesh;
         DetailCopies[] made =
         [
-            new(_watch, copies, _details[(int)shape], Limits, largest) { IsShown = part => part == Leaves ? _hasLeaves : _hasLimbs },
+            new(_watch, copies, _details[(int)shape], Limits, largest) { IsShown = IsShown },
             new(_watch, copies, _shadows[(int)shape], [ShadowLimit], largest),
         ];
         for (var i = 0; i < made.Length && old is not null; i++)

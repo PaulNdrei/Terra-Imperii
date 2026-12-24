@@ -10,6 +10,7 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
@@ -129,9 +130,15 @@ internal sealed partial class SelectionPanel : MarblePlate
         {
             parts.Add(Home(entity));
         }
-        else if (kind.Type != BuildingType.Road)
+        else if (!BuildingKinds.IsOpen(kind.Type))
         {
             parts.Add(Stock(entity));
+        }
+        if (World.TryGet<Field>(entity, out var field))
+        {
+            var water = Style.Text("", Style.Body, Style.SoftInk);
+            _live.Add(() => water.Text = WaterWords.OfField(World, Texts, field.Cells));
+            parts.Add(water);
         }
         var building = World.Get<Building>(entity);
         return Card(

@@ -5,6 +5,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.Sight;
 
 namespace Terra.Play.Diplomacy;
 
@@ -61,7 +62,7 @@ public static class RelationWords
         var relation = Relations.Of(world, city, Ownership.FirstCity);
         var name = Name(world, city);
         var open = Grievances.Of(world, city, Ownership.FirstCity).Count(item => item.Grievance.Place != 0 && item.Grievance.Talks != Talks.Settled);
-        return !Ownership.HasPeople(world, city) ? texts["summary.empty", name]
+        return NeighborNews.IsEmpty(world, city) ? texts["summary.empty", name]
             : MessengerWords.Waiting(world) is not null ? texts["summary.waits", name]
             : MessengerWords.IsAnswerOnTheWay(world) ? texts["summary.answer", name]
             : relation.LastMessage < 0 ? texts["summary.unknown", name]
@@ -85,7 +86,7 @@ public static class RelationWords
     /// <summary>The line below the name of the city.</summary>
     public static (string Text, bool IsBad) StanceOf(World world, Texts texts, int city)
     {
-        var isEmpty = !Ownership.HasPeople(world, city);
+        var isEmpty = NeighborNews.IsEmpty(world, city);
         var stance = Relations.Of(world, city, Ownership.FirstCity).Stance;
         return (texts[isEmpty ? "stance.empty" : $"stance.{stance}"], !isEmpty && stance == Stance.Closed);
     }
@@ -98,7 +99,7 @@ public static class RelationWords
     public static Level LevelOf(World world, int city)
     {
         var relation = Relations.Of(world, city, Ownership.FirstCity);
-        return !Ownership.HasPeople(world, city) ? Level.Low
+        return NeighborNews.IsEmpty(world, city) ? Level.Low
             : relation.Stance == Stance.Closed ? Level.Bad
             : relation.Trust <= Doubt || Grievances.Total(world, city, Ownership.FirstCity) >= Some ? Level.Low
             : Level.Good;
@@ -135,12 +136,12 @@ public static class RelationWords
 
     public static IReadOnlyList<Deal> Deals(World world, Texts texts, int city) =>
     [
-        .. world.All<Agreement>().Where(item => item.Component is { IsAgreed: true, Partner: Ownership.FirstCity } && item.Component.Carrier == city && Ownership.HasPeople(world, city))
+        .. world.All<Agreement>().Where(item => item.Component is { IsAgreed: true, Partner: Ownership.FirstCity } && item.Component.Carrier == city && !NeighborNews.IsEmpty(world, city))
             .Select(item => DealOf(texts, item.Entity.Id, item.Component)),
     ];
 
     /// <summary>The gifts that our stores allow. It copies the world for each one, so do not ask in each picture.</summary>
-    public static IReadOnlyList<GiftOffer> Gifts(World world, Texts texts, int city) => !Ownership.HasPeople(world, city) ? [] :
+    public static IReadOnlyList<GiftOffer> Gifts(World world, Texts texts, int city) => NeighborNews.IsEmpty(world, city) ? [] :
     [
         .. Presents.Select(good => Forecast.GiftOf(world, good)).OfType<Load>()
             .Select(load => (Load: load, Forecast: Forecast.OfGift(world, city, load)))
@@ -150,7 +151,8 @@ public static class RelationWords
     ];
 
     /// <summary>Why nobody can carry a gift now, or null.</summary>
-    public static string? GiftObstacle(World world, Texts texts) => Envoys.CanGo(world, Ownership.FirstCity) ? null : texts["page.gifts.nobody"];
+    public static string? GiftObstacle(World world, Texts texts, int city) =>
+        !Sights.Knows(world, Ownership.FirstCity, city) ? texts["refusal.NotMet"] : Envoys.CanGo(world, Ownership.FirstCity) ? null : texts["page.gifts.nobody"];
 
     // A payment in some trips is no trade. The player cannot end it here, because half a payment settles nothing.
     private static Deal DealOf(Texts texts, int id, Agreement deal) => deal.Owed > 0

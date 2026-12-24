@@ -24,7 +24,7 @@ public sealed class SheepYardTests
     public void No_sheep_can_stand_in_a_part_of_the_sheepfold(int turn)
     {
         var model = new Glb(ModelNames.Of(BuildingType.Sheepfold, Civilization.Rome));
-        var fit = BuildingModel.Fitted(BuildingType.Sheepfold, Civilization.Rome, model.Box("Body"), model.Box("Roof"));
+        var fit = BuildingModel.Fitted(BuildingType.Sheepfold, Civilization.Rome, model.Box("Body"), model.Box("Roof"), model.Markers);
         var size = (fit * model.Box("Body")).Size;
         var place = new Transform3D(new Basis(Vector3.Up, turn * Mathf.Pi / 2), new(30, 0, 50));
         var pen = FlockView.PenOf(place, fit, new(size.X, size.Z));

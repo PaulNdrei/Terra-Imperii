@@ -20,6 +20,7 @@ Use the `make-change` skill for every change. `bun run next-issue` gives you the
 | `art/music/`           | The synthesizer, the scores and the recipes of all music and sounds, in Python.        |
 | `art/maps/`            | The script and the recipes of the maps from the real Earth, in Python.                 |
 | `art/people/`          | The Blender scripts of the people, their tools and their animations.                   |
+| `art/animals/`         | The Blender scripts of the animals with four legs and their movements.                 |
 | `scripts/`             | The build tools and the checks, for Bun.                                               |
 | `install/`             | The install scripts of the player.                                                     |
 | `site/`                | The web page of the game, in plain HTML. It is the showcase of the large features.     |
@@ -29,7 +30,7 @@ Use the `make-change` skill for every change. `bun run next-issue` gives you the
 | `test/rivals/`         | Whole games that the computer plays against itself, and the strength of each version.  |
 | `docs/architecture.md` | How the parts of `src` work together, and each place of a new good or building.        |
 | `docs/look.md`         | The style, with pictures to compare. Read it before a change that a player sees.       |
-| `docs/civilizations/`  | Facts and sources for ten civilizations. Read one before you make a thing for it.      |
+| `docs/civilizations/`  | Facts and sources for thirteen civilizations. Read one before you make a thing for it. |
 | `docs/setup.md`        | How to prepare a computer or a cloud machine.                                          |
 
 Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only the line `@AGENTS.md`. Read only the one of the folder that you change.

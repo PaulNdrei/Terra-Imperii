@@ -113,6 +113,31 @@ public sealed class World(ulong seed, IReadOnlyList<ISystem> systems)
     public void Become(World copy) =>
         (_stores, _nextId, Now, Random) = (copy._stores, copy._nextId, copy.Now, copy.Random);
 
+    /// <summary>
+    /// Follows a whole world, but shows only a part of it. This world keeps its own components between two calls, so its
+    /// revisions rise only for a change that somebody can see here.
+    /// </summary>
+    /// <param name="whole">The world of the rules.</param>
+    /// <param name="last">The memory of the caller between two calls: the revisions of the whole world. It begins empty.</param>
+    /// <param name="taking">What to do with the component of a type and an entity, or null when all of the type follows.</param>
+    /// <param name="isSame">True when the answers are the same as in the last call. Then an unchanged list costs nothing.</param>
+    public void Follow(World whole, Dictionary<int, long> last, Func<Type, Func<int, Taking>?> taking, bool isSame)
+    {
+        (Now, _nextId, Random) = (whole.Now, whole._nextId, new(whole.Random.State));
+        if (_stores.Length < whole._stores.Length)
+        {
+            Array.Resize(ref _stores, whole._stores.Length);
+        }
+        for (var i = 0; i < whole._stores.Length; i++)
+        {
+            if (whole._stores[i] is { } source && !(isSame && last.TryGetValue(i, out var seen) && seen == source.Revision))
+            {
+                (_stores[i] ??= source.Empty()).Follow(source, taking(source.Type) ?? (_ => Taking.Follow), isSame);
+                last[i] = source.Revision;
+            }
+        }
+    }
+
     /// <summary>The components of each type, for a save.</summary>
     internal IEnumerable<ComponentStore> Stores => _stores.OfType<ComponentStore>();
 

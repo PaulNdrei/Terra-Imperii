@@ -61,6 +61,9 @@ internal enum Sign
     Fields,
     Woods,
     Rock,
+
+    /// <summary>A star for the next wish.</summary>
+    Wish,
 }
 
 /// <summary>A small drawing for a button. It is made of lines, so it is sharp at each size.</summary>
@@ -299,6 +302,9 @@ internal sealed partial class Glyph : Control
             case Sign.Rock:
                 Fill(new(2, 20), new(4, 12), new(9, 6), new(13, 9), new(12, 20));
                 Fill(new(13.8f, 20), new(14.6f, 13), new(18, 11), new(21, 14), new(22, 20));
+                break;
+            case Sign.Wish:
+                Fill([.. Enumerable.Range(0, 10).Select(i => new Vector2(12, 12.6f) + (Vector2.FromAngle((i * Mathf.Pi / 5) - (Mathf.Pi / 2)) * (i % 2 == 0 ? 10 : 4.4f)))]);
                 break;
             case Sign.ChangeEffort:
                 Fill(new(7, 3), new(12.5f, 11), new(1.5f, 11));

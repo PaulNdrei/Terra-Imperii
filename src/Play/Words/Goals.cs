@@ -104,7 +104,7 @@ public static class Goals
         }
         var (site, building) = sites[0];
         var needs = sites.Any(item => Construction.CanBuild(world, item.Entity)) ? "" : BuildingWords.StillNeeds(world, texts, site);
-        var name = texts[$"building.{building.Type}"];
+        var name = BuildingWords.Name(world, texts, building);
         return needs.Length > 0 ? texts["notice.site-waits", name, needs] : texts["goal.building", name];
     }
 
@@ -116,8 +116,8 @@ public static class Goals
     // Any of these buildings, with the page of the menu and the key of the first one.
     private static string General(Texts texts, BuildingType[] types)
     {
-        var isLater = BuildMenu.Pages[0].Entries.All(entry => entry.Type != types[0]);
-        return texts[isLater ? "goal.general.later" : "goal.general", string.Join(", ", types.Select(type => texts[$"building.{type}"])), texts.KeyOf(KeyActions.Of(types[0]))];
+        var isLater = BuildMenu.Pages[0].Entries.All(entry => entry.Design != types[0]);
+        return texts[isLater ? "goal.general.later" : "goal.general", string.Join(", ", types.Select(type => texts[$"building.{type}"])), texts.KeyOf(KeyActions.Of(types[0])!)];
     }
 
     /// <summary>How much of the goal is done, from 0 to 1.</summary>

@@ -100,7 +100,8 @@ public static class CityWords
         var free = CityGoods.Free(world);
         foreach (var (entity, site) in world.Ours<Site>())
         {
-            var type = world.Get<Building>(entity).Type;
+            var building = world.Get<Building>(entity);
+            var type = building.Type;
             if (type == BuildingType.Road || world.Now - site.Since < SiteWaits || Construction.CanBuild(world, entity) || !Construction.IsClear(world, entity))
             {
                 continue;
@@ -113,14 +114,14 @@ public static class CityWords
                 var isStuck = type == BuildingType.WoodCamp && good == Good.Wood && help is null
                     && !world.Ours<Building>().Any(item => item.Component.Type == BuildingType.WoodCamp && Storage.IsReady(world, item.Entity));
                 notices.Add(new(
-                    texts[isStuck ? "notice.needs.Tree" : help is null ? "notice.site-waits" : $"notice.needs.{help}", texts[$"building.{type}"], texts[$"good.{good}"]], entity.Id, help));
+                    texts[isStuck ? "notice.needs.Tree" : help is null ? "notice.site-waits" : $"notice.needs.{help}", BuildingWords.Name(world, texts, building), texts[$"good.{good}"]], entity.Id, help));
             }
         }
         foreach (var (entity, building) in world.Ours<Building>())
         {
             if (building.Kind.Jobs > 0 && Storage.IsReady(world, entity) && HireSystem.Workers(world, entity).Count == 0)
             {
-                notices.Add(new(texts["notice.no-workers", texts[$"building.{building.Type}"]], entity.Id));
+                notices.Add(new(texts["notice.no-workers", BuildingWords.Name(world, texts, building)], entity.Id));
             }
             else if (Storage.IsStore(world, entity))
             {

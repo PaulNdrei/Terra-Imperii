@@ -128,9 +128,10 @@ internal sealed partial class SelectionPanel : MarblePlate
         {
             parts.Add(Stock(entity));
         }
+        var building = World.Get<Building>(entity);
         return Card(
-            _studio.Of(World.Get<Building>(entity)),
-            () => Texts[$"building.{kind.Type}"],
+            _studio.Of(building),
+            () => BuildingWords.Name(World, Texts, building),
             () => World.Has<Building>(entity) ? BuildingWords.State(World, Texts, id) : "",
             [.. parts]);
     }
@@ -233,7 +234,8 @@ internal sealed partial class SelectionPanel : MarblePlate
         {
             Tip = () => Kind.Of(World, id).IsPerson
                 ? new(PersonWords.Name(World, Texts, id), kin.Length > 0 ? kin : PersonWords.Doing(World, Texts, id), PersonWords.Job(World, Texts, id))
-                : new(Texts[$"building.{kind.Type}"], World.Has<Building>(new(id)) ? BuildingWords.State(World, Texts, id) : ""),
+                : World.TryGet<Building>(new(id), out var building) ? new(BuildingWords.Name(World, Texts, building), BuildingWords.State(World, Texts, id))
+                : new(Texts[$"building.{kind.Type}"], ""),
         };
     }
 

@@ -61,7 +61,7 @@ internal sealed partial class CommandCard : MarblePlate
         }
         foreach (var (action, button) in _buttons)
         {
-            button.IsActive = (_play.Mode == Mode.Placing && action == KeyActions.Of(_play.Type))
+            button.IsActive = (_play.Mode == Mode.Placing && action == KeyActions.Of(_play.Held))
                 || (_play.Mode == Mode.GivingWork && !isMenu && action == KeyActions.Of(Command.GiveWork));
         }
         ResetSize();
@@ -80,13 +80,13 @@ internal sealed partial class CommandCard : MarblePlate
         // Each page has the same size, so the buttons stay in their place. The last corner closes the menu.
         foreach (var key in BuildMenu.Keys[..^1])
         {
-            if (page.Of(key) is not { } type || (isChange && !Replacing.CanBecome(type)))
+            if (page.Of(key) is not { } design || KeyActions.Of(design) is not { } action || (isChange && !Replacing.CanBecome(design.Type)))
             {
                 grid.AddChild(new EmptySlot(Slot));
                 continue;
             }
-            var button = new SlotButton(Slot, Texts.KeyOf(KeyActions.Of(type)), () => _play.Choose(type), _studio.Of(type)) { Tip = () => TipOf(type) };
-            _buttons[KeyActions.Of(type)] = button;
+            var button = new SlotButton(Slot, Texts.KeyOf(action), () => _play.Choose(design), _studio.Of(design)) { Tip = () => TipOf(design, action) };
+            _buttons[action] = button;
             grid.AddChild(button);
         }
         grid.AddChild(new SlotButton(Slot, "Esc", () => _play.SetMode(Mode.Normal), sign: Sign.Close) { Tip = () => new(Texts["command.close"], Key: "Esc") });
@@ -107,27 +107,27 @@ internal sealed partial class CommandCard : MarblePlate
         return Style.Column(6, Style.Row(8, title, tabs), grid);
     }
 
-    private Tip TipOf(BuildingType type)
+    private Tip TipOf(Design design, KeyAction action)
     {
         var copies = 1;
         var fits = "";
         if (_play.Mode == Mode.Replacing)
         {
-            var change = _play.Change(type);
+            var change = _play.Change(design);
             copies = Math.Max(1, change.Fits.Count);
             fits = change.Fits.Count == 0 && change.Refused.Count > 0
                 ? Texts[Response.KeyOf(change.Refused[0].Reason)]
                 : Texts["replace.fits", change.Fits.Count, change.Fits.Count + change.Refused.Count];
         }
-        var missing = BuildMenu.Missing(_play.World, type, copies);
-        var kind = Culture.PeopleOf(_play.World).Of(type);
+        var missing = BuildMenu.Missing(_play.World, design, copies);
+        var kind = BuildMenu.KindOf(_play.World, design);
         var recipe = BuildingWords.Recipe(_play.World, Texts, kind);
         return new(
-            Texts[$"building.{type}"],
-            Texts[$"about.{type}"] + (recipe is null ? "" : $"\n{recipe}"),
+            BuildingWords.Name(Texts, design),
+            (design.People is { } people ? Texts.In(people) : Texts)[$"about.{design.Type}"] + (recipe is null ? "" : $"\n{recipe}"),
             Texts["price", BuildingWords.Price(Texts, kind.Cost)],
-            fits.Length > 0 ? fits : KnowledgeWords.Missing(_play.World, Texts, type) is { } unknown ? unknown : missing.Total > 0 ? Texts["missing", BuildingWords.Price(Texts, missing)] : "",
-            Texts.KeyOf(KeyActions.Of(type)));
+            fits.Length > 0 ? fits : KnowledgeWords.Missing(_play.World, Texts, design) is { } unknown ? unknown : missing.Total > 0 ? Texts["missing", BuildingWords.Price(Texts, missing)] : "",
+            Texts.KeyOf(action));
     }
 
     private int Columns => (int)Mathf.Clamp((Room - Border - 14) / (Slot + Gap), 3, 12);
@@ -147,7 +147,7 @@ internal sealed partial class CommandCard : MarblePlate
             _buttons[action] = button;
             row.AddChild(button);
         }
-        var build = new SlotButton(Slot, Texts.KeyOf(KeyActions.Build), _play.ToggleMenu, _studio.Of(BuildingType.Hut)) { Tip = () => new(Texts["command.build"], Texts["command.build.help"], Key: Texts.KeyOf(KeyActions.Build)) };
+        var build = new SlotButton(Slot, Texts.KeyOf(KeyActions.Build), _play.ToggleMenu, _studio.Of(new Design(BuildingType.Hut))) { Tip = () => new(Texts["command.build"], Texts["command.build.help"], Key: Texts.KeyOf(KeyActions.Build)) };
         _buttons[KeyActions.Build] = build;
         row.AddChild(build);
         return row;

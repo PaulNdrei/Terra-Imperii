@@ -1,5 +1,6 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
@@ -13,6 +14,17 @@ namespace Terra.Play.Words;
 /// <summary>Says in words what a building does and why it waits.</summary>
 public static class BuildingWords
 {
+    /// <summary>The key of the name. A building that a city can learn from others has a name with its people, such as "Egyptian villa".</summary>
+    public static string KeyOf(Design design) => design.People is { } people ? $"learned.{people}.{design.Type}" : $"building.{design.Type}";
+
+    /// <summary>The name of a building of the menu.</summary>
+    public static string Name(Texts texts, Design design) => texts[KeyOf(design)];
+
+    /// <summary>The name of a building of the city. One of another people says so.</summary>
+    public static string Name(World world, Texts texts, Building building) => Culture.DesignOf(world, building) is var design && texts.Has(KeyOf(design))
+        ? Name(texts, design)
+        : texts.In(building.Builders)[$"building.{building.Type}"];
+
     /// <summary>The state of this moment, in one short sentence.</summary>
     public static string State(World world, Texts texts, int id)
     {
@@ -25,7 +37,7 @@ public static class BuildingWords
         if (world.TryGet<Demolition>(entity, out var demolition))
         {
             var share = Demolishing.Progress(world, entity) / 10;
-            return demolition.Next is { } next ? texts["state.replace", texts[$"building.{next.Type}"], share] : texts["state.demolition", share];
+            return demolition.Next is { } next ? texts["state.replace", Name(world, texts, next), share] : texts["state.demolition", share];
         }
         if (HomeWords.IsHome(world, id) && HomeWords.People(world, id).Count == 0)
         {

@@ -1,6 +1,8 @@
 using Terra.Play.Build;
 using Terra.Play.Selections;
+using Terra.Play.Words;
 using Terra.Sim.Buildings;
+using Terra.Sim.Knowledge;
 
 namespace Terra.Play.Keys;
 
@@ -46,11 +48,11 @@ public static class KeyActions
 
     private static readonly Dictionary<Command, KeyAction> OfCommands = Enum.GetValues<Command>().ToDictionary(command => command, Make);
 
-    private static readonly Dictionary<BuildingType, KeyAction> OfBuildings = BuildMenu.Pages
-        .SelectMany((page, number) => page.Entries.Select(entry => (entry.Type, Action: Make(entry.Type, entry.Key, number))))
-        .ToDictionary(item => item.Type, item => item.Action);
+    private static readonly Dictionary<Design, KeyAction> OfBuildings = BuildMenu.Pages
+        .SelectMany((page, number) => page.Entries.Select(entry => (entry.Design, Action: Make(entry.Design, entry.Key, number))))
+        .ToDictionary(item => item.Design, item => item.Action);
 
-    /// <summary>In the order of the page of the keys.</summary>
+    /// <summary>In the order of the page of the keys. Nobody learns from others while the knowledge is off, so these keys wait.</summary>
     public static IReadOnlyList<KeyAction> All { get; } =
     [
         .. ((KeyAction[])
@@ -58,7 +60,7 @@ public static class KeyActions
             CameraAhead, CameraBack, CameraLeft, CameraRight, TurnLeft, TurnRight, Home,
             .. OfCommands.Values, NextIdle, NextType, Neighbors, Life,
             Build, Rotate, GoToStone,
-            .. OfBuildings.Values, NextPage,
+            .. OfBuildings.Values.Where(action => KnowledgeRules.IsOn || action.At != KeyTime.ThirdPage), NextPage,
             Pause, Faster, Slower, Save, Music,
             WalkAhead, WalkBack, WalkLeft, WalkRight, Work, ChangeView,
         ]).OrderBy(action => action.Group),
@@ -68,7 +70,8 @@ public static class KeyActions
 
     public static KeyAction Of(Command command) => OfCommands[command];
 
-    public static KeyAction Of(BuildingType type) => OfBuildings[type];
+    /// <summary>The key of a building in the menu, or null when it is on no page.</summary>
+    public static KeyAction? Of(Design design) => OfBuildings.GetValueOrDefault(design);
 
     public static KeyAction? Named(string name) => ByName.GetValueOrDefault(name);
 
@@ -77,8 +80,8 @@ public static class KeyActions
 
     private static KeyAction Own(string name, KeyGroup group, KeyTime at, string key) => new(name, $"keys.{name}", group, at, key);
 
-    private static KeyAction Make(BuildingType type, char key, int page) =>
-        new($"{type}", $"building.{type}", KeyGroup.Menu, OfPage(page), $"{key}");
+    private static KeyAction Make(Design design, char key, int page) =>
+        new($"{design.People}{design.Type}", BuildingWords.KeyOf(design), KeyGroup.Menu, OfPage(page), $"{key}");
 
     private static KeyAction Make(Command command)
     {

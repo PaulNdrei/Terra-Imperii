@@ -11,8 +11,8 @@ const text = licensesText({
       {
         name: "Bullet",
         parts: [
-          { files: ["a.cpp"], copyright: ["2011, Ole Kniemeyer", "2014, Godot"], license: "Expat and Zlib" },
-          { files: ["b.cpp"], copyright: ["2003, Erwin Coumans"], license: "Zlib" },
+          { copyright: ["2011, Ole Kniemeyer", "2014, Godot"], license: "Expat and Zlib" },
+          { copyright: ["2003, Erwin Coumans"], license: "Zlib" },
         ],
       },
     ],

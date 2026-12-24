@@ -164,25 +164,26 @@ public sealed class DigWordTests
     [Fact]
     public void The_picture_of_the_ground_opens_the_rich_part_first()
     {
-        var town = new SmallTown(ground: (_, _) => Ground.Stone, zones: (c, _) => (1, c < 32 ? 20 : 90));
+        var town = new SmallTown(ground: (_, _) => Ground.Stone, zones: (c, _) => (1, 20 + c));
         var zone = town.Deposit(1, 1_000);
         var picture = new DugPicture(town.World);
         (int Used, int Rich) At(int c) => (picture.Pixels[c * 2], picture.Pixels[(c * 2) + 1]);
-        Assert.Equal(((0, 51), (0, 229)), (At(5), At(50)));
+        Assert.Equal(((0, 53), (0, 209)), (At(1), At(62)));
         Assert.False(picture.Refresh(town.World));
 
         town.World.Set(zone, town.World.Get<Deposit>(zone) with { Left = 700 });
         Assert.True(picture.Refresh(town.World));
         Assert.Equal(30, picture.Used(1));
-        Assert.True(At(50).Used > 100 && At(5).Used == 0, $"{At(5)} {At(50)}");
+        Assert.Equal((255, 0), (At(62).Used, At(1).Used));
 
         // The player sees that a rest is still there.
         town.World.Set(zone, town.World.Get<Deposit>(zone) with { Left = 150 });
         picture.Refresh(town.World);
-        Assert.True(At(50).Used == 255 && At(5).Used is > 0 and < 200, $"{At(5)} {At(50)}");
+        Assert.Equal((255, 0), (At(62).Used, At(1).Used));
+        Assert.InRange(Enumerable.Range(0, 64).Count(c => At(c).Used == 255), 45, 58);
 
         town.World.Set(zone, town.World.Get<Deposit>(zone) with { Left = 0 });
         picture.Refresh(town.World);
-        Assert.Equal((255, 255), (At(5).Used, At(50).Used));
+        Assert.All(Enumerable.Range(0, 64), c => Assert.Equal(255, At(c).Used));
     }
 }

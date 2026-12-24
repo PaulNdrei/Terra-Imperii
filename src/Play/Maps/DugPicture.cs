@@ -8,10 +8,14 @@ namespace Terra.Play.Maps;
 public sealed class DugPicture
 {
     /// <summary>One place goes from whole to open while people take this part of the zone, in percent.</summary>
-    private const int OpensIn = 40;
+    private const int OpensIn = 12;
 
     private readonly Land _land;
     private readonly byte[] _pixels;
+
+    // For each corner, the used part of its zone when people begin there. They dig the rich heart first and the poor border
+    // at the end, so the open part of the picture is as large as the part that they took.
+    private readonly byte[] _begins;
     private readonly Dictionary<int, int> _used = [];
 
     public DugPicture(World world)
@@ -21,6 +25,15 @@ public sealed class DugPicture
         for (var i = 0; i < Width * Height; i++)
         {
             _pixels[(i * 2) + 1] = (byte)(_land.RichnessAt(i % Width * Land.CellSize, i / Width * Land.CellSize) * 255 / 100);
+        }
+        _begins = new byte[Width * Height];
+        foreach (var zone in Enumerable.Range(0, _begins.Length).GroupBy(ZoneOf).Where(zone => zone.Key > 0))
+        {
+            var corners = zone.OrderByDescending(i => _pixels[(i * 2) + 1]).ToArray();
+            for (var rank = 0; rank < corners.Length; rank++)
+            {
+                _begins[corners[rank]] = (byte)(rank * (100 - OpensIn) / corners.Length);
+            }
         }
         Refresh(world);
     }
@@ -47,12 +60,11 @@ public sealed class DugPicture
         }
         for (var i = 0; isNew && i < Width * Height; i++)
         {
-            var (x, z) = (i % Width * Land.CellSize, i / Width * Land.CellSize);
-            // People dig the rich heart first, and the poor border at the end. So a rest of the zone looks like one.
-            var used = Used(_land.ZoneAt(x, z));
-            var begins = (100 - _land.RichnessAt(x, z)) * 88 / 100;
-            _pixels[i * 2] = (byte)(used == 100 ? 255 : Math.Clamp((used - begins) * 100 / OpensIn, 0, 100) * 255 / 100);
+            var used = Used(ZoneOf(i));
+            _pixels[i * 2] = (byte)(Math.Clamp((used - _begins[i]) * 100 / OpensIn, 0, 100) * 255 / 100);
         }
         return isNew;
     }
+
+    private int ZoneOf(int corner) => _land.ZoneAt(corner % Width * Land.CellSize, corner / Width * Land.CellSize);
 }

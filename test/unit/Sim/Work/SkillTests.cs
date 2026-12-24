@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Terra.Sim.Citizens;
+using Terra.Sim.Core;
 using Terra.Sim.Saves;
 using Xunit;
 
@@ -15,7 +16,32 @@ public sealed class SkillTests
         Assert.NotEqual(Skills.None, once);
         Assert.Same(once, once.After(Skill.None, 9));
         Assert.Equal("Skills { Woodcutting = 0, Quarrying = 0, Farming = 0, Milling = 0, Baking = 5, Building = 0, Fighting = 0 }", $"{once}");
-        Assert.EndsWith("Fighting = 0, Weaving = 7 }", $"{once.After(Skill.Weaving, 7)}");
+    }
+
+    // The text of a city must stay the same as before the list, also with sheep.
+    [Theory]
+    [InlineData(Skill.Herding, "Herding = 7, Weaving = 0 }")]
+    [InlineData(Skill.Weaving, "Herding = 0, Weaving = 7 }")]
+    public void The_text_names_the_two_trades_of_wool_together(Skill skill, string end) =>
+        Assert.EndsWith($"Fighting = 0, {end}", $"{Skills.None.After(skill, 7)}");
+
+    // Each field has another number, so no trade can get the practice of another one.
+    [Fact]
+    public void The_step_puts_each_old_field_in_its_own_trade()
+    {
+        var world = new World(1, []);
+        world.Set(world.Create(), Skills.None);
+        var saved = SavedWorld.Of(SaveFile.Payload(world));
+        var trades = Enum.GetValues<Skill>().Where(skill => skill is > Skill.None and <= Skill.Weaving).ToArray();
+        saved.RenameField(typeof(Skills).FullName!, "_practice", "Gone");
+        foreach (var trade in trades)
+        {
+            saved.AddField(typeof(Skills).FullName!, $"{trade}", _ => 100L + (int)trade);
+        }
+        SaveSteps.All[14](saved);
+        var skills = saved.Build([]).All<Skills>().Single().Component;
+        Assert.Equal(9, trades.Length);
+        Assert.All(trades, trade => Assert.Equal(100 + (int)trade, skills.Practice(trade)));
     }
 
     // Until format 15, each trade had its own field.

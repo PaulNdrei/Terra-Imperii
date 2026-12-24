@@ -55,8 +55,11 @@ public sealed record Skills
 
     public override int GetHashCode() => _practice.Aggregate(17, (all, ticks) => (all * 31) + ticks);
 
-    // The text of the state hash. It names a trade after the first seven only when this person knows it, so a city without
-    // the new work keeps its hash.
+    // The text of the state hash, and it is the same as before the list. A trade after the first seven is there only when
+    // this person knows it, so a city without the new work keeps its hash. The two trades of wool came together.
+    private bool IsInText(Skill skill) => skill <= Skill.Fighting || Practice(skill) > 0
+        || (skill <= Skill.Weaving && Practice(Skill.Herding) + Practice(Skill.Weaving) > 0);
+
     public override string ToString() =>
-        $"Skills {{ {string.Join(", ", Trades.Where(skill => skill <= Skill.Fighting || Practice(skill) > 0).Select(skill => $"{skill} = {Practice(skill)}"))} }}";
+        $"Skills {{ {string.Join(", ", Trades.Where(IsInText).Select(skill => $"{skill} = {Practice(skill)}"))} }}";
 }

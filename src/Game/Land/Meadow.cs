@@ -42,7 +42,7 @@ internal sealed class Meadow(Relief relief, GroundKinds kinds, float[] forest, L
             // Most bushes stand at the border of a wood, where they get light.
             var wood = Wood(at);
             var border = Mathf.SmoothStep(0.05f, 0.35f, wood) * (1 - (0.6f * Mathf.SmoothStep(0.5f, 0.9f, wood)));
-            return 0.055f + (relief.Sample(kinds.Bare, at.X, at.Y) * 0.09f) + (border * 0.30f) + (relief.Sample(kinds.Gravel, at.X, at.Y) * 0.20f);
+            return 0.036f + (relief.Sample(kinds.Bare, at.X, at.Y) * 0.07f) + (border * 0.30f) + (relief.Sample(kinds.Gravel, at.X, at.Y) * 0.16f);
         }
         foreach (var member in PlantGroups.Of(column, row, 240, Chance, (1, 5), 2.6f))
         {
@@ -68,7 +68,7 @@ internal sealed class Meadow(Relief relief, GroundKinds kinds, float[] forest, L
 
     private void Flowers(int column, int row)
     {
-        float Chance(Vector2 at) => Mathf.SmoothStep(0.56f, 0.74f, SoftNoise.Rough(at.X / 46, at.Y / 46, 211)) * (1 - (Wood(at) * 0.8f)) * (1 - relief.Sample(kinds.Bare, at.X, at.Y)) * 0.62f;
+        float Chance(Vector2 at) => Mathf.SmoothStep(0.56f, 0.74f, SoftNoise.Rough(at.X / 46, at.Y / 46, 211)) * (1 - (Wood(at) * 0.8f)) * (1 - relief.Sample(kinds.Bare, at.X, at.Y)) * 0.29f;
         var tone = SoftNoise.Hash(column, row, 280);
         foreach (var member in PlantGroups.Of(column, row, 281, Chance, (4, 11), 3.6f))
         {
@@ -82,7 +82,7 @@ internal sealed class Meadow(Relief relief, GroundKinds kinds, float[] forest, L
     {
         float Chance(Vector2 at) => IsStone(at)
             ? 0.03f
-            : (0.28f + (relief.Sample(kinds.High, at.X, at.Y) * 0.60f)) * (1 - (0.3f * relief.Sample(kinds.Bare, at.X, at.Y))) * (1 - (0.6f * Wood(at)));
+            : (0.18f + (relief.Sample(kinds.High, at.X, at.Y) * 0.52f)) * (1 - (0.3f * relief.Sample(kinds.Bare, at.X, at.Y))) * (1 - (0.6f * Wood(at)));
         foreach (var member in PlantGroups.Of(column, row, 300, Chance, (2, 9), 3.4f))
         {
             // The grass of a green place is fresh, and that of a dry one is straw.

@@ -692,7 +692,8 @@ $draw = {
 
     $plain = if ($color) { "$escape[0m" } else { '' }
     # Everything moves on one beat, and nothing between two beats.
-    $length = 150
+    # The person chose 200 ms, because faster movement made them dizzy.
+    $length = 200
     $clock = [Diagnostics.Stopwatch]::StartNew()
     $past = New-Object Collections.Queue
     $lines = 0; $columns = 0; $unpacked = 0L; $edge = 0; $was = $false

@@ -77,7 +77,7 @@ for (const shell of shells) {
     test(
       "draws each beat, one after the other, also when one picture is slow",
       async () => {
-        const from = await released();
+        const from = await released({ milliseconds: 6000 });
         const drawn = await drawnFrames(from, shell, 120, 6);
         const frieze = readFrieze(await Bun.file(join(root, "art", "installer", "frieze.txt")).text());
         const rgb = (letter: string): string =>
@@ -90,9 +90,9 @@ for (const shell of shells) {
         const moving = drawn.slice(0, same);
         // A picture never comes sooner than its beat, not even after a slow one.
         const time = (moving.at(-1)?.at ?? 0) - (moving[0]?.at ?? 0);
-        expect(time).toBeGreaterThan((same - 1) * 150 + 300);
+        expect(time).toBeGreaterThan((same - 1) * 190 + 300);
         if (windows) {
-          const beats = moving.map(({ at }) => Math.floor(at / 150));
+          const beats = moving.map(({ at }) => Math.floor(at / 200));
           expect(new Set(beats).size).toBe(beats.length);
         }
       },

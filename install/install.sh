@@ -101,10 +101,11 @@ echo "$(date +%s)" ${bytes:-0} $(stty size < /dev/tty || echo 0 0) "$end" "$step
 '
 
 # Everything moves on the beat of this clock, also when one picture needed more time.
+# The person chose 200 ms, because faster movement made them dizzy. The rest of the loop needs the other 5 ms.
 beats() {
   beat=0
   while kill -0 "$$" 2> /dev/null; do
-    sleep 0.15 2> /dev/null || sleep 1
+    sleep 0.195 2> /dev/null || sleep 1
     beat=$((beat + 1))
     echo "$beat" > "$work/beat"
     echo "$beat" >&4

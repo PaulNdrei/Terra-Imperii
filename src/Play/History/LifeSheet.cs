@@ -56,11 +56,21 @@ public sealed record Chart(string Name, string Title, string Sentence, Level Lev
 /// <param name="Notice">The click helps as the same notice on the screen does.</param>
 /// <param name="Things">The click selects these people or buildings, and goes there.</param>
 /// <param name="Work">The kind of work whose choice stands beside the line, or null.</param>
-public sealed record LifeRow(string Text, string Value, Level Level, Notice? Notice, IReadOnlyList<int> Things, BuildingType? Work = null);
+/// <param name="IsDone">A condition that is true. It has nothing to click.</param>
+public sealed record LifeRow(string Text, string Value, Level Level, Notice? Notice, IReadOnlyList<int> Things, BuildingType? Work = null, bool IsDone = false);
+
+/// <summary>What the city needs to grow, each condition done or missing.</summary>
+/// <param name="Families">The conditions of a new family.</param>
+/// <param name="Births">The conditions of a birth.</param>
+/// <param name="Outlook">What comes next, in one sentence.</param>
+public sealed record GrowthSheet(IReadOnlyList<LifeRow> Families, IReadOnlyList<LifeRow> Births, string Outlook);
 
 /// <summary>Everything on one page.</summary>
 /// <param name="Beginning">Why the charts have no older past, or nothing.</param>
 /// <param name="RowsTitle">The words above the rows, or nothing.</param>
+/// <param name="Growth">Only on the page of the people.</param>
+/// <param name="IsWell">There is no problem, a new family can come and a child can be born. Only then the page says so.</param>
 public sealed record LifeSheet(
     long From, long To, IReadOnlyList<Chart> Charts, IReadOnlyList<AxisWord> Axis, IReadOnlyList<EventMark> Marks,
-    string Beginning, string RowsTitle, IReadOnlyList<LifeRow> Rows, IReadOnlyList<LifeRow> Problems);
+    string Beginning, string RowsTitle, IReadOnlyList<LifeRow> Rows, IReadOnlyList<LifeRow> Problems,
+    GrowthSheet? Growth, bool IsWell);

@@ -13,7 +13,8 @@ public readonly record struct Spot(double East, double South);
 /// <param name="Drawing">It draws the land in each style, and says what a mark may cover.</param>
 /// <param name="Mine">The first huts of the player.</param>
 /// <param name="Neighbors">Where the other cities would start. Their number is the room of the land.</param>
-public sealed record LandPreview(LandDrawing Drawing, Spot Mine, IReadOnlyList<Spot> Neighbors)
+/// <param name="Facts">What a player wants to know about the land around the first huts.</param>
+public sealed record LandPreview(LandDrawing Drawing, Spot Mine, IReadOnlyList<Spot> Neighbors, IReadOnlyList<LandFact> Facts)
 {
     /// <summary>
     /// Makes the real land, so the map never promises something else. It takes about a second. The places of
@@ -25,7 +26,7 @@ public sealed record LandPreview(LandDrawing Drawing, Spot Mine, IReadOnlyList<S
         var world = NewGame.Create(choices with { Neighbors = [.. Enumerable.Repeat(Civilization.Rome, GameChoices.MostNeighbors)] }, []);
         var land = world.All<Land>()[0].Component;
         Spot At(Position place) => new(OnSheet((double)place.X / (land.Columns * Land.CellSize)), OnSheet((double)place.Z / (land.Rows * Land.CellSize)));
-        return new(new(world), At(land.Start), [.. world.All<City>().Select(item => At(item.Component.Middle))]);
+        return new(new(world), At(land.Start), [.. world.All<City>().Select(item => At(item.Component.Middle))], LandFact.Of(world));
     }
 
     private static double OnSheet(double share) => LandDrawing.Rim + (share * (1 - (2 * LandDrawing.Rim)));

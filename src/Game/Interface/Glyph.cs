@@ -42,6 +42,9 @@ internal enum Sign
     Sad,
     Up,
     Down,
+
+    /// <summary>The flag on the seal of our city.</summary>
+    Pennant,
     Trust,
     Fear,
     Trade,
@@ -49,6 +52,15 @@ internal enum Sign
 
     /// <summary>A line that goes up and down.</summary>
     Chart,
+    Left,
+    Right,
+    More,
+    Less,
+
+    /// <summary>What a land has: grain, a tree and rock. The river is the sign of the water.</summary>
+    Fields,
+    Woods,
+    Rock,
 
     /// <summary>A star for the next wish.</summary>
     Wish,
@@ -232,6 +244,11 @@ internal sealed partial class Glyph : Control
             case Sign.Happy or Sign.Calm or Sign.Sad:
                 Face();
                 break;
+            case Sign.Pennant:
+                Line(2.2f, new(5, 2), new(5, 22));
+                DrawColoredPolygon([new(6, 3), new(21, 4), new(16.5f, 8.5f), new(21, 13), new(6, 14)], _color);
+                DrawColoredPolygon([new(6, 7), new(18, 7.2f), new(16.5f, 8.5f), new(17.8f, 9.8f), new(6, 10)], Style.Marble);
+                break;
             case Sign.Trust:
                 DrawCircle(new(8, 8.5f), 5, _color, true, -1, true);
                 DrawCircle(new(16, 8.5f), 5, _color, true, -1, true);
@@ -254,6 +271,37 @@ internal sealed partial class Glyph : Control
             case Sign.Chart:
                 Line(2, new(3, 3), new(3, 21), new(22, 21));
                 Line(2.4f, new(6, 16), new(10.5f, 10), new(15, 13.5f), new(21, 5));
+                break;
+            case Sign.Left:
+                Line(2.4f, new(15, 5), new(8, 12), new(15, 19));
+                break;
+            case Sign.Right:
+                Line(2.4f, new(9, 5), new(16, 12), new(9, 19));
+                break;
+            case Sign.More:
+                Line(2.4f, new(5, 9), new(12, 16), new(19, 9));
+                break;
+            case Sign.Less:
+                Line(2.4f, new(5, 15), new(12, 8), new(19, 15));
+                break;
+            case Sign.Fields:
+                Line(1.8f, new(12, 22), new(12, 7));
+                Fill(new(12, 1.5f), new(14.2f, 5), new(12, 8.5f), new(9.8f, 5));
+                foreach (var y in (float[])[7.5f, 12, 16.5f])
+                {
+                    Fill(new(12.6f, y + 4.5f), new(13.4f, y + 1), new(18, y - 0.5f), new(16.6f, y + 3.3f));
+                    Fill(new(11.4f, y + 4.5f), new(10.6f, y + 1), new(6, y - 0.5f), new(7.4f, y + 3.3f));
+                }
+                break;
+            case Sign.Woods:
+                Line(2.2f, new(12, 22), new(12, 13));
+                DrawCircle(new(12, 7.2f), 5.4f, _color, true, -1, true);
+                DrawCircle(new(7.6f, 10.8f), 4.2f, _color, true, -1, true);
+                DrawCircle(new(16.4f, 10.8f), 4.2f, _color, true, -1, true);
+                break;
+            case Sign.Rock:
+                Fill(new(2, 20), new(4, 12), new(9, 6), new(13, 9), new(12, 20));
+                Fill(new(13.8f, 20), new(14.6f, 13), new(18, 11), new(21, 14), new(22, 20));
                 break;
             case Sign.Wish:
                 Fill([.. Enumerable.Range(0, 10).Select(i => new Vector2(12, 12.6f) + (Vector2.FromAngle((i * Mathf.Pi / 5) - (Mathf.Pi / 2)) * (i % 2 == 0 ? 10 : 4.4f)))]);

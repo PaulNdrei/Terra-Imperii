@@ -23,7 +23,7 @@ internal sealed partial class NeighborFlags : MarblePlate
     private string _shape = "";
 
     public NeighborFlags(PlayState play)
-        : base(false, 5, 5)
+        : base(5)
     {
         _play = play;
         Visible = false;
@@ -93,7 +93,7 @@ internal sealed partial class NeighborFlags : MarblePlate
             var state = Style.Row(5, face);
             if (cities.Count == 1)
             {
-                _name = Style.Text(NeighborNews.Name(_play.Whole, Texts, city), 16);
+                _name = Style.Text(NeighborNews.Name(_play.Whole, Texts, city), Style.Lead);
                 _name.Visible = !IsNarrow;
                 state.AddChild(_name);
                 state.MoveChild(_name, 0);

@@ -16,7 +16,7 @@ internal sealed partial class WordStrip : PanelContainer
     private bool _isNew = true;
 
     public WordStrip()
-        : this(15)
+        : this(Style.Body)
     {
     }
 

@@ -109,6 +109,9 @@ internal sealed partial class LandMap : PanelContainer
     /// <summary>How many other cities the land of this moment has room for, or null until the land is ready.</summary>
     public int? Room => Now?.Neighbors.Count;
 
+    /// <summary>The facts of the land of this moment. None until the land is ready.</summary>
+    public IReadOnlyList<LandFact> Facts => Now?.Facts ?? [];
+
     private LandPreview? Now => _lands.GetValueOrDefault(KeyOf(_wish()));
 
     public override void _Process(double delta)

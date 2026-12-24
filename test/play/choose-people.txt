@@ -13,10 +13,15 @@ expect option:neighbors=3
 click menu.setup.neighbor2.next
 click menu.setup.neighbor3.before
 expect option:neighbor3=Egypt
+# The list is longer than its room.
+wheel -8
+wait 0.3
 click setup.more
 expect option:map=known
 expect option:sight=fog
 click menu.setup.map.next
+# The facts would tell what the paper hides.
+expect says:land.unknown
 click menu.setup.sight.next
 expect option:sight=all
 click menu.place.alexandria

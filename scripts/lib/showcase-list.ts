@@ -145,9 +145,12 @@ export const showcase: readonly Item[] = [
       "click menu.setup.neighbors.next",
       "click menu.setup.neighbors.next",
       // In the fog, the map does not tell where the neighbors start.
+      "wheel -8",
+      "wait 0.3",
       "click setup.more",
+      "wait 0.3",
       "click menu.setup.sight.next",
-      "click setup.more",
+      "wheel 20",
       "click menu.place.athens",
       "wait 4",
     ],

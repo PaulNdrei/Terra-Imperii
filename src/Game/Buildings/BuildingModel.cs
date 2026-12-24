@@ -28,7 +28,7 @@ internal sealed class BuildingModel
     {
         Name = ModelNames.Of(type, builders);
         var markers = new Dictionary<string, Transform3D>();
-        var scene = GD.Load<PackedScene>($"res://Buildings/Models/{Name}.glb").Instantiate<Node3D>();
+        var scene = GD.Load<PackedScene>(FileOf(Name)).Instantiate<Node3D>();
         foreach (var node in scene.GetChildren().OfType<Node3D>())
         {
             if (node is MeshInstance3D part)
@@ -98,6 +98,36 @@ internal sealed class BuildingModel
 
     public static BuildingModel Of(BuildingType type, Civilization builders) =>
         Known.TryGetValue((type, builders), out var model) ? model : Known[(type, builders)] = new(type, builders);
+
+    /// <summary>
+    /// False while the file comes from the disk in the background. The first call starts that. So a caller that can wait
+    /// does not stop the game.
+    /// </summary>
+    public static bool IsReady(BuildingType type, Civilization builders)
+    {
+        var file = FileOf(ModelNames.Of(type, builders));
+        if (Known.ContainsKey((type, builders)))
+        {
+            return true;
+        }
+        switch (ResourceLoader.LoadThreadedGetStatus(file))
+        {
+            case ResourceLoader.ThreadLoadStatus.InProgress:
+                return false;
+            case ResourceLoader.ThreadLoadStatus.InvalidResource:
+                return ResourceLoader.HasCached(file) || ResourceLoader.LoadThreadedRequest(file) != Error.Ok;
+            case ResourceLoader.ThreadLoadStatus.Loaded:
+                var loaded = ResourceLoader.LoadThreadedGet(file);
+                Of(type, builders);
+                GC.KeepAlive(loaded);
+                return true;
+            default:
+                // The caller of `Of` gets the error.
+                return true;
+        }
+    }
+
+    private static string FileOf(string name) => $"res://Buildings/Models/{name}.glb";
 
     /// <summary>The part, or null when the model has none. A well has no interior.</summary>
     public Mesh? Part(string name) => _parts.GetValueOrDefault(name);

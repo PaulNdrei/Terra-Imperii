@@ -6,6 +6,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Living;
@@ -52,6 +53,12 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
             return urgent;
         }
         var isBedtime = IsBedtime(world, person);
+        if (now is { Kind: ErrandKind.Haul, By: not 0 } && Carriers.Holds(world, person, now.Good) > 0 && needs.Sleep >= Exhausted && !(isBedtime && Clock.IsWinter(world.Now)))
+        {
+            // A full cart goes to its place before a small hunger. In real need it can stay on the road, because nobody
+            // must hold it.
+            return null;
+        }
         return (isBedtime && needs.Water < EveningWater ? Drink(person) : DrinkInTime(person, needs))
             ?? (needs.Food < (isBedtime ? EveningFood : Needs.Low) ? Eat(person) : null)
             ?? Heat(person, needs, home, isBedtime)

@@ -13,10 +13,13 @@ internal sealed partial class Outcrops : Node3D
     // The sides of a rock are cut, so it is a little smaller than its size.
     private const float Side = 0.8f;
 
-    private readonly List<(MultiMesh Many, int Number, int Entity, Vector2 Place, float Radius)> _rocks = [];
+    // From here, a rock is less than 30 pixels high, and a quarter of the triangles shows the same cuts.
+    private const float FarFrom = 150;
+
+    private readonly List<(DetailCopies Many, int Number, int Entity, Vector2 Place, float Radius)> _rocks = [];
     private readonly HashSet<int> _gone = [];
 
-    public Outcrops(SimWorld world, Relief relief, Material stone)
+    public Outcrops(SimWorld world, Relief relief, DetailWatch watch, Material stone)
     {
         var rocks = new List<(int Entity, Copy Copy)>[3];
         for (var i = 0; i < rocks.Length; i++)
@@ -44,10 +47,16 @@ internal sealed partial class Outcrops : Node3D
         }
         for (var i = 0; i < rocks.Length; i++)
         {
-            var drawn = Scatter.Make(SmallMeshes.Rock(21 + i, 2, 9), stone, [.. rocks[i].Select(rock => rock.Copy)], GeometryInstance3D.ShadowCastingSetting.On);
+            if (rocks[i].Count == 0)
+            {
+                continue;
+            }
+            DetailShape[] Shape(int detail) => [new(SmallMeshes.Rock(21 + i, detail, 9), stone, Shadow: GeometryInstance3D.ShadowCastingSetting.On)];
+            var details = new[] { Shape(2), Shape(1) };
+            var drawn = new DetailCopies(watch, [.. rocks[i].Select(rock => rock.Copy)], details, [FarFrom], details[0][0].Mesh);
             AddChild(drawn);
             _rocks.AddRange(rocks[i].Select((rock, number) => (
-                drawn.Multimesh, number, rock.Entity, new Vector2(rock.Copy.Place.X, rock.Copy.Place.Z), Mathf.Max(rock.Copy.Size.X, rock.Copy.Size.Z) * Side)));
+                drawn, number, rock.Entity, new Vector2(rock.Copy.Place.X, rock.Copy.Place.Z), Mathf.Max(rock.Copy.Size.X, rock.Copy.Size.Z) * Side)));
         }
     }
 
@@ -65,7 +74,7 @@ internal sealed partial class Outcrops : Node3D
             var (many, number, entity, place, radius) = _rocks[i];
             if (Touches(outline, place, radius))
             {
-                many.SetInstanceTransform(number, new(Basis.FromScale(Vector3.Zero), new(place.X, 0, place.Y)));
+                many.Change(number, new(new(place.X, 0, place.Y), 0, Vector3.Zero, Colors.White));
                 _gone.Add(entity);
                 _rocks.RemoveAt(i);
             }

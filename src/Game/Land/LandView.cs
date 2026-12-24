@@ -154,7 +154,7 @@ public sealed partial class LandView : Node3D
         };
         AddChild(forest);
         AddChild(new Regrowth(_world, forest, watch, foliage));
-        AddChild(_outcrops = new Outcrops(_world, _relief, stone));
+        AddChild(_outcrops = new Outcrops(_world, _relief, watch, stone));
         AddChild(new GrassCarpet(_relief, grass));
     }
 }

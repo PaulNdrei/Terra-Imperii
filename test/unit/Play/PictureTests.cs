@@ -60,6 +60,8 @@ public sealed class PictureTests
             Assert.True(less.ShadowReach <= more.ShadowReach);
             Assert.True(less.PlantReach < more.PlantReach && less.Grass < more.Grass);
         }
+        // The mirror of the bank and the lines of the flow read many pictures for each pixel.
+        Assert.Equal([true, true, false], all.Select(details => details.HasLivingWater));
         Assert.Equal((1, 1, 1), (all[0].ShadowReach, all[0].PlantReach, all[0].Grass));
     }
 

@@ -27,11 +27,11 @@ test("a loop takes the end of the video, and refuses a video that is too short",
   expect(() => loopWords(loop, "game.avi", 5, "family.mp4")).toThrow("too short");
 });
 
-test("only a clean copy of the newest main can publish, after a sheet", () => {
-  const good = { head: "a", main: "a", changed: ["site/media/day.webp", "site/media.json"], hasSheet: true };
+test("only a clean copy of main can publish, after a sheet", () => {
+  const good = { isInMain: true, changed: ["site/media/day.webp", "site/media.json"], hasSheet: true };
   expect(refusal(good)).toBeNull();
   expect(refusal({ ...good, hasSheet: false })).toContain("sheet");
-  expect(refusal({ ...good, head: "b" })).toContain("newest");
+  expect(refusal({ ...good, isInMain: false })).toContain("not in origin/main");
   expect(refusal({ ...good, changed: ["site/index.html"] })).toContain("site/index.html");
 });
 

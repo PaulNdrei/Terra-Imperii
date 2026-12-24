@@ -24,7 +24,7 @@ importAssets();
 const godot = outOfSight(programPath("godot"));
 let failed = false;
 
-// Only a game that hangs needs so long. A slow computer needs up to 4 minutes for the longest one.
+// Only a game that hangs needs so long. A cloud machine with three games at once needed 7 minutes for the longest one.
 const MOST_SECONDS = 900;
 
 interface Played {

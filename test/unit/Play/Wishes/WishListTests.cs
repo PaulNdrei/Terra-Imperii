@@ -34,7 +34,7 @@ public sealed class WishListTests
     public void With_no_wish_of_the_people_each_branch_has_one_and_an_earned_one_gives_its_place_to_the_next()
     {
         var town = PeopleWishTests.Quarter(1);
-        var list = new WishList("", _ => Task.FromResult<IReadOnlyList<PeopleWish>>([]));
+        var list = new WishList("", (_, _) => Task.FromResult<IReadOnlyList<PeopleWish>>([]));
         Look(town, list);
         Assert.Equal(Enum.GetValues<Branch>(), list.Offers.Select(BranchOf).Order());
         var first = (AchievementWish)list.Offers[0];
@@ -102,20 +102,20 @@ public sealed class WishListTests
 
         // It looks near, but the homes do not use it.
         var market = town.Building(BuildingType.Market, 12, 20);
-        wish = wish.Look(town.World);
+        wish = wish.Judge(town.World).Look(town.World);
         Assert.Equal(market.Id, wish.New);
         town.World.Destroy(market);
-        Assert.Equal(0, wish.Look(town.World).New);
+        Assert.Equal(0, wish.Judge(town.World).Look(town.World).New);
         market = town.Building(BuildingType.Market, 12, 20);
-        wish = wish.Look(town.World);
+        wish = wish.Judge(town.World).Look(town.World);
         town.Run(701);
         foreach (var (home, household) in town.World.All<Household>())
         {
             town.World.Set(home, household with { HasMarket = false });
         }
-        wish = wish.Look(town.World);
+        wish = wish.Judge(town.World).Look(town.World);
         Assert.Equal((0, market.Id), (wish.New, Assert.Single(wish.Small)));
-        Assert.Equal(0, wish.Look(town.World).New);
+        Assert.Equal(0, wish.Judge(town.World).Look(town.World).New);
     }
 
     [Fact]
@@ -180,7 +180,7 @@ public sealed class WishListTests
         var town = PeopleWishTests.Quarter(4);
         var market = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.Market);
         List<TaskCompletionSource<IReadOnlyList<PeopleWish>>> searches = [];
-        var list = new WishList("", _ =>
+        var list = new WishList("", (_, _) =>
         {
             searches.Add(new());
             return searches[^1].Task;
@@ -201,12 +201,51 @@ public sealed class WishListTests
         Assert.Null(list.Followed);
     }
 
+    // The player leaves just after the building is ready, and the thanks wait for the next game.
+    [Theory]
+    [InlineData(BuildingType.Well)]
+    [InlineData(BuildingType.Market)]
+    [InlineData(BuildingType.BrickHouse)]
+    public void A_loaded_game_still_gives_the_thanks_for_a_building_that_is_just_ready(BuildingType type)
+    {
+        var town = PeopleWishTests.Quarter(4);
+        var wish = PeopleWishes.Find(town.World).First(item => item.Build == type);
+        town.World.Set(town.Building(type, wish.Place.Column, wish.Place.Row), wish.Place);
+        var list = List(wish.Key);
+        PeopleWish? granted = null;
+        for (var i = 0; i < 130 && granted is null; i++)
+        {
+            granted = list.Update(town.World, English);
+            Assert.True(granted is not null || i < 2 || list.Followed?.Key == wish.Key);
+            town.Run(10);
+        }
+        Assert.Equal(wish.Key, granted?.Key);
+    }
+
+    // A family can come long after the house is ready.
+    [Fact]
+    public void A_late_family_still_says_thank_you()
+    {
+        var town = PeopleWishTests.Quarter(4);
+        var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.BrickHouse);
+        var house = town.Building(BuildingType.BrickHouse, 40, 40);
+        wish = wish.Judge(town.World).Look(town.World);
+        for (var i = 0; i < 900; i++)
+        {
+            town.World.Tick();
+            town.World.Remove<Household>(house);
+        }
+        town.World.Set(house, new Household(1, false, 0, false, false));
+        wish = wish.Look(town.World);
+        Assert.Equal((house.Id, true), (wish.New, wish.IsDone(town.World)));
+    }
+
     [Fact]
     public void In_a_pause_the_first_search_still_ends()
     {
         var town = PeopleWishTests.Quarter(4);
         var search = new TaskCompletionSource<IReadOnlyList<PeopleWish>>();
-        var list = new WishList("people:Market", _ => search.Task);
+        var list = new WishList("people:Market", (_, _) => search.Task);
         list.Update(town.World, English);
         list.Update(town.World, English);
         Assert.False(list.IsReady);
@@ -271,7 +310,7 @@ public sealed class WishListTests
         Assert.Equal(2, list.Offers.OfType<PeopleWish>().Count());
     }
 
-    private static WishList List(string kept = "") => new(kept, world => Task.FromResult(PeopleWishes.Find(world)));
+    private static WishList List(string kept = "") => new(kept, (world, key) => Task.FromResult(PeopleWishes.Find(world, key)));
 
     // One look starts the search, and the next one takes the answer.
     private static void Look(SmallTown town, WishList list)

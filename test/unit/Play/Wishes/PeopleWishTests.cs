@@ -31,7 +31,7 @@ public sealed class PeopleWishTests
         // The rules agree: with the well at this place, each of these homes has water near.
         var site = town.Site(wish.Build, wish.Place.Column, wish.Place.Row);
         town.World.Set(site, wish.Place);
-        wish = wish.Look(town.World);
+        wish = wish.Judge(town.World).Look(town.World);
         Assert.True(wish.IsPossible(town.World));
         Assert.Contains("the site waits for", WishWords.Words(town.World, English, wish), StringComparison.Ordinal);
         Assert.Equal(0, wish.Share(town.World));
@@ -128,9 +128,9 @@ public sealed class PeopleWishTests
         town.World.Set(house, new Household(1, false, 0, false, false));
         var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.BrickHouse);
         town.World.Remove<Household>(house);
-        Assert.Equal(0, wish.Look(town.World).New);
+        Assert.Equal(0, wish.Judge(town.World).Look(town.World).New);
         town.World.Set(house, new Household(1, false, 0, false, false));
-        Assert.False(wish.Look(town.World).IsDone(town.World));
+        Assert.False(wish.Judge(town.World).Look(town.World).IsDone(town.World));
     }
 
     // The walk is a little shorter than the straight way between the middles.
@@ -151,7 +151,7 @@ public sealed class PeopleWishTests
             if (wish.IsDone(town.World))
             {
                 near++;
-                Assert.Equal(well.Id, wish.Look(town.World).New);
+                Assert.Equal(well.Id, wish.Judge(town.World).Look(town.World).New);
             }
         }
         Assert.InRange(near, 1, 13);
@@ -164,10 +164,10 @@ public sealed class PeopleWishTests
         var town = Quarter(4, (_, r) => r is >= 26 and <= 28 ? Ground.River : Ground.Grass);
         var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.Well);
         var site = town.Site(BuildingType.Well, 15, 31);
-        wish = wish.Look(town.World);
+        wish = wish.Judge(town.World).Look(town.World);
         Assert.Null(wish.Site(town.World));
         town.World.Remove<Site>(site);
-        Assert.Equal(0, wish.Look(town.World).New);
+        Assert.Equal(0, wish.Judge(town.World).Look(town.World).New);
     }
 
     [Fact]
@@ -212,7 +212,7 @@ public sealed class PeopleWishTests
         var site = town.Site(BuildingType.BrickHouse, 30, 30);
         Assert.False(wish.IsGone(town.World));
         town.World.Remove<Site>(site);
-        wish = wish.Look(town.World);
+        wish = wish.Judge(town.World).Look(town.World);
         Assert.Equal(site.Id, wish.New);
         Describe(town);
         Assert.True(wish.IsDone(town.World));

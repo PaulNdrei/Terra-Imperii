@@ -12,7 +12,7 @@ namespace Terra.Play.Wishes;
 /// </summary>
 /// <param name="kept">The key of the wish that the player followed in the save, or an empty text.</param>
 /// <param name="search">Another way to look for the wishes of the people. A test gives one that ends at once.</param>
-public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<PeopleWish>>>? search = null)
+public sealed class WishList(string kept = "", Func<World, string, Task<IReadOnlyList<PeopleWish>>>? search = null)
 {
     public const int Most = 3;
 
@@ -20,11 +20,12 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
     private const int Interval = World.TicksPerSecond;
     private const int SearchInterval = 20 * World.TicksPerSecond;
 
-    private readonly Func<World, Task<IReadOnlyList<PeopleWish>>> _look = search ?? LookBeside;
+    private readonly Func<World, string, Task<IReadOnlyList<PeopleWish>>> _look = search ?? LookBeside;
     private readonly List<PeopleWish> _people = [];
     private readonly List<PeopleWish> _calm = [];
     private readonly List<AchievementWish> _achievements = [];
     private Task<IReadOnlyList<PeopleWish>>? _search;
+    private Task<IReadOnlyList<PeopleWish>>? _judges;
     private string _kept = kept;
     private string _followed = "";
     private bool _hasSearched;
@@ -65,6 +66,7 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
         }
         _lookedAt = world.Now;
         _firstAt ??= world.Now;
+        JudgeNew(world);
         for (var i = 0; i < _people.Count; i++)
         {
             _people[i] = _people[i].Look(world);
@@ -72,7 +74,7 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
 
         // With no new building, only the people changed, and there is nothing to thank for.
         var granted = _people.FirstOrDefault(wish => wish.New != 0 && wish.IsDone(world));
-        _people.RemoveAll(wish => wish == granted || (wish.New == 0 && wish.IsDone(world)) || wish.IsGone(world));
+        _people.RemoveAll(wish => wish == granted || (wish.New == 0 && !wish.HasUnknown(world) && wish.IsDone(world)) || wish.IsGone(world));
         TakeSearch(world);
         _calm.Clear();
         _calm.AddRange(_people.Where(wish => !wish.IsQuiet(world)));
@@ -94,6 +96,30 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
         return granted;
     }
 
+    // Measures the ways to a new building, beside the picture.
+    private void JudgeNew(World world)
+    {
+        if (_judges is null && _people.Exists(wish => wish.HasUnknown(world)))
+        {
+            var (copy, wishes) = (world.Copy([]), _people.ToArray());
+            IReadOnlyList<PeopleWish> Judge() => [.. wishes.Select(wish => wish.Judge(copy))];
+            _judges = search is null ? Task.Run(Judge) : Task.FromResult(Judge());
+        }
+        if (_judges is not { IsCompleted: true } done)
+        {
+            return;
+        }
+        _judges = null;
+        foreach (var judged in done.IsCompletedSuccessfully ? done.Result : [])
+        {
+            // Another wish can have its place by now.
+            if (_people.FindIndex(wish => wish.Build == judged.Build && wish.Homes == judged.Homes) is >= 0 and var i)
+            {
+                _people[i] = _people[i].With(judged);
+            }
+        }
+    }
+
     private void TakeSearch(World world)
     {
         if (_search is { IsCompleted: true } done)
@@ -110,7 +136,7 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
             _searchedAt = world.Now;
             _isCalmSearch = !PeopleWishes.HasTrouble(world);
             _blocked = [.. _people.Where(wish => !wish.IsPossible(world)).Select(wish => wish.Build)];
-            _search = _look(world);
+            _search = _look(world, _kept);
         }
     }
 
@@ -166,9 +192,9 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
     }
 
     // The picture goes on, so the search has a copy of the world for itself.
-    private static Task<IReadOnlyList<PeopleWish>> LookBeside(World world)
+    private static Task<IReadOnlyList<PeopleWish>> LookBeside(World world, string kept)
     {
         var copy = world.Copy([]);
-        return Task.Run(() => PeopleWishes.Find(copy));
+        return Task.Run(() => PeopleWishes.Find(copy, kept));
     }
 }

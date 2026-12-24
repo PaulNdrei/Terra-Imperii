@@ -4,7 +4,7 @@ namespace Terra.Play.Pictures;
 /// The order in which the studio takes the photos of the buttons, one at a time. What the player looks at now comes
 /// first. The photos that nobody waits for yet come last.
 /// </summary>
-public sealed class PhotoQueue<T>
+public sealed class PhotoOrder<T>
     where T : notnull
 {
     /// <summary>The moment of a photo that nobody waits for yet. It comes after all others.</summary>

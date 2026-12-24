@@ -3,9 +3,9 @@ using Xunit;
 
 namespace Terra.Play.Tests.Pictures;
 
-public sealed class PhotoQueueTests
+public sealed class PhotoOrderTests
 {
-    private readonly PhotoQueue<string> _queue = new();
+    private readonly PhotoOrder<string> _queue = new();
 
     private string All()
     {
@@ -30,7 +30,7 @@ public sealed class PhotoQueueTests
     [Fact]
     public void The_newest_menu_comes_first_and_the_prepared_photos_last()
     {
-        _queue.Ask("temple", PhotoQueue<string>.Never);
+        _queue.Ask("temple", PhotoOrder<string>.Never);
         _queue.Ask("hut", 7);
         _queue.Ask("person", 9);
         Assert.Equal("person hut temple", All());
@@ -39,10 +39,10 @@ public sealed class PhotoQueueTests
     [Fact]
     public void A_prepared_photo_goes_ahead_when_the_player_needs_it()
     {
-        _queue.Ask("temple", PhotoQueue<string>.Never);
-        _queue.Ask("market", PhotoQueue<string>.Never);
+        _queue.Ask("temple", PhotoOrder<string>.Never);
+        _queue.Ask("market", PhotoOrder<string>.Never);
         _queue.Ask("market", 3);
-        _queue.Ask("market", PhotoQueue<string>.Never);
+        _queue.Ask("market", PhotoOrder<string>.Never);
         Assert.Equal("market temple", All());
     }
 

@@ -53,6 +53,9 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     private readonly bool _isVeiled = !Vision.Of(clock.Shown).IsAbsolute;
     private bool _isFirst = true;
 
+    /// <summary>The models of the people, for a second crowd.</summary>
+    public PeopleModels Models => crowd.Models;
+
     /// <summary>The figures of the last picture, for the pointer and the marks.</summary>
     public IReadOnlyList<PersonView> Figures => _figures;
 

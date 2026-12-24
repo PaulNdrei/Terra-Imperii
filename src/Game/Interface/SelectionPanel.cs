@@ -46,6 +46,9 @@ internal sealed partial class SelectionPanel : MarblePlate
 
     private Sim.Core.World World => _play.World;
 
+    /// <summary>Takes the photos of the first people, before the player selects them.</summary>
+    public void PreparePortraits() => _studio.Prepare(World.Ours<Citizen>().Select(item => (item.Entity.Id, LookOf(item.Entity.Id))));
+
     /// <summary>Builds the panel again only for another selection. Else it only changes the words.</summary>
     public void Refresh()
     {
@@ -253,8 +256,13 @@ internal sealed partial class SelectionPanel : MarblePlate
 
     private Texture2D Portrait(int id)
     {
+        return _studio.Of(id, LookOf(id));
+    }
+
+    private Look LookOf(int id)
+    {
         var citizen = World.Get<Citizen>(new(id));
-        return _studio.Of(id, Looks.Of(World, id, citizen.Sex == Sex.Male, Body.Age(citizen, World.Now), Looks.IsWarm(World, id)));
+        return Looks.Of(World, id, citizen.Sex == Sex.Male, Body.Age(citizen, World.Now), Looks.IsWarm(World, id));
     }
 
     private Label Live(Label label, Func<string> text)

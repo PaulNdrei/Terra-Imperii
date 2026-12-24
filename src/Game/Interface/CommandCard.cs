@@ -22,6 +22,7 @@ internal sealed partial class CommandCard : MarblePlate
     private readonly IconStudio _studio;
     private readonly Dictionary<KeyAction, SlotButton> _buttons = [];
     private string _shape = "";
+    private string? _learned;
     private KeyChoice? _shownKeys;
 
     public CommandCard(PlayState play, IconStudio studio)
@@ -57,8 +58,14 @@ internal sealed partial class CommandCard : MarblePlate
             // The city can forget the last building of the open page.
             _play.Turn(_play.Page);
         }
+        var learned = BuildMenu.Learned(_play.World);
+        if (learned != _learned)
+        {
+            _learned = learned;
+            _studio.Prepare(Enumerable.Range(0, BuildMenu.Pages.Count).SelectMany(page => BuildMenu.PageOf(_play.World, page).Entries).Select(entry => entry.Design));
+        }
         var commands = isMenu ? [] : Commands.Shared(_play.World, _play.Selection.Active(_play.World));
-        var shape = $"{isMenu}|{(isMenu ? _play.Page : 0)}|{_play.Mode == Mode.Replacing}|{(isMenu ? BuildMenu.Learned(_play.World) : "")}|{string.Join(',', commands)}|{Columns}";
+        var shape = $"{isMenu}|{(isMenu ? _play.Page : 0)}|{_play.Mode == Mode.Replacing}|{(isMenu ? learned : "")}|{string.Join(',', commands)}|{Columns}";
         if (shape != _shape || _shownKeys != Texts.Chosen)
         {
             (_shape, _shownKeys) = (shape, Texts.Chosen);

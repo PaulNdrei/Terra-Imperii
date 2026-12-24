@@ -2,6 +2,7 @@ using Godot;
 using Terra.Game.Audio;
 using Terra.Game.Buildings;
 using Terra.Game.History;
+using Terra.Game.People;
 using Terra.Game.Play;
 using Terra.Game.Shell;
 using Terra.Play.Diplomacy;
@@ -32,10 +33,10 @@ internal sealed partial class PlayInterface : CanvasLayer
     private int _seenSelection = -1;
     private Mode _seenMode;
 
-    public PlayInterface(PlayState play, Controls controls, Placer placer, DirectControl direct, Paints paints, Func<Vector2, float> height)
+    public PlayInterface(PlayState play, Controls controls, Placer placer, DirectControl direct, Paints paints, PeopleModels models, Func<Vector2, float> height)
     {
         _play = play;
-        _studio = new IconStudio(paints);
+        _studio = new IconStudio(paints, models);
         _top = new TopBar(play, _studio);
         _selection = new SelectionPanel(play, _studio);
         _commands = new CommandCard(play, _studio);
@@ -47,7 +48,7 @@ internal sealed partial class PlayInterface : CanvasLayer
     }
 
     public PlayInterface()
-        : this(null!, null!, null!, null!, null!, _ => 0)
+        : this(null!, null!, null!, null!, null!, null!, _ => 0)
     {
     }
 
@@ -59,6 +60,8 @@ internal sealed partial class PlayInterface : CanvasLayer
         {
             AddChild(part);
         }
+
+        _selection.PreparePortraits();
 
         // Above the card of an achievement, which comes at any moment, also while the player reads a tip.
         var tips = new CanvasLayer { Layer = 3 };

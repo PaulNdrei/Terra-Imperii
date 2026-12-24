@@ -16,6 +16,9 @@ def build(m):
     m.marker("Door", 0, -2.6, 0, 180)
     m.work((0, -1.2, 0.35, 180), (2.35, -1.0, 0, 180))
     m.marker("Store", -2.35, -0.6, 0)
+    m.marker("StockWater_8x1x1_bend138", 0, 0, 0.17)
+    m.marker("SiteWood", 2.865, -3.000, 0)  # the well fills its whole site
+    m.marker("SiteStone", 1.465, -3.000, 0)
     _site(m.stages)
 
 

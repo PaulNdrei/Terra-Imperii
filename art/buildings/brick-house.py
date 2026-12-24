@@ -26,8 +26,18 @@ def build(m):
     _rooms(m.interior, m.flame)
     m.marker("Door", X0 + 1.75, Y0 - 1.0, 0)
     m.work((-2.6, 1.27, 0.12, 180), (-1.3, -1.4, 0.12, 180), (2.0, Y0 - 1.15, 0, 0))
-    m.beds((1.25, 1.45, 0.12), (2.78, 1.45, 0.12))
+    m.beds((1.25, 1.45, 0.59), (2.78, 1.45, 0.59))
     m.marker("Store", -0.6, 1.5)
+    m.marker("Mat1", 2.15, -0.15, 0.14, 90)
+    m.marker("Mat2", 2.15, -0.8, 0.14, 90)
+    m.marker("Seat1", -2.4, -0.68, 0.12, 180)
+    m.marker("Seat2", -1.6, -0.68, 0.12, 180)
+    m.marker("Seat3", -2.4, 0.68, 0.12)
+    m.marker("Seat4", -1.6, 0.68, 0.12)
+    m.marker("Smoke", -2.35, 1.7, 3.5)  # the fire is at one side of the kitchen
+    m.marker("StockWood_2x1x4_posts", 4.312, 0.226, 0, 90)
+    m.marker("StockBread_1x1x2_each12", -0.17, 1.1, 0.12)
+    m.marker("StockGrain_1x1x1_each7", -0.17, -0.1, 0.12)
     stages.brick_site(m, stages.Shape(corners, H, RISE, door=(0, 1.75)))
 
 

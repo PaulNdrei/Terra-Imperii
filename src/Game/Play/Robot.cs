@@ -38,6 +38,9 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
     private Vector2 _mouse;
     private string _answer = "";
 
+    // The feet of the last person, because the floor of a building can be high over the land.
+    private float _floor;
+
     public Robot()
         : this("", null!, null!, null!, null!, _ => null)
     {
@@ -106,25 +109,9 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "key":
                 await Press(words[1], 2);
                 break;
-            case "hold":
-                // `hold W 9 V 2`: the key V comes after 2 seconds, and the body goes on.
-                await Hold(words);
-                break;
             case "frames":
                 // Only for a person who looks for a stall. A test must not depend on it.
                 PrintFrames();
-                break;
-            case "aim":
-                await Aim(Ground(words[1]));
-                break;
-            case "turn":
-                await Turn(Pair(words[1]));
-                break;
-            case "walk":
-                await Walk(words[1], Number(words[2]));
-                break;
-            case "choose":
-                await Choose(words[1]);
                 break;
             case "look":
                 play.Camera.GoTo(Ground(words[1]));
@@ -155,7 +142,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 await Until(words[1], Number(words[2]));
                 break;
             default:
-                if (!await DoSave(words))
+                if (!await DoBody(words) && !await DoSave(words))
                 {
                     throw new FormatException($"The robot does not know \"{words[0]}\".");
                 }
@@ -187,6 +174,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "part" => (Part(parts[1]) is not null) == (number != 0),
             "doing" => At(parts[1]).Any(),
             "parent" => Parents().Any(),
+            "person" => Adults(false).Any(),
             "idle" => CityWords.Idle(world).Count >= number,
             "home" => world.Ours<Resident>().Count >= number,
             // The first plate shows this problem.
@@ -197,13 +185,14 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "born" => CityLog.Of(world).Born >= number,
             "left" => CityLog.Of(world).Left >= number,
             "near" => play.Camera.Target.DistanceTo(Ground(parts[1])) < number,
-            "hint" => play.Hints.Current == number,
             "site" => Count(world.Has<Site>) >= number,
             "down" => Count(world.Has<Demolition>) is var down && (number == 0 ? down == 0 : down >= number),
             "ready" => Count(entity => !world.Has<Site>(entity)) >= number,
             "stored" => world.Ours<Stock>().Where(item => Storage.IsStore(world, item.Entity)).Sum(item => item.Component.Held[Enum.Parse<Good>(parts[1])]) >= number,
             "workers" => world.Ours<Job>().Count(job => world.TryGet<Building>(new(job.Component.Workplace), out var place) && place.Type == Type() && job.Component.ByOrder) >= number,
-            _ when (InBody(parts, number) ?? Life(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
+            "steady" => _jumps == 0,
+            "clear" => _heads == 0,
+            _ when (InBody(parts, number) ?? Life(parts, number) ?? Plate(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
             _ => IsSaveTrue(parts[0], parts[^1], number) ?? throw new FormatException($"The robot cannot ask \"{what}\"."),
         };
     }
@@ -234,7 +223,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         }
         var at = Ground(text);
         var high = Kinds(text) is Thing.Adult ? 0.9f : Kinds(text) is Thing.Tree ? 1.5f : text.StartsWith("ground", StringComparison.Ordinal) ? 0 : 1.2f;
-        var pixel = GetViewport().GetCamera3D().UnprojectPosition(new(at.X, land.SurfaceAt(at.X, at.Y) + high, at.Y));
+        var floor = Kinds(text) is Thing.Adult ? _floor : land.SurfaceAt(at.X, at.Y);
+        var pixel = GetViewport().GetCamera3D().UnprojectPosition(new(at.X, floor + high, at.Y));
         return GetViewport().GetVisibleRect().HasPoint(pixel) ? pixel : throw new InvalidOperationException($"\"{text}\" is not on the screen.");
     }
 
@@ -245,7 +235,15 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         var middle = new Vector2(start.X / 1000f, start.Z / 1000f);
         var parts = text.Split(':');
         var number = parts.Length > 1 && int.TryParse(parts[1], CultureInfo.InvariantCulture, out var value) ? value : 0;
-        Vector2 Of(Entity entity) => shown(entity.Id) is { } drawn ? new(drawn.X, drawn.Z) : world.Get<Position>(entity) is var at ? new(at.X / 1000f, at.Z / 1000f) : default;
+        Vector2 Of(Entity entity)
+        {
+            if (shown(entity.Id) is { } drawn)
+            {
+                _floor = drawn.Y;
+                return new(drawn.X, drawn.Z);
+            }
+            return world.Get<Position>(entity) is var at ? new(at.X / 1000f, at.Z / 1000f) : default;
+        }
         switch (parts[0])
         {
             case "ground":
@@ -273,14 +271,17 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return world.All<Pile>().Select(item => Of(item.Entity)).OrderBy(at => at.DistanceTo(direct.Place)).ElementAt(number);
             case "my-home":
                 return Door(world.Get<Building>(new(world.Get<Resident>(new(direct.Person)).Home)));
+            case "my-room":
+                var room = world.Get<Building>(new(world.Get<Resident>(new(direct.Person)).Home)).Middle;
+                return new(room.X / 1000f, room.Z / 1000f);
             case "my-tree":
                 return world.All<Tree>().Select(item => Of(item.Entity)).OrderBy(at => at.DistanceTo(direct.Place)).ElementAt(number);
             case "door":
                 return Door(world.Ours<Building>().Where(item => item.Component.Type == Enum.Parse<BuildingType>(parts[1])).ElementAt(parts.Length > 2 ? int.Parse(parts[2], CultureInfo.InvariantCulture) : 0).Component);
             case "ripe":
                 return Ripe();
-            case "quarry":
-                return play.Stone.Nearest is { } stone ? new(stone.Middle.X / 1000f, stone.Middle.Z / 1000f) : throw new InvalidOperationException("No stone.");
+            case "quarry" or "bank":
+                return Nature(parts, middle);
             case "place":
                 // The nearest place where a building fits, such as `place:WoodCamp:-20,14`.
                 var wish = Pair(parts[2]);

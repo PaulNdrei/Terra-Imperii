@@ -16,7 +16,7 @@ internal sealed partial class Outcrops : Node3D
     // From here, a rock is less than 30 pixels high, and a quarter of the triangles shows the same cuts.
     private const float FarFrom = 150;
 
-    private readonly List<(DetailCopies Many, int Number, int Entity, Vector2 Place, float Radius)> _rocks = [];
+    private readonly List<(DetailCopies Many, int Number, int Entity, Copy Copy, float Radius)> _rocks = [];
     private readonly HashSet<int> _gone = [];
 
     public Outcrops(SimWorld world, Relief relief, DetailWatch watch, Material stone)
@@ -56,12 +56,12 @@ internal sealed partial class Outcrops : Node3D
             var drawn = new DetailCopies(watch, [.. rocks[i].Select(rock => rock.Copy)], details, [FarFrom], details[0][0].Mesh);
             AddChild(drawn);
             _rocks.AddRange(rocks[i].Select((rock, number) => (
-                drawn, number, rock.Entity, new Vector2(rock.Copy.Place.X, rock.Copy.Place.Z), Mathf.Max(rock.Copy.Size.X, rock.Copy.Size.Z) * Side)));
+                drawn, number, rock.Entity, rock.Copy, Mathf.Max(rock.Copy.Size.X, rock.Copy.Size.Z) * Side)));
         }
     }
 
     /// <summary>The place and the radius of each rock that is there.</summary>
-    public IEnumerable<(Vector2, float)> Rocks => _rocks.Select(rock => (rock.Place, rock.Radius));
+    public IEnumerable<(Vector2, float)> Rocks => _rocks.Select(rock => (new Vector2(rock.Copy.Place.X, rock.Copy.Place.Z), rock.Radius));
 
     /// <summary>The builders took the large rock of this entity away.</summary>
     public bool IsGone(int entity) => _gone.Contains(entity);
@@ -71,12 +71,27 @@ internal sealed partial class Outcrops : Node3D
     {
         for (var i = _rocks.Count - 1; i >= 0; i--)
         {
-            var (many, number, entity, place, radius) = _rocks[i];
+            var (many, number, entity, copy, radius) = _rocks[i];
+            var place = new Vector2(copy.Place.X, copy.Place.Z);
             if (Touches(outline, place, radius))
             {
                 many.Change(number, new(new(place.X, 0, place.Y), 0, Vector3.Zero, Colors.White));
                 _gone.Add(entity);
                 _rocks.RemoveAt(i);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The rocks around a place, each as a round shape: from a ball with the radius 1 to its place on the land.
+    /// </summary>
+    public IEnumerable<Transform3D> Near(Vector2 place, float reach)
+    {
+        foreach (var (_, _, _, copy, radius) in _rocks)
+        {
+            if (new Vector2(copy.Place.X, copy.Place.Z).DistanceTo(place) < reach + radius)
+            {
+                yield return new(new Basis(Vector3.Up, copy.Turn) * Basis.FromScale(copy.Size * Side), copy.Place);
             }
         }
     }

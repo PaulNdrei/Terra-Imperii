@@ -1,9 +1,12 @@
+using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
+using Terra.Sim.Tests.Living;
 using Xunit;
 
 namespace Terra.Sim.Tests.Cities;
@@ -51,6 +54,33 @@ public sealed class MayorTests
         // It keeps all its wood for camps, so nothing else begins.
         Assert.Equal(3, Ownership.All<Building>(careful, Ownership.FirstCity).Count);
     }
+
+    [Fact]
+    public void A_mayor_digs_to_a_dry_field_around_the_land_of_another_city()
+    {
+        var town = new SmallTown(80, (c, _) => c < 4 ? Ground.River : Ground.Grass, climate: new(20, 10, 20, 20, 0, 1));
+        var city = town.City(60, 40);
+        town.Building(BuildingType.Store, 62, 60, 0, Rich).For(town, city);
+        town.Building(BuildingType.Well, 66, 50).For(town, city);
+        town.Settler(60, 45).For(town, city);
+        town.Farm(50, 30, 40).For(town, city);
+        town.Building(BuildingType.Store, 24, 30);
+        var world = town.World.Copy(GameRules.Systems(false));
+        for (var i = 0; i < 900; i++)
+        {
+            world.Tick();
+        }
+        var canal = world.All<Building>().Where(item => item.Component.Type == BuildingType.Canal).Select(item => item.Component.Entrance).ToArray();
+        Assert.True(canal.Length > 40);
+        var territory = new Territory();
+        Assert.All(canal, cell => Assert.NotEqual(Ownership.FirstCity, territory.At(world, cell)));
+    }
+
+    [Theory]
+    [InlineData("mayor-1", false)]
+    [InlineData("mayor-2", true)]
+    public void Only_a_new_row_digs_canals(string name, bool digs) =>
+        Assert.Equal(digs, Mayors.All.Single(mayor => mayor.Name == name).DigsCanals);
 
     [Fact]
     public void The_names_of_the_versions_are_different() =>

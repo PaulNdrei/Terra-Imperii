@@ -92,6 +92,13 @@ internal static class Undergrowth
     /// <summary>The farthest leaf of a bush from its middle, in metres. A cleared place this near can change a tile.</summary>
     public const float BushReach = 2.6f;
 
+    /// <summary>The bush or the stone as an animal meets it, or null for a plant that it can walk through.</summary>
+    public static (Vector2 Place, float Radius)? SolidOf(PlantKind kind, Copy copy)
+    {
+        var radius = copy.Size.X * (kind is PlantKind.Bush or PlantKind.LowBush ? 1.2f : 1);
+        return kind is PlantKind.Bush or PlantKind.LowBush or PlantKind.Stone or PlantKind.RiverStone && radius > 0.25f ? (new(copy.Place.X, copy.Place.Z), radius) : null;
+    }
+
     // A bush is wide. Its middle can be beside a road while its leaves lie on the stones, so its sides count too. The map
     // of the cleared ground has one value for each two metres, so it can miss the last metre of a road.
     private static bool IsCleared(Relief relief, float[] cleared, PlantKind kind, Copy copy)

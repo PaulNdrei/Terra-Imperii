@@ -43,14 +43,20 @@ public sealed class Mayor(string name)
 
     /// <summary>With a smaller part of the usual wood, the wood is short. In percent.</summary>
     public int LittleWood { get; init; } = 75;
+
+    /// <summary>
+    /// The way from a store to a new camp is this much longer than the way to its trees, at most. 10 is one cell of flat
+    /// grass. With 0, the mayor counts the straight line, and that can lead over a river.
+    /// </summary>
+    public int CampSide { get; init; }
 }
 
 /// <summary>All versions of the intelligence. The old ones stay, so that a new one can play against them.</summary>
 public static class Mayors
 {
     /// <summary>The oldest version comes first.</summary>
-    public static IReadOnlyList<Mayor> All { get; } = [new("mayor-1")];
+    public static IReadOnlyList<Mayor> All { get; } = [new("mayor-1"), new("mayor-2") { CampSide = 200 }];
 
     /// <summary>The version that leads the neighbors in the game.</summary>
-    public static Mayor Now { get; } = All.Single(mayor => mayor.Name == "mayor-1");
+    public static Mayor Now { get; } = All.Single(mayor => mayor.Name == "mayor-2");
 }

@@ -35,9 +35,6 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
     private const int FarForest = 75;
     private const int Grove = 10;
 
-    /// <summary>The camp stands this much farther from the store than its trees, at most. Else it can stand on the other bank.</summary>
-    private const int CampSide = 200;
-
     private readonly Territory _territory = new();
     private readonly Woods _woods = new(ways);
     private readonly Func<int, Mayor?> _leaders = leaders ?? (city => city == Ownership.FirstCity ? null : Mayors.Now);
@@ -155,14 +152,15 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                 .Where(cell => Math.Max(Math.Abs(cell.C - middle.C), Math.Abs(cell.R - middle.R)) < FarForest && IsFree(cell)
                     && !Sights.IsUnknown(world, city, cell)).ToArray();
             var best = trees.Where((_, i) => i % Math.Max(1, trees.Length / Samples) == 0)
-                .Select(cell => (Cell: cell, Way: WayHome(cell))).Where(item => item.Way != FlowField.NoWay)
+                .Select(cell => (Cell: cell, Way: mayor.CampSide == 0 ? 10 * Math.Max(Math.Abs(cell.C - middle.C), Math.Abs(cell.R - middle.R)) : WayHome(cell))).Where(item => item.Way != FlowField.NoWay)
                 .Select(item => (item.Cell, item.Way, Score: (item.Way / 10)
                     - (2 * Math.Min(25, trees.Count(other => Math.Abs(other.C - item.Cell.C) < Grove && Math.Abs(other.R - item.Cell.R) < Grove)))
                     + (100 * _buildings.Count(other => other.Building.Type == BuildingType.WoodCamp
                         && Math.Abs(other.Building.Column - item.Cell.C) + Math.Abs(other.Building.Row - item.Cell.R) < 2 * Grove))))
                 .OrderBy(item => item.Score).ThenBy(item => item.Cell.R).ThenBy(item => item.Cell.C).Take(3).ToArray();
             // A camp on the other bank is still better than none.
-            var place = best.Select(item => Near(BuildingType.WoodCamp, item.Cell, 0, 12, item.Way + CampSide)).FirstOrDefault(found => found != null)
+            var place = (mayor.CampSide == 0 ? null
+                    : best.Select(item => Near(BuildingType.WoodCamp, item.Cell, 0, 12, item.Way + mayor.CampSide)).FirstOrDefault(found => found != null))
                 ?? best.Select(item => Near(BuildingType.WoodCamp, item.Cell, 0, 12)).FirstOrDefault(found => found != null);
             return place != null && Order(new PlaceBuilding(place.Type, place.Column, place.Row, place.Turn));
         }

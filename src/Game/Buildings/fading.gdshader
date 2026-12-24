@@ -3,14 +3,26 @@ render_mode specular_disabled;
 
 #include "res://Buildings/painted.gdshaderinc"
 
+// A building that grows shows only up to this height over its ground, in metres.
+instance uniform float built = 1000.0;
+// The part that goes away is this much smaller, so that it never lies in one plane with the part that comes.
+instance uniform float inward = 0.0;
+
+// The border of a part that grows is soft and not straight, as if each stone came by itself.
+bool is_not_built(vec2 pixel) {
+	float border = built + (texture(noise_map, place.xz / 4.0).r - 0.5) * 0.6;
+	return grain(pixel) >= (border - over) / 0.4;
+}
+
 void vertex() {
+	VERTEX -= NORMAL * inward;
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	over = place.y - MODEL_MATRIX[3].y;
 	cloud = cloud_light(place.xz);
 }
 
 void fragment() {
-	if (is_hidden(FRAGCOORD.xy)) {
+	if (is_hidden(FRAGCOORD.xy) || is_not_built(FRAGCOORD.xy)) {
 		discard;
 	}
 	vec3 way = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;

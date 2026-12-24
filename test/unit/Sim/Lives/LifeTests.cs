@@ -26,7 +26,7 @@ public sealed class LifeTests
     [Fact]
     public void The_first_people_of_a_city_are_there_from_the_start()
     {
-        var world = NewGame.Create(3, []);
+        var world = NewGame.Create(GameChoices.Land(3), []);
         Assert.All(world.All<Citizen>(), item => Assert.Equal([new LifeLine(LifeEvent.Came, 0)], Life.Of(world, item.Entity).Lines));
     }
 

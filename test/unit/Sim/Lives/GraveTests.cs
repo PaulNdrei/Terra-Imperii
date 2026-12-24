@@ -1,5 +1,6 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
@@ -86,7 +87,7 @@ public sealed class GraveTests
         Assert.All(cells, cell => Assert.True(Math.Max(Math.Abs(cell.C - hut.Column), Math.Abs(cell.R - hut.Row)) >= 8));
         Assert.All(cells, cell => Assert.All(cells, other => Assert.True(cell == other || Math.Max(Math.Abs(cell.C - other.C), Math.Abs(cell.R - other.R)) >= 2)));
         Assert.Single(town.World.All<Grave>().Select(item => item.Component.Yard).Distinct());
-        Assert.Equal(Refusal.GraveInTheWay, Placement.Check(town.World, new(BuildingType.Hut, cells[0].C - 1, cells[0].R - 1, 0)));
+        Assert.Equal(Refusal.GraveInTheWay, Placement.Check(town.World, new(BuildingType.Hut, cells[0].C - 1, cells[0].R - 1, 0), Ownership.FirstCity));
     }
 
     [Fact]

@@ -7,6 +7,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
+using Terra.Sim.Tests.Civilizations;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -49,6 +50,10 @@ public sealed class BadOrderTests
         { "sow a store", new Send(Person, new(ErrandKind.Sow, Store)) },
         { "build a ready store", new Send(Person, new(ErrandKind.Build, Store)) },
         { "errand to eat", new Send(Person, new(ErrandKind.Eat, Store)) },
+        { "errand to dress", new Send(Person, new(ErrandKind.Dress, Store)) },
+        { "herd of a store", new Send(Person, new(ErrandKind.Herd, Store)) },
+        { "clothes from empty hands", new Perform(Person, new(Deed.Dress)) },
+        { "wool of a store", new Perform(Person, new(Deed.Shear, Store)) },
         { "errand to sleep in a store", new Send(Person, new(ErrandKind.Sleep, Store)) },
         { "meal of an unknown good", new Perform(Person, new(Deed.Eat, 0, (Good)200, 1)) },
         { "action with no action", new Perform(Person, null!) },
@@ -77,8 +82,14 @@ public sealed class BadOrderTests
         { "study of an unknown piece", new Study((Piece)200) },
         { "study of nothing", new Study(Piece.None) },
         { "study in a city without the rules", new Study(Piece.Bricks) },
+        { "more of an unknown work", new ChooseEffort((BuildingType)200, Effort.More) },
+        { "more work in a house", new ChooseEffort(BuildingType.Hut, Effort.More) },
+        { "more work in a market where nobody works", new ChooseEffort(BuildingType.Market, Effort.More) },
+        { "unknown wish for a work", new ChooseEffort(BuildingType.WoodCamp, (Effort)77) },
         { "lesson in a store", new Send(Person, new(ErrandKind.Learn, Store)) },
         { "school in a city without the rules", new PlaceBuilding(BuildingType.School, 20, 20, 0) },
+        { "building of another people", new PlaceBuilding(BuildingType.Mill, 20, 20, 0) },
+        { "replacement of another people", new Replace(Store, BuildingType.Bakery) },
         { "mark on nobody", new Follow(Far, true) },
         { "mark on a store", new Follow(Store, true) },
         { "visit to a store", new Send(Person, new(ErrandKind.Mourn, Store)) },
@@ -114,6 +125,10 @@ public sealed class BadOrderTests
     public void An_order_that_makes_no_sense_is_refused_and_the_game_goes_on(string name, Order order)
     {
         var town = new SmallTown();
+        if (name.EndsWith("of another people", StringComparison.Ordinal))
+        {
+            MaizePeople.Settle(town);
+        }
         Assert.Equal(Person, town.Person(30, 30).Id);
         Assert.Equal(Store, town.Building(BuildingType.Store, 40, 40).Id);
         town.Order(order);

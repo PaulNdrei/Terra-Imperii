@@ -1,5 +1,6 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
@@ -8,6 +9,7 @@ using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Lives;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -35,6 +37,7 @@ internal static class OrderCheck
             ? Refusal.None
             : Refusal.Malformed,
         Study study => Known(study.Piece) && study.Piece != Piece.None ? Refusal.None : Refusal.Malformed,
+        ChooseEffort choose => Known(choose.Type) && Known(choose.Effort) ? Refusal.None : Refusal.Malformed,
         StartDuty duty => Duties.IsWell(duty) ? Refusal.None : Refusal.Malformed,
         EndDuty or CancelSite or EndAgreement or Demolish or AssignJob or LeaveJob or TakeControl or ReleaseControl or Follow => Refusal.None,
         _ => Refusal.Malformed,
@@ -48,6 +51,11 @@ internal static class OrderCheck
         {
             return Refusal.Gone;
         }
+        var city = Ownership.Of(world, person);
+        if (Sights.IsHidden(world, city, errand.To) || Sights.IsHidden(world, city, errand.From))
+        {
+            return Refusal.NotSeen;
+        }
         var fits = errand.Kind switch
         {
             ErrandKind.Haul => world.Has<Stock>(to) && errand.From != errand.To,
@@ -58,6 +66,7 @@ internal static class OrderCheck
             ErrandKind.Train => Drills.HasPlace(world, to, person),
             ErrandKind.Mourn => world.Has<Grave>(to),
             ErrandKind.Learn => Schools.HasSeat(world, to, person),
+            ErrandKind.Herd => Storage.IsReady(world, to) && Herding.Flocks.NeedsShepherd(world, to),
             _ => world.Has<Plot>(to),
         };
         if (!fits)

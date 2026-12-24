@@ -14,7 +14,7 @@ public sealed record Cue(Sound Sound, Beat Beat);
 public static class WorkSounds
 {
     /// <summary>These have no sound. The fire and the murmur of the home are around a person who eats or sleeps. The sounds of combat come with its screen.</summary>
-    public static IReadOnlySet<Deed> Silent { get; } = new HashSet<Deed> { Deed.Wait, Deed.Learn, Deed.Eat, Deed.Sleep, Deed.Strike, Deed.Guard, Deed.Dodge, Deed.Train, Deed.Mourn };
+    public static IReadOnlySet<Deed> Silent { get; } = new HashSet<Deed> { Deed.Wait, Deed.Learn, Deed.Eat, Deed.Sleep, Deed.Strike, Deed.Guard, Deed.Dodge, Deed.Train, Deed.Herd, Deed.Dress, Deed.Shear, Deed.Weave, Deed.Mourn };
 
     /// <summary>The voice of each kind of place in a town.</summary>
     public static IReadOnlyDictionary<TownSound, Sound> Places { get; } = new Dictionary<TownSound, Sound>
@@ -30,6 +30,8 @@ public static class WorkSounds
 
     // The game asks for these at each picture, so nothing is made again.
     private static readonly IReadOnlyList<Cue> Hammering = [new(Sound.Hammer, new())];
+
+    private static readonly IReadOnlyList<Cue> WithStone = [new(Sound.StoneOnTrunk, new())];
 
     private static readonly Dictionary<Deed, IReadOnlyList<Cue>> InMotion = new()
     {
@@ -54,8 +56,8 @@ public static class WorkSounds
         [Deed.DrawWater] = [new(Sound.Bucket, new(0.06f)), new(Sound.JarFills, new(0.8f))],
     };
 
-    /// <summary>The sounds of the strokes. They follow the motion of the body.</summary>
-    public static IReadOnlyList<Cue> Strokes(Deed deed) => InMotion.GetValueOrDefault(deed, []);
+    /// <summary>The sounds of the strokes. They follow the motion of the body. Without an axe, a stone hits the tree.</summary>
+    public static IReadOnlyList<Cue> Strokes(Deed deed, bool hasStone = false) => hasStone && deed == Deed.Chop ? WithStone : InMotion.GetValueOrDefault(deed, []);
 
     /// <summary>The sounds that follow the work for one unit, and not the body: the bucket goes down, and the jar fills.</summary>
     public static IReadOnlyList<Cue> Batch(Deed deed) => InBatch.GetValueOrDefault(deed, []);
@@ -67,7 +69,7 @@ public static class WorkSounds
         {
             Good.Wood => Sound.LogDown,
             Good.Stone => Sound.StoneDown,
-            Good.Grain or Good.Flour => Sound.SackDown,
+            Good.Grain or Good.Flour or Good.Wool or Good.Clothes => Sound.SackDown,
             Good.Bread => Sound.BasketDown,
             Good.Water => Sound.JarDown,
             Good.Tool or Good.Spear or Good.Sword or Good.Sling or Good.Shield => Sound.Tool,

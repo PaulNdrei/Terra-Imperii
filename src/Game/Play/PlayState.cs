@@ -207,7 +207,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     }
 
     /// <summary>Opens a page of the menu. The page after the last one is the first one.</summary>
-    public void Turn(int page) => Page = page % BuildMenu.Pages.Count;
+    public void Turn(int page) => Page = BuildMenu.Next(world, page);
 
     public void Hold(BuildingType type)
     {
@@ -361,6 +361,10 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
                 break;
             case Command.TakeControl:
                 Led?.Invoke(selected[0]);
+                break;
+            case Command.ChangeEffort:
+                var type = world.Get<Building>(new(selected[0])).Type;
+                Choose(type, EffortWords.After(EffortOf(type)));
                 break;
             case Command.BuildAnother:
                 Hold(world.Get<Building>(new(selected[0])).Type);

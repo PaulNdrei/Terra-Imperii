@@ -23,6 +23,7 @@ internal static class Egypt
         "egyptian")
     {
         Grave = "egypt/grave",
+        Clothes = Clothes.Egyptian,
         SpecialGoods = ["Papyrus", "Linen"],
         SpecialKnowledge = ["Shaduf", "FinestLinen", "GreatStoneTemples", "PapyrusSheets"],
     };

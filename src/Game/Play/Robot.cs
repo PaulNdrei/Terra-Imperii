@@ -175,11 +175,6 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "selected" => play.Selection.Items.Count == number,
             "some" => play.Selection.Items.Count >= number,
             "active" => play.Selection.Active(world).Count == number,
-            "leading" => number == 0 ? direct.Person == 0 : direct.Person > 0,
-            "first-person" => direct.IsFirstPerson,
-            "hands" => world.TryGet<Hands>(new(direct.Person), out var hands) && hands.Holds(Enum.Parse<Good>(parts[1])) is var held && (number == 0 ? held == 0 : held >= number),
-            "offer" => direct.Pick >= 0 && direct.Hand.Choices[direct.Pick].Act is var act && (act is { Deed: Deed.Put, Target: 0 } ? "Drop" : $"{act.Deed}") == parts[1] && (parts.Length < 3 || $"{act.Good}" == parts[2]),
-            "busy" => direct.Progress is not null == (number != 0),
             "answer" => _answer == parts[1],
             "box" => GetParent().GetChildren().OfType<Controls>().Single().Box is not null == (number != 0),
             "mode" => play.Mode == Enum.Parse<Mode>(parts[1]),
@@ -206,7 +201,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "ready" => Count(entity => !world.Has<Site>(entity)) >= number,
             "stored" => world.Ours<Stock>().Where(item => Storage.IsStore(world, item.Entity)).Sum(item => item.Component.Held[Enum.Parse<Good>(parts[1])]) >= number,
             "workers" => world.Ours<Job>().Count(job => world.TryGet<Building>(new(job.Component.Workplace), out var place) && place.Type == Type() && job.Component.ByOrder) >= number,
-            _ when (Life(parts, number) ?? Story(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
+            _ when (InBody(parts, number) ?? Life(parts, number) ?? Story(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
             _ => IsSaveTrue(parts[0], parts[^1], number) ?? throw new FormatException($"The robot cannot ask \"{what}\"."),
         };
     }
@@ -231,7 +226,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         {
             return Part(text[5..])?.GetGlobalRect().GetCenter() ?? throw new InvalidOperationException($"No part of a panel has the name {text[5..]}.");
         }
-        if (text.Split('.')[0] is "menu" or "together" or "saves" or "keys" or "letters" or "sounds" or "quality" or "screen" or "limit" or "trip" or "credits")
+        if (text.Split('.')[0] is "menu" or "together" or "saves" or "keys" or "letters" or "sounds" or "quality" or "screen" or "limit" or "setup" or "trip" or "credits")
         {
             return MenuButton(text);
         }
@@ -297,89 +292,6 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 var type = Enum.Parse<BuildingType>(parts[0]);
                 return Of(world.Ours<Building>().Where(item => item.Component.Type == type).ElementAt(number).Entity);
         }
-    }
-
-    private async Task Move(Vector2 to, bool isDown = false)
-    {
-        var from = _mouse;
-        // A short way is quick, so a `move` and then a `click` hit a person who walks.
-        var steps = isDown || from.DistanceTo(to) > 40 ? 6 : 1;
-        for (var i = 1; i <= steps; i++)
-        {
-            var next = from.Lerp(to, i / (float)steps);
-            Send(new InputEventMouseMotion { Relative = next - _mouse, ButtonMask = isDown ? MouseButtonMask.Left : 0 }, next);
-            await Frames(1);
-        }
-    }
-
-    private async Task Click(string kind, Vector2 at)
-    {
-        await Move(at);
-        var button = kind == "right" ? MouseButton.Right : MouseButton.Left;
-        var isShift = kind == "shift-click";
-        void Button(bool pressed, bool isDouble = false) =>
-            Send(new InputEventMouseButton { ButtonIndex = button, Pressed = pressed, DoubleClick = isDouble, ShiftPressed = isShift }, at);
-        Button(true);
-        await Frames(2);
-        Button(false);
-        if (kind == "double")
-        {
-            await Frames(2);
-            Button(true, true);
-            await Frames(2);
-            Button(false);
-        }
-        await Frames(3);
-    }
-
-    private async Task Wheel(int steps)
-    {
-        for (var i = 0; i < Math.Abs(steps); i++)
-        {
-            var button = steps > 0 ? MouseButton.WheelUp : MouseButton.WheelDown;
-            Send(new InputEventMouseButton { ButtonIndex = button, Pressed = true }, _mouse);
-            Send(new InputEventMouseButton { ButtonIndex = button }, _mouse);
-            await Frames(2);
-        }
-        await Seconds(0.5f);
-    }
-
-    private async Task Press(string text, int frames, float seconds = 0)
-    {
-        var parts = text.Split('+');
-        var key = parts[^1] switch
-        {
-            "." => Key.Period,
-            "Esc" => Key.Escape,
-            var digit when digit.Length == 1 && char.IsDigit(digit[0]) => Key.Key0 + (digit[0] - '0'),
-            var name => Enum.Parse<Key>(name),
-        };
-        InputEventKey Event(bool pressed) => new()
-        {
-            Keycode = key,
-            PhysicalKeycode = key,
-            Pressed = pressed,
-            CtrlPressed = parts.Contains("Ctrl"),
-            ShiftPressed = parts.Contains("Shift"),
-            AltPressed = parts.Contains("Alt"),
-        };
-        Input.ParseInputEvent(Event(true));
-        await Frames(frames);
-        if (seconds > 0)
-        {
-            await Seconds(seconds);
-        }
-        Input.ParseInputEvent(Event(false));
-        await Frames(4);
-    }
-
-    // The system gives pixels of the window, and the game counts in its own units.
-    private void Send(InputEventMouse move, Vector2 at)
-    {
-        _mouse = at;
-        var pixel = GetViewport().GetScreenTransform() * at;
-        (move.Position, move.GlobalPosition) = (pixel, pixel);
-        Input.ParseInputEvent(move);
     }
 
     private async Task Frames(int count)

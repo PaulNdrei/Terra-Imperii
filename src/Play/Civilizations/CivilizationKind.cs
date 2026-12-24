@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 
 namespace Terra.Play.Civilizations;
 
@@ -12,6 +13,9 @@ public enum Frame : byte
 public enum Clothes : byte
 {
     Roman,
+    Egyptian,
+    Greek,
+    Punic,
 }
 
 /// <summary>The horn that tells good news and danger. Each one has its own sounds.</summary>
@@ -80,17 +84,14 @@ public sealed record Palette
 
 /// <summary>
 /// All that makes a civilization look, sound and speak in its own way. It is data: a new civilization is one more of
-/// these, a value in <see cref="Sim.Civilizations.Civilization"/>, and its art and texts. An empty part is a gap, and
+/// these, a value in <see cref="Sim.Civilizations.Civilization"/>, a list of buildings in <see cref="PeopleKinds"/>, and its art and texts. An empty part is a gap, and
 /// <see cref="CivilizationKinds.Gaps"/> names it. <c>docs/civilizations/README.md</c> has the checklist.
 /// </summary>
-/// <param name="Models">The model file of each building.</param>
+/// <param name="Models">The model file of each building that <see cref="PeopleKind"/> lists for them.</param>
 /// <param name="Names">The names of the people.</param>
 /// <param name="Music">The name of its pieces in the music library.</param>
 public sealed record CivilizationKind(IReadOnlyDictionary<BuildingType, string> Models, NameBook Names, string? Music)
 {
-    /// <summary>The buildings of others that these people never build, such as a papyrus workshop in Rome. They are no gap.</summary>
-    public IReadOnlyList<BuildingType> NeverBuilds { get; init; } = [];
-
     /// <summary>The model file of a grave.</summary>
     public string? Grave { get; init; }
 

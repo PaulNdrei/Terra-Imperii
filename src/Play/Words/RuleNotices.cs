@@ -6,6 +6,7 @@ using Terra.Play.Stories;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
@@ -40,6 +41,7 @@ internal static class RuleNotices
         (notice.Kind == NoticeKind.MessengerWaits && MessengerWords.Waiting(world) is null) ||
         (notice.Kind == NoticeKind.KnowledgeFades && Memory.AtRisk(world).Count == 0) ||
         (notice.Kind == NoticeKind.NoFamilies && !Relations.IsShunned(world, Ownership.FirstCity)) ||
+        (notice.Kind == NoticeKind.NoTrees && !EffortWords.NeedsCamp(world)) ||
         (notice.Kind == NoticeKind.HomesFull && (world.Now - notice.Since) % Calendar.TicksPerDay >= GoodNews);
 
     /// <summary>What happened a short time ago.</summary>
@@ -113,16 +115,17 @@ internal static class RuleNotices
         world.Ours<Needs>().Where(item => !world.Has<Leaving>(item.Entity) && need(item.Component) == 0 && isWanted?.Invoke(item.Entity) != false)
             .OrderBy(item => item.Component.Health).Select(item => (int?)item.Entity.Id).FirstOrDefault();
 
-    // The building that ends the problem, if nobody builds it already.
+    // The building that ends the problem, if nobody builds it already and the people know it.
     private static BuildingType? Help(World world, NoticeKind kind)
     {
-        return kind switch
+        BuildingType? help = kind switch
         {
             NoticeKind.NoHome or NoticeKind.HomesFull => IsPlanned(type => HomeKinds.Of(type) is not null) ? null : BuildingType.Hut,
             NoticeKind.NoTrees => IsPlanned(type => type == BuildingType.WoodCamp) ? null : BuildingType.WoodCamp,
             NoticeKind.WaterFar => IsPlanned(type => type == BuildingType.Well) ? null : BuildingType.Well,
             _ => null,
         };
+        return help is { } type && Culture.PeopleOf(world).Builds(type) ? help : null;
 
         bool IsPlanned(Func<BuildingType, bool> isWanted) =>
             world.Ours<Building>().Any(item => world.Has<Site>(item.Entity) && isWanted(item.Component.Type));

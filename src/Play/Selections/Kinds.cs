@@ -30,7 +30,8 @@ public enum Thing : byte
 /// A thing with its type of building. Two huts have the same kind, but a hut and a mill do not. A thing of another
 /// city has another kind too, because the player can only look at it.
 /// </summary>
-public readonly record struct Kind(Thing Thing, BuildingType Type = default, bool IsForeign = false)
+/// <param name="HasJobs">People can work in it. The same type can have jobs in one people and none in another.</param>
+public readonly record struct Kind(Thing Thing, BuildingType Type = default, bool IsForeign = false, bool HasJobs = false)
 {
     public bool IsPerson => Thing is Thing.Adult or Thing.Child;
 
@@ -46,7 +47,7 @@ public readonly record struct Kind(Thing Thing, BuildingType Type = default, boo
         }
         if (world.TryGet<Building>(entity, out var building))
         {
-            return new(world.Has<Site>(entity) ? Thing.Site : world.Has<Demolition>(entity) ? Thing.Demolition : Thing.Building, building.Type, world.IsForeign(id));
+            return new(world.Has<Site>(entity) ? Thing.Site : world.Has<Demolition>(entity) ? Thing.Demolition : Thing.Building, building.Type, world.IsForeign(id), building.Kind.Jobs > 0);
         }
         return world.Has<Pile>(entity)
             ? new(Thing.Pile, default, world.IsForeign(id))

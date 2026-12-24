@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
+using Terra.Sim.Forests;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 
@@ -50,6 +51,15 @@ internal sealed class Graveyard
         foreach (var (tree, _) in world.All<Tree>())
         {
             Take(tree);
+        }
+        // A new tree grows where the old one stood.
+        foreach (var (stump, _) in world.All<Stump>())
+        {
+            Take(stump);
+        }
+        foreach (var (sapling, _) in world.All<Sapling>())
+        {
+            Take(sapling);
         }
         foreach (var (stone, _) in world.All<StoneOutcrop>())
         {

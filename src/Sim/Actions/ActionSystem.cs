@@ -5,7 +5,9 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
+using Terra.Sim.Forests;
 using Terra.Sim.Goods;
+using Terra.Sim.Herding;
 using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Lives;
@@ -182,14 +184,12 @@ public sealed class ActionSystem(Ways ways) : ISystem
             {
                 Grievances.CutTree(world, host, city, place);
             }
-            world.Destroy(target);
-            Piles.Drop(world, Reach.Ground(world, place), Good.Wood, Timber.Logs(tree), city);
-            GoodsLog.Make(world, city, Good.Wood, Timber.Logs(tree));
+            Fells.Start(world, target, world.Get<Position>(person), city);
             return false;
         }
         world.Remove<WorkDone>(target);
         var recipe = world.Get<Building>(target).Kind.Recipe!;
-        var made = Gains.Batch(world, Ownership.Of(world, target), recipe);
+        var made = act.Deed == Deed.Shear ? Flocks.Shear(world, target) : Gains.Batch(world, Ownership.Of(world, target), recipe);
         world.Set(target, new Stock(world.Get<Stock>(target).Held.Minus(recipe.In).With(recipe.Out, made)));
         GoodsLog.Use(world, Ownership.Of(world, target), recipe.In);
         GoodsLog.Make(world, Ownership.Of(world, target), recipe.Out, made);

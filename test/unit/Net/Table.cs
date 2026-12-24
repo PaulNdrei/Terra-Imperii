@@ -105,7 +105,7 @@ internal sealed class Table : IDisposable
         Door = new(() => Time.Seconds);
         Host = new Host(Door, "Livia", Version, Time, City);
         HostComputer = new(Host);
-        HostComputer.Open(world ?? NewGame.Create(12, []));
+        HostComputer.Open(world ?? NewGame.Create(GameChoices.Land(12), []));
     }
 
     public HandTime Time { get; } = new();

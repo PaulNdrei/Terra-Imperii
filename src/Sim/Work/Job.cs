@@ -27,6 +27,9 @@ public enum ErrandKind : byte
     /// <summary>Practice with weapons in a training ground.</summary>
     Train,
 
+    /// <summary>Lead the sheep of a sheepfold to the grass and home.</summary>
+    Herd,
+
     /// <summary>Go to a grave and stand there for a moment.</summary>
     Mourn,
 
@@ -43,6 +46,9 @@ public enum ErrandKind : byte
 
     /// <summary>Sit at the fire at home.</summary>
     Warm,
+
+    /// <summary>Take warm clothes at one place and put them on.</summary>
+    Dress,
 }
 
 /// <summary>

@@ -163,7 +163,7 @@ def _arms_of(pose, other):
     result = pose.copy()
     turn = times(pose["Chest"], back(other["Chest"]))
     for side in "LR":
-        for bone in ("Shoulder", "UpperArm", "LowerArm", "Hand", "Fingers"):
+        for bone in ("Shoulder", "UpperArm", "LowerArm", "Hand", "Fingers", "Tips", "Thumb"):
             result[bone + side] = times(turn, other[bone + side])
     return result
 

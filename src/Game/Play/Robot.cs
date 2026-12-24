@@ -111,7 +111,6 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 await Hold(words);
                 break;
             case "frames":
-                // Only for a person who looks for a stall. A test must not depend on it.
                 PrintFrames();
                 break;
             case "aim":
@@ -137,8 +136,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 await Seconds(0.8f);
                 break;
             case "speed":
-                // Only the robot is so fast. It saves time in a test.
-                play.Clock.Speed = (int)Number(words[1]);
+                Hurry((int)Number(words[1]));
                 break;
             case "tell":
                 Tell();
@@ -155,7 +153,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 await Until(words[1], Number(words[2]));
                 break;
             default:
-                if (!await DoSave(words))
+                if (!await DoSave(words) && !await DoLife(words))
                 {
                     throw new FormatException($"The robot does not know \"{words[0]}\".");
                 }
@@ -208,7 +206,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "ready" => Count(entity => !world.Has<Site>(entity)) >= number,
             "stored" => world.Ours<Stock>().Where(item => Storage.IsStore(world, item.Entity)).Sum(item => item.Component.Held[Enum.Parse<Good>(parts[1])]) >= number,
             "workers" => world.Ours<Job>().Count(job => world.TryGet<Building>(new(job.Component.Workplace), out var place) && place.Type == Type() && job.Component.ByOrder) >= number,
-            _ when (Life(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
+            _ when (Life(parts, number) ?? Story(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
             _ => IsSaveTrue(parts[0], parts[^1], number) ?? throw new FormatException($"The robot cannot ask \"{what}\"."),
         };
     }
@@ -293,6 +291,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return new(draft.Building.Middle.X / 1000f, draft.Building.Middle.Z / 1000f);
             case "messenger" or "theirs" or "their-place" or "their-person" or "their-tree":
                 return Abroad(parts);
+            case "newborn" or "told" or "grave":
+                return LifePlace(parts[0]) ?? throw new InvalidOperationException($"No {parts[0]} here.");
             default:
                 var type = Enum.Parse<BuildingType>(parts[0]);
                 return Of(world.Ours<Building>().Where(item => item.Component.Type == type).ElementAt(number).Entity);

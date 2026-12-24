@@ -35,7 +35,8 @@ internal sealed partial class Robot
         _lastFrame = now;
     }
 
-    // The slowest pictures since the last time, in milliseconds, with the number of each picture.
+    // The slowest pictures since the last time, in milliseconds, with the number of each picture. It is only for a person who
+    // looks for a stall. A test must not depend on it.
     private void PrintFrames()
     {
         var slow = _frames.Select((time, i) => (time, i)).OrderByDescending(item => item.time).Take(6);

@@ -1,0 +1,153 @@
+# options: --scene=town --citizens=24 --size=1280x720 --quality=low
+# A whole life in the panel: the player follows six newborns, and one of them works, marries and has a child. A save
+# keeps the story. The town gets wood for the winters first, and homes for the new families later.
+wait 1
+speed 1
+key B
+key R
+look place:WoodCamp:0,60
+shift-click place:WoodCamp:0,60
+look place:WoodCamp:35,46
+shift-click place:WoodCamp:35,46
+look place:WoodCamp:-30,-44
+shift-click place:WoodCamp:-30,-44
+key Esc
+key Esc
+speed 60
+until ready:WoodCamp:3 120
+view ground:0,10 75 0 60
+speed 60
+until meets:newborn 120
+speed 1
+until meets:newborn 60
+key Space
+click newborn
+expect is:Child
+expect reads:Born
+key G
+key Space
+until followed:1 20
+speed 60
+until meets:newborn 120
+speed 1
+until meets:newborn 60
+key Space
+click newborn
+expect is:Child
+expect reads:Born
+key G
+key Space
+until followed:2 20
+speed 60
+until meets:newborn 120
+speed 1
+until meets:newborn 60
+key Space
+click newborn
+expect is:Child
+expect reads:Born
+key G
+key Space
+until followed:3 20
+speed 60
+until meets:newborn 120
+speed 1
+until meets:newborn 60
+key Space
+click newborn
+expect is:Child
+expect reads:Born
+key G
+key Space
+until followed:4 20
+speed 60
+until meets:newborn 120
+speed 1
+until meets:newborn 60
+key Space
+click newborn
+expect is:Child
+expect reads:Born
+key G
+key Space
+until followed:5 20
+speed 60
+until meets:newborn 120
+speed 1
+until meets:newborn 60
+key Space
+click newborn
+expect is:Child
+expect reads:Born
+key G
+key Space
+until followed:6 20
+
+# Sixteen years later: more homes, so that the young families have room.
+speed 400
+until aged:15 200
+speed 20
+key B
+key Q
+repeat 15 shift-click place:Hut:10,20
+key Esc
+key Esc
+speed 400
+pass 9000
+speed 20
+key B
+key Q
+repeat 15 shift-click place:Hut:10,20
+key Esc
+key Esc
+speed 400
+pass 9000
+speed 20
+key B
+key Q
+repeat 15 shift-click place:Hut:10,20
+key Esc
+key Esc
+speed 400
+pass 9000
+speed 20
+key B
+key Q
+repeat 15 shift-click place:Hut:10,20
+key Esc
+key Esc
+speed 400
+pass 9000
+speed 20
+speed 400
+until told 150
+speed 1
+until meets:told 60
+key Space
+click told
+expect reads:Born
+expect reads:Worked
+expect reads:Married
+expect reads:HadChild
+
+# The save keeps the story and the marks.
+remember
+key F5
+until saved 20
+key Space
+wait 1
+key Esc
+click menu.load
+click menu.save-row
+reload
+expect same
+expect followed:6
+view ground:0,10 75 0 60
+key Space
+until meets:told 60
+key Space
+click told
+expect reads:Born
+expect reads:Worked
+expect reads:Married
+expect reads:HadChild

@@ -57,7 +57,10 @@ internal static class SaveSteps
         // 11: a people can refuse a building that it never makes.
         _ => { },
 
-        // 12: a city can build in the way of another people that taught it. Before, each order was for the own way,
+        // 12: the feet of the people wear the grass. In an old city, the paths begin when the player opens it.
+        _ => { },
+
+        // 13: a city can build in the way of another people that taught it. Before, each order was for the own way,
         // and the history had only own buildings.
         saved =>
         {

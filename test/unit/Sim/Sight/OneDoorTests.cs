@@ -29,6 +29,7 @@ public sealed partial class OneDoorTests
         ("Cities/MayorSystem.cs", "Canals.Check(world, way, city) == Refusal.None", "A player also hears why an order fails."),
         ("Cities/MayorSystem.cs", "CanalRoute.ToDryFields(world, city, IsFree).FirstOrDefault(IsPossible)", "The order failed, so the mayor heard of the thing."),
         ("Diplomacy/Amends.cs", "Grievances.BuildingOf(world, item.Grievance) != null", "It is for the page of the player, who knows the own buildings."),
+        ("Diplomacy/DiplomacySystem.cs", "!Ownership.HasPeople(world, other)))", "Travellers tell on the road that nobody lives there any more."),
         ("Diplomacy/Grievance.cs", "Ownership.All<Building>(world, wrong.Offender)", "It is the truth itself. Each caller has its own line here."),
         ("Diplomacy/Grievance.cs", "isAtHome ? Believes(world, wrong) : BuildingOf(world, wrong)", "At our door, the messenger hears the truth."),
         ("Diplomacy/JourneySteps.cs", "&& Grievances.IsSolved(world, journey);", "The messenger or the carrier stands at the door."),

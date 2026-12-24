@@ -161,7 +161,8 @@ internal static class Outcomes
     {
         foreach (var (entity, agreement) in world.All<Agreement>())
         {
-            if (agreement.Carrier == city && agreement.Partner == host)
+            // Nobody trades through closed doors, whoever sends the carriers. But the city still pays what it owes.
+            if (agreement.IsBetween(city, host) && (agreement.Carrier == city || agreement.Owed == 0))
             {
                 world.Destroy(entity);
                 if (agreement is { IsAgreed: true, Owed: 0 })

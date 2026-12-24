@@ -5,7 +5,7 @@ using Terra.Sim.Orders;
 
 namespace Terra.Sim.Cities;
 
-/// <summary>A mayor answers each messenger who waits, with the order of a player.</summary>
+/// <summary>A mayor who leads the city of the player answers each messenger who waits, with the order of a player.</summary>
 internal static class MayorAnswers
 {
     public static void Give(World world, int city)
@@ -19,12 +19,16 @@ internal static class MayorAnswers
         }
     }
 
-    // The best manners come first in the list. The city gives goods only when as much stays for its own people, and it
-    // keeps the last open building of a kind. The last answer never costs anything.
-    private static Choice Choose(World world, int city, Journey journey) => journey.Choices.FirstOrDefault(
-        choice => choice == Choice.TakeAway ? !IsTheLast(world, city, journey)
-            : !Journey.TakesGoods(choice) || JourneySteps.InStores(world, city, journey.Gets.Good) >= 2 * journey.Price.Amount,
-        journey.Choices[^1]);
+    // The best manners come first in the list, and the last answer never costs anything.
+    private static Choice Choose(World world, int city, Journey journey) =>
+        journey.Choices.FirstOrDefault(choice => CanAfford(world, city, journey, choice), journey.Choices[^1]);
+
+    /// <summary>
+    /// The city gives goods only when as much stays for its own people, and it keeps the last open building of a kind.
+    /// </summary>
+    internal static bool CanAfford(World world, int city, Journey journey, Choice choice) => choice == Choice.TakeAway
+        ? !IsTheLast(world, city, journey)
+        : !Journey.TakesGoods(choice) || JourneySteps.InStores(world, city, journey.Gets.Good) >= 2 * journey.Price.Amount;
 
     private static bool IsTheLast(World world, int city, Journey journey) =>
         world.TryGet<Grievance>(new(journey.Subject), out var wrong) && Grievances.BuildingOf(world, wrong) is { } building

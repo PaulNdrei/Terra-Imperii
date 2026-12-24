@@ -32,8 +32,12 @@ internal static class Replies
         }
     }
 
-    /// <summary>The best answer first. The next one counts when the first one is not possible, such as a payment from empty stores.</summary>
-    internal static IReadOnlyList<Choice> Wishes(World world, int city, int guest, Journey journey)
+    /// <summary>The best answer first, out of those that the city can afford. The next one counts when the first one is not possible.</summary>
+    internal static IReadOnlyList<Choice> Wishes(World world, int city, int guest, Journey journey) =>
+        [.. Feelings(world, city, guest, journey).Where(choice => MayorAnswers.CanAfford(world, city, journey, choice))];
+
+    // The last answer of each list never costs anything.
+    private static IReadOnlyList<Choice> Feelings(World world, int city, int guest, Journey journey)
     {
         var relation = Relations.Of(world, city, guest);
         var character = Character.Of(world, city);
@@ -43,15 +47,16 @@ internal static class Replies
         return journey.Purpose switch
         {
             Purpose.Greet or Purpose.Visit => isAngry ? [Choice.SendAway] : isFriend && canGive ? [Choice.GiveGift, Choice.Welcome] : [Choice.Welcome],
-            Purpose.AskForFood or Purpose.AskForWood => canGive && !isAngry ? [Choice.GiveGift, Choice.Refuse] : [Choice.Refuse],
+            Purpose.AskForFood => canGive && !isAngry ? [Choice.GiveGift, Choice.Refuse] : [Choice.Refuse],
+            Purpose.AskForWood => canGive && !isAngry && Pantry.FuelDays(world, city) >= Topics.EnoughFuel ? [Choice.GiveGift, Choice.Refuse] : [Choice.Refuse],
             Purpose.OfferTrade => !isAngry && Market.HasTimeFor(world, city, guest, journey.Subject) ? [Choice.Accept] : [Choice.Refuse],
             // Two cities that watch the land together. It costs goods, so only a friend says yes.
             Purpose.OfferView => isFriend && !isAngry ? [Choice.Pay, Choice.Refuse] : [Choice.Refuse],
             Purpose.OfferPeace => [Choice.Accept],
 
             // A hot city that does not like them gives a hard answer once. Before the doors close, everybody is careful.
-            Purpose.Complain => isAngry && character.Temper == Trait.Hot ? [Choice.Refuse] : [Choice.TakeAway],
-            Purpose.Warn => [Choice.TakeAway],
+            Purpose.Complain => isAngry && character.Temper == Trait.Hot ? [Choice.Refuse] : [Choice.TakeAway, Choice.Apologize],
+            Purpose.Warn => [Choice.TakeAway, Choice.Pay, Choice.Refuse],
             Purpose.ComplainOfTrees or Purpose.ComplainOfViolence => isAngry && character.Temper == Trait.Hot
                 ? [Choice.Refuse] : [Choice.Pay, Choice.Apologize],
             Purpose.WarnOfTrees => [Choice.Pay, Choice.Refuse],

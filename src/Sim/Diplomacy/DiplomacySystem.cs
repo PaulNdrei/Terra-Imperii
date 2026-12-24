@@ -39,7 +39,7 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
                 continue;
             }
             Replies.Give(world, city);
-            DropLostOffers(world, city);
+            DropLostDeals(world, city);
 
             foreach (var other in Rhythm.Listeners(world, city))
             {
@@ -48,12 +48,14 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
         }
     }
 
-    // An offer whose messenger never came home.
-    private static void DropLostOffers(World world, int city)
+    // An offer whose messenger never came home, and each deal with a neighbor that nobody lives in any more.
+    private static void DropLostDeals(World world, int city)
     {
         foreach (var (entity, offer) in world.All<Agreement>())
         {
-            if (!offer.IsAgreed && offer.Carrier == city && world.All<Journey>().All(item => item.Component.Subject != entity.Id))
+            var other = offer.Carrier == city ? offer.Partner : offer.Carrier;
+            if ((!offer.IsAgreed && offer.Carrier == city && world.All<Journey>().All(item => item.Component.Subject != entity.Id))
+                || (offer.IsBetween(city, other) && other != Ownership.FirstCity && !Ownership.HasPeople(world, other)))
             {
                 world.Destroy(entity);
             }

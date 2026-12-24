@@ -5,6 +5,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
+using Terra.Sim.Homes;
 using Terra.Sim.Goods;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
@@ -257,11 +258,13 @@ public sealed partial class ManyCityTests
     }
 
     [Theory]
-    [InlineData(8, Choice.Refuse)]
+    [InlineData(6, Choice.Refuse)]
     [InlineData(200, Choice.GiveGift)]
     public void A_neighbor_gives_wood_only_when_its_own_people_stay_warm(int wood, Choice answer)
     {
         var (town, veii, caere) = Three([(Good.Bread, 100), (Good.Wood, wood)], Fed);
+        // One family, and one winter day of it takes five logs.
+        town.World.Set(town.Building(BuildingType.Hut, 80, 60).For(town, veii), new Household(4, false, 0, false, false));
         Assert.Equal(answer, AnswerOf(town, veii, caere, Asks(Purpose.AskForWood, new(Good.Wood, 2))));
     }
 

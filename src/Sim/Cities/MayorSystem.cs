@@ -49,7 +49,11 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
         {
             if (_leaders(city) is { } mayor && (world.Now + (city * 7L)) % mayor.Interval == 0 && Ownership.HasPeople(world, city))
             {
-                MayorAnswers.Give(world, city);
+                // Each other city has a mind of its own for this: see Replies. Only one of the two may answer.
+                if (city == Ownership.FirstCity)
+                {
+                    MayorAnswers.Give(world, city);
+                }
                 new Town(world, city, mayor, Cell.Of(Ownership.Middle(world, city)), _borders.For(world, city), _woods).Decide();
             }
         }

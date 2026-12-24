@@ -224,7 +224,7 @@ internal static class JourneySteps
         return null;
     }
 
-    // Where a visitor goes: to the first store, or to any building.
+    /// <summary>Where a visitor goes: to the first store, or to any building.</summary>
     internal static Entity? Center(World world, int city)
     {
         if (Store(world, city, _ => true) is { } store)

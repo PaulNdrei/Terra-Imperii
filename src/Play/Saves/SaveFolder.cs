@@ -56,7 +56,8 @@ public sealed class SaveFolder(string path)
     public const int Turning = 4;
     public const long LargestFile = 100_000_000;
 
-    // Only the opening of the whole file finds this damage. The mark says that the file is still the same one.
+    // Only the opening of the whole file finds this damage, or a name of a newer game. The mark says that the file is still
+    // the same one.
     private readonly ConcurrentDictionary<FileMark, SaveProblem> _broken = new();
 
     public string Path => path;
@@ -76,7 +77,7 @@ public sealed class SaveFolder(string path)
         }
     }
 
-    /// <summary>The newest city that really opens, or null. It remembers the bad ones, so the list shows them as damaged.</summary>
+    /// <summary>The newest city that really opens, or null. It remembers the bad ones, so the list shows their problem.</summary>
     public (SaveHeader Header, World World, FileMark Mark)? OpenNewest(IReadOnlyList<ISystem> systems)
     {
         foreach (var save in List().Where(save => save.Problem is null))

@@ -1,0 +1,121 @@
+"""The small parts of an animal with four legs: eyes, mouth, ears and feet."""
+
+import numpy as np
+
+from kit.mesh import EYE, FIXED, SKIN, ellipse, rgb
+
+from .surface import unit
+
+HEAD_WAY = unit(np.array((0.0, -0.86, -0.51)))  # from the poll to the nose, in the rest pose
+INK, HOOF = rgb("2B1F1B"), rgb("3A2C26")
+
+
+def on_head(beast, along, angle, out=0.0):
+    """A point on the skin of the head and its normal. `along` goes from 0 (poll) to 1 (nose), 0 degrees is the chin."""
+    row = float(np.interp(along, [r[0] for r in beast.form("HEAD")], range(len(beast.form("HEAD")))))
+    middle, way = beast.head.ring(row, 1, np.radians(angle))
+    steps = np.linspace(0.5, 1.6, 45)
+    field = beast.body.distance(middle + way * steps[:, None])
+    point = middle + way[0] * steps[int(np.argmax(field > 0))]
+    normal = beast.body.normal(point[None])[0]
+    return point + normal * out, normal
+
+
+def eyes(beast, along=0.345, angle=113, size=0.080, lid=rgb("4E3527")):
+    """Large, dark and like an almond, with an upper lid and one small light."""
+    if beast.level > 1:
+        return
+    head = lambda *_: {"Head": 1.0}  # noqa: E731
+    size *= beast.head_long
+    for sign in (1, -1):
+        point, normal = on_head(beast, along, angle * sign)
+        # The eye looks a little to the front, so its front corner lies deeper.
+        ahead = unit(HEAD_WAY - normal * np.dot(HEAD_WAY, normal))
+        over = np.cross(ahead, normal)
+        over *= np.sign(over[2])
+
+        def spot(a, wide, high, out, dx=0.0, dz=0.0):
+            c, s = np.cos(a), np.sin(a)
+            high *= (1 - 0.45 * abs(c) ** 3) * (0.80 if s < 0 else 1.0)
+            return point + normal * out + ahead * (dx + c * wide) + over * (dz + s * high - 0.10 * size * c)
+
+        def leaf(wide, high, out, sides, dx=0.0, dz=0.0):
+            ring = [spot(2 * np.pi * i / sides, wide, high, out, dx, dz) for i in range(sides)]
+            return ring if np.dot(np.cross(ring[1] - ring[0], ring[2] - ring[1]), normal) > 0 else ring[::-1]
+
+        sides = beast.skin.by_level(12, 6)
+        rim = [leaf(size * a, size * b, size * o, sides) for a, b, o in ((1.45, 1.05, -0.40), (1.14, 0.86, 0.04))]
+        beast.skin.loft(rim, head, FIXED, lid, end=True)
+        ball = [leaf(size * a, size * a * 0.76, size * o, sides) for a, o in ((1.0, 0.00), (0.86, 0.17), (0.50, 0.27))]
+        beast.skin.loft(ball, head, EYE, INK, end=True)
+        if beast.level > 0:
+            continue
+        beast.skin.patch(leaf(size * 0.21, size * 0.21, size * 0.33, 5, size * 0.24, size * 0.30), head, EYE, (1.0, 0.99, 0.96))
+        # The lid is a small roof over the eye.
+        turns = np.radians(np.linspace(8, 172, 8))
+        roof = [[spot(a, size * w, size * h, size * o) for a in turns] for w, h, o in ((1.62, 1.42, -0.42), (1.30, 1.12, 0.26), (1.04, 0.74, 0.20))]
+        first = len(beast.skin.points)
+        out = np.cross(roof[0][1] - roof[0][0], roof[1][0] - roof[0][0])
+        beast.skin.loft(roof, head, SKIN, closed=False, flip=np.dot(out, normal) < 0)
+        for i, c in enumerate(beast.paint(np.array(beast.skin.points[first:]), beast.body.normal(beast.skin.points[first:]), beast)):
+            beast.colors[first + i] = c * 0.86
+
+
+def mouth(beast, color=rgb("3A2823"), back=0.74, angle=58):
+    """A dark line between the lips, and the two holes of the nose."""
+    if beast.level > 0:
+        return
+    head = lambda *_: {"Head": 1.0}  # noqa: E731
+    long = beast.head_long
+    for sign in (1, -1):
+        line = [on_head(beast, a, (angle + b) * sign, 0.0012) for a, b in zip(np.linspace(back, 0.975, 6), (10, 5, 2, 0, 0, 0))]
+        half = [0.002 * long, *[0.0055 * long] * 5]
+        rows = [[p + np.array((0, 0, w * k)) for (p, _), w in zip(line, half)] for k in (-1, 1)]
+        out = np.cross(rows[0][1] - rows[0][0], rows[1][0] - rows[0][0])
+        beast.skin.loft(rows, head, FIXED, color, closed=False, flip=np.dot(out, line[0][1]) < 0)
+        point, normal = on_head(beast, 0.975, 118 * sign, 0.0015)
+        aside = unit(np.cross(normal, (0, 0, 1.0)))
+        up = np.cross(aside, normal)
+        hole = [point + long * (aside * np.cos(a) * 0.026 + up * np.sin(a) * 0.017) for a in np.arange(6) * np.pi / 3]
+        if np.dot(np.cross(hole[1] - hole[0], hole[2] - hole[1]), normal) < 0:
+            hole.reverse()
+        beast.skin.patch(hole, head, FIXED, rgb("120C0B"))
+
+
+def ear(beast, long=0.195, wide=0.056, out=(0.84, 0.16, 0.60), inside=rgb("D9BFA2"), outside=rgb("8F6440")):
+    """A leaf with a hollow. Its bone turns it."""
+    long, wide = long * beast.tall * beast.m.ear, wide * beast.tall * beast.m.ear
+    rows = beast.skin.by_level((0, 0.10, 0.22, 0.38, 0.54, 0.70, 0.86, 1.0), (0, 0.30, 0.70, 1.0), (0, 0.45, 1.0), (0, 0.45, 1.0))
+    half = beast.skin.by_level(5, 3, 2, 2)  # points on each side of the leaf
+    for side, sign in (("L", 1), ("R", -1)):
+        base = beast.rest["Ear" + side]
+        way = unit(np.array(out) * (sign, 1, 1))
+        face = unit(np.array((0.62 * sign, -0.90, -0.10)))
+        face = unit(face - way * np.dot(face, way))
+        across = np.cross(way, face)
+        rings = []
+        for t in rows:
+            w = wide * np.interp(t, (0, 0.12, 0.38, 0.6, 0.85, 1), (0.46, 0.60, 1.0, 0.95, 0.52, 0.04))
+            deep = 0.75 * w * (1 - 0.35 * t)
+            middle = base + way * t * long + np.array((0, 0, 0.06 * long * np.sin(np.pi * t))) - face * long * 0.05 * t * t
+            # First the back of the leaf, and then its hollow on the way home.
+            spots = [(-1 + 2 * i / half, 1.0) for i in range(half + 1)] + [(1 - 2 * i / half, 0.45) for i in range(1, half)]
+            rings.append([middle + across * v * w - face * deep * (1 - v * v) * share for v, share in spots])
+        weigh = lambda *_, bone="Ear" + side: {bone: 1.0}  # noqa: E731
+        beast.skin.loft(rings, weigh, SKIN, lambda _, i: outside if i < half else inside, flip=beast._turned(rings))
+
+
+def hoof(beast, leg):
+    """Two toes. From far away they are one."""
+    tube = beast.legs[leg]
+    top = tube.axis[-1]
+    wide, ahead, behind = tube.sizes[-1] * 1.12
+    bone = {leg[0] + "Toe" + leg[1]: 1.0}
+    two = beast.level < 2
+    sides = beast.skin.by_level(6, 5, 4, 3)
+    for sign in (1, -1) if two else (0,):
+        w = wide * (0.56 if two else 1.0)
+        x = top[0] + sign * wide * 0.52
+        high = ellipse(sides, w * 0.82, (ahead + behind) * 0.46, x, top[1] - 0.004 * beast.tall, top[2] + 0.006 * beast.tall, start=np.pi)
+        low = ellipse(sides, w, (ahead + behind) * 0.62, x, top[1] - 0.014 * beast.tall, 0.0, start=np.pi)
+        beast.skin.loft([low, high], lambda *_: bone, FIXED, HOOF, end=True)

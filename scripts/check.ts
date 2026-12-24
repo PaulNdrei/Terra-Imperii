@@ -54,6 +54,7 @@ const first = await Promise.all([
         run("music tests", [python, "-B", "-m", "unittest", "discover", "-s", "test/unit/music"]),
         run("map tests", [python, "-B", "-m", "unittest", "discover", "-s", "test/unit/maps"]),
         run("people tests", [python, "-B", "-m", "unittest", "discover", "-s", "test/unit/people"]),
+        run("building tests", [python, "-B", "-m", "unittest", "discover", "-s", "test/unit/buildings"]),
       ]),
 ]);
 const second = first[0]

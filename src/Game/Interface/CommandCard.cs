@@ -16,7 +16,7 @@ internal sealed partial class CommandCard : MarblePlate
 {
     private const float Slot = 66;
     private const float Gap = 6;
-    private const float Border = 32;
+    private const float Border = 36;
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
@@ -25,7 +25,7 @@ internal sealed partial class CommandCard : MarblePlate
     private KeyChoice? _shownKeys;
 
     public CommandCard(PlayState play, IconStudio studio)
-        : base(true, 9, 5)
+        : base(true, 11, 5)
     {
         (_play, _studio) = (play, studio);
         play.KeyUsed += action =>
@@ -35,6 +35,7 @@ internal sealed partial class CommandCard : MarblePlate
                 button.Flash();
             }
         };
+        Visible = false;
     }
 
     public CommandCard()
@@ -49,6 +50,7 @@ internal sealed partial class CommandCard : MarblePlate
 
     public void Refresh()
     {
+        IsOpen = _play.Mode != Mode.Leading;
         var isMenu = _play.Mode is Mode.Menu or Mode.Placing or Mode.Replacing;
         if (isMenu)
         {
@@ -95,7 +97,7 @@ internal sealed partial class CommandCard : MarblePlate
             grid.AddChild(button);
         }
         grid.AddChild(new SlotButton(Slot, "Esc", () => _play.SetMode(Mode.Normal), sign: Sign.Close) { Tip = () => new(Texts["command.close"], Key: "Esc") });
-        var tabs = Style.Row(4, Style.Text(Texts.KeyOf(KeyActions.NextPage), 12, Style.SoftInk));
+        var tabs = Style.Row(4, Style.Text(Texts.KeyOf(KeyActions.NextPage), 13, Style.SoftInk));
         for (var i = 0; i < BuildMenu.Pages.Count; i++)
         {
             var number = i;

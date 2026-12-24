@@ -19,9 +19,10 @@ namespace Terra.Sim.Lives;
 /// <param name="WasFollowed">The player followed this person.</param>
 /// <param name="Laid">The tick when the first visitor laid the stone, 0 before that, or <see cref="NoPlace"/>.</param>
 /// <param name="Yard">The number of the first grave of the same graveyard.</param>
+/// <param name="Place">Where the person died, so that the news shows it.</param>
 public sealed record Grave(
     Named Name, long Born, long Died, DeathCause Cause, int Partner, int Mother, Civilization Builders, bool WasFollowed,
-    long Laid = 0, int Yard = 0)
+    long Laid = 0, int Yard = 0, Position? Place = null)
 {
     /// <summary>The land has no room for it. It goes away when its news is old.</summary>
     public const long NoPlace = -1;

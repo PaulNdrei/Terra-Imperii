@@ -136,15 +136,16 @@ internal sealed class Graveyard
             || first.R - Quiet > building.Row + building.Rows || building.Row > first.R + deep + Quiet);
     }
 
-    // The visitors need the cells beside it and before it too.
+    // The visitors need the cells beside it and before it too. Closed ground on any side is wrong: somebody who stands here
+    // could step into the water, and a tree on a cliff can have this cell as the only place to cut it.
     private bool Fits(Cell cell)
     {
         for (var c = -1; c <= 1; c++)
         {
-            for (var r = 0; r <= 1; r++)
+            for (var r = -1; r <= 1; r++)
             {
                 var near = new Cell(cell.C + c, cell.R + r);
-                if (_taken.ContainsKey(near) || Placement.Ground(_land, near) != Refusal.None)
+                if ((r >= 0 && _taken.ContainsKey(near)) || Placement.Ground(_land, near) != Refusal.None)
                 {
                     return false;
                 }

@@ -93,5 +93,6 @@ public static class StoryNews
     private static bool IsNew(World world, long at) => at <= world.Now && world.Now - at < Lasts;
 
     private static Notice Make(World world, int target, string text) =>
-        new(text, target, null, Severity.Info, world.TryGet<Position>(new(target), out var at) ? at : null, Key);
+        new(text, target, null, Severity.Info,
+            world.TryGet<Grave>(new(target), out var grave) ? grave.Place : world.TryGet<Position>(new(target), out var at) ? at : null, Key);
 }

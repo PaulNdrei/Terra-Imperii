@@ -674,6 +674,7 @@ record Terra.Sim.Lives.Grave
   Mother Number
   Name Thing Terra.Sim.Lives.Named
   Partner Number
+  Place Thing Terra.Sim.Core.Position
   WasFollowed Number
   Yard Number
 record Terra.Sim.Lives.Life

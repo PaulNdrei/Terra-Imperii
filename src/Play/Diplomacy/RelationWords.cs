@@ -193,7 +193,7 @@ public static class RelationWords
             return texts["wrong.Violence", zone];
         }
         return world.TryGet<Building>(new(wrong.Place), out var building)
-            ? texts["wrong.Building", texts[$"building.{building.Type}"], zone, texts[$"talks.{MessengerWords.Talk(world, entity) ?? $"{wrong.Talks}"}"]]
+            ? texts["wrong.Building", BuildingWords.Name(world, texts, building), zone, texts[$"talks.{MessengerWords.Talk(world, entity) ?? $"{wrong.Talks}"}"]]
             : texts["wrong.past", zone];
     }
 }

@@ -1,16 +1,18 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 
 namespace Terra.Play.Build;
 
 /// <summary>One page of the menu. Its keys are a grid, as the left hand lies on them.</summary>
 /// <param name="Name">The key of the text is <c>menu.</c> and this name.</param>
-public sealed record MenuPage(string Name, IReadOnlyList<(char Key, BuildingType Type)> Entries)
+public sealed record MenuPage(string Name, IReadOnlyList<(char Key, Design Design)> Entries)
 {
-    public BuildingType? Of(char key) =>
-        Entries.Where(entry => entry.Key == key).Select(entry => (BuildingType?)entry.Type).FirstOrDefault();
+    public Design? Of(char key) =>
+        Entries.Where(entry => entry.Key == key).Select(entry => (Design?)entry.Design).FirstOrDefault();
 }
 
 /// <summary>
@@ -21,6 +23,9 @@ public static class BuildMenu
 {
     public const string Keys = "QWERASDFZXCV";
     public const int Columns = 4;
+
+    /// <summary>The page with the buildings of other peoples.</summary>
+    public const string LearnedPage = "Learned";
 
     /// <summary>These wait for their page, their controls or their models. With them, they get a key.</summary>
     public static IReadOnlyList<BuildingType> NotYet { get; } = [BuildingType.School, BuildingType.Sheepfold, BuildingType.Weaver];
@@ -48,22 +53,36 @@ public static class BuildMenu
             ('E', BuildingType.Market),
             ('A', BuildingType.TrainingGround),
         ]),
+
+        // What a city can learn from other peoples. It is empty until the first one.
+        new(LearnedPage, [.. Keys.Zip(PieceKinds.All.Select(kind => kind.Opens).OfType<Design>().Where(design => design.People is not null))]),
     ];
 
-    /// <summary>A page with only what the people of this city build. The other places stay empty.</summary>
+    /// <summary>A page with only what this city builds: all of its own people, and of others only what it learned.</summary>
     public static MenuPage PageOf(World world, int page) => Pages[page] with
     {
-        Entries = [.. Pages[page].Entries.Where(entry => Culture.PeopleOf(world).Builds(entry.Type))],
+        Entries = [.. Pages[page].Entries.Where(entry => entry.Design.People is { } people
+            ? people != Culture.Of(world) && KnowledgeRules.Check(world, entry.Design, Ownership.FirstCity) == Refusal.None
+            : Culture.PeopleOf(world).Builds(entry.Design.Type))],
     };
+
+    /// <summary>The key of the text about the pages. It speaks of other peoples only after the city learned from one.</summary>
+    public static string PagesHelp(World world) => PageOf(world, Pages.Count - 1).Entries.Count > 0 ? "menu.page.help.learned" : "menu.page.help";
+
+    /// <summary>What the city learned from others. An open menu draws itself again when this changes.</summary>
+    public static string Learned(World world) => string.Join(',', PageOf(world, Pages.Count - 1).Entries.Select(entry => entry.Design));
 
     /// <summary>This page, or the next one with a building for the people of this city. After the last page comes the first one.</summary>
     public static int Next(World world, int page) =>
         Enumerable.Range(page, Pages.Count).Select(number => number % Pages.Count).First(number => PageOf(world, number).Entries.Count > 0);
 
+    /// <summary>The numbers of a building as this city makes it.</summary>
+    public static BuildingKind KindOf(World world, Design design) => BuildingKinds.Of(design.Type, design.People ?? Culture.Of(world));
+
     /// <summary>The units that the city does not have now. The player can build anyway, and the site waits.</summary>
-    public static Amounts Missing(World world, BuildingType type, int copies = 1)
+    public static Amounts Missing(World world, Design design, int copies = 1)
     {
-        var cost = Culture.PeopleOf(world).Of(type).Cost;
+        var cost = KindOf(world, design).Cost;
         var there = Goods.CityGoods.Free(world);
         return GoodKinds.All.Aggregate(
             Amounts.Empty,

@@ -75,7 +75,7 @@ public static class MessengerWords
                 texts[journey.Key, name, Units(texts, offer.Brings), Units(texts, offer.Takes)],
             _ when Grievances.IsSolved(world, journey) => texts["message.solved"],
             Purpose.Complain or Purpose.Warn or Purpose.Threaten when Building(world, journey) is { } building =>
-                texts[journey.Key, name, texts[$"building.{building.Type}"].ToLowerInvariant(), Units(texts, journey.Price)],
+                texts[journey.Key, name, BuildingWords.NameInside(world, texts, building), Units(texts, journey.Price)],
             _ => texts[journey.Key, name, Units(texts, journey.Gives), Units(texts, journey.Price)],
         };
     }

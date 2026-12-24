@@ -150,7 +150,7 @@ internal sealed partial class SelectionPanel
                 row.AddChild(new SlotButton(42, "", () => _play.Selection.Click(home, false), _studio.Of(building))
                 {
                     Name = "Home",
-                    Tip = () => new(Texts["home"], Texts[$"building.{building.Type}"]),
+                    Tip = () => new(Texts["home"], BuildingWords.Name(World, Texts, building)),
                 });
             }
             else

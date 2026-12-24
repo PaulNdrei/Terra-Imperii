@@ -55,7 +55,7 @@ public sealed class StoryTests
         [
             "Born in the first winter, daughter of Decimus and Fabia",
             "Baked bread for 6 years",
-            "Built houses and roads for 3 seasons, and learned it beside Fabia",
+            "Worked as a builder for 3 seasons, and learned it beside Fabia",
             "Worked in the fields for 1 season",
             "Married Decimus",
             "Had a daughter, Fabia",
@@ -64,7 +64,7 @@ public sealed class StoryTests
             "Came to the city in the spring of year 3",
         ], StoryWords.All(World, English, person.Id));
         Assert.Equal("Nació en el primer invierno, hija de Decimus y Fabia", StoryWords.All(World, Spanish, person.Id)[0]);
-        Assert.Equal("Construyó casas y caminos durante 3 estaciones, y aprendió junto a Fabia", StoryWords.All(World, Spanish, person.Id)[2]);
+        Assert.Equal("Trabajó en la construcción durante 3 estaciones, y aprendió junto a Fabia", StoryWords.All(World, Spanish, person.Id)[2]);
         Assert.Equal("Year 3: Came to the city in the spring of year 3", StoryWords.WithYears(World, English, person.Id)[^1]);
     }
 

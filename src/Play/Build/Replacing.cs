@@ -11,7 +11,7 @@ namespace Terra.Play.Build;
 public sealed record Replacing(BuildingType Type, IReadOnlyList<int> Fits, IReadOnlyList<(int Building, Refusal Reason)> Refused)
 {
     /// <summary>A farm needs a field and a road has no door, so the player places them by hand.</summary>
-    public static bool CanBecome(BuildingType type) => type != BuildingType.Farm && !BuildingKinds.Of(type).Open;
+    public static bool CanBecome(BuildingType type) => type != BuildingType.Farm && !BuildingKinds.IsOpen(type);
 
     public static Replacing Of(World world, IEnumerable<int> buildings, BuildingType type)
     {

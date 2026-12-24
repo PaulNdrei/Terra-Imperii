@@ -86,8 +86,11 @@ internal static class OrderFormat
             case EndDuty duty:
                 Start(to, 19, duty.Person);
                 break;
+            case ChooseEffort choose:
+                Start(to, 20, (int)choose.Type, (int)choose.Effort);
+                break;
             case PlaceCanal canal:
-                Start(to, 20);
+                Start(to, 21);
                 Cells(to, canal.Cells);
                 break;
             default:
@@ -119,7 +122,8 @@ internal static class OrderFormat
             17 => new Study(Known<Piece>(from)),
             18 => new StartDuty(from.Int(), Known<DutyKind>(from), from.Int(), Cells(from)),
             19 => new EndDuty(from.Int()),
-            20 => new PlaceCanal(Cells(from)),
+            20 => new ChooseEffort(Known<BuildingType>(from), Known<Effort>(from)),
+            21 => new PlaceCanal(Cells(from)),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }

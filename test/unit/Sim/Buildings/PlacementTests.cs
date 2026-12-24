@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
@@ -33,7 +34,7 @@ public sealed class PlacementTests
         town.Building(BuildingType.Store, 30, 30);
         town.Tree(40, 40);
         Piles.Drop(town.World, SmallTown.At(45, 40), Good.Wood, 1);
-        Assert.Equal(reason, Placement.Check(town.World, new(type, c, r, 0)));
+        Assert.Equal(reason, Placement.Check(town.World, new(type, c, r, 0), Ownership.FirstCity));
     }
 
     [Fact]
@@ -56,12 +57,12 @@ public sealed class PlacementTests
         var farm = new Building(BuildingType.Farm, 10, 12, 0);
         var field = Farms.Suggest(town.World, farm, 60);
         Assert.Equal(60, field.Count);
-        Assert.Equal(Refusal.None, Farms.Check(town.World, farm, field));
+        Assert.Equal(Refusal.None, Farms.Check(town.World, farm, field, Ownership.FirstCity));
         Assert.All(field, cell => Assert.True(cell.C >= 6 && cell.R >= 7));
         town.Order(new PlaceFarm(10, 12, 0, field));
         town.Run(1);
         Assert.Equal(60, town.World.All<Plot>().Count);
-        Assert.Equal(Refusal.SomethingInTheWay, Placement.Check(town.World, new(BuildingType.Hut, field[30].C, field[30].R, 0)));
+        Assert.Equal(Refusal.SomethingInTheWay, Placement.Check(town.World, new(BuildingType.Hut, field[30].C, field[30].R, 0), Ownership.FirstCity));
     }
 
     [Fact]
@@ -70,7 +71,7 @@ public sealed class PlacementTests
         var town = Mixed();
         var farm = new Building(BuildingType.Farm, 20, 16, 0);
         var field = Farms.Suggest(town.World, farm, 40, new Cell(35, 21));
-        Assert.Equal(Refusal.None, Farms.Check(town.World, farm, field));
+        Assert.Equal(Refusal.None, Farms.Check(town.World, farm, field, Ownership.FirstCity));
         Assert.Contains(new Cell(35, 21), field);
         Assert.All(field, cell => Assert.InRange(cell.R, 18, 24));
     }
@@ -80,7 +81,7 @@ public sealed class PlacementTests
     {
         var town = Mixed();
         var farm = new Building(BuildingType.Farm, 20, 16, 0);
-        Refusal Check(params Cell[] cells) => Farms.Check(town.World, farm, new(cells));
+        Refusal Check(params Cell[] cells) => Farms.Check(town.World, farm, new(cells), Ownership.FirstCity);
         Assert.Equal(Refusal.TooLarge, Check());
         Assert.Equal(Refusal.FieldInParts, Check(new Cell(28, 20), new Cell(31, 20)));
         Assert.Equal(Refusal.TooFarFromTheFarm, Check(new Cell(45, 20)));
@@ -119,7 +120,7 @@ public sealed class PlacementTests
         town.Building(BuildingType.Hut, 30, 30, 2);
         town.Building(BuildingType.Hut, 28, 27, 1);
         town.Building(BuildingType.Hut, 32, 27, 3);
-        Assert.Equal(expected, Placement.Check(town.World, new(type, 31, 28, 2)));
+        Assert.Equal(expected, Placement.Check(town.World, new(type, 31, 28, 2), Ownership.FirstCity));
     }
 
     [Fact]
@@ -129,6 +130,6 @@ public sealed class PlacementTests
         town.Building(BuildingType.Hut, 28, 27, 1);
         town.Building(BuildingType.Hut, 32, 27, 3);
         town.Building(BuildingType.Well, 31, 28, 2);
-        Assert.Equal(Refusal.NoWayIn, Placement.Check(town.World, new(BuildingType.Hut, 30, 30, 2)));
+        Assert.Equal(Refusal.NoWayIn, Placement.Check(town.World, new(BuildingType.Hut, 30, 30, 2), Ownership.FirstCity));
     }
 }

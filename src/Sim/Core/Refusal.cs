@@ -55,6 +55,15 @@ public enum Refusal : byte
     /// <summary>The person has too little breath for this movement of combat.</summary>
     OutOfBreath,
 
+    /// <summary>The city never saw it, or it is out of sight now. See <c>Sim.Sight</c>.</summary>
+    NotSeen,
+
+    /// <summary>The city does not know where the other city lives.</summary>
+    NotMet,
+
+    /// <summary>The people of the city never build it. See <c>Sim.Civilizations</c>.</summary>
+    NotOfThisPeople,
+
     /// <summary>A canal does not touch the river or another canal.</summary>
     CanalNeedsWater,
 

@@ -1,6 +1,7 @@
 using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
@@ -30,9 +31,6 @@ public sealed class NoticeSystem(Ways ways) : ISystem
     private const int Relief = 40;
 
     private const int FarWater = 150;
-
-    /// <summary>Before these, a new city has more important things to do than to grow.</summary>
-    private static readonly BuildingType[] FirstSteps = [BuildingType.Well, BuildingType.Mill, BuildingType.Bakery];
 
     /// <summary>One bad morning is not worth a message.</summary>
     private const int BadDay = Calendar.TicksPerDay / 2;
@@ -158,8 +156,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         {
             return;
         }
-        var left = season == Season.Winter ? Calendar.TicksPerDay - Clock.TimeOfDay(world.Now) : Calendar.TicksPerDay;
-        var missing = (homes.Count * Pantry.LogsPerWinterDay * left / Calendar.TicksPerDay) - Pantry.Wood(world);
+        var missing = Pantry.MissingFuel(world);
         if (missing <= 0)
         {
             return;
@@ -199,7 +196,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
     {
         var camps = Ownership.All<Building>(world, Ownership.FirstCity)
             .Where(item => item.Component.Type == BuildingType.WoodCamp && Storage.IsReady(world, item.Entity)).ToArray();
-        var empty = camps.Where(item => !_woods.HasTree(world, item.Component)).ToArray();
+        var empty = camps.Where(item => !_woods.HasTree(world, item.Entity)).ToArray();
         if (empty.Length > 0)
         {
             var severity = empty.Length == camps.Length ? Severity.Warning : Severity.Info;
@@ -247,13 +244,17 @@ public sealed class NoticeSystem(Ways ways) : ISystem
             var isDanger = homeless.Any(item => IsFreezing(item.Needs));
             add(NoticeKind.NoHome, isDanger ? Severity.Danger : Severity.Warning, world.Get<Position>(homeless[0].Entity), homeless.Length, 0);
         }
-        else if (!Clock.IsWinter(world.Now) && FirstSteps.All(type => IsReady(world, type))
+        else if (!Clock.IsWinter(world.Now) && HasFirstSteps(world)
             && new HomeList(world, Ownership.FirstCity).LargestRoom < 2 && MigrationSystem.IsGoodPlace(world, Ownership.FirstCity)
             && !Relations.IsShunned(world, Ownership.FirstCity))
         {
             add(NoticeKind.HomesFull, Severity.Info, Placement.TheLand(world).Start, people.Length, 0);
         }
     }
+
+    // Water and bread: before these, a new city has more important things to do than to grow. It starts with a farm.
+    private static bool HasFirstSteps(World world) => Culture.PeopleOf(world).FoodChain
+        .Where(type => type != BuildingType.Farm).Prepend(BuildingType.Well).All(type => IsReady(world, type));
 
     private void Neighbors(World world, Action<NoticeKind, Severity, Position, int, int> add)
     {

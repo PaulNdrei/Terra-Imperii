@@ -34,7 +34,7 @@ public sealed class SmartClick(World world)
         var adults = people.Where(id => Kind.Of(world, id).Thing == Thing.Adult).ToList();
         target = Kind.Owner(world, target);
         var kind = Kind.Of(world, target);
-        var place = kind.Thing is Thing.None || (kind.Thing == Thing.Building && BuildingKinds.Of(kind.Type).Open)
+        var place = kind.Thing is Thing.None || (kind.Thing == Thing.Building && BuildingKinds.IsOpen(kind.Type))
             ? Cell.Of(ground)
             : Reach.Goal(world, new(target));
         if (kind.Thing is not (Thing.Adult or Thing.Child or Thing.Stone))
@@ -48,7 +48,7 @@ public sealed class SmartClick(World world)
         }
         adults = [.. adults.OrderBy(id => Apart(PlaceOf(id), place.Center)).ThenBy(id => id)];
         var isWork = kind.Thing is Thing.Tree or Thing.Site or Thing.Demolition or Thing.Pile
-            || (kind.Thing == Thing.Building && BuildingKinds.Of(kind.Type).Jobs > 0);
+            || kind is { Thing: Thing.Building, HasJobs: true };
         if (isWork && kind.IsForeign)
         {
             return Response.No(Refusal.NotOurs);

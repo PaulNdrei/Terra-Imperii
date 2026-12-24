@@ -7,6 +7,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
+using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Homes;
@@ -33,6 +34,9 @@ public sealed record Hand(IReadOnlyList<Choice> Choices, string Why, bool IsSure
 /// </summary>
 public sealed class Handwork(World world, Texts texts, int person)
 {
+    // In millimetres, from the foot of a tree that falls.
+    private const int Fall = 4_000;
+
     // Metres. The rules have the exact reach. Farther things only get the words "come closer".
     private const float Seen = 3.5f;
     private const float Beside = 0.7f;
@@ -76,7 +80,7 @@ public sealed class Handwork(World world, Texts texts, int person)
         }
         if (_why.Length == 0 && _choices.Count == 0)
         {
-            _why = ToDoor();
+            _why = world.All<Falling>().Any(tree => Reach.Near(at, world.Get<Position>(tree.Entity), Fall)) ? texts["hand.falls"] : ToDoor();
         }
         _choices.AddRange(_body.Later);
         _tip = _tip.Length == 0 ? _body.Tip : _tip;

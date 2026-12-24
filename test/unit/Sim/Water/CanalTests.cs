@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
@@ -102,8 +103,8 @@ public sealed class CanalTests
         town.Building(BuildingType.Hut, 10, 6);
         Assert.Equal(Refusal.BlocksAnEntrance, Canals.Check(town.World, Row(4, 20, 9)));
         Canals.Found(town.World, Row(4, 40, 20), true, 0);
-        Assert.Equal(Refusal.NoWayIn, Placement.Check(town.World, new(BuildingType.Hut, 30, 17, 0)));
-        Assert.Equal(Refusal.SomethingInTheWay, Placement.Check(town.World, new(BuildingType.Hut, 30, 18, 0)));
+        Assert.Equal(Refusal.NoWayIn, Placement.Check(town.World, new(BuildingType.Hut, 30, 17, 0), Ownership.FirstCity));
+        Assert.Equal(Refusal.SomethingInTheWay, Placement.Check(town.World, new(BuildingType.Hut, 30, 18, 0), Ownership.FirstCity));
     }
 
     [Fact]

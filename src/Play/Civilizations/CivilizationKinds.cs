@@ -46,15 +46,15 @@ public static class CivilizationKinds
     }
 
     /// <summary>What it still lacks, such as "model.Mill". A road needs no model: the ground shows it.</summary>
-    public static IReadOnlyList<string> Gaps(Civilization civilization) => Gaps(Of(civilization));
+    public static IReadOnlyList<string> Gaps(Civilization civilization) => Gaps(Of(civilization), PeopleKinds.Of(civilization));
 
-    public static IReadOnlyList<string> Gaps(CivilizationKind kind)
+    public static IReadOnlyList<string> Gaps(CivilizationKind kind, PeopleKind people)
     {
         (string Name, object? Part)[] parts =
             [("music", kind.Music), ("cities", kind.Cities), ("clothes", kind.Clothes), ("palette", kind.Palette), ("frame", kind.Frame), ("horn", kind.Horn)];
         return
         [
-            .. Enum.GetValues<BuildingType>().Where(type => !BuildingKinds.Of(type).Open && !kind.Models.ContainsKey(type) && !kind.NeverBuilds.Contains(type)).Select(type => $"model.{type}"),
+            .. people.Buildings.Where(type => !BuildingKinds.IsOpen(type) && !kind.Models.ContainsKey(type)).Select(type => $"model.{type}"),
             .. parts.Where(part => part.Part is null).Select(part => part.Name),
             .. kind.SpecialGoods.Where(good => !Enum.GetNames<Good>().Contains(good)).Select(good => $"good.{good}"),
             .. kind.SpecialKnowledge.Where(piece => !Enum.GetNames<Piece>().Contains(piece)).Select(knowledge => $"knowledge.{knowledge}"),

@@ -18,7 +18,7 @@ test("every thing of the world stands in the mist", async () => {
       "Land/terrain.gdshaderinc",
       "People/people.gdshaderinc",
     ]) {
-      if (text.includes(`"${body.split("/")[1]}"`)) text += await Bun.file(`src/Game/${body}`).text();
+      if (text.includes(`${body.split("/")[1]}"`)) text += await Bun.file(`src/Game/${body}`).text();
     }
     if (!/air_at\(|mist_at\(/.test(text)) clear.push(name);
   }

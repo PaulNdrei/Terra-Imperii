@@ -2,6 +2,7 @@ using Terra.Play.Build;
 using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Orders;
@@ -70,7 +71,7 @@ public sealed class CanalDraftTests
         _town.World.Destroy(_town.World.All<Channel>()[3].Entity);
         _town.Run(1);
         Assert.StartsWith("No water comes here", BuildingWords.State(_town.World, English, canal.Id));
-        Assert.Equal("It costs only work", BuildingWords.Costs(English, BuildingKinds.Of(BuildingType.Canal).Cost));
+        Assert.Equal("It costs only work", BuildingWords.Costs(English, BuildingKinds.Of(BuildingType.Canal, Civilization.Rome).Cost));
         Assert.DoesNotContain(Command.Replace, Commands.Shared(_town.World, [canal.Id]));
     }
 

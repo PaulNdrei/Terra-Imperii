@@ -21,7 +21,9 @@ _SIDE = {
     "UpperArm": ("Shoulder", "upperarm", (0.186, 0.055, 1.436)),
     "LowerArm": ("UpperArm", "lowerarm", (0.460, 0.060, 1.436)),
     "Hand": ("LowerArm", "hand", (0.727, 0.055, 1.436)),
-    "Fingers": ("Hand", None, (0.822, 0.055, 1.430)),
+    "Fingers": ("Hand", None, (0.833, 0.055, 1.430)),
+    "Tips": ("Fingers", None, (0.885, 0.055, 1.430)),
+    "Thumb": ("Hand", None, (0.762, 0.027, 1.424)),
     "Thigh": ("Hips", "thigh", (0.092, 0.0, 0.932)),
     "Shin": ("Thigh", "calf", (0.092, 0.001, 0.532)),
     "Foot": ("Shin", "foot", (0.092, 0.036, 0.104)),
@@ -46,6 +48,10 @@ def grip_offset(side):
     """From the wrist to the middle of the closed hand, in the rest pose."""
     return np.array((0.082 if side == "L" else -0.082, -0.004, -0.036))
 
+
+# The two parts of the left thumb: open in the rest pose, and around a handle.
+THUMB_WAY, THUMB_END = np.array((0.55, -0.80, -0.24)), np.array((0.98, -0.16, -0.10))
+THUMB_CLOSED = np.array((0.42, -0.30, -0.86)), np.array((0.90, 0.22, -0.38))
 
 BONES = _bones()
 NAMES = list(BONES)

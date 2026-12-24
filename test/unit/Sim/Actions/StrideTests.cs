@@ -188,7 +188,7 @@ public sealed class StrideTests
         town.Order(new Perform(me.Id, Act.Work(Deed.Chop, tree)));
         var logs = Timber.Logs(town.World.Get<Tree>(tree)!);
         town.Until(() => !town.World.Has<Tree>(tree), 3_000);
-        town.Run(50);
+        town.Run(Terra.Sim.Forests.Falling.Ticks + 10);
         Assert.Equal(logs, town.Total(Good.Wood));
     }
 

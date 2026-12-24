@@ -32,11 +32,11 @@ public static class Demolishing
             return Refusal.Gone;
         }
         // A farm needs a field, and a road or a canal has no door: the player places them by hand.
-        if (type == BuildingType.Farm || BuildingKinds.Of(type).Open || building.Kind.Open || building.Type == type)
+        if (type == BuildingType.Farm || BuildingKinds.IsOpen(type) || building.Kind.Open || building.Type == type)
         {
             return Refusal.WrongPlace;
         }
-        return Placement.Check(world, Successor(world, building, type, Ownership.Of(world, old)), old, Ownership.Of(world, old));
+        return Placement.Check(world, Successor(world, building, type, Ownership.Of(world, old)), Ownership.Of(world, old), old);
     }
 
     internal static Refusal Start(World world, Entity entity, Building? next)
@@ -117,7 +117,7 @@ public static class Demolishing
         {
             return;
         }
-        var refusal = Placement.Check(world, next, city: city);
+        var refusal = Placement.Check(world, next, city);
         if (refusal == Refusal.None)
         {
             world.Set(Construction.Found(world, next, false, city), new Borders.Heir(age));

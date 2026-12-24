@@ -83,9 +83,6 @@ internal sealed class RealMap
             .Select(name => name[..^Ending.Length])
             .Order(StringComparer.Ordinal)];
 
-    /// <summary>The name of the file, or null for a map that a test made.</summary>
-    public string? Name { get; private init; }
-
     public int Columns { get; }
 
     public int Rows { get; }
@@ -111,7 +108,7 @@ internal sealed class RealMap
             ?? throw new ArgumentException($"There is no map \"{name}\". There are: {string.Join(", ", Names)}.", nameof(name));
         var bytes = new byte[file.Length];
         file.ReadExactly(bytes);
-        return new(bytes) { Name = name };
+        return new(bytes);
     }
 
     public static RealMap Read(byte[] bytes) => new(bytes);

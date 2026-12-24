@@ -19,6 +19,9 @@ public enum Command
     /// <summary>Another type of building in the same place. It also works for many buildings at once.</summary>
     Replace,
     Demolish,
+
+    /// <summary>More, less or normal work for all workplaces of this type.</summary>
+    ChangeEffort,
     KeepBuilding,
     CancelSite,
     Center,
@@ -38,7 +41,7 @@ public static class Commands
         Command.GiveWork => 'R',
         Command.ShowWorkers => 'R',
         Command.Center => 'F',
-        Command.TakeControl => 'T',
+        Command.TakeControl or Command.ChangeEffort => 'T',
         Command.LeaveJob or Command.CancelSite or Command.Demolish or Command.KeepBuilding => 'X',
         Command.PutDown or Command.Replace => 'C',
         _ => 'V',
@@ -61,9 +64,9 @@ public static class Commands
         Thing.Adult => [Command.GiveWork, Command.TakeControl, Command.LeaveJob, Command.PutDown, Command.Center],
         Thing.Site => [Command.BuildAnother, Command.CancelSite, Command.Center],
         Thing.Demolition => [Command.KeepBuilding, Command.Center],
-        Thing.Building when BuildingKinds.Of(kind.Type).Open => [Command.BuildAnother, Command.Demolish, Command.Center],
-        Thing.Building when BuildingKinds.Of(kind.Type).Jobs > 0 =>
-            [Command.ShowWorkers, Command.BuildAnother, Command.Replace, Command.Demolish, Command.Center],
+        Thing.Building when BuildingKinds.IsOpen(kind.Type) => [Command.BuildAnother, Command.Demolish, Command.Center],
+        Thing.Building when kind.HasJobs =>
+            [Command.ShowWorkers, Command.ChangeEffort, Command.BuildAnother, Command.Replace, Command.Demolish, Command.Center],
         Thing.Building => [Command.BuildAnother, Command.Replace, Command.Demolish, Command.Center],
         _ => [Command.Center],
     };
@@ -75,7 +78,7 @@ public static class Commands
         Command.LeaveJob => selected.Any(id => world.Has<Job>(new(id))),
         Command.PutDown => selected.Any(id => world.TryGet<Hands>(new(id), out var hands) && hands.Load != Good.None),
         Command.ShowWorkers => selected.Any(id => HireSystem.Workers(world, new(id)).Count > 0),
-        Command.BuildAnother => selected.Select(id => Kind.Of(world, id).Type).Distinct().Count() == 1,
+        Command.BuildAnother or Command.ChangeEffort => selected.Select(id => Kind.Of(world, id).Type).Distinct().Count() == 1,
         _ => true,
     };
 }

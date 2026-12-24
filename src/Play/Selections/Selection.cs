@@ -156,7 +156,7 @@ public sealed class Selection
     {
         Thing.Adult => 4,
         Thing.Child => 3,
-        Thing.Building or Thing.Site or Thing.Demolition => Sim.Buildings.BuildingKinds.Of(kind.Type).Open ? 1 : 2,
+        Thing.Building or Thing.Site or Thing.Demolition => Sim.Buildings.BuildingKinds.IsOpen(kind.Type) ? 1 : 2,
         _ => 0,
     };
 

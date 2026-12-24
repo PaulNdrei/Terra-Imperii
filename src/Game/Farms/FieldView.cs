@@ -10,6 +10,9 @@ namespace Terra.Game.Farms;
 internal sealed partial class FieldView : Node3D
 {
     private const float Row = 0.8f;
+
+    /// <summary>How far the soil of a plot reaches, for <see cref="Patch"/>.</summary>
+    public const float Spread = 1.32f;
     private const float Between = 0.62f;
 
     // The shader makes each plant small before this distance. The rest of the field gives the room for its size.
@@ -32,7 +35,7 @@ internal sealed partial class FieldView : Node3D
         }
         AddChild(new MeshInstance3D
         {
-            Mesh = Patch.Over(land, field.Cells, 5, 1.32f, 0.07f, Furrow),
+            Mesh = Patch.Over(land, field.Cells, 5, Spread, 0.07f, Furrow),
             MaterialOverride = soil,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         });

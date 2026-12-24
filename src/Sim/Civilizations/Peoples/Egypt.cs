@@ -1,0 +1,36 @@
+using Terra.Sim.Buildings;
+
+namespace Terra.Sim.Civilizations.Peoples;
+
+/// <summary>The New Kingdom. <c>docs/civilizations/egypt.md</c> has the facts and their sources.</summary>
+internal static class Egypt
+{
+    public static readonly PeopleKind Kind = new(
+        new()
+        {
+            { BuildingType.Hut, shared => shared with { Width = 4, Depth = 4 } },
+            { BuildingType.Store, shared => shared with { Width = 7, Depth = 6 } },
+            BuildingType.WoodCamp,
+            BuildingType.Quarry,
+            BuildingType.Farm,
+            BuildingType.Mill,
+            { BuildingType.Bakery, shared => shared with { Width = 6, Depth = 5 } },
+
+            // The shaduf and its garden belong to the well.
+            { BuildingType.Well, shared => shared with { Width = 4, Depth = 3 } },
+            BuildingType.Road,
+            BuildingType.Canal,
+
+            // A villa with its walled garden.
+            { BuildingType.BrickHouse, shared => shared with { Width = 7, Depth = 9 } },
+            { BuildingType.Temple, shared => shared with { Width = 5, Depth = 8 } },
+            BuildingType.Market,
+            BuildingType.School,
+            BuildingType.TrainingGround,
+            BuildingType.Sheepfold,
+            BuildingType.Weaver,
+        },
+
+        // The Egyptian names, such as Waset for Thebes.
+        ["Waset", "Iunu", "Khemenu", "Nekheb", "Iunet", "Nekhen", "Tjenu"]);
+}

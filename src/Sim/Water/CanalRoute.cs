@@ -247,7 +247,7 @@ public static class CanalRoute
             : Canals.RiverBeside(_land, cell);
 
         private bool IsFree(Cell cell) => _canals.Has(cell)
-            || (!_taken.Has(cell) && Placement.Ground(_land, cell) == Refusal.None && Rise(cell) <= BuildingKinds.Of(BuildingType.Canal).MostRise);
+            || (!_taken.Has(cell) && Placement.Ground(_land, cell) == Refusal.None && Rise(cell) <= BuildingKinds.Shared(BuildingType.Canal).MostRise);
 
         private int Rise(Cell cell)
         {

@@ -4,6 +4,7 @@ using Terra.Play.Goods;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
@@ -100,13 +101,13 @@ public static class CityWords
         foreach (var (entity, site) in world.Ours<Site>())
         {
             var type = world.Get<Building>(entity).Type;
-            if (BuildingKinds.Of(type).Open || world.Now - site.Since < SiteWaits || Construction.CanBuild(world, entity) || !Construction.IsClear(world, entity))
+            if (BuildingKinds.IsOpen(type) || world.Now - site.Since < SiteWaits || Construction.CanBuild(world, entity) || !Construction.IsClear(world, entity))
             {
                 continue;
             }
             foreach (var good in GoodKinds.All.Where(good => Storage.Room(world, entity, good) > 0 && free[good] == 0).Take(1))
             {
-                var help = Maker(good) is { } maker && !world.Ours<Building>().Any(item => item.Component.Type == maker) ? maker : (BuildingType?)null;
+                var help = Maker(good) is { } maker && Culture.PeopleOf(world).Builds(maker) && !world.Ours<Building>().Any(item => item.Component.Type == maker) ? maker : (BuildingType?)null;
 
                 // The camp needs wood itself, so without a first tree nothing goes on.
                 var isStuck = type == BuildingType.WoodCamp && good == Good.Wood && help is null
@@ -117,13 +118,14 @@ public static class CityWords
         }
         foreach (var (entity, building) in world.Ours<Building>())
         {
-            if (building.Kind.Jobs > 0 && Storage.IsReady(world, entity) && HireSystem.Workers(world, entity).Count == 0)
+            if (EffortWords.LacksPeople(world, entity))
             {
                 notices.Add(new(texts["notice.no-workers", texts[$"building.{building.Type}"]], entity.Id));
             }
             else if (Storage.IsStore(world, entity))
             {
-                foreach (var good in GoodKinds.All.Where(good => GoodKinds.Of(good).Stored && Storage.Room(world, entity, good) <= 0).Take(1))
+                // Another store can still have room, and enough logs need no more shelves.
+                foreach (var good in GoodKinds.All.Where(good => GoodKinds.Of(good).Stored && Storage.Room(world, entity, good) <= 0 && NeedsRoom(world, good)).Take(1))
                 {
                     notices.Add(new(texts["notice.store-full", texts[$"good.{good}"]], entity.Id));
                 }
@@ -131,6 +133,10 @@ public static class CityWords
         }
         return notices;
     }
+
+    private static bool NeedsRoom(World world, Good good) =>
+        !world.Ours<Building>().Any(item => Storage.IsStore(world, item.Entity) && Storage.Room(world, item.Entity, good) > 0)
+        && (Maker(good) is not { } maker || EffortWords.Enough(world, maker) is null);
 
     // Where the material for a site comes from.
     private static BuildingType? Maker(Good good) => good switch

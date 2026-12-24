@@ -16,6 +16,8 @@ view ground:80,24 40 0 50
 speed 40
 until doing:Build 90
 until ready:Canal:60 200
+view ground:80,15 120 0 60
+wait 1
 expect some:0
 click bank:114,30
 expect selected:1

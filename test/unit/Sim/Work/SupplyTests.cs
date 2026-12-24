@@ -315,6 +315,46 @@ public sealed class SupplyTests
         Assert.Equal(SupplyLevel.Low, With(Storage.Limit(town.World, store, Good.Wood)));
     }
 
+    // In spring nobody asks for the logs of the winter yet. So fewer logs lie outside.
+    [Fact]
+    public void From_summer_on_a_full_shelf_stops_the_camps_only_when_the_homes_and_the_sites_have_their_logs()
+    {
+        var town = new SmallTown();
+        var store = town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 80));
+        var homes = Enumerable.Range(0, 20).Select(i => town.Building(BuildingType.Hut, 5 + (i % 10 * 6), 20 + (i / 10 * 10))).ToArray();
+        void Live() => Array.ForEach(homes, home => town.World.Set(home, new Household(4, false, 0, false, false)));
+        SupplyLevel Now() => Supply.Of(town.World, Ownership.FirstCity, BuildingType.WoodCamp);
+        Live();
+        Assert.Equal(SupplyLevel.Plenty, Now());
+        town.WaitUntil(Day);
+        Live();
+        Assert.Equal(SupplyLevel.Fine, Now());
+
+        // The homes have their 100 logs, and a part lies outside.
+        Piles.Drop(town.World, SmallTown.At(12, 18), Good.Wood, 20);
+        Assert.Equal(SupplyLevel.Plenty, Now());
+        town.Site(BuildingType.Hut, 40, 40);
+        Assert.Equal(SupplyLevel.Fine, Now());
+        Assert.Equal(80, town.Stored(store, Good.Wood));
+    }
+
+    // Nobody can carry the logs away then, so they lie beside the camp.
+    [Fact]
+    public void In_summer_the_cutters_bring_the_logs_that_the_homes_miss_also_when_the_shelf_is_full()
+    {
+        var (town, _, store) = Forest(80);
+        town.WaitUntil(Day);
+        town.World.Set(store, new Stock(Amounts.Of((Good.Wood, 80), (Good.Bread, 80))));
+        for (var i = 0; i < 20; i++)
+        {
+            var home = town.Building(BuildingType.Hut, 2 + (i % 10 * 6), 4 + (i / 10 * 8));
+            town.World.Set(town.Settler(30 + (i % 10), 24 + (i / 10)), new Resident(home.Id));
+        }
+        town.Run(Day / 2);
+        Assert.Equal(80, town.Stored(store, Good.Wood));
+        Assert.InRange(town.Total(Good.Wood), 100, 120);
+    }
+
     [Fact]
     public void The_logs_of_a_tree_that_falls_count_already()
     {

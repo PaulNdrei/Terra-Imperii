@@ -95,9 +95,12 @@ public static class Supply
     private static SupplyLevel OfWood(World world, int city)
     {
         var (spare, goal, coming) = (Spare(world, city, Good.Wood), Goal(world, city, Good.Wood), Coming(world, city));
-        // The homes come before all: a full shelf or a wish for less work must not leave them cold.
-        return Clock.SeasonOf(world.Now) >= Season.Autumn && Pantry.MissingFuel(world, city) > coming ? SupplyLevel.Low
-            : spare + coming >= goal || (spare > 0 && HasNoRoom(world, city, Good.Wood, coming)) ? SupplyLevel.Plenty
+        var (season, missing) = (Clock.SeasonOf(world.Now), Pantry.MissingFuel(world, city));
+        // The homes come before all: a full shelf or a wish for less work must not leave them cold. A site takes its logs
+        // too. In spring there is still much time, so fewer logs lie outside.
+        var isEnoughForNow = season == Season.Spring || missing + Pantry.Wood(world, city) <= spare + coming;
+        return season >= Season.Autumn && missing > coming ? SupplyLevel.Low
+            : spare + coming >= goal || (spare > 0 && isEnoughForNow && HasNoRoom(world, city, Good.Wood, coming)) ? SupplyLevel.Plenty
             : spare < goal / LowShare ? SupplyLevel.Low
             : SupplyLevel.Fine;
     }

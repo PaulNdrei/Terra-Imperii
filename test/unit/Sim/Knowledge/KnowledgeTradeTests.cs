@@ -1,5 +1,6 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
@@ -27,7 +28,7 @@ public sealed class KnowledgeTradeTests
     {
         var (town, city) = Partners();
         town.Until(() => KnowledgeRules.Of(town.World)?.Find(Piece.Weights) != null, 2 * Day);
-        Assert.Equal(Discovery.Share(PieceKinds.Of(Piece.Weights).TradeDays), KnowledgeRules.Of(town.World)!.Find(Piece.Weights)!.Progress);
+        Assert.Equal(Discovery.Share(Books.Row(Civilization.Rome, Piece.Weights).TradeDays), KnowledgeRules.Of(town.World)!.Find(Piece.Weights)!.Progress);
         Assert.True(KnowledgeRules.Knows(town.World, Piece.Weights, city));
         Assert.Equal(Refusal.None, KnowledgeRules.Check(town.World, BuildingType.Market, city));
     }
@@ -42,7 +43,7 @@ public sealed class KnowledgeTradeTests
 
         // The wish of the player goes before the shorter ones.
         KnowledgeRules.Change(town.World, Ownership.FirstCity, known => known with { Study = piece, Pieces = new([new(Piece.Mortar, Learning.Full, Way.School, 0, null, Holders.None)]) });
-        for (var day = 1; day <= PieceKinds.Of(piece).TradeDays; day++)
+        for (var day = 1; day <= Books.Row(Civilization.Rome, piece).TradeDays; day++)
         {
             Assert.Equal(Refusal.NotKnown, KnowledgeRules.Check(town.World, opens, Ownership.FirstCity));
             KnowledgeRules.Change(town.World, Ownership.FirstCity, known => known with { TradeAt = town.World.Now - Day });

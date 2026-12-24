@@ -45,16 +45,22 @@ public static class KnowledgeWords
     /// <summary>All pieces that the city can find or already has, or nothing when the feature is off.</summary>
     public static IReadOnlyList<PieceCard> Page(World world, Texts texts) => KnowledgeRules.Of(world) is not { } known ? [] :
     [
-        .. PieceKinds.All.Where(kind => known.Find(kind.Piece) != null || PieceKinds.Book(Culture.Of(world)).Contains(kind))
+        .. PieceKinds.All.Where(kind => known.Find(kind.Piece) != null || Culture.PeopleOf(world).Row(kind.Piece) is not null)
             .Select(kind => Card(world, texts, known, kind)),
     ];
 
     public static string Name(Texts texts, Piece piece) => texts[$"piece.{piece}"];
 
     /// <summary>Why the city cannot make this building and how it can learn it, or null when it knows how.</summary>
-    public static string? Missing(World world, Texts texts, BuildingType type)
+    public static string? Missing(World world, Texts texts, Design design)
     {
-        if (KnowledgeRules.Of(world) is not { } known || PieceKinds.Opener(type) is not { } kind || known.Knows(kind.Piece))
+        if (KnowledgeRules.Of(world) is not { } known)
+        {
+            return null;
+        }
+        // One piece is enough, so the text names the one that comes first.
+        var openers = Books.Openers(Culture.Of(world), design.Type, design.People ?? Culture.Of(world));
+        if (openers.Any(kind => known.Knows(kind.Piece)) || openers.MaxBy(kind => known.Find(kind.Piece)?.Progress ?? 0) is not { } kind)
         {
             return null;
         }
@@ -66,9 +72,9 @@ public static class KnowledgeWords
     /// <summary>What the piece gives. A gain counts from what the city has now.</summary>
     public static string Gives(World world, Texts texts, PieceKind kind)
     {
-        if (kind.Opens is { } type)
+        if (Books.Opens(Culture.Of(world), kind) is { } design)
         {
-            return texts["knowledge.opens", texts[$"building.{type}"]];
+            return texts["knowledge.opens", BuildingWords.Name(texts, design)];
         }
         var now = Gains.Percent(world, Ownership.FirstCity, kind.Gain);
         var before = KnowledgeRules.Knows(world, kind.Piece) ? now - kind.Percent : now;
@@ -92,14 +98,14 @@ public static class KnowledgeWords
         {
             case NoticeKind.Learned when known.Where(item => item.IsKnown).MaxBy(item => item.At) is { } last:
                 var kind = PieceKinds.Of(last.Piece);
-                var gives = kind.Opens is { } type ? texts["knowledge.now", texts[$"building.{type}"]] : Gives(world, texts, kind);
+                var gives = Books.Opens(Culture.Of(world), kind) is { } design ? texts["knowledge.now", BuildingWords.Name(texts, design)] : Gives(world, texts, kind);
                 return notice.Count == 1
                     ? texts["notice.Learned.story", Name(texts, last.Piece), Story(world, texts, last), gives]
                     : texts[notice.Key, notice.Count, Name(texts, last.Piece)];
             case NoticeKind.NewIdea when notice.Count == 1 && world.Has<Citizen>(new(notice.Place)):
                 return texts["notice.NewIdea.name", PersonWords.Name(world, texts, notice.Place)];
             case NoticeKind.Forgotten when notice.Count == 1:
-                return texts["notice.Forgotten.name", Name(texts, (Piece)notice.Place)];
+                return texts[Culture.PeopleOf(world).Row((Piece)notice.Place) is null ? "notice.Forgotten.others" : "notice.Forgotten.name", Name(texts, (Piece)notice.Place)];
             case NoticeKind.KnowledgeFades when Memory.AtRisk(world) is [var (piece, person), ..]:
                 // The most urgent one has its name, so that the player knows what to do.
                 var urgent = person == 0 ? texts["notice.KnowledgeFades.nobody", Name(texts, piece.Piece)]
@@ -112,33 +118,34 @@ public static class KnowledgeWords
 
     private static PieceCard Card(World world, Texts texts, CityKnowledge known, PieceKind kind)
     {
+        var row = Books.Row(Culture.Of(world), kind.Piece);
         var state = known.Find(kind.Piece);
-        var nearness = state is { IsKnown: true } ? Nearness.Known : KnowledgeRules.IsNear(known, kind) ? Nearness.Near : Nearness.Far;
+        var nearness = state is { IsKnown: true } ? Nearness.Known : KnowledgeRules.IsNear(known, row) ? Nearness.Near : Nearness.Far;
         return new(
             kind.Piece, kind.Realm, Name(texts, kind.Piece), nearness, (state?.Progress ?? 0) / (float)Learning.Full,
-            Gives(world, texts, kind), nearness == Nearness.Known ? [] : Ways(world, texts, kind, state?.Progress ?? 0, nearness == Nearness.Near),
-            [.. kind.Needs.Where(need => !known.Knows(need)).Select(need => Name(texts, need))],
+            Gives(world, texts, kind), nearness == Nearness.Known ? [] : Ways(world, texts, row, state?.Progress ?? 0, nearness == Nearness.Near),
+            [.. row.Needs.Where(need => !known.Knows(need)).Select(need => Name(texts, need))],
             state is { IsKnown: true } ? Story(world, texts, state) : null, known.Study == kind.Piece);
     }
 
-    private static string[] Ways(World world, Texts texts, PieceKind kind, int progress, bool isNear)
+    private static string[] Ways(World world, Texts texts, BookRow row, int progress, bool isNear)
     {
         List<string> ways = [];
-        if (PieceKinds.Book(Culture.Of(world)).Contains(kind))
+        if (Culture.PeopleOf(world).Row(row.Piece) is not null)
         {
             // Only what is missing: other ways and an old knowledge already filled a part.
-            var lessons = Learning.StepsLeft(progress, kind.Lessons);
+            var lessons = Learning.StepsLeft(progress, row.Lessons);
             var lesson = BuildingKinds.Of(BuildingType.School, Culture.Of(world)).Recipe!.In;
             var price = GoodKinds.All.Aggregate(Amounts.Empty, (all, good) => all.With(good, lesson[good] * lessons));
             ways.Add(texts["way.School", lessons, BuildingWords.Price(texts, price)]);
+            if (row.Practice > 0)
+            {
+                ways.Add(texts[isNear ? "way.Practice" : "way.Practice.later", texts[$"skill.{row.Skill}"]]);
+            }
         }
-        if (kind.Practice > 0)
+        if (row.TradeDays > 0)
         {
-            ways.Add(texts[isNear ? "way.Practice" : "way.Practice.later", texts[$"skill.{kind.Skill}"]]);
-        }
-        if (kind.TradeDays > 0)
-        {
-            ways.Add(texts["way.Trade", Learning.StepsLeft(progress, kind.TradeDays)]);
+            ways.Add(texts["way.Trade", Learning.StepsLeft(progress, row.TradeDays)]);
         }
         return [.. ways];
     }

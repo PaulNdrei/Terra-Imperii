@@ -31,7 +31,7 @@ public sealed class CivilizationKindTests
                 "model.WoodCamp", "model.Quarry", "model.Farm", "model.Mill", "model.School", "model.TrainingGround", "model.Sheepfold", "model.Weaver",
                 "cities", "palette", "frame", "horn",
                 "good.Papyrus", "good.Linen",
-                "knowledge.Shaduf", "knowledge.FinestLinen", "knowledge.GreatStoneTemples", "knowledge.PapyrusSheets",
+                "knowledge.FinestLinen",
             ],
             _ => throw new NotSupportedException($"Write the gaps of {civilization} here."),
         };
@@ -75,7 +75,7 @@ public sealed class CivilizationKindTests
         var without = rome with { Models = rome.Models.Where(item => item.Key != BuildingType.Temple).ToDictionary() };
         Assert.Equal(["model.Temple"], CivilizationKinds.Gaps(without, PeopleKinds.Of(Civilization.Rome)));
         Assert.Equal([], CivilizationKinds.Gaps(without, new(
-            [.. Enum.GetValues<BuildingType>().Where(type => type != BuildingType.Temple)], ["Rome"])));
+            [.. Enum.GetValues<BuildingType>().Where(type => type != BuildingType.Temple)], ["Rome"], [])));
     }
 
     [Fact]

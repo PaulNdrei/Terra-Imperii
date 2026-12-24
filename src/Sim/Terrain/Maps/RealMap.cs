@@ -113,6 +113,29 @@ internal sealed class RealMap
 
     public static RealMap Read(byte[] bytes) => new(bytes);
 
+    /// <summary>
+    /// The map that a land came from, or null. The river, the fields and the small shapes change some of the heights, so
+    /// most places must agree, and not all. Then a change of the generator does not make an old city forget its place.
+    /// </summary>
+    public static string? NameOf(Land land) => Names.FirstOrDefault(name => Load(name).IsLike(land));
+
+    private bool IsLike(Land land)
+    {
+        const int places = 24;
+        if (land.Columns != Columns || land.Rows != Rows)
+        {
+            return false;
+        }
+        var same = 0;
+        for (var i = 0; i < places * places; i++)
+        {
+            var (c, r) = (i % places * Columns / (places - 1), i / places * Rows / (places - 1));
+            var (here, there) = (HeightAt(c, r), land.CornerHeight(c, r));
+            same += here < 0 ? (there < 0 ? 1 : 0) : there >= 0 && Math.Abs(here - there) <= 2_000 + (here / 5) ? 1 : 0;
+        }
+        return same * 100 >= places * places * 85;
+    }
+
     /// <summary>The height of a corner in millimetres, on a soft curve between the points. The sea is below 0.</summary>
     public int HeightAt(int c, int r)
     {

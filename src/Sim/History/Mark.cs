@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 
 namespace Terra.Sim.History;
@@ -21,7 +22,8 @@ public enum MarkKind : byte
 /// <param name="Until">The tick of the end. For a building, it is the start.</param>
 /// <param name="Type">The type of the building. The other kinds do not use it.</param>
 /// <param name="Count">How many buildings, or the most people who suffered at one time.</param>
-public sealed record Mark(MarkKind Kind, long At, long Until, BuildingType Type, int Count);
+/// <param name="Builders">The people who taught the city this building, or null for the own way.</param>
+public sealed record Mark(MarkKind Kind, long At, long Until, BuildingType Type, int Count, Civilization? Builders = null);
 
 /// <summary>The marks, the oldest first. The list has a text of its own, so that the state hash sees it.</summary>
 public sealed class Marks(IEnumerable<Mark> items)
@@ -74,5 +76,5 @@ public sealed class Marks(IEnumerable<Mark> items)
 
     public override string ToString() => string.Join(' ', Items);
 
-    private static bool IsSame(Mark one, Mark other) => one.Kind == other.Kind && (one.Kind != MarkKind.Built || one.Type == other.Type);
+    private static bool IsSame(Mark one, Mark other) => one.Kind == other.Kind && (one.Kind != MarkKind.Built || (one.Type == other.Type && one.Builders == other.Builders));
 }

@@ -38,7 +38,7 @@ def build(m):
     _side_rooms(m.interior)
     m.marker("Door", 0, FRONT - 2.1, 0)
     m.work((0.0, CY - 1.0, F, 180), (SIDE - 0.55, CY - 0.45, F, 180), (2.35, CY - HY - 0.85, F, 0))
-    m.beds((-6.2, CY + 0.35, F), (-3.6, CY + 0.35, F), (6.15, CY + 0.6, F))
+    m.beds((-6.2, CY + 0.35, F + 0.44), (-3.6, CY + 0.35, F + 0.44), (6.15, CY + 0.6, F + 0.44))
     m.marker("Store", 3.35, CY - 0.6, F)
     _site(m.stages)
 

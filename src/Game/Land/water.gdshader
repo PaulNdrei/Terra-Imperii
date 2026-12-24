@@ -128,7 +128,8 @@ void fragment() {
 	// Foam at the stones of the river, and on a very low bed.
 	float stir = shape.a * river;
 	float rapid = (1.0 - smoothstep(0.25, 0.7, depth)) * (1.0 - beside) * 0.5;
-	foam = max(foam, smoothstep(0.40, 0.72, max(stir, rapid) + (lines - 0.5) * 2.6 + (waves.x + waves.y) * 0.5) * 0.55 * river);
+	float broken = max(stir, rapid);
+	foam = max(foam, smoothstep(0.08, 0.35, broken) * smoothstep(0.40, 0.72, broken + (lines - 0.5) * 2.6 + (waves.x + waves.y) * 0.5) * 0.55 * river);
 
 	vec3 up = normalize(vec3(waves.x, 1.35, waves.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);

@@ -78,7 +78,7 @@ internal static class Scouts
     /// </summary>
     public static bool IsLooking(World world, int city, Position place)
     {
-        if (Outlook.Age(world, city, place) < Old)
+        if (IsFresh(world, city, place))
         {
             return false;
         }
@@ -86,6 +86,9 @@ internal static class Scouts
         return busy.Any(other => !other.IsSearch && Distance(Cell.Of(other.Place), Cell.Of(place)) <= Wide)
             || (busy.All(other => other.IsSearch) && !Clock.IsWinter(world.Now) && !Clock.IsNight(world.Now) && Send(world, city, new(place)));
     }
+
+    /// <summary>Somebody of the city saw the place in the last half of a day.</summary>
+    public static bool IsFresh(World world, int city, Position place) => Outlook.Age(world, city, place) < Old;
 
     private static Lookout[] Out(World world, int city) =>
     [

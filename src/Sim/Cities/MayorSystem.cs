@@ -59,6 +59,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
         private readonly IReadOnlyList<(Entity Entity, Building Building)> _buildings = Ownership.All<Building>(world, city);
         private readonly PeopleKind _people = Culture.PeopleOf(world, city);
         private readonly List<Building> _refused = [];
+        private bool _isLooking;
 
         public void Decide()
         {
@@ -99,6 +100,12 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
         private bool Found(Building place, Order order)
         {
             if (Scouts.IsLooking(world, city, place.Entrance.Center))
+            {
+                _isLooking = true;
+                return false;
+            }
+            // Only one person looks at a time. Another place that nobody saw waits too, or the work begins there blind.
+            if (_isLooking && !Scouts.IsFresh(world, city, place.Entrance.Center))
             {
                 return false;
             }
@@ -169,6 +176,22 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
         // The nearest stone that is not on the land of somebody else. Without it, the city must trade.
         private bool Quarry()
         {
+            for (var i = 0; i < MostTries && Stone() is { } place; i++)
+            {
+                if (Found(place, new PlaceBuilding(place.Type, place.Column, place.Row, place.Turn)))
+                {
+                    return true;
+                }
+                if (!_refused.Contains(place))
+                {
+                    return false;
+                }
+            }
+            return false;
+        }
+
+        private Building? Stone()
+        {
             var land = Placement.TheLand(world);
             Building? best = null;
             var nearest = FarQuarry;
@@ -181,13 +204,13 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                     var place = quarry with { Column = c, Row = r };
                     if (apart < nearest && c >= 0 && r >= 0 && c < land.Columns && r < land.Rows
                         && land.GroundAt(c * Land.CellSize, r * Land.CellSize) == Ground.Stone
-                        && IsFree(new(c, r)) && Placement.Check(world, place, city, asKnown: true) == Refusal.None && CanWalkTo(place.Entrance))
+                        && IsFree(new(c, r)) && !IsRefused(place) && Placement.Check(world, place, city, asKnown: true) == Refusal.None && CanWalkTo(place.Entrance))
                     {
                         (best, nearest) = (place, apart);
                     }
                 }
             }
-            return best != null && Found(best, new PlaceBuilding(best.Type, best.Column, best.Row, best.Turn));
+            return best;
         }
 
         private bool Camp()
@@ -219,7 +242,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                         // The front looks at the middle.
                         var turn = isSide ? (r < 0 ? 0 : 2) : c < 0 ? 3 : 1;
                         var place = plan with { Column = around.C + c, Row = around.R + r, Turn = turn };
-                        if (HasLane(place) && !_refused.Any(other => Placement.Overlap(place, other)) && IsFree(Cell.Of(place.Middle)) && Placement.Check(world, place, city, asKnown: true) == Refusal.None
+                        if (HasLane(place) && !IsRefused(place) && IsFree(Cell.Of(place.Middle)) && Placement.Check(world, place, city, asKnown: true) == Refusal.None
                             && CanWalkTo(place.Entrance))
                         {
                             return place;
@@ -229,6 +252,8 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
             }
             return null;
         }
+
+        private bool IsRefused(Building place) => _refused.Any(other => Placement.Overlap(place, other));
 
         private bool HasLane(Building place) => _buildings.All(item => item.Building is var other
             && (place.Column > other.Column + other.Columns || other.Column > place.Column + place.Columns

@@ -639,7 +639,7 @@
   "wish.BrickHouse.words.one": "{1} sueña con un hogar más cómodo. Aún hay {0} hogar sencillo. Construye uno mejor ([Build], [NextPage] y luego [BrickHouse]).",
   "wish.BrickHouse.thanks": "Una familia más vive en un hogar cómodo. {0} lo ha visto y sonríe.",
   "hint.title": "Primeros pasos",
-  "hint.camera": "Mira a tu alrededor: mueve la cámara con [CameraAhead] [CameraLeft] [CameraBack] [CameraRight] o con las flechas. La rueda acerca y aleja.",
+  "hint.camera": "Mira a tu alrededor: mueve la cámara con [CameraAhead] [CameraLeft] [CameraBack] [CameraRight] o con las flechas. La rueda acerca y aleja.",
   "hint.wood-camp": "Tu gente necesita madera. Abre Construir ([Build]) y pon un campamento de leñadores junto a un bosque.",
   "hint.people": "Rodea a unas personas con el ratón. Luego haz clic derecho en la obra o en un árbol.",
   "hint.first-log": "Muy bien. Mira cómo cortan un árbol y llevan el primer tronco al almacén.",

@@ -176,7 +176,7 @@ internal sealed partial class LifePanel : MarblePlate
     {
         var title = Style.Text(Texts["life.title"], Style.Head, Style.TerracottaDark, true);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var close = new SlotButton(28, "", _play.ToggleLife, sign: Sign.Close) { Tip = () => new(Texts["command.close"], Key: Texts.KeyOf(KeyActions.Life)) };
+        var close = new SlotButton(28, "", _play.ToggleLife, sign: Sign.Close) { IsBare = true, Tip = () => new(Texts["command.close"], Key: Texts.KeyOf(KeyActions.Life)) };
         close.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         return Style.Row(10, new Glyph(Sign.Chart, 30, Style.TerracottaDark), title, close);
     }

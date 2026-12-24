@@ -150,9 +150,12 @@ internal sealed class CityWatch(World world, int city, int place)
             }
             _deals.Remove(id);
             // A deal with no missed visit ended because one side had nothing more to give, and that is nobody's fault.
-            var isBroken = deal.Missed > 0 || Relations.Of(world, deal.Carrier, deal.Partner).Stance == Stance.Closed;
-            _broken += isBroken ? 1 : 0;
-            _events.Add(isBroken ? "a deal breaks" : "a deal ends");
+            // The partner breaks it when the carriers came for nothing, and the carriers' city when it closes its doors.
+            int? breaker = Relations.Of(world, deal.Carrier, deal.Partner).Stance == Stance.Closed ? deal.Carrier
+                : deal.Missed > 0 ? deal.Partner
+                : null;
+            _broken += breaker == city ? 1 : 0;
+            _events.Add(breaker == null ? "a deal ends" : breaker == city ? "breaks a deal" : "the other city breaks a deal");
         }
     }
 
@@ -169,12 +172,12 @@ internal sealed class CityWatch(World world, int city, int place)
         Tell("died in combat", log.DiedInCombat - _log.DiedInCombat);
         _log = log;
         _closed += Ownership.Cities(world).Any(other => Relations.Of(world, city, other).Stance == Stance.Closed) ? 1 : 0;
-        int[] goods = [.. Goods.Select(good => Pantry.Count(world, city, good))];
+        int[] goods = [.. Goods.Select(good => JourneySteps.InStores(world, city, good))];
         _goods.Add(goods);
         _days.Add(new(
             (int)(world.Now / Calendar.TicksPerDay), Ownership.All<Needs>(world, city).Count, Mood.Average(world, city), Pantry.FoodDays(world, 0, city),
             Pantry.FuelDays(world, city), KnowledgeRules.Of(world, city)?.Pieces.Items.Count(piece => piece.IsKnown) ?? 0,
-            goods[Array.IndexOf(Goods, Good.Wood)], goods[Array.IndexOf(Goods, Good.Stone)], [.. _events]));
+            Pantry.Wood(world, city), Pantry.Count(world, city, Good.Stone), [.. _events]));
         _events.Clear();
 
         void Tell(string what, int count)

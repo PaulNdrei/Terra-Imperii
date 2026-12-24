@@ -55,7 +55,7 @@ int Compare()
         Console.WriteLine(Verdict(one, other, Score.Of(games, one.Name)));
     }
     Console.WriteLine(Table.WorstOf(games, one.Name));
-    TellTime(games);
+    TellTime(all);
     return 0;
 }
 
@@ -65,7 +65,7 @@ int Quick()
     var dead = games.SelectMany(game => game.Cities).Where(city => city.Died != null).ToArray();
     foreach (var city in dead)
     {
-        Console.WriteLine($"Land {city.Land}: the city in place {city.Place + 1} died out on day {city.Died}. See `bun run rivals watch {city.Land} --years={QuickYears}`.");
+        Console.WriteLine($"Land {city.Land}: the city in place {city.Place + 1} died out on day {city.Died}. See `bun run rivals watch {city.Land} {Mayors.Now.Name} --years={QuickYears}`.");
     }
     var fewest = games.SelectMany(game => game.Cities).MinBy(city => city.People)!;
     Console.WriteLine($"{Mayors.Now.Name}: {games.Length} lands, {QuickYears} years, {dead.Length} cities died out. The smallest one has {fewest.People} people (land {fewest.Land}, place {fewest.Place + 1}).");
@@ -86,6 +86,7 @@ int WatchOne()
             return;
         }
         var people = Ownership.All<Terra.Sim.Citizens.Citizen>(world, Ownership.FirstCity).Count;
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file))!);
         File.WriteAllBytes(file, SaveFile.Write(world, new SaveHeader { City = (long)land, People = people, Speed = 1 }, []));
         foreach (var (city, place) in Ownership.Cities(world).Select((city, place) => (city, place)))
         {
@@ -116,8 +117,17 @@ int PlayLeague()
             results.Add((strength, score));
             Console.WriteLine(Verdict(mayor, other, score));
         }
-        League.Write(file, known, new(mayor.Name, League.Strength(results), results.Sum(result => result.Item2.Lands)));
-        known = League.Read(file);
+        var rank = new Rank(mayor.Name, League.Strength(results), results.Sum(result => result.Item2.Lands));
+        known = [.. known.Where(item => item.Name != rank.Name), rank];
+        // A number counts only when each version got it in the same way.
+        if (Option("lands") == null && Option("years") == null && Option("from") == null)
+        {
+            League.Write(file, known);
+        }
+        else
+        {
+            Console.WriteLine("Only a try: with --lands, --years or --from, league.json stays as it is.\n");
+        }
     }
     Console.WriteLine("| Version | Strength | Lands |\n| ------- | -------: | ----: |");
     foreach (var rank in known.OrderByDescending(rank => rank.Strength))
@@ -142,8 +152,14 @@ static string Verdict(Mayor one, Mayor other, Score score) =>
     + string.Create(CultureInfo.InvariantCulture, $"By luck alone this happens in {100 * score.Chance:0.0}% of all tries, so it is {(score.IsBetter ? "better by more than chance" : "NOT proven better")}.\n");
 
 // A clock never says the same twice, so this line stands outside of the table.
-static void TellTime(Game[] games) => Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
-    $"Time of the decisions (this line changes with the computer): {games.Average(game => game.DecisionTime):0.000} ms in a tick on average for both cities, {games.Average(game => game.SlowestDecision):0} ms for the slowest one of a game."));
+static void TellTime(Story[] all)
+{
+    foreach (var cities in all.GroupBy(city => city.Mayor))
+    {
+        Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
+            $"Time of the decisions of {cities.Key} (a clock, so it changes): {cities.Average(city => city.DecisionTime):0.0000} ms in a tick for one city, {cities.Average(city => city.SlowestDecision):0} ms for the slowest decision of a game."));
+    }
+}
 
 Mayor? MayorOf(int word) => words.Length <= word ? null
     : Mayors.All.FirstOrDefault(mayor => mayor.Name == words[word])

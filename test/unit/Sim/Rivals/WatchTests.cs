@@ -16,12 +16,13 @@ public sealed class WatchTests
     private readonly World _world;
     private readonly int _city;
     private readonly CityWatch _watch;
+    private readonly CityWatch _ours;
 
     public WatchTests()
     {
         var (town, city, _, _) = Neighbors.Two([(Good.Wood, 30)], [(Good.Wood, 60)]);
         (_world, _city) = (town.World.Copy([]), city);
-        _watch = new(_world, city, 1);
+        (_watch, _ours) = (new(_world, city, 1), new(_world, Ownership.FirstCity, 0));
     }
 
     private Story After(int days)
@@ -32,6 +33,7 @@ public sealed class WatchTests
             if (_world.Now % 10 == 0)
             {
                 _watch.Look();
+                _ours.Look();
             }
         }
         return _watch.Tell("mayor-1", 1);
@@ -78,12 +80,16 @@ public sealed class WatchTests
         Entity[] ended = [Deal(0), Deal(2)];
         Deal(0);
         _watch.Look();
+        _ours.Look();
         foreach (var deal in ended)
         {
             _world.Destroy(deal);
         }
         var story = After(1);
-        Assert.Equal((3, 2), (story.DealsMade, story.DealsKept));
+        // Our city had no goods for the carriers, so the other one kept its word.
+        Assert.Equal((3, 3), (story.DealsMade, story.DealsKept));
+        var ours = _ours.Tell("mayor-1", 1);
+        Assert.Equal((3, 2), (ours.DealsMade, ours.DealsKept));
     }
 
     [Fact]
@@ -112,9 +118,10 @@ public sealed class WatchTests
     }
 
     [Fact]
-    public void The_table_has_one_column_for_each_version()
+    public void The_table_has_one_column_for_each_version_and_reads_the_messages_only_beside_the_player()
     {
-        var story = After(4);
+        var story = After(4) with { Messages = 4 };
+        Assert.Matches(@"Messages +\| +4\.0 \|", Table.Of([("mayor-1", [story, story with { Place = 0, Messages = 0 }])]));
         var table = Table.Of([("mayor-1", [story]), ("mayor-2", [story with { DealsMade = 3 }])]);
         Assert.Contains("mayor-2", table.Split('\n')[0], StringComparison.Ordinal);
         Assert.Contains(" 3.0 / 0 |", table, StringComparison.Ordinal);

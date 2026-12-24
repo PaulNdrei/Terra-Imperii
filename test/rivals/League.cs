@@ -23,14 +23,14 @@ internal sealed record Score(int Wins, int Losses, int Draws)
         get
         {
             var lands = Wins + Losses;
-            var (ways, sum) = (1.0, 0.0);
-            // From all wins downwards: `ways` is the number of ways to choose the losses.
+            // The logarithm of the chance of exactly so many losses. The plain number is too small for many lands.
+            var (part, sum) = (-lands * Math.Log(2), 0.0);
             for (var losses = 0; losses <= Losses; losses++)
             {
-                sum += ways;
-                ways = ways * (lands - losses) / (losses + 1);
+                sum += Math.Exp(part);
+                part += losses < lands ? Math.Log((double)(lands - losses) / (losses + 1)) : 0;
             }
-            return lands == 0 ? 1 : sum / Math.Pow(2, lands);
+            return Math.Min(1, sum);
         }
     }
 
@@ -65,9 +65,8 @@ internal static class League
 
     public static IReadOnlyList<Rank> Read(string file) => JsonSerializer.Deserialize<Rank[]>(File.ReadAllText(file), Form) ?? [];
 
-    /// <summary>The same rank again takes the place of the old one.</summary>
-    public static void Write(string file, IReadOnlyList<Rank> known, Rank rank) =>
-        File.WriteAllText(file, JsonSerializer.Serialize(known.Where(item => item.Name != rank.Name).Append(rank), Form) + "\n");
+    public static void Write(string file, IReadOnlyList<Rank> ranks) =>
+        File.WriteAllText(file, JsonSerializer.Serialize(ranks, Form) + "\n");
 
     /// <summary>The versions before this one, from the table of the game.</summary>
     public static IReadOnlyList<Mayor> Older(Mayor mayor) => [.. Mayors.All.TakeWhile(other => other != mayor)];

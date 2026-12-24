@@ -1,8 +1,6 @@
-using Terra.Measure;
 using Terra.Sim;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
-using Terra.Sim.Diplomacy;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Terrain;
 
@@ -17,18 +15,8 @@ internal static class Match
     /// <summary>One game, or null when the land has no place for a second city.</summary>
     public static Game? Play(ulong land, Mayor first, Mayor second, int years, Action<World>? atTheEnd = null)
     {
-        var decisions = new List<Watch>();
-        var systems = GameRules.Systems(KnowledgeRules.IsOn, city => city == Ownership.FirstCity ? first : second).Select(system =>
-        {
-            if (system is not (MayorSystem or DiplomacySystem))
-            {
-                return system;
-            }
-            var watch = Watch.Of(system);
-            watch.IsOn = true;
-            decisions.Add(watch);
-            return watch;
-        }).ToArray();
+        var clock = new DecisionClock(first, second);
+        ISystem[] systems = [.. GameRules.Systems(KnowledgeRules.IsOn, clock.Leader).Select(clock.Of)];
         var world = NewGame.Create(land, systems, hasNeighbor: true);
         var cities = Ownership.Cities(world);
         if (cities.Count < 2)
@@ -51,8 +39,11 @@ internal static class Match
         }
         atTheEnd?.Invoke(world);
         return new(
-            land, [.. watches.Select((watch, place) => watch.Tell((place == 0 ? first : second).Name, land))], wars.Tell(),
-            decisions.Sum(watch => watch.MeanTime), decisions.Max(watch => watch.Time(1_000)));
+            land, [.. watches.Select((watch, place) => watch.Tell((place == 0 ? first : second).Name, land) with
+            {
+                DecisionTime = clock.Tell(place).Mean,
+                SlowestDecision = clock.Tell(place).Slowest,
+            })], wars.Tell());
     }
 
     /// <summary>

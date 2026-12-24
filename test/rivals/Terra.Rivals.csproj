@@ -1,6 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Each core plays its own game, so a memory cleaning beside the game only takes a core away from another one. -->
   <PropertyGroup><OutputType>Exe</OutputType><RootNamespace>Terra.Rivals</RootNamespace><ConcurrentGarbageCollection>false</ConcurrentGarbageCollection></PropertyGroup>
-  <ItemGroup><Compile Include="../measure/Watch.cs" /></ItemGroup>
   <ItemGroup><ProjectReference Include="../../src/Sim/Terra.Sim.csproj" /></ItemGroup>
 </Project>

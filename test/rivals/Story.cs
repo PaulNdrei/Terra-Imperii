@@ -29,11 +29,12 @@ internal sealed record Story
 
     public required IReadOnlyList<DayNote> Days { get; init; }
 
-    /// <summary>The goods that the city had all the time in the last year, and never needed.</summary>
+    /// <summary>The goods that lay in the stores all the time in the last year.</summary>
     public int Unused { get; init; }
 
     public int DealsMade { get; init; }
 
+    /// <summary>All deals but those that this city broke.</summary>
     public int DealsKept { get; init; }
 
     public int Complaints { get; init; }
@@ -50,6 +51,11 @@ internal sealed record Story
     /// <summary>The sites that went away before they were ready, or that stood for more than a year.</summary>
     public int GivenUp { get; init; }
 
+    /// <summary>Milliseconds in a tick. It comes from a clock, so it is another one each time.</summary>
+    public double DecisionTime { get; init; }
+
+    public double SlowestDecision { get; init; }
+
     public int People => Days[^1].People;
 
     /// <summary>The first day with nobody, or null.</summary>
@@ -58,11 +64,17 @@ internal sealed record Story
     public int EarlyDeaths => Log.DiedOfHunger + Log.DiedOfThirst + Log.DiedOfCold + Log.DiedInCombat;
 
     /// <summary>
-    /// How well the city did. Growth wins, but only for people who live well: a hungry death costs more than a new person
-    /// brings, and a happy city is worth some people more.
+    /// The town that a rival wants to be (docs/product.md). More people bring no more points. Else the best version would
+    /// be the one with the highest limit, and not the one that leads best.
     /// </summary>
-    public double Points => People == 0 ? 0 : Math.Max(0, People + (Days.Average(day => day.Mood) / 5) + Days[^1].Knowledge - (3 * EarlyDeaths));
+    private const int WishedPeople = 70;
+
+    /// <summary>
+    /// How well the city did. Growth wins, and early growth counts more, because each day adds its people. But they must
+    /// live well: a hungry death costs more than a new person brings, and a happy city is worth some people more.
+    /// </summary>
+    public double Points => People == 0 ? 0 : Math.Max(0, Days.Average(day => Math.Min(day.People, WishedPeople)) + (Days.Average(day => day.Mood) / 5) + Days[^1].Knowledge - (3 * EarlyDeaths));
 }
 
 /// <summary>One whole game.</summary>
-internal sealed record Game(ulong Land, Story[] Cities, WarNote[] Wars, double DecisionTime, double SlowestDecision);
+internal sealed record Game(ulong Land, Story[] Cities, WarNote[] Wars);

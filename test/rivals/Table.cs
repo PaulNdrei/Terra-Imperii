@@ -18,6 +18,9 @@ internal static class Table
         var marks = Years.Where(year => year <= years).ToArray();
         string At(Story[] cities, Func<DayNote, int> value) =>
             string.Join(" / ", marks.Select(year => Number(cities.Average(city => value(city.Days[(year * Calendar.DaysPerYear) - 1])))));
+        // Only the neighbor sends messengers, so the place of the player says nothing here.
+        static string Beside(Story[] cities, Func<Story, double> value) =>
+            cities.Where(city => city.Place == 1).ToArray() is { Length: > 0 } beside ? Number(beside.Average(value)) : "-";
         var names = string.Join(" / ", marks);
         (string Name, Func<Story[], string> Value)[] rows =
         [
@@ -29,19 +32,19 @@ internal static class Table
                 .Select(deaths => Number(all.Average(deaths))))),
             ("Mood, from -100 to 100", all => Number(all.Average(city => city.Days.Average(day => day.Mood)))),
             ("Days of food: worst day / mean", all => $"{Number(all.Average(city => city.Days.Min(day => day.FoodDays)) / 100)} / {Number(all.Average(city => city.Days.Average(day => day.FoodDays)) / 100)}"),
-            ("Goods that nobody needed for a year", all => Number(all.Average(city => city.Unused))),
+            ("Goods that lay in the stores all year", all => Number(all.Average(city => city.Unused))),
             ("**Growth**", _ => ""),
             ($"People after {names} years", all => At(all, day => day.People)),
             ($"Knowledge after {names} years", all => all.Any(city => city.Days[^1].Knowledge > 0) ? At(all, day => day.Knowledge) : "off"),
             ("Points of the league", all => Number(all.Average(city => city.Points))),
             ("**Relations**", _ => ""),
             ("Deals made / kept", all => $"{Number(all.Average(city => city.DealsMade))} / {Number(all.Average(city => city.DealsKept))}"),
-            ("Complaints", all => Number(all.Average(city => city.Complaints))),
-            ("Days with closed doors", all => Number(all.Average(city => city.ClosedDays))),
-            ("**For the player beside it, in a year**", _ => ""),
-            ("Messages", all => Number(all.Average(city => city.Messages) / years)),
-            ("Half days with nothing new, of 8", all => Number(all.Average(city => city.QuietHalfDays) / years)),
-            ("Plans that it gave up", all => Number(all.Average(city => city.GivenUp) / years)),
+            ("Complaints", all => Beside(all, city => city.Complaints)),
+            ("Days with closed doors", all => Beside(all, city => city.ClosedDays)),
+            ("**For the player beside it (place 2), in a year**", _ => ""),
+            ("Messages", all => Beside(all, city => (double)city.Messages / years)),
+            ("Half days with nothing new, of 8", all => Beside(all, city => (double)city.QuietHalfDays / years)),
+            ("Plans that it gave up", all => Beside(all, city => (double)city.GivenUp / years)),
         ];
         string[][] cells =
         [
@@ -69,13 +72,18 @@ internal static class Table
         return text.Length == 0 ? "No wars.\n" : $"Wars:\n{text}";
     }
 
-    /// <summary>The cities that did worst, and how to look at them.</summary>
+    /// <summary>The lands with the worst cities and one land from the middle, and how to look at them.</summary>
     public static string WorstOf(IReadOnlyList<Game> games, string? mayor = null)
     {
-        var worst = games.SelectMany(game => game.Cities.Where(city => mayor == null || city.Mayor == mayor).Select(city => (Game: game, City: city)))
-            .OrderBy(item => item.City.Points).Take(Worst);
-        return "Look at these first:\n" + string.Concat(worst.Select(item =>
-            $"- `bun run rivals watch {item.City.Land} {item.Game.Cities[0].Mayor} {item.Game.Cities[1].Mayor}`: place {item.City.Place + 1} ends with {item.City.People} people. Early deaths: "
+        var lands = games.SelectMany(game => game.Cities.Where(city => mayor == null || city.Mayor == mayor).Select(city => (Game: game, City: city)))
+            .GroupBy(item => item.City.Land).Select(land => land.MinBy(item => item.City.Points)).OrderBy(item => item.City.Points).ToArray();
+        var shown = lands.Take(Worst).Select(item => ("Bad", item)).ToList();
+        if (lands.Length / 2 >= Worst)
+        {
+            shown.Add(("In the middle", lands[lands.Length / 2]));
+        }
+        return "Look at these first:\n" + string.Concat(shown.Select(line => (Name: line.Item1, line.item.Game, line.item.City)).Select(item =>
+            $"- {item.Name}: `bun run rivals watch {item.City.Land} {item.Game.Cities[0].Mayor} {item.Game.Cities[1].Mayor}`: place {item.City.Place + 1} ends with {item.City.People} people. Early deaths: "
             + $"{item.City.EarlyDeaths}{(item.City.Died is { } day ? $". It died out on day {day}" : "")}.\n"));
     }
 

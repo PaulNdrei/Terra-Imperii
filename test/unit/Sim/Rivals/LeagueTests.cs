@@ -15,7 +15,7 @@ public sealed class LeagueTests
         Days = [new(1, people, 0, 0, 0, 0, 0, 0, [])],
     };
 
-    private static Game Play(ulong land, Story first, Story second) => new(land, [first, second], [], 0, 0);
+    private static Game Play(ulong land, Story first, Story second) => new(land, [first, second], []);
 
     [Fact]
     public void A_better_place_does_not_make_a_better_mayor()
@@ -33,6 +33,8 @@ public sealed class LeagueTests
     {
         Assert.True(City("a", 0, 50, hungry: 5).Points < City("a", 0, 40).Points);
         Assert.Equal(0, City("a", 0, 0).Points);
+        // A rival is a small town. A higher limit alone is no better mayor.
+        Assert.Equal(City("a", 0, 70).Points, City("a", 0, 200).Points);
     }
 
     [Fact]
@@ -41,6 +43,7 @@ public sealed class LeagueTests
         Assert.Equal(1, new Score(0, 0, 9).Chance);
         Assert.Equal(1 / 32.0, new Score(5, 0, 3).Chance, 6);
         Assert.Equal(6 / 16.0 + (5 / 16.0), new Score(2, 2, 0).Chance, 6);
+        Assert.InRange(new Score(700, 400, 0).Chance, 0, 1e-15);
         Assert.False(new Score(30, 20, 0).IsBetter);
         Assert.True(new Score(33, 17, 0).IsBetter);
     }
@@ -55,11 +58,12 @@ public sealed class LeagueTests
     }
 
     [Fact]
-    public void The_league_keeps_one_number_for_each_version()
+    public void The_league_reads_what_it_wrote()
     {
         var file = Path.GetTempFileName();
-        League.Write(file, [new("mayor-1", 1_000, 0), new("mayor-2", 1_050, 50)], new("mayor-2", 1_100, 100));
-        Assert.Equal([new Rank("mayor-1", 1_000, 0), new Rank("mayor-2", 1_100, 100)], League.Read(file));
+        Rank[] ranks = [new("mayor-1", 1_000, 0), new("mayor-2", 1_100, 100)];
+        League.Write(file, ranks);
+        Assert.Equal(ranks, League.Read(file));
         File.Delete(file);
     }
 }

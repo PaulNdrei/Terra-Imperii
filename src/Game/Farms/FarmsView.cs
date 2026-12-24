@@ -27,10 +27,11 @@ internal sealed partial class FarmsView(SimWorld world, LandView land, Paints pa
         {
             return;
         }
+        var isFirst = _seen < 0;
         _seen = world.Revision<Field>();
         foreach (var gone in _fields.Keys.Where(id => !world.Has<Field>(new(id))).ToList())
         {
-            _fields[gone].QueueFree();
+            _fields[gone].Leave();
             _fields.Remove(gone);
         }
         foreach (var (farm, field) in world.All<Field>())
@@ -39,7 +40,7 @@ internal sealed partial class FarmsView(SimWorld world, LandView land, Paints pa
             {
                 continue;
             }
-            var view = new FieldView(land, paints.Make("res://Farms/soil.gdshader"), _plants, _tuft, field);
+            var view = new FieldView(land, paints.Make("res://Farms/soil.gdshader"), _plants, _tuft, field, !isFirst);
             _fields[farm.Id] = view;
             AddChild(view);
             view.Grow(world, field);

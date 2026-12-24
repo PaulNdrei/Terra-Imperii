@@ -105,7 +105,12 @@ public static class Goals
         var (site, building) = sites[0];
         var needs = sites.Any(item => Construction.CanBuild(world, item.Entity)) ? "" : BuildingWords.StillNeeds(world, texts, site);
         var name = texts[$"building.{building.Type}"];
-        return needs.Length > 0 ? texts["notice.site-waits", name, needs] : texts["goal.building", name];
+        if (needs.Length == 0)
+        {
+            return texts["goal.building", name];
+        }
+        var (wait, goods) = SiteWords.Waits(world, texts, site);
+        return texts[$"notice.{wait}", name, goods];
     }
 
     /// <summary>The short name, for the moment when it is done.</summary>

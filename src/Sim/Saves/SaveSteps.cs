@@ -69,7 +69,10 @@ internal static class SaveSteps
         // 15: what the player chose before the game. An old city does not know it.
         _ => { },
 
-        // 16: what a neighbor heard about us, the people who look, and the view that two cities share. A known building says
+        // 16: a traveller says why nobody comes. An old city waits a season for the first one.
+        _ => { },
+
+        // 17: what a neighbor heard about us, the people who look, and the view that two cities share. A known building says
         // who told of it, and how old its claim to the land is.
         saved =>
         {

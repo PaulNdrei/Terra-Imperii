@@ -87,12 +87,18 @@ vec3 season_grass(vec3 color, float any) {
 	return mix(color, mix(vec3(light), vec3(0.62, 0.58, 0.44), 0.5), winter() * 0.75);
 }
 
+// The orange light of a low sun takes the green away, and a calm meadow would look like mud. An eye still sees the green.
+vec3 in_low_sun(vec3 color, float part) {
+	float evening = (1.0 - smoothstep(0.05, 0.42, abs(sun_way.y))) * (1.0 - night);
+	return color * mix(vec3(1.0), vec3(0.95, 1.12, 0.84), evening * part * (1.0 - 0.6 * autumn()) * (1.0 - winter()));
+}
+
 // The color of the grass, for the ground and for the blades on it. `high` is the part of the high grass. It has ripe tips, so
 // it is a bit darker and warmer than the short grass.
 vec3 grass_color(float green, float high, float any) {
 	green += season_green();
 	vec3 color = mix(dry_color, meadow_color, smoothstep(0.10, 0.42, green));
 	color = mix(color, lush_color, smoothstep(0.42, 0.86, green));
-	color *= mix(vec3(1.0), vec3(0.96, 0.90, 0.76), high);
-	return season_grass(color, any);
+	color *= mix(vec3(1.0), vec3(0.98, 0.95, 0.85), high);
+	return in_low_sun(season_grass(color, any), 1.0);
 }

@@ -133,10 +133,10 @@ internal sealed class GroundKinds
         var ridge = Mathf.SmoothStep(0.15f, 0.9f, -hollow) * (0.4f + spot.Rough);
         var steep = Mathf.SmoothStep(0.03f, 0.13f, spot.Slope);
         var bare = Mathf.SmoothStep(0.56f, 0.86f, spot.Rough + (steep * 0.18f) + (ridge * 0.07f) - ((1 - dry) * 0.26f));
-        var gravel = Mathf.SmoothStep(0.24f, 0.72f, ((steep * 0.50f) + (ridge * 0.30f)) * spot.Stony * (0.45f + spot.Rough));
+        var gravel = Mathf.SmoothStep(0.24f, 0.72f, ((steep * 0.50f) + (ridge * 0.20f)) * spot.Stony * (0.45f + spot.Rough));
         var high = Mathf.SmoothStep(0.50f, 0.66f, spot.Stand + (hollow * 0.10f)) * (1 - (bare * 0.9f)) * (1 - gravel);
         // A bright top on each hill looks like sand, so the valleys do most of the work.
-        var light = 0.5f - Mathf.Clamp((spot.Hollow / 9) + (spot.Valley / 26), -0.26f, 0.5f);
+        var light = 0.5f - Mathf.Clamp((spot.Hollow / 9) + (spot.Valley / 26), -0.20f, 0.5f);
         return new(green, bare, high, gravel, light);
     }
 

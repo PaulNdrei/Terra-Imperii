@@ -62,9 +62,11 @@ void fragment() {
 	float high = smoothstep(0.12, 0.88, kind.g + brush * 0.6);
 	vec3 color = grass_color(green, high, middle.b);
 	// Dry grass grows in tufts, so it has more dark dabs than a lush meadow.
-	float tufts = smoothstep(0.46, 0.64, small.g * 0.6 + middle.a * 0.4);
-	color *= 1.0 - tufts * mix(0.17, 0.07, smoothstep(0.2, 0.7, green)) * close;
-	vec3 soil = earth_color * (0.93 + small.r * 0.14);
+	float tufts = smoothstep(0.36, 0.74, small.g * 0.35 + small.r * 0.25 + middle.a * 0.4);
+	color *= 1.0 - tufts * mix(0.12, 0.06, smoothstep(0.2, 0.7, green)) * close;
+	// An open meadow is not one tone: soft parts of it have more sun and more yellow.
+	color *= mix(vec3(0.95, 0.96, 0.96), vec3(1.07, 1.05, 0.98), smoothstep(0.32, 0.68, middle.g * 0.6 + wide.b * 0.4));
+	vec3 soil = in_low_sun(earth_color, 0.5) * (0.93 + small.r * 0.14);
 	vec3 thin = mix(dry_color, meadow_color, 0.5) * 0.96;
 
 	// Dry earth looks through the thin grass.
@@ -89,8 +91,8 @@ void fragment() {
 	color *= mix(1.0, 0.68 + kind.b * 0.58 - kind.b * kind.b * 0.10, 0.6 + 0.4 * smoothstep(60.0, 400.0, far));
 
 	// Feet and tools wear the grass beside a building or a road: first it is thin, and then there is only earth.
-	float trodden = smoothstep(0.26, 0.62, verge + brush * 0.7);
-	color = mix(color, thin, smoothstep(0.08, 0.40, verge + brush * 0.25) * 0.45);
+	float trodden = smoothstep(0.28, 0.62, verge + brush * 0.45);
+	color = mix(color, thin, smoothstep(0.08, 0.40, verge + brush * 0.25) * 0.35);
 	color = mix(color, soil, trodden * 0.85);
 
 	// The same where many people walk, with a clear path. The sides bend a little.

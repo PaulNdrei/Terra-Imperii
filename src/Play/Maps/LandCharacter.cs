@@ -16,24 +16,24 @@ namespace Terra.Play.Maps;
 public sealed record LandCharacter(Tint Lush, Tint Meadow, Tint Dry, Tint Earth, Tint Rock, float Thirst = 1, float Stony = 1)
 {
     /// <summary>A land that nobody knows yet: the mild country of the middle of Italy.</summary>
-    public static LandCharacter New { get; } = new(new(100, 126, 62), new(142, 150, 84), new(166, 154, 98), new(148, 120, 84), new(172, 160, 140));
+    public static LandCharacter New { get; } = new(new(98, 134, 56), new(139, 157, 76), new(168, 159, 92), new(150, 126, 80), new(172, 160, 140));
 
     private static readonly Dictionary<string, LandCharacter> Places = new()
     {
         // Wet fields beside the Tiber.
-        ["latium"] = New with { Lush = new(94, 126, 62), Meadow = new(136, 150, 82), Thirst = 0.85f },
+        ["latium"] = New with { Lush = new(92, 134, 56), Meadow = new(133, 157, 74), Thirst = 0.85f },
 
         // The dark earth of Vesuvius.
-        ["naples"] = New with { Lush = new(88, 120, 58), Meadow = new(130, 146, 78), Earth = new(118, 98, 80), Rock = new(134, 126, 118), Thirst = 0.8f },
+        ["naples"] = New with { Lush = new(86, 128, 52), Meadow = new(127, 153, 70), Earth = new(118, 103, 74), Rock = new(134, 126, 118), Thirst = 0.8f },
 
         // Thin soil over pale marble.
-        ["athens"] = New with { Lush = new(112, 128, 72), Meadow = new(154, 152, 98), Dry = new(176, 162, 108), Earth = new(174, 142, 104), Rock = new(196, 186, 168), Thirst = 1.5f, Stony = 1.5f },
+        ["athens"] = New with { Lush = new(110, 136, 66), Meadow = new(151, 159, 90), Dry = new(178, 167, 102), Earth = new(174, 147, 98), Rock = new(196, 186, 168), Thirst = 1.5f, Stony = 1.5f },
 
         // Wide fields of grain on red earth.
-        ["carthage"] = New with { Lush = new(110, 130, 62), Meadow = new(158, 154, 84), Dry = new(184, 160, 96), Earth = new(170, 122, 82), Thirst = 1.3f, Stony = 0.8f },
+        ["carthage"] = New with { Lush = new(108, 138, 56), Meadow = new(155, 161, 76), Dry = new(186, 165, 90), Earth = new(170, 127, 76), Thirst = 1.3f, Stony = 0.8f },
 
         // Green beside the Nile, and the desert behind it.
-        ["alexandria"] = New with { Lush = new(96, 130, 60), Meadow = new(152, 152, 88), Dry = new(194, 176, 124), Earth = new(192, 164, 116), Rock = new(200, 186, 158), Thirst = 2.2f, Stony = 0.5f },
+        ["alexandria"] = New with { Lush = new(94, 138, 54), Meadow = new(149, 159, 80), Dry = new(196, 181, 118), Earth = new(192, 169, 110), Rock = new(200, 186, 158), Thirst = 2.2f, Stony = 0.5f },
     };
 
     /// <summary>The character of a land, from its shape.</summary>

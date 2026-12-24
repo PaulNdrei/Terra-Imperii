@@ -108,6 +108,11 @@ internal sealed class Openings
         {
             return Rank.Last;
         }
+        // Practice feeds and warms nobody. So it gets only free hands, except when the player wants more of it.
+        if (place.Building.Type == BuildingType.TrainingGround && place.Effort != Effort.More)
+        {
+            return Rank.Last;
+        }
         var isFirst = before == 0;
         if (place.IsShort && isFirst && _all.All(other => other == place || other.Building.Type != place.Building.Type || other.Workers.Count == 0 || !HasWork(other)))
         {

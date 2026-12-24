@@ -73,6 +73,7 @@ internal sealed partial class SelectionPanel : MarblePlate
 
     private Control One(int id) => Kind.Of(World, id) switch
     {
+        { Thing: Thing.Grave } => GraveOf(id),
         { IsForeign: true } kind => Foreign(id, kind),
         { IsPerson: true } => Person(id),
         { IsBuilt: true } kind => Building(id, kind),

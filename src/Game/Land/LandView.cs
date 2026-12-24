@@ -100,6 +100,9 @@ public sealed partial class LandView : Node3D
         return false;
     }
 
+    /// <summary>It gives the camera to all groups of copies.</summary>
+    internal DetailWatch Watch { get; } = new();
+
     /// <summary>The places with flowers in a circle.</summary>
     internal IEnumerable<Vector3> FlowersNear(Vector2 place, float reach) => _cover?.FlowersNear(place, reach) ?? [];
 
@@ -120,12 +123,11 @@ public sealed partial class LandView : Node3D
         TerrainMesh.Build(this, _relief, ground);
         WaterMesh.Build(this, _relief, Material("water"));
         var (foliage, changing, stone) = (Material("foliage"), Material("changing_foliage"), Material("stone"));
-        var watch = new DetailWatch();
-        AddChild(watch);
+        AddChild(Watch);
         AddChild(new WarmUp(Scatter.Make(SmallMeshes.Bush(3), changing, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.Off)));
-        _cover = new GroundCover(_relief, _trees, country, [ground, grass], watch, Undergrowth.Shapes(foliage, changing, stone));
+        _cover = new GroundCover(_relief, _trees, country, [ground, grass], Watch, Undergrowth.Shapes(foliage, changing, stone));
         AddChild(_cover);
-        var forest = new ForestView(_world, _relief, watch, foliage, Material("near_foliage"), changing, country) { Winter = Winter };
+        var forest = new ForestView(_world, _relief, Watch, foliage, Material("near_foliage"), changing, country) { Winter = Winter };
         forest.Changed += () =>
         {
             var left = forest.Trees.Select(tree => tree.Id).ToHashSet();

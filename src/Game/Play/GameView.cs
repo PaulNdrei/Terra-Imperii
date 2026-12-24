@@ -6,6 +6,7 @@ using Terra.Game.Buildings;
 using Terra.Game.Camera;
 using Terra.Game.Farms;
 using Terra.Game.Goods;
+using Terra.Game.Graves;
 using Terra.Game.Interface;
 using Terra.Game.Lamps;
 using Terra.Game.Land;
@@ -43,6 +44,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
     private CityView _city = null!;
     private FarmsView _farms = null!;
     private RoadView _roads = null!;
+    private GraveView _graves = null!;
     private GoodsView _goods = null!;
     private PeopleView _people = null!;
     private PlayState _play = null!;
@@ -72,6 +74,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         AddChild(_city = new CityView(world, land, paints));
         AddChild(_farms = new FarmsView(world, land, paints));
         AddChild(_roads = new RoadView(world, land, paints));
+        AddChild(_graves = new GraveView(world, land, paints));
         AddChild(_goods = new GoodsView(world, land, _city, paints));
         AddChild(_smoke = new HearthSmoke(world, _city));
 
@@ -95,6 +98,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         _city.Covered += land.ClearPlants;
         _farms.Covered += land.ClearPlants;
         _roads.Covered += land.ClearPlants;
+        _graves.Covered += land.ClearPlants;
         _city.Covered += life.LeaveTo;
         _farms.Covered += life.LeaveTo;
         _roads.Covered += life.LeaveTo;
@@ -245,6 +249,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         _city.Follow();
         _farms.Follow();
         _roads.Follow();
+        _graves.Follow();
         _goods.Follow();
         _lamps.Follow();
         _smoke.Follow();

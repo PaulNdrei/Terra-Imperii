@@ -91,9 +91,9 @@ public sealed class StoryTests
     {
         var person = Person(
             new(LifeEvent.Came, 0), new(LifeEvent.Worked, 1, null, null, Skill.Building, 1, 0), new(LifeEvent.Worked, 2, null, null, Skill.Milling, 8, 9),
-            new(LifeEvent.HadChild, 3, Man), new(LifeEvent.HadChild, 4, Woman), new(LifeEvent.LostPartner, 5, Man));
+            new(LifeEvent.HadChild, 3, Man), new(LifeEvent.LostChild, 3, Man), new(LifeEvent.HadChild, 4, Woman), new(LifeEvent.LostPartner, 5, Man));
         Assert.Equal(
-            ["One of the first people of the city", "Ground grain for 2 years", "Had a daughter, Fabia", "Lost her husband, Decimus"],
+            ["One of the first people of the city", "Ground grain for 2 years", "Lost her son, Decimus", "Had a daughter, Fabia", "Lost her husband, Decimus"],
             StoryWords.InBrief(World, English, person.Id));
     }
 

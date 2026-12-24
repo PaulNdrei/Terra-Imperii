@@ -10,7 +10,7 @@ using Terra.Sim.Notices;
 namespace Terra.Sim.Families;
 
 /// <summary>The end of a life. The goods stay, the family is sad, and the person gets a grave.</summary>
-internal static class Deaths
+public static class Deaths
 {
     public static void Die(World world, Entity person, DeathCause cause)
     {

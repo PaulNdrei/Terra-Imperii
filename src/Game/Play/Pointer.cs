@@ -5,6 +5,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Lives;
 using Terra.Sim.Terrain;
 using SimWorld = Terra.Sim.Core.World;
 using Tree = Terra.Sim.Terrain.Tree;
@@ -45,6 +46,10 @@ internal sealed class Pointer(SimWorld world, LandView land, CityView city, Peop
         foreach (var (entity, pile) in world.All<Pile>())
         {
             See(entity.Id, Ball(from, way, PlaceOf(entity) + (Vector3.Up * 0.3f), 0.7f + (0.02f * pile.Amount)));
+        }
+        foreach (var (entity, _) in world.All<Grave>().Where(item => item.Component.IsLaid && world.Has<Position>(item.Entity)))
+        {
+            See(entity.Id, Ball(from, way, PlaceOf(entity) + (Vector3.Up * 0.45f), 0.65f));
         }
         foreach (var figure in people.Figures)
         {

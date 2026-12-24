@@ -11,7 +11,7 @@ namespace Terra.Play.Stories;
 public static class StoryWords
 {
     /// <summary>A panel shows so many lines, and the rest is in the tip.</summary>
-    public const int MostShown = 4;
+    public const int MostShown = 5;
 
     /// <summary>The whole life, the oldest line first. The thing is a person or a grave.</summary>
     public static IReadOnlyList<string> All(World world, Texts texts, int thing) =>

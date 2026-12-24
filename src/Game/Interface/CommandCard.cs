@@ -61,6 +61,7 @@ internal sealed partial class CommandCard : MarblePlate
         foreach (var (action, button) in _buttons)
         {
             button.IsActive = (_play.Mode == Mode.Placing && action == KeyActions.Of(_play.Type))
+                || (!isMenu && action == KeyActions.Of(Command.Follow) && CommandOrders.IsFollowed(_play.World, _play.Selection.Active(_play.World)))
                 || (_play.Mode == Mode.GivingWork && !isMenu && action == KeyActions.Of(Command.GiveWork));
         }
         ResetSize();

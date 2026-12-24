@@ -1,11 +1,13 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Goods;
+using Terra.Game.Graves;
 using Terra.Game.People;
 using Terra.Game.Shell;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Goods;
+using Terra.Sim.Lives;
 
 namespace Terra.Game.Interface;
 
@@ -46,6 +48,9 @@ internal sealed partial class IconStudio : Node
 
     private ImageTexture Of(BuildingType type, Civilization builders) => Photo(
         (type, builders), () => type == BuildingType.Road ? Road() : House(BuildingModel.Of(type, builders)), type == BuildingType.Road ? 0.75f : 0.6f);
+
+    /// <summary>The grave of the people who made it.</summary>
+    public Texture2D Of(Grave grave) => Photo(("grave", grave.Builders), () => Parts(GraveModel.Of(grave.Builders).Mound, GraveModel.Of(grave.Builders).Stone), 0.35f);
 
     public Texture2D Of(Good good) => Photo(good, () => Heap(good), good is Good.Water ? 0.2f : 0.55f);
 
@@ -170,12 +175,14 @@ internal sealed partial class IconStudio : Node
         return thing.Transform * (all ?? new Aabb());
     }
 
-    private Node3D House(BuildingModel model)
+    private Node3D House(BuildingModel model) => Parts(model.Part("Body"), model.Part("Roof"));
+
+    private Node3D Parts(params Mesh?[] meshes)
     {
         var node = new Node3D();
-        foreach (var part in (string[])["Body", "Roof"])
+        foreach (var mesh in meshes)
         {
-            node.AddChild(new MeshInstance3D { Mesh = model.Part(part), MaterialOverride = _paint });
+            node.AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = _paint });
         }
         return node;
     }

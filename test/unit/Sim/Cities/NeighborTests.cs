@@ -1,3 +1,4 @@
+using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
@@ -190,16 +191,44 @@ public sealed class NeighborTests
         Assert.Equal(BuildingType.WoodCamp, CampOf(town, city).Type);
     }
 
-    // The trees stand on this bank, and all the ground around them is too steep for a camp. The way around the river is short.
-    [Fact]
-    public void A_camp_over_the_river_is_better_than_none()
+    // The trees stand on this bank, and all the ground around them is too steep for a camp. The way around the river is short
+    // only for the trees in the north, and the way home is short for the others.
+    [Theory]
+    [InlineData(8, false)]
+    [InlineData(12, false)]
+    [InlineData(12, true)]
+    public void A_camp_over_the_river_is_better_than_none(int trees, bool hasMore)
     {
         var (town, city) = ByTheRiver((c, r) => 5_000 + (c > River ? 0 : 800 * Math.Clamp(Math.Min(c - 74, Math.Min(r - 4, 56 - r)), 0, 24)));
-        for (var row = 18; row < 26; row++)
+        for (var i = 0; i < 12; i++)
+        {
+            if (i < trees)
+            {
+                town.Tree(River - 2, 18 + i);
+            }
+            if (hasMore)
+            {
+                town.Tree(103 + (i % 4), 20 + (i / 4));
+            }
+        }
+        var camp = CampOf(town, city);
+        Assert.InRange(camp.Column, River + 1, 110);
+        var ways = new Ways();
+        Assert.Contains(town.World.All<Tree>(), tree => ways.Distance(town.World, Reach.Goal(town.World, tree.Entity), camp.Entrance) <= Woods.Farthest);
+    }
+
+    // The mayor looked at the same three trees again and again, and the city never got wood.
+    [Fact]
+    public void The_mayor_goes_on_to_the_next_trees_when_the_best_ones_have_no_place()
+    {
+        var (town, city) = ByTheRiver((c, r) => 5_000 + (420 * (Math.Clamp(c - 70, 0, 28) + (c > River ? 0 : Math.Max(0, r - 58)))));
+        for (var row = 76; row < 84; row++)
         {
             town.Tree(River - 2, row);
         }
-        Assert.InRange(CampOf(town, city).Column, River + 1, 110);
+        town.Tree(62, 14);
+        town.Until(() => Has(town, city, BuildingType.WoodCamp), 3_000);
+        Assert.InRange(CampOf(town, city).Column, 50, 74);
     }
 
     // The way around the river is too long for a woodcutter, and the mayor built one such camp after the other.

@@ -6,12 +6,14 @@ using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Saves;
+using Terra.Sim.Sight;
+using Terra.Sim.Terrain;
 
 // The lands of the daily work begin with 1. Those of the league are other ones, so that no version learns them by heart.
 const int LeagueLands = 1_001;
 const int QuickLands = 10;
 const int QuickYears = 3;
-string[] options = ["--lands=", "--years=", "--from=", "--save=", "--file=", "--people="];
+string[] options = ["--lands=", "--years=", "--from=", "--save=", "--file=", "--people=", "--vision="];
 
 string[] words = [.. args.Where(word => !word.StartsWith("--", StringComparison.Ordinal))];
 try
@@ -67,7 +69,7 @@ int AgainstRobot()
 {
     var mayor = MayorOf(1) ?? Mayors.Now;
     var (lands, years) = (Lands(1), Years());
-    Story[] all = [.. Match.PlayRobot(lands, mayor, years, People()).Select(game => game.Cities[0])];
+    Story[] all = [.. Match.PlayRobot(lands, mayor, years, Choices()).Select(game => game.Cities[0])];
     Console.WriteLine($"{mayor.Name} and a robot that plays like a person, each in the place of the player on {all.Length / 2} lands (from {lands[0]}) for {years} years.\n");
     Console.WriteLine(Table.Of([(mayor.Name, [.. all.Where(city => city.Mayor == mayor.Name)]), (Match.Robot, [.. all.Where(city => city.Mayor == Match.Robot)])]));
     return 0;
@@ -107,7 +109,7 @@ int WatchOne()
         throw new ArgumentException("Give the number of a land, such as `bun run rivals watch 17`.");
     }
     var first = MayorOf(2) ?? Mayors.Now;
-    var game = Match.Play(land, first, MayorOf(3) ?? first, Years(), People(), world =>
+    var game = Match.Play(land, first, MayorOf(3) ?? first, Years(), Choices(), world =>
     {
         if (Option("save") is not { } file)
         {
@@ -172,7 +174,7 @@ int PlayLeague()
 
 Game[] Play(ulong[] lands, Mayor one, Mayor other, int years)
 {
-    var games = Match.PlayAll(lands, one, other, years, People());
+    var games = Match.PlayAll(lands, one, other, years, Choices());
     if (lands.Except(games.Select(game => game.Land)).ToArray() is { Length: > 0 } missing)
     {
         Console.WriteLine($"Without a place for a second city, so nobody played there: {string.Join(", ", missing)}.");
@@ -203,6 +205,17 @@ string? Option(string name) =>
 
 int Number(string name, int usual) => Option(name) is not { } text ? usual
     : int.Parse(text, CultureInfo.InvariantCulture) is > 0 and var number ? number : throw new ArgumentException($"--{name} must be more than 0.");
+
+GameChoices Choices() => new() { People = People(), Vision = Sight() };
+
+// Without a word, everybody sees all, as in the games of the league.
+Vision Sight() => Option("vision") switch
+{
+    null => Vision.Absolute,
+    "fog" => new(IsMapKnown: true, HasFog: true),
+    "explore" => new(IsMapKnown: false, HasFog: true),
+    var other => throw new ArgumentException($"There is no vision {other}. Choose fog or explore."),
+};
 
 Civilization People() => Option("people") is not { } name ? Civilization.Rome
     : Enum.TryParse<Civilization>(name, out var people) && Enum.IsDefined(people) ? people : throw new ArgumentException($"There is no people {name}.");

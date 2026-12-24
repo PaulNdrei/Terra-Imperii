@@ -7,6 +7,7 @@ namespace Terra.Game.Interface;
 internal abstract partial class PhotoRoom : SubViewport
 {
     public const int Pixels = 192;
+    private bool _isGone;
 
     protected PhotoRoom()
     {
@@ -18,7 +19,7 @@ internal abstract partial class PhotoRoom : SubViewport
         AddChild(new DirectionalLight3D { RotationDegrees = new(-42, -14, 0), LightColor = new Color(1, 0.93f, 0.8f), LightEnergy = 1.35f, ShadowEnabled = true });
     }
 
-    /// <summary>The frames from the moment when the thing sits down until its picture is there.</summary>
+    /// <summary>The frames that the card draws from the moment when the thing sits down until its picture is there.</summary>
     public abstract int Frames { get; }
 
     /// <summary>Nobody waits for a photo.</summary>
@@ -42,8 +43,26 @@ internal abstract partial class PhotoRoom : SubViewport
             return;
         }
         var picture = RenderingServer.TextureGetRdTexture(GetTexture().GetRid());
-        card.TextureGetDataAsync(picture, 0, Callable.From((byte[] bytes) => Finish(photo, Image.CreateFromData(Pixels, Pixels, false, Image.Format.Rgba8, bytes))));
+        card.TextureGetDataAsync(picture, 0, Callable.From((byte[] bytes) =>
+        {
+            // The card can call this when the game closes and Godot is almost gone, so nothing here may touch Godot first.
+            if (_isGone)
+            {
+                return;
+            }
+
+            // The card still draws the frame before with the old picture. So the new one takes its place a little later.
+            Callable.From(() =>
+            {
+                if (!_isGone)
+                {
+                    Finish(photo, Image.CreateFromData(Pixels, Pixels, false, Image.Format.Rgba8, bytes));
+                }
+            }).CallDeferred();
+        }));
     }
+
+    public override void _ExitTree() => _isGone = true;
 
     protected static Godot.Environment Air() => new()
     {

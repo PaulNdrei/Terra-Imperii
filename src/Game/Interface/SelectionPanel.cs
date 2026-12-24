@@ -56,7 +56,7 @@ internal sealed partial class SelectionPanel : MarblePlate
         // A selection of its own, so the one of the player stays empty.
         var first = new Selection();
         first.Box(World, World.Ours<Citizen>().Take(FirstPeople).Select(item => item.Entity.Id), false);
-        var group = Many(first.Items);
+        var group = Many(first);
         AddChild(group);
         ResetSize();
         group.Free();
@@ -80,7 +80,7 @@ internal sealed partial class SelectionPanel : MarblePlate
             _shape = shape;
             _live.Clear();
             Style.Clear(this);
-            AddChild(items.Count == 1 ? One(items[0]) : Many(items));
+            AddChild(items.Count == 1 ? One(items[0]) : Many(_play.Selection));
         }
         foreach (var update in _live)
         {
@@ -220,14 +220,15 @@ internal sealed partial class SelectionPanel : MarblePlate
         return row;
     }
 
-    private VBoxContainer Many(IReadOnlyList<int> items)
+    private VBoxContainer Many(Selection selection)
     {
-        var types = _play.Selection.Types(World);
+        var items = selection.Items;
+        var types = selection.Types(World);
         var row = Style.Row(6);
         foreach (var kind in types)
         {
             var count = items.Count(id => Kind.Of(World, id) == kind);
-            var isActive = _play.Selection.Focus is not { } focus || focus == kind;
+            var isActive = selection.Focus is not { } focus || focus == kind;
             row.AddChild(Style.Text(NameOf(kind, count), Style.Name, isActive ? Style.TerracottaDark : new Color(Style.SoftInk, 0.55f), true));
         }
         var faces = Style.Quiet(new GridContainer { Columns = 7 });

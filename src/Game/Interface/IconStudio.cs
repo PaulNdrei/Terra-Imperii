@@ -29,7 +29,7 @@ internal sealed partial class IconStudio : Node
     private readonly ThingRoom _things = new();
     private readonly PersonRoom? _people;
     private PhotoJob? _open;
-    private int _waited;
+    private int _satAt;
     private bool _hasPerson;
 
     public IconStudio()
@@ -141,7 +141,8 @@ internal sealed partial class IconStudio : Node
     {
         if (_open is { } open)
         {
-            if (++_waited < open.Room.Frames)
+            // A small window draws nothing, so only the drawn frames count.
+            if (Engine.GetFramesDrawn() - _satAt < open.Room.Frames)
             {
                 return;
             }
@@ -159,10 +160,12 @@ internal sealed partial class IconStudio : Node
         {
             return;
         }
+
+        // Before the thing sits down: after an error it keeps its gray sign, and the next photo comes.
         _queue.Take(key);
         _waiting.Remove(key);
         next.Sit();
-        (_open, _waited) = (next, 0);
+        (_open, _satAt) = (next, Engine.GetFramesDrawn());
     }
 
     private Node3D House(BuildingModel model)

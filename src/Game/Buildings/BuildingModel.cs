@@ -106,7 +106,7 @@ internal sealed class BuildingModel
     public static bool IsReady(BuildingType type, Civilization builders)
     {
         var file = FileOf(ModelNames.Of(type, builders));
-        if (Known.ContainsKey((type, builders)) || ResourceLoader.HasCached(file))
+        if (Known.ContainsKey((type, builders)))
         {
             return true;
         }
@@ -115,12 +115,14 @@ internal sealed class BuildingModel
             case ResourceLoader.ThreadLoadStatus.InProgress:
                 return false;
             case ResourceLoader.ThreadLoadStatus.InvalidResource:
-                return ResourceLoader.LoadThreadedRequest(file) != Error.Ok;
-            default:
-                // The file is there, and this hands it over. After a failure, the caller of `Of` gets the error.
+                return ResourceLoader.HasCached(file) || ResourceLoader.LoadThreadedRequest(file) != Error.Ok;
+            case ResourceLoader.ThreadLoadStatus.Loaded:
                 var loaded = ResourceLoader.LoadThreadedGet(file);
                 Of(type, builders);
                 GC.KeepAlive(loaded);
+                return true;
+            default:
+                // The caller of `Of` gets the error.
                 return true;
         }
     }

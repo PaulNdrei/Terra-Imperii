@@ -4,7 +4,7 @@
 
 The page of credits in the start menu shows the same sources. Its list is `src/Play/Words/Credits.cs`. A test checks that each of its links is also here, with the same name.
 
-An installed game also has the full license notices of all that it contains, in the file `LICENSES.txt` beside the program. `bun run build` writes it (`scripts/lib/licenses.ts`), and the page of credits opens it. When the game gets a new library, add its notices there.
+An installed game also has the file `LICENSES.txt` beside the program, and the page of credits opens it. It has the license of the game, the sections below, and the full license notices of Godot, .NET and their libraries. `scripts/lib/licenses.ts` makes it in each `bun run build`, so never write in the file itself. When the game gets another library, change `scripts/lib/licenses.ts` so that it adds the notices of that library.
 
 ## Maps of real places
 
@@ -20,6 +20,6 @@ We changed both sources: the maps are smaller, their heights are stretched, some
 ## Technology
 
 - **Game engine:** [Godot Engine](https://godotengine.org/). License: [MIT](https://godotengine.org/license/).
-- **The rules of the game and its people** run on [.NET](https://dotnet.microsoft.com/). License: [MIT](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT).
+- **The rules of the game and its people** run on [.NET](https://dotnet.microsoft.com/). License: [MIT, .NET Library License](https://github.com/dotnet/core/blob/main/license-information.md). Only the Windows game has files with the second one: `coreclr.dll` and `Microsoft.DiaSymReader.Native.amd64.dll`.
 - **3D models of buildings and people:** our own scripts make them with [Blender](https://www.blender.org/).
 - **Music and sounds:** our own synthesizer makes them with [NumPy](https://numpy.org/).

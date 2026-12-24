@@ -2,7 +2,8 @@
 // puts them in one text file beside the game.
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { hostPlatform } from "./build-plan.ts";
 import { programPath, toolEnvironment } from "./tools.ts";
 
 /** The page of credits opens this file (`src/Play/Words/Credits.cs`). */
@@ -20,16 +21,23 @@ export interface EngineNotices {
 
 export interface Notices {
   readonly game: string;
+  /** The sources of the maps and the people, which the game contains too. */
+  readonly credits: string;
   readonly engine: EngineNotices;
-  readonly runtime: { readonly license: string; readonly notices: string };
+  /** `windows` is the license of the files that are not under the MIT license there. */
+  readonly runtime: { readonly license: string; readonly notices: string; readonly windows?: string };
 }
+
+// Microsoft says it here: https://github.com/dotnet/core/blob/main/license-information-windows.md. The package of the
+// runtime says only MIT. We ship no other file of that list.
+const libraryFiles = "coreclr.dll and Microsoft.DiaSymReader.Native.amd64.dll";
 
 function title(text: string): string {
   const line = "=".repeat(80);
   return `${line}\n${text}\n${line}`;
 }
 
-export function licensesText({ game, engine, runtime }: Notices): string {
+export function licensesText({ game, credits, engine, runtime }: Notices): string {
   const libraries = engine.copyright.map(({ name, parts }) =>
     [
       name,
@@ -43,13 +51,21 @@ export function licensesText({ game, engine, runtime }: Notices): string {
     "Terra Imperii contains the work of other people. This file has their notices and licenses.",
     title("Terra Imperii"),
     game,
+    title("Credits of Terra Imperii"),
+    credits,
     title("Godot Engine"),
     engine.license,
     title("Libraries in Godot Engine. The text of each license is below the list"),
     ...libraries,
     ...Object.entries(engine.licenses).flatMap(([name, text]) => [title(`License: ${name}`), text]),
     title(".NET, in the game and in its launcher"),
+    ...(runtime.windows === undefined
+      ? []
+      : [
+          `These files have the .NET Library License, which is below: ${libraryFiles}. The others have this one:`,
+        ]),
     runtime.license,
+    ...(runtime.windows === undefined ? [] : [title(`License of ${libraryFiles}`), runtime.windows]),
     title("Libraries in .NET"),
     runtime.notices,
   ]
@@ -67,8 +83,25 @@ export function runtimePackageOf(deps: string): string {
   return name.slice("runtimepack.".length).toLowerCase();
 }
 
-function outputOf(command: readonly string[]): string {
-  const result = Bun.spawnSync([...command], { stderr: "inherit", env: toolEnvironment() });
+/** The .NET Library License, from the license file of .NET for Windows. */
+export function windowsLicense(text: string): string {
+  if (!text.includes("MICROSOFT .NET LIBRARY")) {
+    throw new Error("The license file of .NET for Windows is not the .NET Library License any more.");
+  }
+  return text;
+}
+
+/** The parts of `docs/credits.md` for a player. The lines before the first part are for us. */
+export function creditSections(document: string): string {
+  const start = document.search(/^## /m);
+  if (start < 0) throw new Error("docs/credits.md has no section.");
+  return document.slice(start);
+}
+
+/** What a tool prints. Godot stays open for ever after an error in a script, so each tool has a limit. */
+export function outputOf(command: readonly string[], limit = 120_000): string {
+  const result = Bun.spawnSync([...command], { stderr: "inherit", env: toolEnvironment(), timeout: limit });
+  if (result.exitedDueToTimeout) throw new Error(`${command.join(" ")} did not end in ${limit / 1000} s.`);
   if (result.exitCode !== 0) throw new Error(`${command.join(" ")} failed with code ${result.exitCode}.`);
   return result.stdout.toString();
 }
@@ -105,10 +138,14 @@ export function noticesOf(root: string, deps: string): Notices {
   );
   return {
     game: `${readFileSync(join(root, "NOTICE"), "utf8")}\n${readFileSync(join(root, "LICENSE.md"), "utf8")}`,
+    credits: creditSections(readFileSync(join(root, "docs", "credits.md"), "utf8")),
     engine: engineNotices(),
     runtime: {
       license: readFileSync(join(runtime, "LICENSE.TXT"), "utf8"),
       notices: readFileSync(join(runtime, "THIRD-PARTY-NOTICES.TXT"), "utf8"),
+      ...(hostPlatform === "windows" && {
+        windows: windowsLicense(readFileSync(join(dirname(programPath("dotnet")), "LICENSE.txt"), "utf8")),
+      }),
     },
   };
 }

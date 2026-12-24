@@ -79,16 +79,18 @@ const env = {
 };
 const version = (name: string, ...rest: string[]): string => join(installed, "versions", name, ...rest);
 
-// One sentence of each part: the game, Godot, a library in Godot, .NET and a library in .NET.
+// One sentence of each part: the game, the maps, Godot, a library in Godot, .NET and a library in .NET.
 function hasNotices(name: string): boolean {
   const file = version(name, licensesFile);
   const text = existsSync(file) ? readFileSync(file, "utf8") : "";
   return [
     "Required Notice: Copyright",
+    "RESOLVE Ecoregions 2017",
     "Copyright (c) 2014-present Godot Engine contributors",
     "The FreeType Project",
     "Copyright (c) .NET Foundation and Contributors",
     "License notice for zlib",
+    ...(windows ? ["MICROSOFT .NET LIBRARY"] : []),
   ].every((notice) => text.includes(notice));
 }
 

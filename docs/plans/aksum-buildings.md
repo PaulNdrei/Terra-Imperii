@@ -12,16 +12,16 @@ The facts are in `docs/civilizations/aksum.md`. The game does not show these mod
 
 ## Each building
 
-| Model            | Its own form                                                             |
-| ---------------- | ------------------------------------------------------------------------ |
-| `hut`            | Round wall, pointed thatch with a pot on top, a small terraced garden    |
-| `town-house`     | Stone front that goes in and out, an upper room on the flat roof, a stair |
+| Model            | Its own form                                                               |
+| ---------------- | -------------------------------------------------------------------------- |
+| `hut`            | Round wall, pointed thatch with a pot on top, a small terraced garden      |
+| `town-house`     | Stone front that goes in and out, an upper room on the flat roof, a stair  |
 | `jar-cellar`     | A low stone store in a bank of earth, with a hatch and a hoist on its roof |
-| `bread-kitchen`  | An open mud kitchen with large clay griddles, hand mills and a trough    |
-| `holy-place`     | A stepped platform with plain standing stones and the throne of a victory |
-| `reservoir`      | A square basin of cut stone with wide steps to the water                 |
-| `ivory-workshop` | Two tusks beside the door, a lathe in the shade, a high row of windows   |
-| `tusk-camp`      | A ring of thorn branches, two grass huts, a lookout and a heap of tusks  |
+| `bread-kitchen`  | An open mud kitchen with large clay griddles, hand mills and a trough      |
+| `holy-place`     | A stepped platform with plain standing stones and the throne of a victory  |
+| `reservoir`      | A square basin of cut stone with wide steps to the water                   |
+| `ivory-workshop` | Two tusks beside the door, a lathe in the shade, a high row of windows     |
+| `tusk-camp`      | A ring of thorn branches, two grass huts, a lookout and a heap of tusks    |
 
 ## Gaps, and the choice of an agent
 

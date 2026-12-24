@@ -10,7 +10,7 @@ namespace Terra.Game.Play;
 internal sealed partial class PeopleView
 {
     // Everything of a fight comes from the rules, so the body keeps nothing of its work.
-    private PersonView Fight(Entity person, Citizen citizen, Body body, FightPose pose, Vector2 place, Vector2 way, float step, LedBody? led)
+    private PersonView Fight(Entity person, Citizen citizen, ShownBody body, FightPose pose, Vector2 place, Vector2 way, float step, LedBody? led)
     {
         _strokes.Leave(person.Id);
         (body.Motion, body.Progress) = (Move.Ready, 0);
@@ -20,6 +20,8 @@ internal sealed partial class PeopleView
             face = new(Mathf.Sin(side), Mathf.Cos(side));
         }
         body.Shift = body.Shift.MoveToward(face.Normalized() * pose.Lean, ShiftSpeed * step);
+        // The next work goes on from here, so nobody jumps after a fight.
+        (body.At, body.Rise) = (place + body.Shift, 0);
         var high = Mathf.Max(land.HeightAt(place.X, place.Y), Under(place) ?? float.MinValue);
         body.High = body.High is { } last ? Mathf.MoveToward(last, high, 4 * step) : high;
         if (face.LengthSquared() > 0.0001f)

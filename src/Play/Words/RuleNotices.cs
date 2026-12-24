@@ -35,7 +35,7 @@ internal static class RuleNotices
         return Say(world, texts, notice => notice.Until == 0 && !(isCold && notice.Kind == NoticeKind.LittleFuel) && !IsQuiet(world, notice));
     }
 
-    // Good advice shows for a short time of each day. The player can want a small city. And the rules look for a messenger
+    // Good advice shows for a short time of each day. The player can want a small city, or one with no sheep. And the rules look for a messenger
     // only from time to time, so the notice stays some seconds after the answer.
     private static bool IsQuiet(World world, RuleNotice notice) =>
         (notice.Kind == NoticeKind.MessengerWaits && MessengerWords.Waiting(world) is null) ||
@@ -45,7 +45,7 @@ internal static class RuleNotices
         // The end of a zone is years away, so the city hears of it once in a year. An empty quarry is a short word each day.
         (notice.Kind == NoticeKind.LittleLeftToDig && (world.Now - notice.Since) % Calendar.TicksPerYear >= GoodNews) ||
         (notice.Kind == NoticeKind.NothingLeftToDig && (world.Now - notice.Since) % Calendar.TicksPerDay >= GoodNews) ||
-        (notice.Kind == NoticeKind.HomesFull && (world.Now - notice.Since) % Calendar.TicksPerDay >= GoodNews);
+        ((notice.Kind == NoticeKind.HomesFull || (notice.Kind == NoticeKind.FewClothes && notice.Severity == Severity.Info)) && (world.Now - notice.Since) % Calendar.TicksPerDay >= GoodNews);
 
     /// <summary>What happened a short time ago.</summary>
     public static IEnumerable<Notice> News(World world, Texts texts) =>
@@ -123,6 +123,8 @@ internal static class RuleNotices
             NoticeKind.NoTrees => IsPlanned(type => type == BuildingType.WoodCamp) ? null : BuildingType.WoodCamp,
             NoticeKind.LittleLeftToDig or NoticeKind.NothingLeftToDig => DigRights.HasPlace(world, Ownership.FirstCity, Good.Stone)
                 || world.All<Deposit>().All(item => item.Component.IsLow) ? null : BuildingType.Quarry,
+            NoticeKind.FewClothes => new[] { BuildingType.Sheepfold, BuildingType.Weaver }.Cast<BuildingType?>()
+                .FirstOrDefault(wanted => !world.Ours<Building>().Any(item => item.Component.Type == wanted)),
             NoticeKind.WaterFar => IsPlanned(type => type == BuildingType.Well) ? null : BuildingType.Well,
             _ => null,
         };

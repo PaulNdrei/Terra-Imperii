@@ -35,8 +35,23 @@ public sealed class LookTests
         var forWork = clothes == Clothes.Roman ? Wear.Hat : Wear.None;
         foreach (var (figure, has) in OptionsOf(clothes))
         {
-            var worn = Crowd(clothes).Where(look => look.Figure == figure).Aggregate(Wear.None, (all, look) => all | look.Wear);
+            var worn = Crowd(clothes).Where(look => look.Figure == figure).Aggregate(Wear.None, (all, look) => all | look.Wear | WearRules.InWinter(look, true));
             Assert.Equal(Wear.None, has & ~worn & ~forWork);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(All))]
+    public void In_winter_each_person_with_warm_clothes_shows_them_and_nobody_else_does(Clothes clothes)
+    {
+        const Wear warm = Wear.Cloak | Wear.Shawl | Wear.Drape;
+        var options = OptionsOf(clothes);
+        foreach (var look in Crowd(clothes))
+        {
+            var (dressed, bare) = (WearRules.InWinter(look, true), WearRules.InWinter(look, false));
+            Assert.Equal(1, BitOperations.PopCount((uint)(dressed & warm)));
+            Assert.Equal(Wear.None, dressed & ~options[look.Figure]);
+            Assert.Equal(look.Wear & ~warm, bare);
         }
     }
 

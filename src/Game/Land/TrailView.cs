@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Play.Maps;
 using Terra.Play.Trails;
 using Terra.Sim.Trails;
 using SimWorld = Terra.Sim.Core.World;
@@ -9,12 +10,12 @@ namespace Terra.Game.Land;
 /// Shows where people wore the grass away. The ground, the grass and the small plants read one picture of the whole map.
 /// It holds the wear of a moment ago and the wear of now, and goes slowly from one to the other.
 /// </summary>
-internal sealed partial class TrailView(SimWorld world, int size) : Node
+internal sealed partial class TrailView(SimWorld world, int size, IReadOnlyList<Ford> fords) : Node
 {
     private const float ChangeSeconds = 6;
     private static readonly StringName Change = "worn_change";
 
-    private readonly WornPicture _painter = new(size);
+    private readonly WornPicture _painter = new(size, fords);
     private Task<byte[]>? _work;
     private byte[] _worn = [];
     private byte[] _pixels = [];

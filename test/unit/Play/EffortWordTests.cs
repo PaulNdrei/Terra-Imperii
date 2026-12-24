@@ -3,6 +3,7 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
@@ -151,6 +152,36 @@ public sealed class EffortWordTests
         Assert.Equal("No trees are left near it", BuildingWords.State(_town.World, English, bare.Id));
         var row = LifeWords.Of(_town.World, English, LifePage.Work, LifeTime.Day).Rows.Single(item => item.Work == BuildingType.WoodCamp);
         Assert.Equal(Level.Low, row.Level);
+    }
+
+    // A city with 20 homes and one full store. The trees that somebody cuts now count for the camp, so they count here too.
+    [Fact]
+    public void The_camp_never_says_enough_wood_while_a_notice_asks_for_more_logs()
+    {
+        _town.WaitUntil(Calendar.TicksPerDay);
+        _town.Building(BuildingType.Store, 30, 30, 0, (Good.Wood, 80), (Good.Bread, 80));
+        var camp = _town.Building(BuildingType.WoodCamp, 40, 40, 0, (Good.Tool, 3));
+        for (var i = 0; i < 80; i++)
+        {
+            _town.Tree(38 + (i % 10), 46 + (i / 10));
+        }
+        for (var i = 0; i < 20; i++)
+        {
+            var hut = _town.Building(BuildingType.Hut, 4 + (i % 10 * 11), 80 + (i / 10 * 12));
+            _town.World.Set(_town.Settler(36 + i, 38), new Resident(hut.Id));
+        }
+        var (asked, enough) = (0, 0);
+        for (var i = 0; i < Calendar.TicksPerDay / 2; i++)
+        {
+            _town.Run(1);
+            var isAsked = Lines().Any(line => line.Contains("more logs for the winter", StringComparison.Ordinal));
+            var isEnough = BuildingWords.State(_town.World, English, camp.Id).StartsWith("The city has enough wood", StringComparison.Ordinal);
+            Assert.False(isAsked && isEnough, $"Both after {i} ticks.");
+            (asked, enough) = (asked + (isAsked ? 1 : 0), enough + (isEnough ? 1 : 0));
+        }
+
+        // The player heard of the logs, and the camp brought them.
+        Assert.True(asked > 0 && enough > 0, $"{asked}, {enough}");
     }
 
     [Fact]

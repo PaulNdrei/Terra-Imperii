@@ -62,6 +62,9 @@ internal sealed partial class StockPlaces
         : isSite ? Site(good)
         : new(_store, Usual(good, false, _builders), 1, false);
 
+    /// <summary>Beside the way to a bridge that people build. The place is in the space of its stack.</summary>
+    public static Shelf OfBridge(Civilization builders, Good good) => new(At(Vector3.Zero), Usual(good, true, builders), good == Good.Wood ? 2 : 1, true);
+
     public static bool IsStock(string marker) => marker.StartsWith("Stock", StringComparison.Ordinal) || marker.StartsWith("Site", StringComparison.Ordinal);
 
     /// <summary>

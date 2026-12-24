@@ -32,6 +32,8 @@ def build(m):
         *(_guest(x, y, turn, side * 0.55) for side in (-1, 1) for x, y, turn, *_ in stalls),
     )
     m.marker("Store", 0, 3.3, 0)
+    # The usual place of the stones has a pebble of the ground under it.
+    m.marker("SiteStone", 0.35, -4.9, 0)
     # The city has these goods, and the game lays them here. An empty table says that there is none.
     for stall, good, aside in (
         (stalls[0], "StockBread_2x1x1", -0.7),

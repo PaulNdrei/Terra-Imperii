@@ -102,6 +102,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
         PlaceFarm farm => Farm(world, farm, city),
         PlaceRoad road => Road(world, road, city),
         PlaceCanal canal => Canals.Dig(world, canal.Cells, city),
+        PlaceBridge bridge => Bridge(world, bridge, city),
         CancelSite cancel => Construction.Cancel(world, new(cancel.Site)),
         Demolish demolish => Demolishing.Start(world, new(demolish.Building), null),
         Replace replace => Exchange(world, new(replace.Building), new(replace.Type, replace.Builders)),
@@ -192,6 +193,21 @@ public sealed class OrderSystem(Ways ways) : ISystem
         if (refusal == Refusal.None)
         {
             Construction.Found(world, building, false, city);
+        }
+        return refusal;
+    }
+
+    private static Refusal Bridge(World world, PlaceBridge order, int city)
+    {
+        if (Culture.PeopleOf(world, city).Of(order.Type).Deck == null)
+        {
+            return Refusal.WrongPlace;
+        }
+        var bridge = Crossings.Plan(world, order.Type, order.From, order.Turn, city);
+        var refusal = Placement.Check(world, bridge, city);
+        if (refusal == Refusal.None)
+        {
+            Construction.Found(world, bridge, false, city);
         }
         return refusal;
     }

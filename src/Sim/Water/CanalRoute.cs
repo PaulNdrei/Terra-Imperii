@@ -137,7 +137,12 @@ public static class CanalRoute
                 }
                 if (building.Kind.Open)
                 {
-                    if (building.Type == BuildingType.Road)
+                    if (building.Kind.Deck != null)
+                    {
+                        _taken.Add(building.Cells());
+                        _taken.Add(Crossings.Mouths(building));
+                    }
+                    else if (building.Type == BuildingType.Road)
                     {
                         _roads.Add(building.Entrance);
                     }

@@ -85,9 +85,9 @@ internal static class WaterShapes
 
     /// <summary>
     /// The water breaks at a thing and in front of it. Behind the thing, the foam goes away along the river. All lengths
-    /// are in corners.
+    /// are in corners. A thin thing such as a pile has less power than a stone.
     /// </summary>
-    public static void Stir(float[] foam, int size, Vector2 at, float wide, Vector2 flow)
+    public static void Stir(float[] foam, int size, Vector2 at, float wide, Vector2 flow, float power = 1)
     {
         const int reach = 4;
         var (column, row) = (Mathf.RoundToInt(at.X), Mathf.RoundToInt(at.Y));
@@ -98,7 +98,7 @@ internal static class WaterShapes
                 var to = new Vector2(c, r) - at;
                 var (behind, beside) = flow == Vector2.Zero ? (to.X, to.Y) : (to.Dot(flow), to.Cross(flow));
                 behind /= behind > 0 ? wide * 1.8f : wide;
-                var here = Mathf.Exp(-(behind * behind) - (beside * beside / (wide * wide)));
+                var here = power * Mathf.Exp(-(behind * behind) - (beside * beside / (wide * wide)));
                 foam[(r * size) + c] = Mathf.Max(foam[(r * size) + c], here);
             }
         }

@@ -24,7 +24,7 @@ public sealed partial class DayLight(WorldClock clock) : Node3D
         ShadowNormalBias = 1.5f,
         ShadowOpacity = 0.94f,
         DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits,
-        DirectionalShadowBlendSplits = false,
+        DirectionalShadowBlendSplits = true,
         DirectionalShadowFadeStart = 0.85f,
     };
 

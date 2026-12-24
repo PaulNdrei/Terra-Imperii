@@ -12,29 +12,29 @@ import numpy as np
 # name: (parent, place). The names of the legs begin with F (front) or H (hind).
 _CENTER = {
     "Hips": (None, (0, 0.350, 0.860)),
-    "Loin": ("Hips", (0, 0.190, 0.868)),
-    "Spine": ("Loin", (0, 0.020, 0.865)),
-    "Chest": ("Spine", (0, -0.170, 0.845)),
-    "Neck": ("Chest", (0, -0.435, 0.820)),
-    "NeckTop": ("Neck", (0, -0.590, 1.060)),
-    "Head": ("NeckTop", (0, -0.700, 1.285)),
-    "Jaw": ("Head", (0, -0.735, 1.205)),
-    "Tail": ("Hips", (0, 0.574, 0.905)),
-    "Tail2": ("Tail", (0, 0.604, 0.868)),
-    "Tail3": ("Tail2", (0, 0.622, 0.832)),
-    "Tail4": ("Tail3", (0, 0.634, 0.798)),
+    "Loin": ("Hips", (0, 0.163, 0.868)),
+    "Spine": ("Loin", (0, 0.017, 0.865)),
+    "Chest": ("Spine", (0, -0.146, 0.845)),
+    "Neck": ("Chest", (0, -0.399, 0.820)),
+    "NeckTop": ("Neck", (0, -0.554, 1.060)),
+    "Head": ("NeckTop", (0, -0.664, 1.285)),
+    "Jaw": ("Head", (0, -0.699, 1.205)),
+    "Tail": ("Hips", (0, 0.538, 0.905)),
+    "Tail2": ("Tail", (0, 0.568, 0.868)),
+    "Tail3": ("Tail2", (0, 0.586, 0.832)),
+    "Tail4": ("Tail3", (0, 0.598, 0.798)),
 }
 _SIDE = {
-    "Ear": ("Head", (0.036, -0.714, 1.308)),
-    "FShoulder": ("Chest", (0.060, -0.375, 0.920)),
-    "FUpper": ("FShoulder", (0.100, -0.465, 0.690)),
-    "FLower": ("FUpper", (0.092, -0.262, 0.570)),
-    "FCannon": ("FLower", (0.080, -0.285, 0.325)),
-    "FToe": ("FCannon", (0.076, -0.283, 0.090)),
-    "HUpper": ("Hips", (0.075, 0.375, 0.790)),
-    "HLower": ("HUpper", (0.108, 0.235, 0.565)),
-    "HCannon": ("HLower", (0.080, 0.480, 0.375)),
-    "HToe": ("HCannon", (0.078, 0.452, 0.090)),
+    "Ear": ("Head", (0.036, -0.678, 1.308)),
+    "FShoulder": ("Chest", (0.060, -0.339, 0.920)),
+    "FUpper": ("FShoulder", (0.100, -0.429, 0.690)),
+    "FLower": ("FUpper", (0.092, -0.226, 0.570)),
+    "FCannon": ("FLower", (0.080, -0.249, 0.325)),
+    "FToe": ("FCannon", (0.076, -0.247, 0.090)),
+    "HUpper": ("Hips", (0.075, 0.339, 0.790)),
+    "HLower": ("HUpper", (0.108, 0.201, 0.565)),
+    "HCannon": ("HLower", (0.080, 0.444, 0.375)),
+    "HToe": ("HCannon", (0.078, 0.416, 0.090)),
 }
 ELBOW = 0.570
 _HEAD = np.array(_CENTER["Head"][1])
@@ -43,7 +43,7 @@ _NECK = np.array(_CENTER["Neck"][1])
 
 @dataclass
 class Measures:
-    """`height` is in metres. The other numbers compare with a doe of the same height."""
+    """`height` is in metres. The other numbers compare with the tables, for an animal of the same height."""
 
     height: float = 1.08
     length: float = 1.0  # of the trunk

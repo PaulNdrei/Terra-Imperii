@@ -8,15 +8,17 @@ larger and thicker, as with the people.
 import numpy as np
 
 from kit.mesh import FIXED, SKIN, ellipse, rgb
-from shapes.beast import HEAD, HEAD_WAY, Beast
+from shapes import parts
+from shapes.beast import HEAD, Beast
 from shapes.measures import Measures
+from shapes.parts import HEAD_WAY
 from shapes.surface import Tube, smooth, unit
 
-STAG = Measures(height=1.20, neck=0.96, neck_thick=1.22, throat=0.045, depth=1.05, width=1.06, haunch=1.03, head=1.0, bone=1.06, ear=0.86, muzzle=1.08)
-DOE = Measures()
+STAG = Measures(height=1.20, legs=1.05, neck=0.96, neck_thick=1.22, throat=0.045, depth=1.05, width=1.06, haunch=1.03, head=1.0, bone=0.99, ear=0.86, muzzle=1.04)
+DOE = Measures(legs=1.08, bone=0.92)
 # A young animal has long legs, a short neck and a round head with a small muzzle.
 SMALL_HEAD = [(s, w * 1.17, up * 1.20, low * 1.10) if s < 0.5 else (s, w * 1.04, up * 1.05, low * 0.98) for s, w, up, low in HEAD]
-FAWN = Measures(height=0.68, length=0.84, legs=1.13, neck=0.76, neck_thick=0.96, head=1.12, bone=1.20, ear=1.28, width=0.98, haunch=0.88, depth=0.92, forms={"HEAD": SMALL_HEAD})
+FAWN = Measures(height=0.68, length=0.84, legs=1.18, neck=0.76, neck_thick=0.96, head=1.12, bone=1.20, ear=1.28, width=0.98, haunch=0.88, depth=0.92, forms={"HEAD": SMALL_HEAD})
 
 COAT, BACK, BELLY, LEG, CREAM = rgb("966B4A"), rgb("6D4A35"), rgb("D6BC97"), rgb("73503A"), rgb("F0E2C8")
 MANE, NOSE, FACE = rgb("5F4231"), rgb("33251F"), rgb("93705A")
@@ -43,6 +45,7 @@ def paint(coat, back, mane=0.0):
         color = _mix(color, LEG, smooth(belly + 0.02 * h, belly - 0.16 * h, z) * 0.85)
         inner = smooth(0.35, 0.85, -np.sign(x) * normals[:, 0]) * smooth(belly * 0.45, belly * 0.9, z) * smooth(belly * 1.5, belly * 1.1, z)
         color = _mix(color, BELLY, inner * 0.7)
+        color = color * (1 - 0.20 * beast.seam(points)[:, None])
         # The mane of a stag is on the neck and the breast.
         neck = smooth(rest["Chest"][1] - 0.16 * h, rest["Neck"][1], y) * smooth(belly, belly + 0.10 * h, z)
         color = _mix(color, MANE, neck * mane)
@@ -64,7 +67,7 @@ def _head(color, points, normals, beast):
     head = smooth(0.02, 0.22, along) * near
     color = _mix(color, FACE, head * 0.55)
     # Light around the eye, below the jaw and at the lips. The front corner of the eye has a dark line.
-    eye, _ = beast.on_head(0.345, 113)
+    eye, _ = parts.on_head(beast, 0.345, 113)
     spot = np.abs(points * (1, 0, 0)) + points * (0, 1, 1)
     far = np.linalg.norm(spot - eye, axis=1) / beast.head_long
     color = _mix(color, BELLY, smooth(0.20, 0.10, far) * near * 0.45)
@@ -166,9 +169,9 @@ def spots(beast):
 
 def stag(level):
     beast = Beast(STAG, paint(COAT, BACK, mane=0.85), level).make()
-    beast.ear(outside=MANE, out=(0.88, 0.30, 0.36))
-    beast.eyes(size=0.072)
-    beast.mouth()
+    parts.ear(beast, outside=MANE, out=(0.88, 0.30, 0.36))
+    parts.eyes(beast, size=0.072)
+    parts.mouth(beast)
     antlers(beast)
     tail(beast)
     return beast.done()
@@ -176,18 +179,18 @@ def stag(level):
 
 def doe(level):
     beast = Beast(DOE, paint(COAT, BACK), level).make()
-    beast.ear()
-    beast.eyes()
-    beast.mouth()
+    parts.ear(beast)
+    parts.eyes(beast)
+    parts.mouth(beast)
     tail(beast)
     return beast.done()
 
 
 def fawn(level):
     beast = Beast(FAWN, paint(FAWN_COAT, FAWN_BACK), level).make()
-    beast.ear()
-    beast.eyes(size=0.104)
-    beast.mouth()
+    parts.ear(beast)
+    parts.eyes(beast, size=0.104)
+    parts.mouth(beast)
     spots(beast)
     tail(beast, 0.12)
     return beast.done()

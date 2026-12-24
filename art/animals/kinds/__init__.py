@@ -2,9 +2,13 @@
 
 from . import deer
 
-KINDS = {"Stag": deer.stag, "Doe": deer.doe, "Fawn": deer.fawn}
+KINDS = {"Stag": (deer.STAG, deer.stag), "Doe": (deer.DOE, deer.doe), "Fawn": (deer.FAWN, deer.fawn)}
 LEVELS = 4
 
 
 def make(name, level):
-    return KINDS[name](level)
+    return KINDS[name][1](level)
+
+
+def measures_of(name):
+    return KINDS[name][0]

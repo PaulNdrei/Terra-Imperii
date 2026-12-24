@@ -1,7 +1,7 @@
 """Renders the animals in captures/: `bun run blender -b --factory-startup -P art/animals/preview.py -- <what> [names]`.
 
 `sheet` shows each animal from the side, the front and three quarters beside a person, `head` its head from near, and
-`levels` the levels of detail. The people come from `art/people/preview.py`.
+`levels` the levels of detail and `move` ten moments of a movement. The people come from `art/people/preview.py`.
 """
 
 import sys
@@ -14,8 +14,12 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "people"))
 sys.path.insert(0, str(HERE))
 sys.dont_write_bytecode = True
-from kinds import KINDS, LEVELS, make  # noqa: E402
-from kit.stage import draw, floor, render, scene  # noqa: E402
+from kinds import KINDS, LEVELS, make, measures_of  # noqa: E402
+from kit.stage import draw, floor, posed, render, scene  # noqa: E402
+
+from moves import MOVES  # noqa: E402
+from moves.keys import missed, slide  # noqa: E402
+from moves.pose import Skeleton  # noqa: E402
 
 _made = {}
 
@@ -27,11 +31,12 @@ def beast(name, level=0):
     return _made[name, level]
 
 
-def draw_beast(name, at, turn=0.0, level=0, size=1.0, near=None):
+def draw_beast(name, at, turn=0.0, level=0, size=1.0, near=None, pose=None):
     """`near` draws only the faces at this place."""
     skin = beast(name, level)
+    points, normals = posed(skin, pose, pose.s.rest) if pose else (skin.points, skin.normals)
     faces = [(corners, [tuple(a * b for a, b in zip(color, skin.light[i])) for i in corners]) for corners, _, color, _ in skin.faces if near is None or np.linalg.norm(skin.points[corners[0]] - near) < 0.42]
-    draw(skin.points, skin.normals, faces, at, turn, size)
+    draw(points, normals, faces, at, turn, size)
 
 
 def draw_man(at, turn=25, name="Man"):
@@ -83,9 +88,30 @@ def show_levels(words, option):
     render(option.get("file", "animal-levels.png"))
 
 
+def show_moves(words, option):
+    """`move Walk Eat --who=Stag --side=90 --frames=10`: ten moments of each movement, from the left to the right."""
+    who, count, side = option.get("who", "Doe"), int(option.get("frames", 10)), float(option.get("side", 90))
+    skeleton = Skeleton(measures_of(who))
+    clips = [clip for clip in (move(skeleton) for move in MOVES) if not words or clip.name in words]
+    size = skeleton.tall / 1.08
+    wide, high = 1.75 * size, 1.95 * size
+    half = (count + 1) // 2 if "rows" in option else count
+    rows = 2 if "rows" in option else 1
+    scene(half * wide, len(clips) * rows * high, int(option.get("width", 1900)))
+    for r, clip in enumerate(clips):
+        print(f"MOVE {clip.name}: {clip.seconds:.2f} s, slide {slide(clip):.1f} cm, a foot misses by {missed(clip):.1f} cm")
+        last = len(clip.poses) - 1
+        for i in range(count):
+            row = r * rows + i // half
+            x, z = (i % half + 0.5) * wide, (len(clips) * rows - 1 - row) * high + 0.10
+            floor(x, z, wide * 0.97)
+            draw_beast(who, (x, 0, z), side, int(option.get("level", 0)), pose=clip.poses[round(last * i / (count if clip.loop else count - 1))])
+    render(option.get("file", "animal-moves.png"))
+
+
 if __name__ == "__main__":
     words = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     option = dict(w[2:].split("=") for w in words if w.startswith("--"))
     words = [w for w in words if not w.startswith("--")]
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    {"sheet": show_sheet, "head": show_head, "levels": show_levels}[words[0]](words[1:], option)
+    {"sheet": show_sheet, "head": show_head, "levels": show_levels, "move": show_moves}[words[0]](words[1:], option)

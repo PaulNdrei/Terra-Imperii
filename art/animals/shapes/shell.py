@@ -62,12 +62,30 @@ def _nets(values):
     return points, np.concatenate(faces)
 
 
-def fine_skin(body, low, high, step, keep):
-    """The points and the faces of the skin, in small steps. `keep(points)` says which part of the body is wanted."""
+def even_skin(body, low, high, step, keep):
+    """The points and the faces of the skin in squares of about the size `step`, so each line of the body is soft.
+    `keep(points)` says which part of the body is wanted. One row of points lies on the middle of the back.
+    """
+    low = np.array(low, float)
+    low[0] = -(np.ceil(-low[0] / step) + 0.5) * step
     points, faces = _nets(_grid(body, low, high, step))
     points = low + points * step
+    ends = np.concatenate([faces, np.roll(faces, -1, axis=1)]).reshape(2, -1)
+    count = np.bincount(ends[0], minlength=len(points))[:, None]
+    for _ in range(6):
+        # Each point goes to the middle of its neighbors, and then back to the skin.
+        middle = np.zeros_like(points)
+        np.add.at(middle, ends[0], points[ends[1]])
+        points = points + (middle / np.maximum(count, 1) - points) * 0.5
+        points = onto(body, points)
     used, faces = np.unique(faces[keep(points)[faces].any(1)], return_inverse=True)
     return points[used], faces.reshape(-1, 4)
+
+
+def onto(body, points):
+    for _ in range(3):
+        points = points - body.normal(points) * body.distance(points)[:, None]
+    return points
 
 
 def reduced(body, points, faces, triangles, dense):
@@ -92,6 +110,4 @@ def reduced(body, points, faces, triangles, dense):
     bpy.data.objects.remove(thing)
     bpy.data.meshes.remove(mesh)
     # A reduced point lies a little under the skin.
-    for _ in range(3):
-        points = points - body.normal(points) * body.distance(points)[:, None]
-    return points, faces
+    return onto(body, points), faces

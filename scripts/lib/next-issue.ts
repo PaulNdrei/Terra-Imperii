@@ -38,7 +38,9 @@ export function inOrder(issues: readonly Issue[]): Issue[] {
   return [...issues].sort(
     (a, b) =>
       ranks.indexOf(priorityOf(a)) - ranks.indexOf(priorityOf(b)) ||
-      (a.milestone ?? Infinity) - (b.milestone ?? Infinity) || b.blocks - a.blocks || a.number - b.number,
+      (a.milestone ?? Infinity) - (b.milestone ?? Infinity) ||
+      b.blocks - a.blocks ||
+      a.number - b.number,
   );
 }
 

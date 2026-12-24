@@ -12,6 +12,7 @@ using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Paths;
+using Terra.Sim.Sight;
 using Terra.Sim.Water;
 using Terra.Sim.Work;
 
@@ -302,8 +303,13 @@ public sealed class NoticeSystem(Ways ways) : ISystem
             {
                 continue;
             }
-            var (kind, place) = raid.Stage == RaidStage.March ? (NoticeKind.SoldiersCome, soldiers[0].Entity.Id) : (NoticeKind.SoldiersGather, raid.City);
-            add(kind, Severity.Danger, world.Get<Position>(soldiers[0].Entity), soldiers.Count, place);
+            // A click moves the camera to the place. In the fog it is the neighbor who gathers, or our own middle, where they want to go.
+            var seen = soldiers.FirstOrDefault(item => Sights.Of(world, Ownership.FirstCity, item.Entity) == View.Seen).Entity;
+            var comes = raid.Stage == RaidStage.March;
+            var at = seen != default ? world.Get<Position>(seen)
+                : comes ? Ownership.Middle(world, Ownership.FirstCity)
+                : Outlook.Middle(world, Ownership.FirstCity, raid.City);
+            add(comes ? NoticeKind.SoldiersCome : NoticeKind.SoldiersGather, Severity.Danger, at, soldiers.Count, comes ? seen.Id : raid.City);
             return;
         }
     }

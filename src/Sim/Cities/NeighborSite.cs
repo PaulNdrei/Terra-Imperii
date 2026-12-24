@@ -18,7 +18,7 @@ internal static class NeighborSite
     private const int Side = 9;
     private const int TreeWeight = 20;
 
-    /// <summary>The same scale as the score: 2 metres of slope.</summary>
+    /// <summary>The same scale as the price: 2 metres of slope.</summary>
     private const int StoneWorth = 2_000;
     private const int StoneFar = 40;
 
@@ -96,10 +96,10 @@ internal static class NeighborSite
     {
         Cell? best = null;
         var least = long.MaxValue;
-        foreach (var (cell, _, land) in places)
+        foreach (var (cell, _, ground) in places)
         {
             var apart = cities.Min(city => Apart(cell, city));
-            var price = land + (Math.Abs(apart - plan.Wished) * plan.Pull);
+            var price = ground + (Math.Abs(apart - plan.Wished) * plan.Pull);
             if (apart >= plan.Nearest && price < least)
             {
                 (best, least) = (cell, price);
@@ -111,7 +111,7 @@ internal static class NeighborSite
     private static long Apart(Cell a, Cell b) => WholeMath.Root(((long)(a.C - b.C) * (a.C - b.C)) + ((long)(a.R - b.R) * (a.R - b.R)));
 
     // Each place where a village can stand, with the price of its land. Less is better.
-    private static List<(Cell Cell, int Soil, int Score)> Candidates(World world, Land land)
+    private static List<(Cell Cell, int Soil, int Price)> Candidates(World world, Land land)
     {
         var start = Cell.Of(land.Start);
         var reach = new Terrain.Generation.Reach(land);

@@ -62,9 +62,8 @@ internal static class Market
     /// </summary>
     public static Agreement? Offer(World world, int city, int partner, int trust)
     {
-        // With the eyes of this city, also when the other one sends the carriers.
-        var open = world.All<Agreement>().Select(item => item.Component).Where(deal => deal.IsBetween(city, partner))
-            .Select(deal => deal.Carrier == city ? deal : deal with { Brings = deal.Takes, Takes = deal.Brings }).ToArray();
+        var open = world.All<Agreement>().Where(item => item.Component.Carrier == city && item.Component.Partner == partner)
+            .Select(item => item.Component).ToArray();
         if (Outlook.Stores(world, city, partner) is not { } theirs)
         {
             return null; // Nobody knows what they have.

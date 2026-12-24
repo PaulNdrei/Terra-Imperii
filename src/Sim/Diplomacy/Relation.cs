@@ -180,10 +180,10 @@ public static class Relations
 
     /// <summary>
     /// At least half of the neighbors closed their doors to the city. Travellers hear of it on the road. One quarrel out of
-    /// many does not make a bad name.
+    /// many does not make a bad name. For a computer city, the city of the player is a neighbor too, and it closes no doors.
     /// </summary>
     public static bool IsShunned(World world, int city) => ClosedTo(world, city).Count is > 0 and var closed
-        && 2 * closed >= Ownership.Cities(world).Count(other => other != city && other != Ownership.FirstCity && Ownership.HasPeople(world, other));
+        && 2 * closed >= Ownership.Cities(world).Count(other => other != city && Ownership.HasPeople(world, other));
 
     /// <summary>An honest act: the bad words lose half of their weight, and an excuse can help again.</summary>
     internal static void Reconcile(World world, int from, int to) =>

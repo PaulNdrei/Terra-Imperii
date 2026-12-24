@@ -131,4 +131,23 @@ public sealed class NeighborSaveTests
         var world = SaveFile.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "../../../Saves/format-23-kinds.terra")), []);
         Assert.Equal([Civilization.Egypt], GameChoices.Of(world)!.Neighbors);
     }
+
+    [Fact]
+    public void An_older_game_with_no_neighbor_gets_an_empty_list()
+    {
+        const int WithOneField = 23;
+        using var stream = File.OpenRead(Path.Combine(AppContext.BaseDirectory, $"../../../Saves/format-{WithOneField}-kinds.terra"));
+        SaveFile.ReadHeader(stream);
+        var saved = SavedWorld.Of(SaveFile.Part(stream, (int)stream.Length));
+        var kind = saved.Kinds.Single(kind => kind.Name == typeof(GameChoices).FullName);
+        foreach (var choices in saved.Things[kind])
+        {
+            choices.Values[SavedWorld.Find(kind, "Neighbor")] = null;
+        }
+        foreach (var step in SaveSteps.All.Skip(WithOneField - 1))
+        {
+            step(saved);
+        }
+        Assert.Equal([], GameChoices.Of(saved.Build([]))!.Neighbors);
+    }
 }

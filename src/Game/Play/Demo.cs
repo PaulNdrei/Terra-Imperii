@@ -46,12 +46,12 @@ internal static class Demo
             }
         }
         static double Number(string name) => double.Parse(Arguments.Value(name) ?? "0", CultureInfo.InvariantCulture);
-        GrowNeighbor(world, (int)Number("neighbors"));
+        GrowNeighbors(world, (int)Number("neighbors"));
         Prepare(world, Arguments.Value("scene"), (int)Number("citizens"), Number("play-for"));
     }
 
     /// <summary>Gives each other city this number of people and the buildings for them.</summary>
-    public static void GrowNeighbor(SimWorld world, int people)
+    public static void GrowNeighbors(SimWorld world, int people)
     {
         foreach (var city in people > 0 ? Ownership.Cities(world).Skip(1) : [])
         {

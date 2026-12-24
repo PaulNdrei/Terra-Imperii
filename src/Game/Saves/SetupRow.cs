@@ -113,7 +113,7 @@ internal sealed partial class SetupRow : VBoxContainer
     /// <summary>The part that the keyboard can reach, or null when there is nothing to choose.</summary>
     public Control? Holder => _option;
 
-    /// <summary>For a robot: `neighbor=none`.</summary>
+    /// <summary>For a robot: `neighbors=3`.</summary>
     public bool Shows(string option) => option == $"{_choice.Key}={_setup[_choice.Key]}";
 
     /// <summary>Shows the option of this moment.</summary>

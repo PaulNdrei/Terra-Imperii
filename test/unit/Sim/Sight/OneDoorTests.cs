@@ -48,6 +48,8 @@ public sealed partial class OneDoorTests
         ("Diplomacy/Outcomes.cs", "choice == Choice.TakeAway && world.TryGet<Grievance>", "The host answers, and takes down the own building."),
         ("Diplomacy/Outcomes.cs", "NoticeKind.GiftCame, Severity.Info, Ownership.Middle(world, journey.Host)", "The place of a notice for the host."),
         ("Diplomacy/Outcomes.cs", "NoticeKind.TradeMissed, Severity.Warning, Ownership.Middle(world, journey.Host)", "The place of a notice for the host."),
+        ("Diplomacy/Rhythm.cs", "Ownership.HasPeople(world, each) && Outlook.Knows(world, each, other)", "An empty city sends nobody, so it takes no turn from the others."),
+        ("Diplomacy/Rhythm.cs", "Ownership.HasPeople(world, other)).OrderBy(", "Travellers tell on the road that nobody lives there any more. Else a messenger waits at an empty door."),
     ];
 
     [GeneratedRegex(

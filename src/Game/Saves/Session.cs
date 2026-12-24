@@ -132,7 +132,7 @@ internal static class Session
     {
         var land = GameChoices.Land(Trip.Map);
         var world = NewGame.Create(land with { Neighbors = NeighborsOf(land.People, land.Number) }, []);
-        Demo.GrowNeighbor(world, Trip.Neighbors);
+        Demo.GrowNeighbors(world, Trip.Neighbors);
         Demo.Prepare(world, "town", Trip.People, Trip.SecondsBefore);
         return new(world, new SaveHeader { Speed = 1 }, true, IsTrip: true);
     }

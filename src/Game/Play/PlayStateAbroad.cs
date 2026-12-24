@@ -9,9 +9,23 @@ namespace Terra.Game.Play;
 internal sealed partial class PlayState
 {
     private int _chosen;
+    private IReadOnlyList<int> _known = [];
+    private (SimWorld? Of, long Tick) _knownAt;
 
     /// <summary>The other cities that we know: see <see cref="NeighborNews.Known"/>.</summary>
-    public IReadOnlyList<int> Neighbors => NeighborNews.Known(Whole);
+    /// <remarks>The screen asks many times in each picture, and only a tick can change the answer.</remarks>
+    public IReadOnlyList<int> Neighbors
+    {
+        get
+        {
+            var now = (Whole, Whole.Now);
+            if (_knownAt != now)
+            {
+                (_knownAt, _known) = (now, NeighborNews.Known(Whole));
+            }
+            return _known;
+        }
+    }
 
     /// <summary>The neighbor of the page: the last one that the player opened, or the first one. It is null for a city that is alone.</summary>
     public int? Neighbor => Neighbors is { Count: > 0 } known ? known.Contains(_chosen) ? _chosen : known[0] : null;

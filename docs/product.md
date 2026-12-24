@@ -255,9 +255,9 @@ The person wants to explore this part. [P] The coins come with #353, #354 and #3
 - A mark on the ground under the pointer, and a band in the panel, show whose a thing is. No flag is as large as a house. A few banners hang where a real city had them, also in our own city. [P] The mark has the color of that city, and red is only for an enemy. The pennants of today go away. [A] (#360)
 - The screen counts only our city. A click on a thing of another city shows a panel with no orders. [A]
 - Up to five cities of the computer share the land with us, as far as it has room. The player chooses their number and their civilizations. [P] One neighbor stays the first choice, because it is the calm start that we know best. [A]
-- Each neighbor starts at least 80 m from every other city, with water, wood and good soil near it. A land with less room says how many cities fit, and takes no more. [A]
-- More neighbors do not mean more noise. The cities share the time of the player, so about two to four messengers come in a year, whatever the number of the neighbors. The one that waited the longest comes first. [P, the numbers A]
-- The neighbors also visit each other. They trade, help, complain and close their doors with the same rules, and the page of the relation shows it. [P] Such a trade needs two carriers at most, so their people have time for home. [A]
+- Each neighbor starts on flat grass near fresh water, at least 160 m from every other city. Places with good soil, stone near them and few trees come first. A land with less room says how many cities fit, and takes no more. [A]
+- More neighbors do not mean more noise. The cities share the time of the player, so about two to four messengers come in a year, whatever the number of the neighbors. The one that waited the longest comes first. [A]
+- The neighbors also visit each other. They trade, help, complain and close their doors with the same rules, and the page of the relation shows it. Two carriers walk for such a trade, so their people have time for home. Only for hungry people more of them bring food. [A]
 - Each neighbor has a flag with its own color, form and figure, on its houses, on the map and on the panels. Its people wear that color. So a player who sees colors badly still knows whom it is. [A] The first neighbor is blue, as before. [A]
 - The borders are visible while the player holds a building, looks at the relation, or selects a foreign thing. They are faint from far. A building on foreign land is yellow, and the text beside the pointer says that they will complain. [A]
 - A messenger speaks in the panel of the selection, and each answer shows its likely result before the click. The time goes on. [A]
@@ -323,7 +323,7 @@ The person wants to explore this part. [P] The coins come with #353, #354 and #3
 - The page shows only what works today. A new choice comes with its part of the game. The two choices of the view are behind "More". [A]
 - With fog or with a map to explore, only the cities that we met have a flag in the bar and a page. Before we meet anybody, there is one flag with no name, so nothing tells how many there are. [A]
 - With fog or with a map to explore, the page does not show where the neighbors start. With a map to explore, it shows only the land around the first huts. [A]
-- The page remembers only a choice that is not the first option. So a player who never chose follows a better first option. [A]
+- The page remembers only a choice that is not the usual option. So a player who never chose follows a better usual option. [A]
 - One click starts a good game, and the page remembers the choices of the last one. It does not remember the number of a new land, so each new game is another land. [A]
 - A curtain leads from the menu into a city. It enters from left to right, shows progress and a tip, and leaves in the same direction. [P] (#328)
 - The last city lives behind the start menu, and "Continue" enters it with no break. [P] Behind the menu, nobody gets hungry, no goods change and no time passes. Only the game moves this camera. [A] (#334, #302)

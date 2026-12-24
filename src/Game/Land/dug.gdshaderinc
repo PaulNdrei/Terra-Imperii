@@ -3,15 +3,19 @@
 uniform sampler2D dug_map : repeat_disable, filter_linear;
 uniform float dug_length = 1.0;
 
-const vec3 CUT = vec3(0.86, 0.81, 0.71);
-const vec3 PIT = vec3(0.46, 0.40, 0.32);
+const vec3 CUT = vec3(0.86, 0.80, 0.69);
+const vec3 PIT = vec3(0.50, 0.43, 0.35);
 
-// Poor rock has more grass on it. Where people dug, fresh pale cuts and dark holes cover it.
+// Poor rock has more grass on it. Where people dug, the fresh rock is pale and lies in steps, with a dark foot at each.
 vec3 dug_rock(vec3 rock, vec3 grass, vec2 place, float large, float small, float height) {
 	vec2 dug = texture(dug_map, (place + 1.0) / dug_length).rg;
 	rock = mix(rock, grass, smoothstep(0.42, 0.62, large + small * 0.2 - dug.g * 0.55) * 0.75);
-	float broken = smoothstep(0.62, 0.40, large * 0.6 + small * 0.4 + (1.0 - dug.r) * 0.55);
-	float hole = smoothstep(0.55, 0.40, small + (1.0 - dug.r) * 0.35) * broken;
-	float shelf = 0.94 + 0.06 * sin(height * 9.0 + large * 5.0);
-	return mix(mix(rock, CUT * shelf, broken * 0.85), PIT, hole * 0.55);
+	float open = smoothstep(0.30, 0.75, dug.r * 1.1 + (0.5 - large) * 0.7) * smoothstep(0.0, 0.15, dug.r);
+	float rise = height * 0.8 + large * 2.2 + small * 0.12;
+	float along = fract(rise);
+	// Far away, the steps are thinner than a pixel, so only their mean stays.
+	float clear = 1.0 - smoothstep(0.10, 0.35, fwidth(rise));
+	float foot = mix(0.22, 1.0 - smoothstep(0.0, 0.45, along) * (1.0 - smoothstep(0.97, 1.0, along)), clear);
+	float top = mix(0.97, 0.90 + 0.13 * along, clear);
+	return mix(rock, mix(CUT * top * (0.88 + small * 0.24), PIT, foot * 0.5), open * 0.9);
 }

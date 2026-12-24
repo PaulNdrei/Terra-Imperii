@@ -11,6 +11,7 @@ using Terra.Sim.Living;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Saves;
+using Terra.Sim.Sight;
 using Terra.Sim.Tests.Cities;
 using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
@@ -46,6 +47,18 @@ public sealed class RaidTests : RaidTown
         // The next one does not come soon.
         _town.Run(3 * Day);
         Assert.Null(Raid);
+    }
+
+    // A new game begins with fog. The soldiers know the way from the messengers.
+    [Fact]
+    public void With_fog_the_soldiers_also_find_the_store()
+    {
+        Sights.Begin(World, new(IsMapKnown: true, HasFog: true));
+        _town.Until(() => Outlook.Knows(World, _city, 0), 6 * Day);
+        Refuse();
+        _town.Until(() => Wars.IsOn(World, 0, _city), 6 * Day);
+        var store = Ownership.All<Stock>(World, 0).Select(item => World.Get<Building>(item.Entity)).First(item => item.Type == BuildingType.Store);
+        _town.Until(() => Soldiers.Any(person => Aim.Apart(World.Get<Position>(person), store.Entrance.Center) < 12_000), Day);
     }
 
     [Fact]

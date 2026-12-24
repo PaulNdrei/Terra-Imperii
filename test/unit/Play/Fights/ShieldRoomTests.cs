@@ -1,9 +1,11 @@
 using System.Numerics;
 using Terra.Play.Direct;
+using Terra.Play.Fights;
 using Terra.Sim.Citizens;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Sight;
 using Terra.Sim.Tests.Combat;
 using Xunit;
 
@@ -32,6 +34,18 @@ public sealed class ShieldRoomTests
             Assert.InRange(AttackTimes.Miss(Weapons.Of(_arena.World.Get<Hands>(me)), (Attack)blow.Act.Amount, 1_400), 0, 200);
         }
         Assert.True(_arena.World.Has<Hands>(foe));
+    }
+
+    // A ring in the fog would tell where the enemy is.
+    [Fact]
+    public void An_enemy_whom_nobody_sees_has_no_mark()
+    {
+        var (near, far) = (_arena.Person(62_000, 60_000, _arena.Them, Good.Sword), _arena.Person(120_000, 120_000, _arena.Them, Good.Sword));
+        _arena.Person(60_000, 60_000);
+        Assert.True(Foes.IsFoe(_arena.World, far.Id));
+        Sights.Begin(_arena.World, new(IsMapKnown: true, HasFog: true));
+        Assert.True(Foes.IsFoe(_arena.World, near.Id));
+        Assert.False(Foes.IsFoe(_arena.World, far.Id));
     }
 
     [Fact]

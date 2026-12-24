@@ -83,6 +83,9 @@ public sealed class DealWordTests
         draft.ChangeRhythm();
         Assert.Equal(DealPart.MostEachSeason, draft.Chosen(true, Wood)!.Loads);
         Assert.Equal("No more than 4 trips in one season.", DealWords.Hint(town.World, English, draft));
+        draft.Clear();
+        draft.Change(true, Wood, 13);
+        Assert.Equal("No more than 12 trips for one good.", DealWords.Hint(town.World, English, draft));
     }
 
     [Fact]
@@ -100,6 +103,16 @@ public sealed class DealWordTests
         Assert.DoesNotContain("doors", DealWords.Cost(town.World, English, false), StringComparison.Ordinal);
         Assert.Contains("doors", DealWords.Cost(town.World, English, true), StringComparison.Ordinal);
 
+        // A deal that nobody of us can break has no such cost.
+        var draft = new DealDraft(town.City);
+        Assert.Null(DealWords.Cost(town.World, English, draft));
+        draft.Change(false, Wood, 1);
+        Assert.Null(DealWords.Cost(town.World, English, draft));
+        draft.Change(true, Wood, 1);
+        Assert.DoesNotContain("doors", DealWords.Cost(town.World, English, draft), StringComparison.Ordinal);
+        draft.Toggle(false, DealPart.Peace);
+        Assert.Contains("doors", DealWords.Cost(town.World, English, draft), StringComparison.Ordinal);
+
         // With one neighbor, nobody else hears of it.
         Assert.DoesNotContain("other cities", DealWords.Cost(town.World, English, true), StringComparison.Ordinal);
         town.Town.City(60, 20, "Cumae");
@@ -107,21 +120,35 @@ public sealed class DealWordTests
     }
 
     [Fact]
-    public void The_last_end_is_not_always_the_last_row()
+    public void A_place_for_ever_has_no_last_day()
     {
         var town = new DealTown();
-        town.Agree(0, [DealPart.Goods(Good.Wood, 1)]);
-        town.Agree(town.City, [DealPart.Peace]);
-        var rows = DealWords.Rows(town.World, English, town.City);
-        Assert.True(rows[0].End > rows[1].End);
-        Assert.Equal(rows[0].Until, DealWords.LastEnd(rows));
+        var house = town.Guest(true);
+        town.Agree(town.City, [DealPart.Land(house.Id)]);
+        Assert.Equal("The place of the hut for ever", Assert.Single(Assert.Single(DealWords.Rows(town.World, English, town.City)).Gets));
+    }
+
+    // The rules can still say no, for example when nobody is free to go.
+    [Fact]
+    public void The_new_deal_stays_on_the_page_until_a_messenger_has_it()
+    {
+        var town = new DealTown();
+        var draft = new DealDraft(town.City);
+        draft.Change(true, Wood, 2);
+        Assert.False(draft.IsOnTheWay(town.World));
+        Assert.False(draft.IsEmpty);
+        town.Town.Order(draft.Order);
+        town.Run(1);
+        Assert.True(draft.IsOnTheWay(town.World));
+        Assert.True(draft.IsEmpty);
+        Assert.False(draft.IsOnTheWay(town.World));
     }
 
     [Fact]
     public void A_notice_about_a_deal_opens_the_page_with_the_reason()
     {
         Terra.Play.Words.Notice Of(NoticeKind kind) => new("", 0, Key: $"notice.{kind}");
-        Assert.All((NoticeKind[])[NoticeKind.DealAgreed, NoticeKind.DealRefused, NoticeKind.DealLapsed, NoticeKind.WarNear], kind =>
+        Assert.All((NoticeKind[])[NoticeKind.DealAgreed, NoticeKind.DealRefused, NoticeKind.DealLapsed, NoticeKind.PartLapsed, NoticeKind.WarNear], kind =>
             Assert.True(RelationWords.IsOnThePage(Of(kind)) && RelationWords.IsAboutDeals(Of(kind))));
         Assert.False(RelationWords.IsAboutDeals(Of(NoticeKind.DoorsClosed)));
     }
@@ -221,11 +248,11 @@ public sealed class DealWordTests
         var deal = town.Agree(0, [DealPart.Goods(Good.Wood, 2)], DealPart.Peace);
         var row = Assert.Single(DealWords.Rows(town.World, English, town.City));
         Assert.Equal(deal.Id, row.Id);
-        Assert.Equal("4 logs (2 trips to go)", Assert.Single(row.Gives));
-        Assert.Equal("Peace", Assert.Single(row.Gets));
 
-        // Four seasons to carry, and the winter does not count.
-        Assert.Equal(("Spring, year 1", "Summer, year 2"), (CityWords.Date(English, town.World.Now), row.Until));
+        // Four seasons to carry, and the winter does not count. The peace ends after one year, so it has its own end.
+        Assert.Equal("Spring, year 1", CityWords.Date(English, town.World.Now));
+        Assert.Equal("4 logs. Trips to go: 2. Until: Summer, year 2", Assert.Single(row.Gives));
+        Assert.Equal("Peace. Until: Spring, year 2", Assert.Single(row.Gets));
 
         // The page of the neighbor lists only the trade of each day.
         Assert.Empty(RelationWords.Deals(town.World, English, town.City));
@@ -313,12 +340,12 @@ public sealed class DealWordTests
         var entity = town.World.Create();
         town.World.Set(entity, Offer(town.City, 0, [DealPart.Peace], [DealPart.Goods(Good.Wood, 2)], DealState.Refused, Calendar.TicksPerDay * 2));
         var name = RelationWords.Name(town.World, town.City);
-        Assert.Equal($"{name} said its last word. The last day: Autumn, year 1. Then a war begins. A deal stops it. They want: 4 logs.", RelationWords.Summary(town.World, English, town.City));
+        Assert.Equal($"{name} said its last word. The last day: Autumn, year 1. Then a war begins. Peace stops it, or what they want: 4 logs.", RelationWords.Summary(town.World, English, town.City));
         Assert.Equal(Terra.Play.Words.Level.Bad, RelationWords.LevelOf(town.World, town.City));
         town.World.Destroy(entity);
         Wars.Begin(town.World, town.City, 0);
         Assert.Equal(("There is a war", true), RelationWords.StanceOf(town.World, English, town.City));
-        Assert.Equal($"There is a war with {name}. A deal can end it at any time.", RelationWords.Summary(town.World, English, town.City));
+        Assert.Equal($"There is a war with {name}. A peace can end it at any time.", RelationWords.Summary(town.World, English, town.City));
     }
 
     [Theory]
@@ -342,7 +369,7 @@ public sealed class DealWordTests
     {
         var keys = Enum.GetValues<Objection>().Select(why => $"deal.hint.{why}")
             .Concat(Enum.GetValues<Objection>().Where(why => why != Objection.None).Select(why => $"deal.reply.{why}"))
-            .Concat(Named.SelectMany(kind => (string[])[$"deal.part.{kind}", $"deal.help.{kind}"]))
+            .Concat(Named.SelectMany(kind => (string[])[$"deal.part.{kind}", kind == DealKind.View ? "deal.help.View.ours" : $"deal.help.{kind}"]))
             .Concat(Buttons.SelectMany(key => (string[])[key, $"{key}.help"]));
         Assert.Equal([], keys.Where(key => !English.Has(key)));
     }

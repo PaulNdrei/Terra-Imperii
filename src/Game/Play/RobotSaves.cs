@@ -25,7 +25,7 @@ internal sealed partial class Robot
         switch (words[0])
         {
             case "remember":
-                _remembered = (play.World.Now, play.World.StateHash());
+                _remembered = (play.World.Now, play.Clock.Whole.StateHash());
                 return true;
             case "disk":
                 Disk(words[1] == "full");
@@ -94,7 +94,7 @@ internal sealed partial class Robot
 
         // `says:achievements.exported`: these words are on the screen, up to their first value.
         "says" => play.Texts[key].Split('{')[0] is var words && Of<Label>().Any(label => label.IsVisibleInTree() && label.Text.StartsWith(words, StringComparison.Ordinal)),
-        "same" => (play.World.Now, play.World.StateHash()) == _remembered,
+        "same" => (play.World.Now, play.Clock.Whole.StateHash()) == _remembered,
         "saved" => GetParent().GetChildren().OfType<SaveKeeper>().Single().Written >= number,
         "chosen" => Of<LandCard>().Any(card => card.IsChosen && card.Place == key),
         "place" => NewGame.Maps.FirstOrDefault(IsHere) == (key == "none" ? null : key),
@@ -106,7 +106,7 @@ internal sealed partial class Robot
         "option" => Of<SetupRow>().Any(row => row.Shows(key)),
         "civilization" => Culture.Of(play.World).ToString() == key,
         "opened" => WebLink.Last == key,
-        "menu" => GetTree().Root.FindChildren("*", owned: false).OfType<MenuLayer>().Any(menu => menu.Visible) == (number > 0),
+        "menu" => GetTree().Root.FindChildren("*", owned: false).OfType<MenuLayer>().Any(menu => menu.IsOpen) == (number > 0),
         _ => null,
     };
 

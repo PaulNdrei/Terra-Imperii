@@ -33,16 +33,17 @@ public sealed record CityState(int FoodDays, Level Food, int FuelDays, Level Fue
         { Severity: Severity.Danger, Kind: NoticeKind.Thirsty or NoticeKind.Freezing or NoticeKind.Unhappy } or { Kind: NoticeKind.LittleFood, Count: > 0 });
         return new(
             Pantry.FoodDays(world), Worst(NoticeKind.LittleFood),
-            Pantry.FuelDays(world), Worst(NoticeKind.Freezing) == Level.Bad ? Level.Bad : Worst(NoticeKind.LittleFuel),
+            Pantry.FuelDays(world), Worst(NoticeKind.Freezing) == Level.Bad ? Level.Bad : LevelOf(RuleNotices.MissingLogs(world)),
             mood, isDanger ? Level.Bad : MoodWords.LevelOf(mood),
             people, beds, Worst(NoticeKind.NoHome) != Level.Good ? Level.Bad : people >= beds || Worst(NoticeKind.HomesFull) != Level.Good ? Level.Low : Level.Good);
 
-        Level Worst(NoticeKind kind) =>
-            world.All<Terra.Sim.Notices.Notice>().FirstOrDefault(item => item.Component.Kind == kind).Component switch
-            {
-                null => Level.Good,
-                { Severity: Severity.Danger } => Level.Bad,
-                _ => Level.Low,
-            };
+        Level Worst(NoticeKind kind) => LevelOf(RuleNotices.Find(world, kind));
+
+        static Level LevelOf(Terra.Sim.Notices.Notice? notice) => notice switch
+        {
+            null => Level.Good,
+            { Severity: Severity.Danger } => Level.Bad,
+            _ => Level.Low,
+        };
     }
 }

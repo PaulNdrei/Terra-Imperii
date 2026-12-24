@@ -25,6 +25,7 @@ def build(m):
     m.marker("Door", 0, -5.9, 0)
     m.work((2.4, 0.75, 0.02, 90))
     m.marker("Store", -3.7, 3.1, 0.12)
+    m.marker("StockWool_3x2x2_each4", -5.15, 2.46, 0.13)
     room = stages.Shape(walls.rectangle(HX0, HY0, HX1, HY1), H, 1.0, "y", door=(0, 2.9))
     stages.brick_site(m, room, scaffold=((0, 0),))
     for part, rows in zip(m.stages, (1, 2, 4)):

@@ -47,7 +47,7 @@ internal sealed partial class FlockView(GameClock clock, LandView land, CityView
         if (!_groups.TryGetValue(fold.Id, out var group))
         {
             var (pen, floor) = (PenOf(view.Transform, view.Model.Fit, view.Model.Ground.Size), view.Position.Y);
-            var shapes = new HerdView(land, [.. Enumerable.Range(0, flock.Count).Select(KindOf)], (x, z) => pen.Covers(new(x, z)) ? Mathf.Max(land.HeightAt(x, z), floor) : land.HeightAt(x, z));
+            var shapes = new HerdView(land, [.. Enumerable.Range(0, flock.Count).Select(KindOf)], (x, z) => pen.Covers(new(x, z)) ? Mathf.Max(land.FloorAt(x, z), floor) : land.FloorAt(x, z));
             AddChild(shapes);
             _groups[fold.Id] = group = new(shapes, new Herd(flock.Count, fold.Id), pen, [.. Enumerable.Range(0, flock.Count).Select(i => new Look(HabitOf(shapes.ModelOf(i), (fold.Id * 31) + i)))]);
         }
@@ -85,7 +85,7 @@ internal sealed partial class FlockView(GameClock clock, LandView land, CityView
         var wish = look.Runs ? Wish.Flee : sheep.Goes ? Wish.Go : sheep.Rests ? Wish.Rest : Wish.Calm;
         look.Habit.Live(wish, step, metres / size);
         sheep.MayGo = look.Habit.Goes || look.Habit.Act is Act.Stand or Act.Listen;
-        group.Shapes.Set(number, new(new(sheep.At.X, land.HeightAt(sheep.At.X, sheep.At.Y), sheep.At.Y), Mathf.Atan2(sheep.Ahead.X, sheep.Ahead.Y), size, 1, look.Habit.Act, look.Habit.Moment, 0, 0, 0, look.Bare));
+        group.Shapes.Set(number, new(new(sheep.At.X, land.FloorAt(sheep.At.X, sheep.At.Y), sheep.At.Y), Mathf.Atan2(sheep.Ahead.X, sheep.Ahead.Y), size, 1, look.Habit.Act, look.Habit.Moment, 0, 0, 0, look.Bare));
     }
 
     // From the plan of the art script, where y goes to the back, to the land.

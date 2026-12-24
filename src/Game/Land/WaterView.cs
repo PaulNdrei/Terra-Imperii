@@ -13,13 +13,18 @@ internal sealed partial class WaterView : Node3D
     public WaterView(Relief relief, ShaderMaterial material, WaterLook look)
     {
         _material = material;
-        void Give(string name, string code) => material.SetShaderParameter(name, new Color(code) is var color ? new Vector3(color.R, color.G, color.B) : default);
-        Give("river_edge", look.RiverEdge);
-        Give("river_deep", look.RiverDeep);
-        Give("sea_edge", look.SeaEdge);
-        Give("sea_middle", look.SeaMiddle);
-        Give("sea_deep", look.SeaDeep);
+        Paint(material, look);
+        Give(material, "sea_edge", look.SeaEdge);
+        Give(material, "sea_middle", look.SeaMiddle);
+        Give(material, "sea_deep", look.SeaDeep);
         WaterMesh.Build(this, relief, material);
+    }
+
+    /// <summary>The colors of the river, also for a canal.</summary>
+    public static void Paint(ShaderMaterial material, WaterLook look)
+    {
+        Give(material, "river_edge", look.RiverEdge);
+        Give(material, "river_deep", look.RiverDeep);
     }
 
     public override void _Process(double delta)
@@ -29,5 +34,11 @@ internal sealed partial class WaterView : Node3D
             _isLiving = Picture.Details.HasLivingWater;
             _material.SetShaderParameter("living", _isLiving.Value);
         }
+    }
+
+    private static void Give(ShaderMaterial material, string name, string code)
+    {
+        var color = new Color(code);
+        material.SetShaderParameter(name, new Vector3(color.R, color.G, color.B));
     }
 }

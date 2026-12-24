@@ -31,6 +31,18 @@ def build(m):
     m.marker("Door", 0, Y0 - 2.9, 0)
     m.work((0, Y0 - 1.0, FLOOR), (0, 0.6, FLOOR, 180))
     m.marker("Store", 0, 3.4, FLOOR)
+    # Wood and stone are too heavy for the floor. They stand beside the walls, so the site is wider than the model. The
+    # rest stays dry in the bays, at the two sides of the way through the middle.
+    m.marker("Corner1", -5.494, -7.518, 0)
+    m.marker("Corner2", 6.271, 6.6, 0)
+    m.marker("StockWood_3x1x8_posts_apart120_blocks4", 5.682, -3.048, 0, 90)
+    m.marker("StockStone_3x1x4_each2_blocks4", -5.2, -3.989, 0, 90)
+    m.marker("StockGrain_6x3x2_each3", -3.024, 3.211, FLOOR, 90)
+    m.marker("StockFlour_6x3x2_each3", -3.024, -0.812, FLOOR, 90)
+    m.marker("StockBread_4x2x2", 3.035, 0.658, FLOOR, 90)
+    m.marker("StockTool_1x5x16", 3.153, -2.459, FLOOR)
+    m.marker("StockWool_2x2x2_each10", 3.153, 2.894, FLOOR)
+    m.marker("StockClothes_2x2x2_each10", 1.8, -2.4, FLOOR)
     stages.brick_site(m, stages.Shape(corners, H, 2.1, "y"))
 
 

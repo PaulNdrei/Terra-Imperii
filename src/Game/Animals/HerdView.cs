@@ -37,7 +37,7 @@ internal sealed partial class HerdView : Node3D
     /// <param name="ground">The height where a foot stands. Without it, that is the land.</param>
     public HerdView(LandView land, string[] names, Func<float, float, float>? ground = null)
     {
-        (_land, _ground) = (land, ground ?? land.HeightAt);
+        (_land, _ground) = (land, ground ?? land.FloorAt);
         _bodies = [.. names.Select(name => new AnimalBody(AnimalModel.Of(name)))];
         _width = _bodies.Max(body => body.Model.Parents.Length) * 3;
         _rows = new float[_width * 4 * names.Length];

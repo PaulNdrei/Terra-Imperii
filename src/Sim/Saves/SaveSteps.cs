@@ -69,7 +69,10 @@ internal static class SaveSteps
         // 15: what the player chose before the game. An old city does not know it.
         _ => { },
 
-        // 16: soldiers of a neighbor who come, and the words before it. An old city has none.
+        // 16: a traveller says why nobody comes. An old city waits a season for the first one.
+        _ => { },
+
+        // 17: soldiers of a neighbor who come, and the words before it. An old city has none.
         saved =>
         {
             const string Weapon = "Terra.Sim.Combat.Weapon";

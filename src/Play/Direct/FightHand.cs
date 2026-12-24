@@ -5,6 +5,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
 using Terra.Sim.Goods;
 
 namespace Terra.Play.Direct;
@@ -124,7 +125,8 @@ public sealed class FightHand(World world, int person)
         {
             var way = PlaceOf(other) - at;
             var apart = way.Length();
-            if (Ownership.Of(world, other) == city || apart > most || apart < 0.01f || Vector2.Dot(way / apart, front) < wide || !Body.IsAdult(citizen, world.Now))
+            if (Ownership.Of(world, other) == city || apart > most || apart < 0.01f || Vector2.Dot(way / apart, front) < wide || !Body.IsAdult(citizen, world.Now)
+                || world.Has<Traveller>(other))
             {
                 continue;
             }

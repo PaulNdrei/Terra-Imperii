@@ -10,6 +10,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
+using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Tests.Combat;
@@ -162,5 +163,16 @@ public sealed class FightOrderTests
         Assert.False(hand.HasShield);
         Assert.False(hand.HasSling);
         Assert.True(World.IsForeign(World.All<Sim.Cities.Owner>()[0].Entity.Id));
+    }
+
+    // A traveller has no city that could answer, and only passes by.
+    [Fact]
+    public void Nobody_attacks_a_traveller()
+    {
+        var (me, traveller) = (_arena.Person(60_000, 60_000, weapon: Good.Sword), _arena.Person(61_200, 60_000, _arena.Them));
+        World.Set(traveller, new Traveller(GrowthPart.Beds, new(0, 0), 0));
+        var answer = new SmartClick(World).Attack([me.Id], traveller.Id, new(61_200, 60_000))!;
+        Assert.Equal((Answer.No, "order.no-traveller"), (answer.Answer, answer.Text));
+        Assert.Equal(0, new FightHand(World, me.Id).Strike(new(60, 60), new(1, 0)).Blow!.Act.Target);
     }
 }

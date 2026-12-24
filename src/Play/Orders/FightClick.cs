@@ -3,6 +3,7 @@ using Terra.Play.Selections;
 using Terra.Sim.Actions;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 
@@ -51,6 +52,10 @@ internal static class FightClick
         if (kind is { Thing: Thing.Child, IsForeign: true })
         {
             return Response.No("order.no-child");
+        }
+        if (world.Has<Traveller>(new(target)))
+        {
+            return Response.No("order.no-traveller");
         }
         if (kind is { IsPerson: true, IsForeign: true })
         {

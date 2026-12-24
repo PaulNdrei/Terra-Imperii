@@ -18,10 +18,10 @@ look theirs:0,14
 right theirs:0,14
 expect their-houses:0
 key Space
-speed 20
-until met:1 90
-# On a slow computer, the robot looks only sometimes, and our person does not stay for long.
-speed 4
+# On a slow computer, the robot looks only sometimes, and our person does not stay for long. So the time goes not too fast.
+speed 6
+until beside:16 200
+expect met:1
 until strangers:1 60
 until old-news:0 60
 expect their-houses:1

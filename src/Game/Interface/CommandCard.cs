@@ -97,7 +97,7 @@ internal sealed partial class CommandCard : MarblePlate
             grid.AddChild(button);
         }
         grid.AddChild(new SlotButton(Slot, "Esc", () => _play.SetMode(Mode.Normal), sign: Sign.Close) { IsBare = true, Tip = () => new(Texts["command.close"], Key: "Esc") });
-        var tabs = Style.Row(4, Style.Text(Texts.KeyOf(KeyActions.NextPage), Style.Small, Style.SoftInk));
+        List<Control> tabs = [];
         for (var i = 0; i < BuildMenu.Pages.Count; i++)
         {
             var number = i;
@@ -105,13 +105,13 @@ internal sealed partial class CommandCard : MarblePlate
             {
                 continue;
             }
-            tabs.AddChild(TipLayer.For(
+            tabs.Add(TipLayer.For(
                 new PageTab(Texts[$"menu.{BuildMenu.Pages[i].Name}"], i == _play.Page, () => _play.Turn(number)) { Name = $"Page{i}" },
                 () => new(Texts["menu.page"], Texts[BuildMenu.PagesHelp(_play.World)], Key: Texts.KeyOf(KeyActions.NextPage))));
         }
         var title = Style.Text(Texts[isChange ? "command.replace" : "command.build"], Style.Name, Style.TerracottaDark, true);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        return Style.Column(6, Style.Row(8, title, tabs), grid);
+        return Style.Column(6, Style.Row(8, title, Style.KeyChip(Texts.KeyOf(KeyActions.NextPage)), new SlotStrip(tabs)), grid);
     }
 
     private Tip TipOf(Design design, KeyAction action)
@@ -193,10 +193,17 @@ internal sealed partial class PageTab : PanelContainer
     public PageTab(string text, bool isOpen, Action press, int size = Style.Small)
     {
         _press = press;
-        var box = Style.Box(isOpen ? Style.StoneActive : Colors.Transparent, isOpen ? Style.Terracotta : Colors.Transparent);
-        box.SetContentMarginAll(2);
-        box.ContentMarginLeft = box.ContentMarginRight = 9;
-        AddThemeStyleboxOverride("panel", box);
+        void Paint(bool isLight)
+        {
+            var box = Style.Box(isOpen ? Style.StoneActive : isLight ? Style.StoneLight : Colors.Transparent, isOpen || isLight ? Style.Terracotta : Colors.Transparent);
+            box.SetContentMarginAll(2);
+            box.ContentMarginLeft = box.ContentMarginRight = 9;
+            AddThemeStyleboxOverride("panel", box);
+        }
+
+        Paint(false);
+        MouseEntered += () => Paint(true);
+        MouseExited += () => Paint(false);
         MouseDefaultCursorShape = CursorShape.PointingHand;
         AddChild(Style.Text(text, size, isOpen ? Style.Ink : Style.SoftInk));
     }

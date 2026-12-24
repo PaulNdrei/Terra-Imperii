@@ -85,7 +85,7 @@ public sealed class CharacterTests
         int Loads(int most, int size, Entity place)
         {
             town.World.Set(new Entity(city), new Character(50, most, 50));
-            return Market.Price(town.World, city, 0, new(city, 0, GrievanceCause.Building, Zone.West, place.Id, default!, size, Talks.None, 0)).Loads;
+            return Market.Price(town.World, city, StoreNews.Look(town.World, city, 0), new(city, 0, GrievanceCause.Building, Zone.West, place.Id, default!, size, Talks.None, 0)).Loads;
         }
 
         Assert.True(Loads(90, 30, quarry) > Loads(10, 30, quarry));

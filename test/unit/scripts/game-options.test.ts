@@ -13,6 +13,7 @@ test("the game gets the whole path of a save, and all other options as they are"
 
 test("a save that is not there stops the script before the game waits for it", () => {
   expect(() => gameOptions(["--save=no-such-city.terra"])).toThrow("There is no save");
+  expect(() => gameOptions(["--save="])).toThrow("There is no save");
 });
 
 test("the check of the motion builds no town in a save", () => {

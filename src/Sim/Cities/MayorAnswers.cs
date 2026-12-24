@@ -20,13 +20,14 @@ internal static class MayorAnswers
     }
 
     // The best manners come first in the list. The city gives goods only when as much stays for its own people, and it
-    // keeps the only building of a kind. The last answer never costs anything.
+    // keeps the last open building of a kind. The last answer never costs anything.
     private static Choice Choose(World world, int city, Journey journey) => journey.Choices.FirstOrDefault(
-        choice => choice == Choice.TakeAway ? !IsTheOnlyOne(world, city, journey)
+        choice => choice == Choice.TakeAway ? !IsTheLast(world, city, journey)
             : !Journey.TakesGoods(choice) || JourneySteps.InStores(world, city, journey.Gets.Good) >= 2 * journey.Price.Amount,
         journey.Choices[^1]);
 
-    private static bool IsTheOnlyOne(World world, int city, Journey journey) =>
+    private static bool IsTheLast(World world, int city, Journey journey) =>
         world.TryGet<Grievance>(new(journey.Subject), out var wrong) && Grievances.BuildingOf(world, wrong) is { } building
-        && Ownership.All<Building>(world, city).Count(item => item.Component.Type == world.Get<Building>(building).Type) == 1;
+        && !Ownership.All<Building>(world, city).Any(item => item.Entity != building
+            && item.Component.Type == world.Get<Building>(building).Type && Storage.IsReady(world, item.Entity));
 }

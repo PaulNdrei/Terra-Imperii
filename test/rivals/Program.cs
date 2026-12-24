@@ -61,15 +61,15 @@ int Compare()
 
 int Quick()
 {
-    var lands = Lands(1, QuickLands);
-    var games = Play(lands, Mayors.Now, Mayors.Now, QuickYears);
+    var (lands, years) = (Lands(1, QuickLands), Number("years", QuickYears));
+    var games = Play(lands, Mayors.Now, Mayors.Now, years);
     var dead = games.SelectMany(game => game.Cities).Where(city => city.Died != null).ToArray();
     foreach (var city in dead)
     {
-        Console.WriteLine($"Land {city.Land}: the city in place {city.Place + 1} died out on day {city.Died}. See `bun run rivals watch {city.Land} {Mayors.Now.Name} --years={QuickYears}`.");
+        Console.WriteLine($"Land {city.Land}: the city in place {city.Place + 1} died out on day {city.Died}. See `bun run rivals watch {city.Land} {Mayors.Now.Name} --years={years}`.");
     }
     var fewest = games.SelectMany(game => game.Cities).MinBy(city => city.People)!;
-    Console.WriteLine($"{Mayors.Now.Name}: {games.Length} lands, {QuickYears} years, {dead.Length} cities died out. The smallest one has {fewest.People} people (land {fewest.Land}, place {fewest.Place + 1}).");
+    Console.WriteLine($"{Mayors.Now.Name}: {games.Length} lands, {years} years, {dead.Length} cities died out. The smallest one has {fewest.People} people (land {fewest.Land}, place {fewest.Place + 1}).");
     // A land that nobody played proves nothing.
     return dead.Length == 0 && games.Length == lands.Length ? 0 : 1;
 }

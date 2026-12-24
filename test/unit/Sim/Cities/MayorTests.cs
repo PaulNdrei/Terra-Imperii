@@ -76,18 +76,28 @@ public sealed class MayorTests
     }
 
     [Theory]
-    [InlineData(1, Purpose.Complain, Choice.Apologize)]
-    [InlineData(2, Purpose.Complain, Choice.TakeAway)]
-    [InlineData(1, Purpose.Warn, Choice.Refuse)]
-    public void A_mayor_does_not_take_away_the_only_building_of_its_kind(int quarries, Purpose purpose, Choice answer)
+    [InlineData("", Purpose.Complain, Choice.Apologize)]
+    [InlineData("open", Purpose.Complain, Choice.TakeAway)]
+    [InlineData("site", Purpose.Complain, Choice.Apologize)]
+    [InlineData("going away", Purpose.Complain, Choice.Apologize)]
+    [InlineData("", Purpose.Warn, Choice.Refuse)]
+    public void A_mayor_does_not_take_away_the_last_open_building_of_its_kind(string other, Purpose purpose, Choice answer)
     {
         var world = Play(_ => null, 0, [], before =>
         {
             var city = Ownership.Cities(before)[1];
-            var places = Enumerable.Range(0, quarries)
-                .Select(i => Construction.Found(before, new(BuildingType.Quarry, 30, 40 + (12 * i), 0), true, Ownership.FirstCity)).ToArray();
+            Entity Quarry(int row, bool isReady) => Construction.Found(before, new(BuildingType.Quarry, 30, row, 0), isReady, Ownership.FirstCity);
+            var quarry = Quarry(40, true);
+            if (other.Length > 0)
+            {
+                var second = Quarry(52, other != "site");
+                if (other == "going away")
+                {
+                    before.Set(second, new Demolition(0, null));
+                }
+            }
             var wrong = before.Create();
-            before.Set(wrong, new Grievance(city, Ownership.FirstCity, GrievanceCause.Building, Zone.West, places[0].Id, SmallTown.At(30, 40), 30, Talks.None, 0, 0, true));
+            before.Set(wrong, new Grievance(city, Ownership.FirstCity, GrievanceCause.Building, Zone.West, quarry.Id, SmallTown.At(30, 40), 30, Talks.None, 0, 0, true));
             before.Set(Ownership.All<Terra.Sim.Citizens.Citizen>(before, city)[0].Entity,
                 new Journey(Ownership.FirstCity, purpose, wrong.Id, Stage.Wait, 0, Load.None, new(Good.Wood, 8)));
         });

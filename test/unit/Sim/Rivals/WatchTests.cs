@@ -78,6 +78,8 @@ public sealed class WatchTests
             return entity;
         }
         // One end with no missed visit, and one after a missed visit when both had nothing more to give: nobody's fault.
+        // A long pause after offers that nobody answered says nothing about it.
+        Relations.Change(_world, _city, Ownership.FirstCity, relation => relation with { NextOffer = 4 * Outcomes.OfferPause });
         Entity[] ended = [Deal(0), Deal(1)];
         var broken = Deal(2);
         Deal(0);

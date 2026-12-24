@@ -155,8 +155,9 @@ internal sealed class CityWatch(World world, int city, int place)
             // fault. The carriers' city breaks one when it closes its doors, and the partner when the carriers came for
             // nothing too often. Then the carriers' city makes no offer for some days.
             var relation = Relations.Of(world, deal.Carrier, deal.Partner);
+            var pause = relation.NextOffer - Outcomes.OfferPause;
             int? breaker = relation.Stance == Stance.Closed ? deal.Carrier
-                : deal.Missed > 0 && relation.NextOffer >= _lookedAt + Outcomes.OfferPause ? deal.Partner
+                : deal.Missed > 0 && pause >= _lookedAt && pause <= world.Now ? deal.Partner
                 : null;
             _broken += breaker == city ? 1 : 0;
             _events.Add(breaker == null ? "a deal ends" : breaker == city ? "breaks a deal" : "the other city breaks a deal");

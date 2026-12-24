@@ -44,6 +44,9 @@ internal sealed class Woods(Ways ways)
 
     public bool CanWalk(World world, Cell from, Cell to) => ways.CanReach(world, from, to);
 
+    /// <summary>The cost of the walk, or <see cref="FlowField.NoWay"/>.</summary>
+    public int Way(World world, Cell from, Cell to) => ways.Distance(world, from, to);
+
     /// <summary>A fast look before the real way: no way is shorter than the straight line.</summary>
     public static bool MayReach(Cell tree, Cell door) =>
         10 * Math.Max(Math.Abs(tree.C - door.C), Math.Abs(tree.R - door.R)) <= Farthest;

@@ -89,6 +89,61 @@ public sealed class NeighborTests
         Assert.All(Ownership.All<Building>(town.World, city), item => Assert.NotEqual(BuildingType.Mill, item.Component.Type));
     }
 
+    // The carriers of a real city needed a third of a day for one way, and the logs lay in the forest for five days.
+    [Fact]
+    public void The_mayor_takes_the_farther_forest_when_the_near_one_is_a_long_walk_around_the_river()
+    {
+        var (town, city) = ByTheRiver();
+        Grove(town, 102, 50);
+        Grove(town, 68, 72);
+        Assert.InRange(CampOf(town, city).Column, 0, River - 1);
+    }
+
+    [Fact]
+    public void The_camp_stands_on_the_bank_of_its_trees_and_its_stores()
+    {
+        // The bank is too steep to build beside the trees. The nearest flat place is over the river.
+        var (town, city) = ByTheRiver((c, r) => 5_000 + (420 * (Math.Clamp(c - 89, 0, 9) + (c > River ? 0 : Math.Max(0, r - 58)))));
+        for (var row = 72; row < 87; row++)
+        {
+            town.Tree(River - 2, row);
+        }
+        Assert.InRange(CampOf(town, city).Column, 0, River - 1);
+    }
+
+    // A city without wood dies, so a forest far away is better than none.
+    [Fact]
+    public void The_mayor_walks_around_the_river_when_no_other_forest_is_there()
+    {
+        var (town, city) = ByTheRiver();
+        Grove(town, 102, 50);
+        Assert.InRange(CampOf(town, city).Column, River + 1, 110);
+    }
+
+    private const int River = 98;
+
+    // The only way over the river is far in the north.
+    private static (SmallTown Town, int City) ByTheRiver(Func<int, int, int>? height = null)
+    {
+        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Tool, 9), (Good.Bread, 60)],
+            ground: (c, r) => c == River && r > 4 ? Ground.River : Ground.Grass, height: height);
+        return (town, city);
+    }
+
+    private static void Grove(SmallTown town, int column, int row)
+    {
+        for (var i = 0; i < 25; i++)
+        {
+            town.Tree(column + (i % 5), row + (i / 5));
+        }
+    }
+
+    private static Building CampOf(SmallTown town, int city)
+    {
+        town.Until(() => Has(town, city, BuildingType.WoodCamp), 500);
+        return Ownership.All<Building>(town.World, city).Select(item => item.Component).First(building => building.Type == BuildingType.WoodCamp);
+    }
+
     private static bool Has(SmallTown town, int city, BuildingType type) =>
         Ownership.All<Building>(town.World, city).Any(item => item.Component.Type == type);
 

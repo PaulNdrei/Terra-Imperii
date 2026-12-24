@@ -77,7 +77,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                 || (empty.Building != null && Order(new Demolish(empty.Entity.Id)))
                 || (Has(BuildingType.Well) == 0 && Build(BuildingType.Well, 4))
                 || (Has(BuildingType.Farm) < 1 + (people / mayor.PeoplePerFarm) + (Market.Sells(world, city, [.. GoodKinds.Foods]) ? 1 : 0) && Farm())
-                || (mayor.DigsCanals && CanalRoute.ToDryFields(world, city, IsFree).FirstOrDefault(way => Canals.Check(world, way, city) == Refusal.None) is { } canal && Order(new PlaceCanal(canal)))
+                || (mayor.DigsCanals && Canal())
                 || (Has(BuildingType.Quarry) == 0 && Quarry())
                 || Kitchen(people)
                 || (Has(BuildingType.Store) < 1 + (people / mayor.PeoplePerStore) && Build(BuildingType.Store, 8))
@@ -88,6 +88,20 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
         }
 
         private int Has(BuildingType type) => _buildings.Count(item => item.Building.Type == type);
+
+        // A dry field waits for no scout: its way to the river is near the own homes. When something hidden is in the way, the
+        // order would fail, and so the mayor hears of it and goes around.
+        private bool Canal()
+        {
+            var way = CanalRoute.ToDryFields(world, city, IsFree, asKnown: true).FirstOrDefault(way => Canals.Check(world, way, city, asKnown: true) == Refusal.None);
+            if (way != null && !Vision.Of(world).IsAbsolute && !IsPossible(way))
+            {
+                way = CanalRoute.ToDryFields(world, city, IsFree).FirstOrDefault(IsPossible);
+            }
+            return way != null && Order(new PlaceCanal(way));
+        }
+
+        private bool IsPossible(CellList way) => Canals.Check(world, way, city) == Refusal.None;
 
         // From the grain to the meal. One of each step is enough, and the last step grows with the city.
         private bool Kitchen(int people)

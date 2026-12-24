@@ -111,10 +111,24 @@ public sealed class FreeTimeTests
     public void A_family_has_a_fire_while_somebody_sits_at_it_and_no_log_is_gone()
     {
         var (home, other) = (_town.Building(BuildingType.Hut, 20, 20), _town.Building(BuildingType.Hut, 30, 30));
-        _town.World.Set(_town.Settler(20, 20), new Doing(Act.Visit(Deed.Rest, home, 80), 0, 80));
+        var mother = _town.Settler(20, 20);
+        _town.World.Set(mother, new Resident(home.Id));
+        _town.World.Set(mother, new Doing(Act.Visit(Deed.Rest, home, 80), 0, 80));
         Assert.Equal([home.Id], HomeFires.Lit(_town.World));
         _town.World.Set(other, new Hearth(_town.World.Now + 10));
         Assert.Equal([home.Id, other.Id], HomeFires.Lit(_town.World).Order());
         Assert.Contains(new TownPlace(TownSound.Hearth, _town.World.Get<Position>(home)!, 1), TownEar.Listen(_town.World));
+    }
+
+    // The world of the screen has no home for a stranger while nobody looks at that house.
+    [Fact]
+    public void A_house_that_nobody_looks_at_has_no_fire_in_the_evening()
+    {
+        var house = _town.Building(BuildingType.Hut, 30, 30);
+        var stranger = _town.Person(30, 30);
+        _town.World.Set(stranger, new Doing(Act.Visit(Deed.Rest, house, 80), 0, 80));
+        Assert.Empty(HomeFires.Lit(_town.World));
+        _town.World.Set(stranger, new Resident(house.Id));
+        Assert.Equal([house.Id], HomeFires.Lit(_town.World));
     }
 }

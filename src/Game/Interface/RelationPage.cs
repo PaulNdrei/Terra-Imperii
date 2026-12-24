@@ -215,12 +215,12 @@ internal sealed partial class RelationPage : MarblePlate
         foreach (var (deal, number) in deals.Select((deal, number) => (deal, number)))
         {
             var words = Style.Column(0, Style.Paragraph(deal.Text, SideWide - 100, 14), Style.Paragraph(deal.State, SideWide - 100, 13, deal.IsWaiting ? Style.Care : Style.SoftInk));
-            var end = Words("deal.end", Sign.Close, () => _play.Give([new EndAgreement(deal.Id)]), $"EndDeal{number}");
+            var end = Words(deal.IsView ? "deal.end-view" : "deal.end", Sign.Close, () => _play.Give([new EndAgreement(deal.Id)]), $"EndDeal{number}");
             list.AddChild(deal.CanEnd ? Style.Row(8, words, end) : words);
         }
-        if (deals.Count == 0)
+        if (RelationWords.NextDeal(World, Texts, deals) is { } next)
         {
-            list.AddChild(Style.Paragraph(Texts["deal.none"], SideWide, 13, Style.SoftInk));
+            list.AddChild(Style.Paragraph(next, SideWide, 13, Style.SoftInk));
         }
         return list;
     }

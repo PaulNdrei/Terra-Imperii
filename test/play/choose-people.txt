@@ -9,9 +9,10 @@ click menu.setup.neighbor.next
 expect option:neighbor=Rome
 click setup.more
 expect option:map=known
+expect option:sight=fog
 click menu.setup.map.next
 click menu.setup.sight.next
-expect option:sight=fog
+expect option:sight=all
 click menu.place.alexandria
 expect chosen:alexandria
 expect option:people=Egypt
@@ -32,4 +33,4 @@ expect chosen:alexandria
 expect option:people=Egypt
 expect option:neighbor=Rome
 expect option:map=explore
-expect option:sight=fog
+expect option:sight=all

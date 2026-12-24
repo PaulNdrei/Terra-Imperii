@@ -3,7 +3,6 @@ const cell = 0.1;
 const radius = 0.25;
 const height = 1.7;
 const stepUp = 0.35;
-const ceiling = 3.6; // no floor of a building is so high that this part can touch a person
 const margin = 2.5; // free ground around the building
 
 type Point = readonly [number, number, number];
@@ -39,8 +38,11 @@ export class Walk {
   private readonly free = new Map<number, boolean>();
   private limit = 0;
 
-  /** triangles holds nine numbers for each triangle. */
-  constructor(triangles: ArrayLike<number>) {
+  /**
+   * triangles holds nine numbers for each triangle. Over the ceiling, no part can touch a person: raise it for a building
+   * with a higher floor.
+   */
+  constructor(triangles: ArrayLike<number>, ceiling = 3.6) {
     for (let i = 0; i < triangles.length; i += 9) {
       if (Math.min(triangles[i + 1]!, triangles[i + 4]!, triangles[i + 7]!) > ceiling) continue;
       this.add(Array.prototype.slice.call(triangles, i, i + 9) as Polygon);

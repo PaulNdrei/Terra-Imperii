@@ -81,6 +81,14 @@ public enum Move : byte
     AimBow,
     ReleaseBow,
     Salute,
+
+    // --- Free time.
+
+    /// <summary>Stands with open hands to the sky.</summary>
+    Pray,
+
+    /// <summary>Bends over a table, points at a thing and thinks about it.</summary>
+    Browse,
 }
 
 /// <summary>What the right hand holds.</summary>

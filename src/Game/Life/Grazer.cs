@@ -20,6 +20,9 @@ internal sealed class Grazer(Habit habit)
     /// <summary>The direction away from the danger, and the seconds until it looks for a free way again.</summary>
     public Vector2 Away { get; set; }
 
+    /// <summary>Where it was when it looked for a way.</summary>
+    public Vector2 Mark { get; set; }
+
     /// <summary>No way is free.</summary>
     public bool IsStuck { get; set; }
     public float Turns { get; set; }

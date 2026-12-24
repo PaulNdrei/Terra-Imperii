@@ -1,0 +1,63 @@
+using Terra.Play.Words;
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Core;
+using Terra.Sim.Sight;
+
+namespace Terra.Play.Diplomacy;
+
+/// <summary>
+/// What our people know about the neighbor. The relation itself is no secret, but the name, the place and the empty houses
+/// are news that somebody must see. Each method needs the whole world, and tells only what our people know of it.
+/// </summary>
+public static class NeighborNews
+{
+    private const int Us = Ownership.FirstCity;
+
+    /// <summary>We know one of their houses, because we saw it or because their messenger spoke of it.</summary>
+    public static bool IsMet(World whole, int city) => Sights.Knows(whole, Us, city);
+
+    /// <summary>The name of the city, or only the word "Neighbor" before we met them.</summary>
+    public static string Name(World whole, Texts texts, int city) =>
+        IsMet(whole, city) ? RelationWords.Name(whole, city) : texts["setup.neighbor"];
+
+    /// <summary>The most important thing, in one sentence.</summary>
+    public static string Summary(World whole, Texts texts, int city) =>
+        IsMet(whole, city) ? RelationWords.Summary(whole, texts, city) : texts["page.unmet"];
+
+    /// <summary>Where the camera finds the city as we know it, or null when we do not know it.</summary>
+    public static Position? Place(World whole, int city)
+    {
+        var vision = Vision.Of(whole);
+        if (vision.IsAbsolute)
+        {
+            return Ownership.Middle(whole, city);
+        }
+        Position[] houses = vision.HasFog
+            ? [.. Sights.Remembered(whole, Us).Where(item => item.City == city).Select(item => item.Building.Middle)]
+            : [.. Ownership.All<Building>(whole, city).Where(item => Sights.Of(whole, Us, item.Entity) == View.Seen).Select(item => item.Component.Middle)];
+        if (houses.Length == 0)
+        {
+            return null;
+        }
+
+        // A real house, because between the houses there can be a place that nobody saw.
+        var (x, z) = (houses.Average(house => house.X), houses.Average(house => house.Z));
+        return houses.MinBy(house => Math.Pow(house.X - x, 2) + Math.Pow(house.Z - z, 2));
+    }
+
+    /// <summary>How old our news of the place are, such as "Seen yesterday", or null while somebody looks at it.</summary>
+    public static string? Age(World whole, Texts texts, Position place)
+    {
+        if (Sights.Of(whole, Us, place) == View.Seen || Sights.LastLook(whole, Us, place) is not { } look)
+        {
+            return null;
+        }
+        var days = (int)((whole.Now / Calendar.TicksPerDay) - (look / Calendar.TicksPerDay));
+        return days == 0 ? texts["page.news.today"] : texts["page.news", days];
+    }
+
+    /// <summary>Nobody lives there any more, and one of us sees the empty houses now.</summary>
+    internal static bool IsEmpty(World whole, int city) => !Ownership.HasPeople(whole, city)
+        && (Vision.Of(whole).IsAbsolute || (Place(whole, city) is { } place && Sights.Of(whole, Us, place) == View.Seen));
+}

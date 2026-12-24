@@ -16,12 +16,16 @@ internal sealed partial class LandMap : PanelContainer
     private const int Letters = 17;
     private const int Outline = 3;
 
+    // The part of the land that the first people see.
+    private const float KnownPart = 0.09f;
+
     // A player who types a number does not want a land for each digit.
     private const double Patience = 0.3;
 
     private readonly Dictionary<(string Place, ulong Number), Painted> _painted = [];
     private readonly TextureRect _picture;
     private readonly Control _flags;
+    private readonly ShaderMaterial _paper = new() { Shader = GD.Load<Shader>("res://Saves/unknown_land.gdshader") };
     private readonly Texts _texts;
     private readonly Func<GameChoices> _wish;
     private readonly Func<string, Texture2D?> _first;
@@ -50,6 +54,7 @@ internal sealed partial class LandMap : PanelContainer
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
             TextureFilter = TextureFilterEnum.LinearWithMipmaps,
         });
+        _picture.Material = _paper;
         AddChild(_picture);
         _flags = Style.Quiet(new Control());
         _flags.Draw += DrawFlags;
@@ -106,8 +111,20 @@ internal sealed partial class LandMap : PanelContainer
         }
     }
 
-    /// <summary>The neighbor came or went.</summary>
-    public void Refresh() => _flags.QueueRedraw();
+    /// <summary>The neighbor came or went, or the player chose another view.</summary>
+    public void Refresh()
+    {
+        _flags.QueueRedraw();
+        Cover();
+    }
+
+    // On a map to explore, the player knows only the land around the first huts. Nothing covers a land that is not ready,
+    // because it is pale and has no flag.
+    private void Cover()
+    {
+        var isHidden = !_wish().Vision.IsMapKnown;
+        _paper.SetShaderParameter("known", isHidden ? Now is { } now ? new Vector3((float)now.Land.Mine.East, (float)now.Land.Mine.South, KnownPart) : Vector3.Zero : new Vector3(0, 0, -1));
+    }
 
     private void Show((string, ulong) key, Texture2D texture)
     {
@@ -116,6 +133,7 @@ internal sealed partial class LandMap : PanelContainer
             return;
         }
         (_picture.Texture, _shown) = (texture, key);
+        Cover();
         _flags.QueueRedraw();
     }
 
@@ -161,7 +179,8 @@ internal sealed partial class LandMap : PanelContainer
             return;
         }
         List<(Spot Spot, Color Color, string Name)> cities = [(now.Land.Mine, Mine, _texts["setup.people"])];
-        if (_wish().Neighbor is not null && now.Land.Neighbor is { } other)
+        // Our people do not know yet where the others live.
+        if (_wish() is { Neighbor: not null, Vision.IsAbsolute: true } && now.Land.Neighbor is { } other)
         {
             cities.Insert(0, (other, Style.Neighbor, _texts["setup.neighbor"]));
         }

@@ -9,11 +9,13 @@ uniform bool is_low = false;
 
 varying vec3 place;
 varying float cloud;
+varying flat vec2 sight;
 
 void vertex() {
 	VERTEX *= grown(INSTANCE_CUSTOM.a) * (is_low ? untrodden(MODEL_MATRIX[3].xz) : 1.0) * drawn(MODEL_MATRIX[3].xz);
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	cloud = cloud_light(place.xz);
+	sight = sight_at(MODEL_MATRIX[3].xz);
 }
 
 void fragment() {
@@ -32,7 +34,7 @@ void fragment() {
 	ALBEDO = seen(paint);
 	ROUGHNESS = 1.0;
 	EMISSION = paint * lamp_light(place.xz);
-	FOG = haze(place, CAMERA_POSITION_WORLD, mist_at(place, texture(shape_map, map_place(place.xz)), 0.5));
+	FOG = haze_of(place, CAMERA_POSITION_WORLD, mist_at(place, texture(shape_map, map_place(place.xz)), 0.5), sight);
 }
 
 void light() {

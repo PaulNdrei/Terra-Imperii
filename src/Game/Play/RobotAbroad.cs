@@ -40,6 +40,12 @@ internal sealed partial class Robot
                 && new Vector2(at.X / 1000f, at.Z / 1000f).DistanceTo(Abroad(["theirs", "0,14"])) < number,
             "foreign" => play.Selection.Items.Count(world.IsForeign) == number,
             "relation" => play.IsRelationOpen == (number != 0),
+            // With fog: we know where they live, our news of the place are old, and what the screen has of them.
+            "met" => NeighborNews.IsMet(play.Whole, city) == (number != 0),
+            "old-news" => (NeighborNews.Place(play.Whole, city) is { } place && NeighborNews.Age(play.Whole, play.Texts, place) is not null) == (number != 0),
+            "near-them" => NeighborNews.Place(play.Whole, city) is { } known && play.Camera.Target.DistanceTo(new(known.X / 1000f, known.Z / 1000f)) < number,
+            "strangers" => world.All<Citizen>().Count(item => world.IsForeign(item.Entity.Id)) is var strangers && (number == 0 ? strangers == 0 : strangers >= number),
+            "their-houses" => world.All<Building>().Count(item => world.IsForeign(item.Entity.Id)) is var houses && (number == 0 ? houses == 0 : houses >= number),
             _ => null,
         };
     }

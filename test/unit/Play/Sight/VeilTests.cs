@@ -1,5 +1,7 @@
+using Terra.Play.Hearing;
 using Terra.Play.Sight;
 using Terra.Play.Time;
+using Terra.Play.Words;
 using Terra.Sim;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
@@ -8,11 +10,13 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
 using Terra.Sim.Tests.Cities;
 using Terra.Sim.Trails;
+using Terra.Sim.Work;
 using Xunit;
 
 namespace Terra.Play.Tests.Sight;
@@ -132,6 +136,35 @@ public sealed class VeilTests
         shown = Go(veil, 12, 55);
         Assert.Equal((false, false, true), (shown.Has<Building>(store), shown.Has<Site>(site), shown.Has<Building>(later)));
         Assert.True(shown.Revision<Building>() > revision);
+    }
+
+    [Fact]
+    public void A_stranger_in_sight_does_not_tell_of_a_house_out_of_sight()
+    {
+        // The number of the home decides which one keeps a light at night, so there are enough of them.
+        var strangers = Enumerable.Range(0, 7).Select(i =>
+        {
+            var home = _town.Building(BuildingType.Hut, 80, 20 + (i * 8)).For(_town, _city);
+            var stranger = Stranger(16, 50 + i);
+            World.Set(stranger, new Resident(home.Id));
+            World.Set(stranger, new Job(home.Id, false));
+            return stranger;
+        }).ToList();
+        World.Set(World.All<Land>()[0].Entity, new Vision(true, true));
+        while (!Clock.IsNight(World.Now))
+        {
+            World.Tick();
+        }
+        strangers.ForEach(stranger => World.Set(stranger, SmallTown.At(13, 55)));
+        World.Set(_person, SmallTown.At(12, 55));
+        Sights.Begin(World, Fog);
+        var shown = Veil.Of(World)!.First;
+        Assert.All(strangers, stranger => Assert.True(shown.Has<Citizen>(stranger)));
+        Assert.All(strangers, stranger => Assert.False(shown.Has<Resident>(stranger) || shown.Has<Job>(stranger)));
+        Assert.Empty(HouseLights.Lit(shown));
+        Assert.NotNull(TownEar.Listen(shown));
+        var texts = Texts.Load("en");
+        Assert.All(strangers, stranger => Assert.NotEmpty(PersonWords.Doing(shown, texts, stranger.Id)));
     }
 
     [Fact]

@@ -4,7 +4,7 @@ The wish: the world has places to discover, and the player never knows more than
 
 ## The way
 
-**One gate, and not many questions.** All views, panels, sounds and the pointer read one world: `GameClock.Shown`. `Play/Sight/Veil` takes everything out of that copy that the city does not see. So no view can forget to ask. The rules, the saves and the network keep the whole world (`GameClock.Truth`).
+**One gate, and not many questions.** All views, panels, sounds and the pointer read one world: `GameClock.Shown`. `Play/Sight/Veil` takes everything out of that copy that the city does not see. So no view can forget to ask. The rules, the saves and the network keep the whole world (`GameClock.Whole`).
 
 - **People, goods and work of others:** only while somebody looks.
 - **Buildings of others:** as they were at the last look (`Sights.Remembered`), with their field.
@@ -16,12 +16,12 @@ The wish: the world has places to discover, and the player never knows more than
 - **Remembered:** pale and quiet. Nothing alive.
 - **Unknown:** paper under a soft mist. No tree, no water and no hill shows.
 
-## Gaps
+## Gaps, and the answers of the agents
 
-1. **The first choice of the page.** The person wants a known map with fog of war. They also said: a new game has absolute vision until the picture and the computer players (#163) follow the fog.
-2. **The texts** for a neighbor that nobody met, and for old news.
-3. **Things that go out of sight:** at once, or with a short fade.
-4. **The menu, the benchmark and the pictures of the page.** Do they have fog?
+1. **The first choice of the page.** Both rows are there now. Absolute vision stays the first option until #163 merges, because the person said so. The change that comes second puts the fog first.
+2. **The texts.** "We have not met them yet. Walk out and find their city, or wait for their messenger." and "Seen today", "Seen yesterday", "Seen 3 days ago".
+3. **Things that go out of sight** fade for a short time, and nobody can select them from the first moment.
+4. **The menu** shows the city of the save with its fog. **The benchmark** keeps absolute vision, so its numbers stay comparable. **The web page** has one new picture with the fog.
 
 ## Steps
 

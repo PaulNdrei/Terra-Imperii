@@ -45,7 +45,7 @@ One entity has the whole life of a tree (`Sim/Forests`): `Tree`, then `Stump` wi
 
 ## The paths in the grass
 
-`Sim/Trails` remembers where people walk, as a component of the land. Once in a second, `TrailSystem` adds a little to the cell of each walker with an aim, or to the worn cell beside it, so that many equal ways become one path. The squares heal in turns. No rule reads it, so a path never makes a walk faster: each change of the speed would repair the ways of everybody. `Play/Trails` makes one picture of the whole map, and `Game/Land/TrailView` gives it to the shaders. `worn_at` in `common.gdshaderinc` is the wear of a place. The paths of all cities are in it, and no screen draws the fog yet. The one that will must also hide the paths that the city never saw.
+`Sim/Trails` remembers where people walk, as a component of the land. Once in a second, `TrailSystem` adds a little to the cell of each walker with an aim, or to the worn cell beside it, so that many equal ways become one path. The squares heal in turns. No rule reads it, so a path never makes a walk faster: each change of the speed would repair the ways of everybody. `Play/Trails` makes one picture of the whole map, and `Game/Land/TrailView` gives it to the shaders. `worn_at` in `common.gdshaderinc` is the wear of a place. With fog, `Veil` keeps the paths as they were at the last look.
 
 ## Combat
 
@@ -63,16 +63,20 @@ One entity has the whole life of a tree (`Sim/Forests`): `Tree`, then `Stump` wi
 
 A viewer is the number of a city, or of a person on the way to another city. `SightMap` is a component of the viewer. The one of the first city is on the land. The city hears the story of a traveller who comes home, and then the map of that person goes away. So a map on a person always means a story that the city waits for. For #23, `SightMap` and `Sights.Of` work for each citizen, but the map that a citizen keeps needs its own component, or `SightSystem` takes it away.
 
-Four things to know before you draw the fog (#162):
+**The screen has one gate: `Play/Sight/Veil`.** It makes the world of `GameClock.Shown` from the whole one, with only what the first city sees and remembers. All views, panels, sounds and the pointer read `Shown`, so a new view cannot tell a secret by mistake. With absolute vision there is no gate, and it costs nothing.
 
-- With fog, `Sights.Remembered` can list a building that `Sights.Of` calls `Unknown` for a moment, because each city looks once in a second. Ask `Sights.Of` for each building before you draw it.
-- The trees and the piles have no memory. Read live, a felled tree also goes away on remembered land.
-- A remembered farm has no field.
-- An order for a remembered building that is gone gets the answer `Gone`. So the player learns something that nobody saw.
+- A stranger is in `Shown` only while somebody looks, and for two seconds more, while the picture gets pale (`Veil.Linger`).
+- A building of others keeps its form, its site and its field from the last look. It has no goods, no fire and no people.
+- A stranger in sight has no `Resident` and no `Job` while we do not know the house. A reader of `Shown` must not expect that a target is there.
+- The trees and the paths also stay as they were. A save does not keep that, so an opened game begins with the ones of now.
+- `GameClock.Whole` has everything. Only a save and `Play/Diplomacy/NeighborNews` read it. `NeighborNews` tells the name, the place and the age of our news, and no secret.
+- An order for a remembered building that is gone gets the answer `Gone`. No button gives such an order today. A future one, such as an attack, needs another answer there.
+
+**The shaders read one picture of the land:** `Play/Sight/SightPicture` paints how well each place is seen and known, before and after the last look, and `Game/Land/SightView` gives it to `World/air.gdshaderinc`. `air_at` lays the fog over each thing. Use `drawn(root)` for a plant or a rock, and `is_out_of_sight` for an animal.
 
 And before the neighbor thinks with it (#163): a map holds no buildings of its own city and no number of people, and it does not say who told the news.
 
-Not all of the game asks yet: the screen (#162) and the mind of the neighbor (#163) still know all, so a new game has absolute vision. `GameChoices.Land(12) with { Vision = new(IsMapKnown: true, HasFog: true) }` turns the fog on, for example in a test.
+The mind of the neighbor (#163) still knows all, so absolute vision is the first option of a new game. When the neighbor asks `Sights` too, put `Fog` first in the row `Sight` of `Play/Setup/GameSetup.cs`. `GameChoices.Land(12) with { Vision = new(IsMapKnown: true, HasFog: true) }` turns the fog on in a test, and `--vision=fog` in the game.
 
 ## Play together
 

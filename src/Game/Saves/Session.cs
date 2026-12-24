@@ -81,7 +81,7 @@ internal static class Session
 
     /// <summary>The next page of a new game begins with these choices.</summary>
     public static void Remember(GameSetup setup) =>
-        Settings.Set(LastGame, write => setup.Choices.ToList().ForEach(choice => write(choice.Key, setup[choice.Key])));
+        Settings.Set(LastGame, write => setup.Choices.ToList().ForEach(choice => write(choice.Key, setup.MemoryOf(choice))));
 
     /// <summary>A new city. Nothing else begins a game: the page, the options of a picture and a shared city all make these choices.</summary>
     public static Start New(GameChoices choices) =>

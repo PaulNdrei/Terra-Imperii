@@ -1,7 +1,7 @@
 using Terra.Play.Diplomacy;
-using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
+using SimWorld = Terra.Sim.Core.World;
 
 namespace Terra.Game.Play;
 
@@ -10,6 +10,12 @@ internal sealed partial class PlayState
 {
     /// <summary>The other city of the map, or null.</summary>
     public int? Neighbor { get; } = RelationWords.Neighbor(world);
+
+    /// <summary>
+    /// Also what our people do not see. Only the words about the relation read it, through <see cref="NeighborNews"/>, which
+    /// tells no secret.
+    /// </summary>
+    public SimWorld Whole => clock.Whole;
 
     /// <summary>The page about the neighbor is on the screen.</summary>
     public bool IsRelationOpen
@@ -45,12 +51,12 @@ internal sealed partial class PlayState
         Selection.Click(0, false);
     }
 
-    /// <summary>Moves the camera to the other city.</summary>
+    /// <summary>Moves the camera to the other city, where we last saw it.</summary>
     public void VisitNeighbor()
     {
-        if (Neighbor is { } city)
+        if (Neighbor is { } city && NeighborNews.Place(Whole, city) is { } place)
         {
-            LookAt(Ownership.Middle(world, city));
+            LookAt(place);
         }
     }
 

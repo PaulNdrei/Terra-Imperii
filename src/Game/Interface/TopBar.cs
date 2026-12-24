@@ -279,7 +279,7 @@ internal sealed partial class TopBar : HFlowContainer
     }
 
     private Tip NeighborTip() => _play.Neighbor is { } city
-        ? new(RelationWords.Name(_play.World, city), RelationWords.Summary(_play.World, Texts, city), Texts["page.help"], Key: Texts.KeyOf(KeyActions.Neighbors))
+        ? new(NeighborNews.Name(_play.Whole, Texts, city), NeighborNews.Summary(_play.Whole, Texts, city), Texts["page.help"], Key: Texts.KeyOf(KeyActions.Neighbors))
         : new("");
 
     private void ShowNeighbor()
@@ -289,8 +289,9 @@ internal sealed partial class TopBar : HFlowContainer
         {
             return;
         }
-        var level = RelationWords.LevelOf(_play.World, city);
-        _neighborName.Text = RelationWords.Name(_play.World, city);
+        var level = RelationWords.LevelOf(_play.Whole, city);
+        _neighborName.Text = NeighborNews.Name(_play.Whole, Texts, city);
+        _neighborFace.Visible = NeighborNews.IsMet(_play.Whole, city);
         (_neighborFace.Sign, _neighborFace.Color) = (Style.FaceOf(level), Style.Of(level));
         _neighbor!.IsActive = _play.IsRelationOpen;
     }

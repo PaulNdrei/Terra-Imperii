@@ -7,9 +7,11 @@ using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Forests;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Trails;
+using Terra.Sim.Work;
 
 namespace Terra.Play.Sight;
 
@@ -152,6 +154,11 @@ public sealed class Veil
         {
             return id => id == land ? Taking.Follow : Taking.Leave;
         }
+        // A stranger in sight has a home and a work place. Before we know the house, it is a secret that it is there.
+        if (type == typeof(Resident) || type == typeof(Job))
+        {
+            return id => _memories.ContainsKey(id) || HasHiddenHouse(whole, new(id)) ? Taking.Leave : Taking.Follow;
+        }
         var (staysOnBuilding, staysInWood, isFall) = (OfBuilding.Contains(type), OfWood.Contains(type), type == typeof(Falling));
         return id =>
         {
@@ -162,6 +169,11 @@ public sealed class Veil
             return (staysInWood || isFall) && IsOldWood(whole, new(id)) ? isFall ? Taking.Leave : Taking.Keep : Taking.Follow;
         };
     }
+
+    private bool HasHiddenHouse(World whole, Entity person) =>
+        (whole.TryGet<Resident>(person, out var resident) && IsHidden(resident.Home)) || (whole.TryGet<Job>(person, out var job) && IsHidden(job.Workplace));
+
+    private bool IsHidden(int house) => _memories.TryGetValue(house, out var memory) && memory == Memory.None;
 
     // A tree, a stump or a young tree where nobody looks. The first world takes all of them as they are.
     private bool IsOldWood(World whole, Entity thing) =>

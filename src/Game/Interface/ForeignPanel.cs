@@ -52,7 +52,8 @@ internal sealed partial class SelectionPanel
 
     // Their house has their picture and their word.
     private HBoxContainer ForeignBuilding(Building building, string city) =>
-        Card(_studio.Of(building), () => Texts.In(building.Builders)[$"building.{building.Type}"], () => Texts["foreign.building", city]);
+        Card(_studio.Of(building), () => Texts.In(building.Builders)[$"building.{building.Type}"], () => NeighborNews.Age(_play.Whole, Texts, building.Middle) is { } age
+            ? $"{Texts["foreign.building", city]} {age}." : Texts["foreign.building", city]);
 
     private VBoxContainer Messenger(int id)
     {

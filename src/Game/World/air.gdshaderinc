@@ -53,18 +53,13 @@ vec3 sky_color(vec3 way) {
 
 // Lays the fog of war below the air. Land that nobody looks at is pale. Land that nobody knows is empty paper with a soft
 // mist, and the ink of the map ends before it. It is no weather: it has no height, and it lies on each thing in the same way.
-vec4 veiled(vec4 air, vec2 place) {
-	if (sight_change < 0.0) {
-		return air;
-	}
-	// The border bends, as if a hand painted it. The color of the paper has no light of the land, so no hill shows in it.
-	vec4 noise = textureLod(mist_noise, place / 53.0, 0.0);
-	vec2 sight = min(sight_at(place), sight_at(place + (noise.rg - 0.5) * 14.0));
+vec4 veiled(vec4 air, vec2 place, vec2 sight) {
 	float unknown = 1.0 - smoothstep(0.10, 0.75, sight.y);
 	float pale = 1.0 - smoothstep(0.02, 0.85, sight.x);
 	if (pale <= 0.0) {
 		return air;
 	}
+	// The color of the paper has no light of the land, so no hill shows in it.
 	float day = dot(sky_low, vec3(0.3, 0.5, 0.2));
 	// Paper is warm by day. At night the eye sees less color, and the sky is blue.
 	float sun = smoothstep(0.1, 0.55, day);
@@ -97,7 +92,18 @@ vec4 bare_haze(vec3 place, vec3 eye, float mist) {
 
 // The same with the fog of war.
 vec4 haze(vec3 place, vec3 eye, float mist) {
-	return veiled(bare_haze(place, eye, mist), place.xz);
+	vec4 air = bare_haze(place, eye, mist);
+	if (sight_change < 0.0) {
+		return air;
+	}
+	// The border bends, as if a hand painted it.
+	vec4 noise = textureLod(mist_noise, place.xz / 53.0, 0.0);
+	return veiled(air, place.xz, min(sight_at(place.xz), sight_at(place.xz + (noise.rg - 0.5) * 14.0)));
+}
+
+// The same for a plant or a rock. `sight` is the one of its root, so that the border never cuts a crown into two parts.
+vec4 haze_of(vec3 place, vec3 eye, float mist, vec2 sight) {
+	return veiled(bare_haze(place, eye, mist), place.xz, sight);
 }
 
 // The mist lies over the river and flows a little over the land. `shape` is the pixel of shape_map, and `over` the

@@ -162,7 +162,8 @@ internal sealed partial class ForestView : Node3D
         [Seen(shape, copies, old?[0]), Shadows(shape, copies, old?[1])];
 
     private DetailCopies Seen(TreeShape shape, IReadOnlyList<Copy> copies, DetailCopies? old) => GoOn(old, new(
-        _watch, copies, _details[(int)shape], Limits, _details[(int)shape][0][0].Mesh, Cheap) { IsShown = part => part == Leaves ? _hasLeaves : _hasLimbs });
+        _watch, copies, _details[(int)shape], Limits, _details[(int)shape][0][0].Mesh, Cheap)
+    { IsShown = part => part == Leaves ? _hasLeaves : _hasLimbs });
 
     private DetailCopies Shadows(TreeShape shape, IReadOnlyList<Copy> copies, DetailCopies? old) =>
         GoOn(old, new(_watch, copies, _shadows[(int)shape], [ShadowLimit], _details[(int)shape][0][0].Mesh));

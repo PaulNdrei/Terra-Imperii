@@ -70,7 +70,10 @@ public sealed partial class ManyCityTests
         town.Until(() => town.World.All<Grievance>().Any(item => item.Component.Victim == veii && item.Component.Offender == caere), Day);
         town.Until(() => !town.World.Has<Building>(guest), 6 * Day);
         town.Until(() => Feels(town, veii, caere).Points(RelationCause.LandReturned) > 0, Day);
-        Assert.DoesNotContain(town.World.All<Relation>(), item => item.Component.To == Ownership.FirstCity && item.Component.Trust < 0);
+
+        // It is their quarrel, so nobody blames us or thanks us for it. Trust also falls when we do not answer a messenger.
+        Assert.DoesNotContain(town.World.All<Grievance>(), item => item.Component.Offender == Ownership.FirstCity);
+        Assert.Equal(0, Feels(town, veii, Ownership.FirstCity).Points(RelationCause.LandReturned));
     }
 
     [Theory]

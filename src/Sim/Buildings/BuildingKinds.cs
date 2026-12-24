@@ -177,8 +177,9 @@ public static class BuildingKinds
             Recipe = new(Deed.Weave, Amounts.Of((Good.Wool, 1)), Good.Clothes, 1, 20_000),
             OutputLimit = 12,
         },
-        // Footbridge: two logs carry the boards of 2 m.
-        new(1, 1, Amounts.Of((Good.Wood, 2)), 9_000, 0) { Open = true, Deck = new(10, 1, 45, 700, false) },
+        // Footbridge: two logs carry the boards of 2 m. Four builders need a minute and a half for a usual river, because the
+        // first bridge is a great day for a city.
+        new(1, 1, Amounts.Of((Good.Wood, 2)), 25_000, 0) { Open = true, Deck = new(10, 1, 45, 700, false) },
     ];
 
     /// <summary>The numbers of a building as these people make it.</summary>

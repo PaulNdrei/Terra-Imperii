@@ -46,24 +46,24 @@ internal sealed class DeckWays(CityView city)
     /// <param name="bridge">The bridge.</param>
     /// <param name="from">The place in the last picture.</param>
     /// <param name="rules">The place in the rules.</param>
-    /// <param name="post">The place at the posts, with its Z to the post, or null for a person who does not hammer.</param>
+    /// <param name="post">The place at the posts or the boards, with its Z to them, and the motion there. Null for a person who does not build.</param>
     /// <param name="motion">The motion in the rules.</param>
     /// <param name="walked">The body walked in the last picture.</param>
     /// <param name="pace">The longest way in a second, in metres.</param>
     /// <param name="seconds">The time since the last picture, or 0 in a pause.</param>
     public static (Vector2 Place, Move Motion, float Pace, Vector2? Face) Next(
-        BridgeView bridge, Vector2 from, Vector2 rules, Transform3D? post, Move motion, bool walked, float pace, float seconds)
+        BridgeView bridge, Vector2 from, Vector2 rules, (Transform3D Place, Move Motion)? post, Move motion, bool walked, float pace, float seconds)
     {
         // Between two actions, the builder waits at the posts.
         var stays = post is null && motion == Move.Idle && bridge.Local(rules) is { Y: > -0.1f and < 2.1f };
-        var next = stays ? from : Step(bridge, from, post is { } spot ? new(spot.Origin.X, spot.Origin.Z) : null, pace * seconds);
+        var next = stays ? from : Step(bridge, from, post is { } spot ? new(spot.Place.Origin.X, spot.Place.Origin.Z) : null, pace * seconds);
         var made = next - from;
         if (seconds <= 0 && walked)
         {
             return (next, Move.Walk, pace, null);
         }
         return made.LengthSquared() > 1e-6f ? (next, Move.Walk, made.Length() / seconds, made)
-            : post is { } wall ? (next, Move.Hammer, 0, new(wall.Basis.Z.X, wall.Basis.Z.Z))
+            : post is { } wall ? (next, wall.Motion, 0, new(wall.Place.Basis.Z.X, wall.Place.Basis.Z.Z))
             : (next, Move.Idle, 0, null);
     }
 

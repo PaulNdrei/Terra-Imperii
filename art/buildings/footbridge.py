@@ -17,7 +17,8 @@ ROPE = c.STRAW
 
 def build(m):
     for n in range(1, 3):
-        _piles(m.piece(f"Piles{n}"), n)
+        _piles(m.piece(f"Piles{n}"))
+        _cap(m.piece(f"Cap{n}"), n)
     _beams(m.piece("Beams"))
     for n in range(1, 4):
         _floor(m.piece(f"Floor{n}"), SPAN, 15)
@@ -32,7 +33,7 @@ def _finish(m):
     # The river is far below, so the ground gives no shadow. The pieces of one span shade each other.
     for part in m.pieces.values():
         settle(part)
-    span = bake.tree_of([m.pieces[name] for name in ("Piles1", "Beams", "Floor1", "Rail1")], SPAN)
+    span = bake.tree_of([m.pieces[name] for name in ("Piles1", "Cap1", "Beams", "Floor1", "Rail1")], SPAN)
     for part in m.pieces.values():
         bake.paint(part, span, span, ground=-9.0, loop=SPAN)
 
@@ -48,15 +49,19 @@ def _rope(part, x, y, z, radius=0.125):
     part.lathe(x, y, z - 0.05, [(radius, 0), (radius + 0.018, 0.05), (radius, 0.1)], ROPE, sides=8, bottom=True)
 
 
-def _piles(part, n):
+def _piles(part):
+    """The two posts alone, because people hit them down into the river before the rest comes."""
     r = part.rng
     for side in (-1, 1):
         _post(part, side, DEEP, RAIL + r.uniform(0.1, 0.22), r.uniform(-0.03, 0.03), foot=0.42)
-        _rope(part, side * (SIDE + 0.03), 0, -0.37, 0.135)
-    # The beam across carries the logs. A short one on each side holds it, high enough to stay out of the water.
-    part.rod((-SIDE - 0.36, 0.0, -0.40), (SIDE + 0.36, 0.0, -0.38 - 0.02 * n), 0.115, c.WOOD, sides=8, end_color=c.PALE_WOOD)
+
+
+def _cap(part, n):
+    """The beam across carries the logs. A short one on each side holds it, high enough to stay out of the water."""
     for side in (-1, 1):
+        _rope(part, side * (SIDE + 0.03), 0, -0.37, 0.135)
         part.rod((side * (SIDE + 0.09), 0, -0.98), (side * 0.5, 0, -0.42), 0.06, c.DARK_WOOD, sides=6)
+    part.rod((-SIDE - 0.36, 0.0, -0.40), (SIDE + 0.36, 0.0, -0.38 - 0.02 * n), 0.115, c.WOOD, sides=8, end_color=c.PALE_WOOD)
 
 
 def _beams(part):

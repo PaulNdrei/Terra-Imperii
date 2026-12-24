@@ -194,9 +194,10 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         var bridge = led is null ? _deckWays.Of(person.Id, motion == Move.Hammer ? doing?.Act.Target ?? 0 : 0, body.At ?? place, place) : null;
         if (bridge is not null)
         {
-            Transform3D? post = motion == Move.Hammer && city.Bridges.GetValueOrDefault(doing?.Act.Target ?? 0) == bridge ? _strokes.At(bridge, person.Id, doing!.Act.Target, HeightOf(person.Id), false) : null;
-            (goal, motion, pace, face) = DeckWays.Next(bridge, body.At ?? place, place, post, motion, body.Motion == Move.Walk, ShiftSpeed + pace, step * speed);
-            (body.Shift, high) = (goal - place, bridge.StandAt(goal));
+            (Transform3D Place, Move Motion)? post = motion == Move.Hammer && city.Bridges.GetValueOrDefault(doing?.Act.Target ?? 0) == bridge ? _strokes.At(bridge, person.Id, doing!.Act.Target, HeightOf(person.Id), false) : null;
+            (var spot, motion, pace, face) = DeckWays.Next(bridge, body.At ?? place, place, post, motion, body.Motion == Move.Walk, ShiftSpeed + pace, step * speed);
+            (body.Shift, high) = (spot - place, bridge.StandAt(spot));
+            goal = body.Shift;
         }
         var isAround = body.Rise <= 0 && led is null && home is null && bridge is null && _ways.Start(person.Id, motion, doing?.Act.Target ?? 0, now);
         if (isAround)
@@ -261,7 +262,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             : Swing.Cycle(motion) is var beat and > 0 ? body.Progress / beat : null;
         return new(
             person.Id, new(place.X, body.High.Value, place.Y), body.Direction, body.Look,
-            motion, progress, deed == Deed.Eat && motion != Move.Walk ? Tool.Bread : Motions.ToolOf(world, person, motion), motion == Move.Sow ? Load.Basket : load);
+            motion, progress, deed == Deed.Eat && motion != Move.Walk ? Tool.Bread : Motions.ToolOf(world, person, motion == Move.Hoe && deed is Deed.Build or Deed.Demolish ? Move.Hammer : motion), motion == Move.Sow ? Load.Basket : load);
     }
 
     private void Advance(Entity person, ShownBody body, Move motion, float pace, float step, float? turned, Vector3 place, bool isAtEyes)

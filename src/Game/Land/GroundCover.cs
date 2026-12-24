@@ -12,6 +12,10 @@ internal sealed partial class GroundCover : Node3D
 {
     // One tree darkens this much ground, before the blur.
     private const float Shade = 4.2f;
+
+    // The river sees a pile and its foam as a stone of this size.
+    private const float Pile = 0.3f;
+    private const float PilePower = 0.55f;
     private const float ChangeSeconds = 2;
 
     // A small change of the wood in a tile does not make its plants again.
@@ -28,6 +32,8 @@ internal sealed partial class GroundCover : Node3D
     private readonly Dictionary<int, Vector3[]> _flowers = [];
     private readonly Queue<(int Tile, List<(PlantKind Kind, Copy Copy)> Plants)> _toPlant = [];
     private readonly List<Vector2[]> _newAreas = [];
+    private readonly Dictionary<object, IReadOnlyList<Vector2>> _stirred = [];
+    private bool _isStirNew;
     private float[] _cleared;
     private float[] _wood;
     private ImageTexture? _picture;
@@ -55,8 +61,9 @@ internal sealed partial class GroundCover : Node3D
     private void Begin()
     {
         var size = _relief.Size;
-        var first = Find(_relief, [.. _newTrees ?? _trees, .. _country], _wood, _cleared, [.. _newAreas], _flow, true);
+        var first = Find(_relief, [.. _newTrees ?? _trees, .. _country], _wood, _cleared, [.. _newAreas], _flow, Stirred(), true);
         (_wood, _cleared, _trees, _newTrees) = (first.Wood, first.Cleared, _newTrees ?? _trees, null);
+        _isStirNew = false;
         _newAreas.Clear();
         _picture = ImageTexture.CreateFromImage(Image.CreateFromData(size, size, false, Image.Format.Rgba8, first.Picture));
         foreach (var material in _painted)
@@ -75,6 +82,20 @@ internal sealed partial class GroundCover : Node3D
 
     /// <summary>Takes the grass, the flowers and the small stones away inside an outline, in metres.</summary>
     public void Clear(Vector2[] outline) => _newAreas.Add(outline);
+
+    /// <summary>The river makes foam at these places too, in metres. The next call of an owner replaces its places.</summary>
+    public void StirAt(object owner, IReadOnlyList<Vector2> places)
+    {
+        if (places.Count > 0)
+        {
+            _stirred[owner] = places;
+            _isStirNew = true;
+        }
+        else
+        {
+            _isStirNew |= _stirred.Remove(owner);
+        }
+    }
 
     /// <summary>The places with flowers in a circle.</summary>
     public IEnumerable<Vector3> FlowersNear(Vector2 place, float reach) =>
@@ -114,17 +135,19 @@ internal sealed partial class GroundCover : Node3D
             }
             return;
         }
-        if (_work is null && _toPlant.Count == 0 && (_newTrees is not null || _newAreas.Count > 0))
+        if (_work is null && _toPlant.Count == 0 && (_newTrees is not null || _newAreas.Count > 0 || _isStirNew))
         {
             _trees = _newTrees ?? _trees;
             PlantedTree[] trees = [.. _trees, .. _country];
             Vector2[][] areas = [.. _newAreas];
-            var (relief, wood, cleared, flow) = (_relief, _wood, _cleared, _flow);
-            _newTrees = null;
+            var (relief, wood, cleared, flow, stirred) = (_relief, _wood, _cleared, _flow, Stirred());
+            (_newTrees, _isStirNew) = (null, false);
             _newAreas.Clear();
-            _work = Task.Run(() => Find(relief, trees, wood, cleared, areas, flow, false));
+            _work = Task.Run(() => Find(relief, trees, wood, cleared, areas, flow, stirred, false));
         }
     }
+
+    private Vector2[] Stirred() => [.. _stirred.Values.SelectMany(places => places)];
 
     public override void _ExitTree() => _work?.Wait();
 
@@ -158,7 +181,7 @@ internal sealed partial class GroundCover : Node3D
     }
 
     // This runs in a thread. It only reads its input, and it makes new lists.
-    private static Cover Find(Relief relief, IReadOnlyList<PlantedTree> trees, float[] before, float[] clearedBefore, Vector2[][] areas, IReadOnlyList<Vector2> flow, bool all)
+    private static Cover Find(Relief relief, IReadOnlyList<PlantedTree> trees, float[] before, float[] clearedBefore, Vector2[][] areas, IReadOnlyList<Vector2> flow, Vector2[] stirred, bool all)
     {
         var size = relief.Size;
         var wood = new float[size * size];
@@ -179,7 +202,7 @@ internal sealed partial class GroundCover : Node3D
         }
 
         // The foam goes away together with its stone. The ground reads this picture too, but not the alpha.
-        var foam = Foam(relief, cleared, flow);
+        var foam = Foam(relief, cleared, flow, stirred);
         var picture = new byte[size * size * 4];
         static byte Byte(float value) => (byte)Mathf.Clamp((value * 255) + 0.5f, 0, 255);
         Parallel.For(0, size, row =>
@@ -200,15 +223,23 @@ internal sealed partial class GroundCover : Node3D
         return new(wood, cleared, picture, tiles);
     }
 
-    /// <summary>The foam of all stones that still stand in the river.</summary>
-    internal static float[] Foam(Relief relief, float[] cleared, IReadOnlyList<Vector2> flow)
+    /// <summary>The foam of all stones that still stand in the river, and of other things in it.</summary>
+    internal static float[] Foam(Relief relief, float[] cleared, IReadOnlyList<Vector2> flow, IReadOnlyList<Vector2> stirred)
     {
         var foam = new float[relief.Size * relief.Size];
+        void Stir(Vector2 place, float size, float power)
+        {
+            var at = (place / Relief.Cell) + new Vector2(Relief.Border, Relief.Border);
+            var corner = (Mathf.RoundToInt(at.Y) * relief.Size) + Mathf.RoundToInt(at.X);
+            WaterShapes.Stir(foam, relief.Size, at, ((size * 0.8f) + 0.6f) / Relief.Cell, flow[corner], power);
+        }
         foreach (var stone in Undergrowth.StonesLeft(relief, cleared))
         {
-            var at = (new Vector2(stone.Place.X, stone.Place.Z) / Relief.Cell) + new Vector2(Relief.Border, Relief.Border);
-            var corner = (Mathf.RoundToInt(at.Y) * relief.Size) + Mathf.RoundToInt(at.X);
-            WaterShapes.Stir(foam, relief.Size, at, ((stone.Size * 0.8f) + 0.6f) / Relief.Cell, flow[corner]);
+            Stir(new(stone.Place.X, stone.Place.Z), stone.Size, 1);
+        }
+        foreach (var place in stirred)
+        {
+            Stir(place, Pile, PilePower);
         }
         return foam;
     }

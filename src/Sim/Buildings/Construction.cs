@@ -63,6 +63,14 @@ public static class Construction
     public static int Progress(World world, Entity site) =>
         world.Has<Site>(site) ? (int)(Done(world, site) * 1000L / world.Get<Building>(site).Kind.Work) : 1000;
 
+    /// <summary>The goods that still lie on the site. The work has already put the others into the building.</summary>
+    public static int Left(World world, Entity site, Good good)
+    {
+        var kind = world.Get<Building>(site).Kind;
+        var used = (int)((long)kind.Cost[good] * Done(world, site) / kind.Work);
+        return Math.Max(0, world.Get<Stock>(site).Held[good] - used);
+    }
+
     /// <summary>The work that the goods on the site allow. The walls cannot grow before their logs are here.</summary>
     public static int Allowed(World world, Entity site)
     {

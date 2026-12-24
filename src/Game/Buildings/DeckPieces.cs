@@ -41,7 +41,7 @@ internal sealed class DeckPieces
         {
             count++;
         }
-        return count == 0 ? name : $"{name}{(number % count) + 1}";
+        return count == 0 ? name : $"{name}{Mathf.PosMod(number, count) + 1}";
     }
 
     /// <summary>Collects pieces for one mesh.</summary>
@@ -57,11 +57,12 @@ internal sealed class DeckPieces
         /// <param name="from">Where its start is, in metres from the front end.</param>
         /// <param name="to">Where its end is.</param>
         /// <param name="length">The length of the piece in the model.</param>
-        public void Lay(string name, float from, float to, float length)
+        /// <param name="until">The piece ends here, in metres from the front end. A floor grows with it, board by board.</param>
+        public void Lay(string name, float from, float to, float length, float until = float.MaxValue)
         {
             var turn = Mathf.Sign(to - from);
             var stretch = (to - from) / length;
-            Add(name, point => place(point.X * turn, from + (point.Z * stretch), point.Y), turn, true);
+            Add(name, point => place(point.X * turn, from + (point.Z * stretch), point.Y), turn, true, z => from + (z * stretch) < until);
         }
 
         /// <summary>Puts a piece that stands upright, such as a post. It keeps its form.</summary>
@@ -86,7 +87,7 @@ internal sealed class DeckPieces
             return mesh;
         }
 
-        private void Add(string name, Func<Vector3, Vector3> move, int turn, bool isBent)
+        private void Add(string name, Func<Vector3, Vector3> move, int turn, bool isBent, Func<float, bool>? isThere = null)
         {
             var (points, normals, colors, faces) = pieces._pieces[name];
             var (first, zero) = (_points.Count, place(0, 0, 0));
@@ -106,7 +107,13 @@ internal sealed class DeckPieces
                 _normals.Add(normal.Normalized());
             }
             _colors.AddRange(colors);
-            _faces.AddRange(faces.Select(corner => corner + first));
+            for (var i = 0; i < faces.Length; i += 3)
+            {
+                if (isThere?.Invoke((points[faces[i]].Z + points[faces[i + 1]].Z + points[faces[i + 2]].Z) / 3) ?? true)
+                {
+                    _faces.AddRange([first + faces[i], first + faces[i + 1], first + faces[i + 2]]);
+                }
+            }
         }
     }
 }

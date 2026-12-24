@@ -110,7 +110,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
         {
             _bridges[entity.Id] = view = new(land, paints, bridge);
             AddChild(view);
-            Covered?.Invoke(view.Outline(1.4f));
+            Covered?.Invoke(view.Outline(1.4f, 2.4f));
             if (world.Has<Site>(entity))
             {
                 Covered?.Invoke(view.StoreGround);
@@ -121,7 +121,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
             }
         }
         var (wasReady, isDown) = (view.IsReady, world.Has<Demolition>(entity));
-        view.Show(isDown ? 1000 - Demolishing.Progress(world, entity) : Construction.Progress(world, entity), isDown);
+        view.Show(isDown ? 1000 - Demolishing.Progress(world, entity) : Construction.Progress(world, entity));
         if (view.IsReady && !wasReady && !isDown && !_isFirst)
         {
             Moments.Moments.Show(Moment.BuildingReady, view.Position + (Vector3.Up * 5));

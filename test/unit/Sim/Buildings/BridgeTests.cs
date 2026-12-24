@@ -37,9 +37,9 @@ public sealed class BridgeTests
 
     [Theory]
     [InlineData(28, 1)]
-    [InlineData(22, 1)]
+    [InlineData(25, 1)]
     [InlineData(31, 1)]
-    [InlineData(40, 3)]
+    [InlineData(37, 3)]
     public void A_bridge_goes_from_the_first_dry_cell_to_the_first_dry_cell(int from, int turn)
     {
         var town = WithRiver();
@@ -93,6 +93,19 @@ public sealed class BridgeTests
         Bridge(town);
         Assert.Equal((false, true), (town.World.Has<Building>(end), town.World.Has<Building>(road)));
         Assert.Equal(Refusal.SomethingInTheWay, Check(town, new(BuildingType.Road, 28, 20, 0)));
+    }
+
+    [Fact]
+    public void The_wood_beside_the_bridge_gets_less_as_the_floor_grows()
+    {
+        var town = WithRiver();
+        var site = Construction.Found(town.World, Planned(town), false);
+        var kind = town.World.Get<Building>(site).Kind;
+        town.World.Set(site, new Stock(kind.Cost));
+        Assert.Equal(kind.Cost[Good.Wood], Construction.Left(town.World, site, Good.Wood));
+        Construction.Build(town.World, site, kind.Work / 2);
+        Assert.Equal(kind.Cost[Good.Wood] / 2, Construction.Left(town.World, site, Good.Wood));
+        Assert.Equal(0, Construction.Left(town.World, site, Good.Stone));
     }
 
     [Fact]

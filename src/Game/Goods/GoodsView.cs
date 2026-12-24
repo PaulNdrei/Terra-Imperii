@@ -31,7 +31,9 @@ internal sealed partial class GoodsView : Node3D
     private readonly Paints _paints;
     private readonly Appearance _near = new(Range);
     private float _shown = 1;
-    private (long, long, long) _seen = (-1, -1, -1);
+    private (long, long, long, int) _seen = (-1, -1, -1, -1);
+    private (long Work, long Stock) _counted = (-1, -1);
+    private int _onSites;
 
     public GoodsView(SimWorld world, LandView land, CityView city, Paints paints)
     {
@@ -51,7 +53,7 @@ internal sealed partial class GoodsView : Node3D
 
     public void Follow()
     {
-        var now = (_world.Revision<Pile>(), _world.Revision<Stock>(), _world.Revision<Building>());
+        var now = (_world.Revision<Pile>(), _world.Revision<Stock>(), _world.Revision<Building>(), OnSites());
         if (now == _seen)
         {
             return;
@@ -79,16 +81,21 @@ internal sealed partial class GoodsView : Node3D
             if (_city.Views.TryGetValue(entity.Id, out var view) || bridge is not null)
             {
                 var isSite = _world.Has<Site>(entity);
-                foreach (var good in GoodKinds.All.Where(good => stock.Held[good] > 0))
+                foreach (var good in GoodKinds.All)
                 {
+                    var held = isSite ? Construction.Left(_world, entity, good) : stock.Held[good];
+                    if (held <= 0)
+                    {
+                        continue;
+                    }
                     var (first, firstPost) = (_values[good].Count, _posts.Count);
                     var shelf = view is null ? StockPlaces.OfBridge(good) : StockPlaces.Of(view.Model.Rooms, good, isSite);
                     var place = (view?.Transform ?? bridge!.Store) * shelf.Place;
                     if (shelf.OnGround)
                     {
-                        Remember(good, Math.Min(stock.Held[good], shelf.Most(good)), entity.Id, place, shelf.Form);
+                        Remember(good, Math.Min(held, shelf.Most(good)), entity.Id, place, shelf.Form);
                     }
-                    Put(good, Math.Min(stock.Held[good], shelf.Most(good)), entity.Id, place, shelf.Form, shelf.OnGround);
+                    Put(good, Math.Min(held, shelf.Most(good)), entity.Id, place, shelf.Form, shelf.OnGround);
                     if (isSite)
                     {
                         _sites.TryAdd(entity.Id, []);
@@ -107,6 +114,19 @@ internal sealed partial class GoodsView : Node3D
             Show(_many[good], values);
         }
         Show(_manyPosts, _posts);
+    }
+
+    // The work changes at each tick, but a pile only when the work used one more of its goods.
+    private int OnSites()
+    {
+        var now = (_world.Revision<WorkDone>(), _world.Revision<Stock>());
+        if (now != _counted)
+        {
+            _counted = now;
+            _onSites = _world.All<Site>().Where(item => _world.Has<Stock>(item.Entity))
+                .Sum(item => GoodKinds.All.Sum(good => Construction.Left(_world, item.Entity, good)));
+        }
+        return _onSites;
     }
 
     public override void _Process(double delta)

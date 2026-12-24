@@ -81,6 +81,11 @@ public sealed partial class LandView : Node3D
         _outcrops?.Clear(outline);
     }
 
+    /// <summary>The river makes foam at these things, such as the piles of a bridge. No places take the foam away.</summary>
+    /// <param name="owner">What stands there. Its new places replace the old ones.</param>
+    /// <param name="places">In metres.</param>
+    internal void StirAt(object owner, IReadOnlyList<Vector2> places) => _cover?.StirAt(owner, places);
+
     /// <summary>A building took the place of this large rock.</summary>
     internal bool IsRockGone(int entity) => _outcrops?.IsGone(entity) ?? false;
 

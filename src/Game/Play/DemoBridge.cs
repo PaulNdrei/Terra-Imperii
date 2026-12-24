@@ -47,7 +47,7 @@ internal static class DemoBridge
     }
 
     // The nearest place for a bridge of a usual length.
-    private static Building? Find(SimWorld world)
+    public static Building? Find(SimWorld world)
     {
         var start = Cell.Of(world.All<SimLand>()[0].Component.Start);
         return Enumerable.Range(-Farthest, (2 * Farthest) + 1)

@@ -11,17 +11,12 @@
 varying vec3 place;
 varying float cloud;
 
-const vec3 LUSH = vec3(0.40, 0.56, 0.20);
-const vec3 MEADOW = vec3(0.58, 0.66, 0.27);
-const vec3 DRY = vec3(0.77, 0.70, 0.36);
-const vec3 WOOD = vec3(0.30, 0.38, 0.17);
+// The ground of a wood: moss where it is wet, and old leaves where it is dry.
+const vec3 MOSS = vec3(0.31, 0.39, 0.17);
+const vec3 LITTER = vec3(0.42, 0.36, 0.21);
 const vec3 SAND = vec3(0.92, 0.80, 0.56);
 const vec3 WET = vec3(0.68, 0.56, 0.37);
 const vec3 BED = vec3(0.53, 0.47, 0.32);
-const vec3 EARTH = vec3(0.62, 0.48, 0.31);
-const vec3 ROCK = vec3(0.69, 0.63, 0.54);
-const vec3 ROCK_DARK = vec3(0.57, 0.50, 0.40);
-const vec3 DRY_EARTH = vec3(0.70, 0.57, 0.36);
 
 // The middle of the piece and the distance where it gets half the corners. With 0, it never does.
 instance uniform vec4 change_at = vec4(0.0);
@@ -43,7 +38,7 @@ void fragment() {
 		discard;
 	}
 #endif
-	vec4 wide = mix(texture(noise_map, place.xz / 210.0), texture(noise_map, place.zx / 830.0 + 0.4), 0.45);
+	vec4 wide = texture(noise_map, place.zx / 830.0 + 0.4);
 	vec4 middle = texture(noise_map, place.xz / 47.0);
 	vec4 small = texture(noise_map, place.xz / 11.0);
 
@@ -57,46 +52,72 @@ void fragment() {
 	// The borders between two grounds bend, as if a hand painted them.
 	vec2 bent = place.xz + (middle.gb - 0.5) * 11.0 + (small.rb - 0.5) * 4.0;
 	vec4 ground = texture(ground_map, map_place(bent));
+	vec4 kind = texture(kind_map, map_place(bent));
 	vec4 shape = texture(shape_map, map_place(place.xz));
 	vec2 past = abs(map_place(place.xz) - 0.5);
 	float known = 1.0 - smoothstep(0.46, 0.495, max(past.x, past.y));
 	ground = mix(vec4(1.0 - smoothstep(1.2, 2.4, place.y), 0.0, 1.0, wide.b), ground, known);
-	vec3 wood_here = texture(wood_map, map_place(bent)).rgb;
+	kind = mix(vec4(0.15, 0.3, 0.5, 0.1), kind, known);
+	vec4 wood_here = texture(wood_map, map_place(bent));
 	float forest = mix(smoothstep(0.38, 0.68, wide.g + brush * 0.1) * 0.45, wood_at(wood_here), known);
+	float verge = verge_at(wood_here) * known;
 	float dry_depth = mix(-4.0, shape.r, known);
 
 	vec3 normal = normalize(NORMAL);
 	vec3 up = normalize((INV_VIEW_MATRIX * vec4(normal, 0.0)).xyz);
 	float steep = 1.0 - up.y;
 
-	float green = ground.a * 0.75 + (wide.r - 0.5) * 1.25 + 0.10 + brush * 0.28 + season_green();
-	vec3 color = mix(DRY, MEADOW, smoothstep(0.12, 0.42, green));
-	color = mix(color, LUSH, smoothstep(0.44, 0.80, green));
-	color = season_grass(color, middle.b);
+	// The grass, with its high stands. They have a clear border, but the brush makes it rough.
+	float green = ground.a + brush * 0.24;
+	float high = smoothstep(0.12, 0.88, kind.g + brush * 0.6);
+	vec3 color = grass_color(green, high, middle.b);
+	// Dry grass grows in tufts, so it has more dark dabs than a lush meadow.
+	float tufts = smoothstep(0.36, 0.74, small.g * 0.35 + small.r * 0.25 + middle.a * 0.4);
+	color *= 1.0 - tufts * mix(0.12, 0.06, smoothstep(0.2, 0.7, green)) * close;
+	// An open meadow is not one tone: soft parts of it have more sun and more yellow.
+	color *= mix(vec3(0.95, 0.96, 0.96), vec3(1.07, 1.05, 0.98), smoothstep(0.32, 0.68, middle.g * 0.6 + wide.b * 0.4));
 	color = thirsty(color, place.xz, middle.g, known);
-	color = mix(color, WOOD, smoothstep(0.12, 0.75, forest + brush * 0.25) * 0.85);
-	color = mix(color, EARTH, smoothstep(0.66, 0.80, middle.g * 0.75 + small.b * 0.35) * 0.3);
+	vec3 soil = in_low_sun(earth_color, 0.5) * (0.93 + small.r * 0.14);
+	vec3 thin = mix(dry_color, meadow_color, 0.5) * 0.96;
 
-	float bare = smoothstep(0.075, 0.15, steep + brush * 0.05) * (1.0 - 0.6 * smoothstep(700.0, 1800.0, far));
-	float stone = smoothstep(0.35, 0.6, ground.g + brush * 0.3);
-	color = mix(color, DRY_EARTH * (0.92 + small.r * 0.16), bare * (0.45 + 0.4 * middle.g));
-	// First the grass is thin and dry, and then a soft path of earth. The sides bend a little.
+	// Dry earth looks through the thin grass.
+	float bare = smoothstep(0.36, 0.72, kind.r + brush * 0.8);
+	color = mix(color, soil, bare * 0.55);
+	color = mix(color, mix(LITTER, MOSS, smoothstep(0.28, 0.52, green)), smoothstep(0.12, 0.70, forest + brush * 0.3) * 0.85);
+
+	// Stones on a hill, and the earth of a steep side.
+	float cliff = smoothstep(0.075, 0.15, steep + brush * 0.05) * (1.0 - 0.6 * smoothstep(700.0, 1800.0, far));
+	color = mix(color, soil, cliff * (0.18 + 0.4 * middle.g));
+	float scree = smoothstep(0.38, 0.70, kind.a * 0.62 + small.b * 0.34 + brush * 0.45);
+	color = mix(color, rock_color * (0.80 + small.r * 0.28), scree * 0.36);
+
+	// Feet and tools wear the grass beside a building or a road: first it is thin, and then there is only earth.
+	float trodden = smoothstep(0.28, 0.62, verge + brush * 0.45);
+	color = mix(color, thin, smoothstep(0.08, 0.40, verge + brush * 0.25) * 0.35);
+	color = mix(color, soil, trodden * 0.85);
+
+	// The same where many people walk, with a clear path. The sides bend a little.
 	float worn = worn_at(place.xz + (middle.gb - 0.5) * 2.0 + (small.rb - 0.5) * 1.6);
 	float path = smoothstep(0.23, 0.55, worn + brush * 0.16);
-	color = mix(color, DRY, smoothstep(0.04, 0.30, worn + brush * 0.06) * 0.5);
-	color = mix(color, mix(EARTH, DRY_EARTH, 0.45) * (0.90 + small.r * 0.2), path * 0.9);
+	color = mix(color, thin, smoothstep(0.04, 0.30, worn + brush * 0.06) * 0.5);
+	color = mix(color, soil, path * 0.9);
+
+	float stone = smoothstep(0.35, 0.6, ground.g + brush * 0.3);
 	float layer = sin((place.y + middle.r * 6.0 + wide.b * 9.0 + small.g * 0.9) * 2.4);
-	vec3 rock = mix(ROCK, ROCK_DARK, smoothstep(0.0, 0.8, layer) * (0.05 + middle.g * 0.32) * (1.0 - smoothstep(120.0, 380.0, far)) + smoothstep(0.015, 0.11, steep) * 0.25);
-	rock *= 0.92 + small.r * 0.18;
-	rock = mix(rock, MEADOW * 0.92, smoothstep(0.60, 0.70, middle.b + small.r * 0.2 - steep * 1.6) * 0.5);
+	vec3 rock = mix(rock_color, rock_color * vec3(0.82, 0.78, 0.72), smoothstep(0.0, 0.8, layer) * (0.05 + middle.g * 0.32) * (1.0 - smoothstep(120.0, 380.0, far)) + smoothstep(0.015, 0.11, steep) * 0.25);
+	rock *= 0.94 + small.r * 0.18;
+	rock = mix(rock, meadow_color * 0.95, smoothstep(0.60, 0.70, middle.b + small.r * 0.2 - steep * 1.6) * 0.5);
 	color = mix(color, rock, stone);
 
+	// The eye finds a valley and a ridge from far.
+	color *= mix(1.0, 0.68 + kind.b * 0.58 - kind.b * kind.b * 0.10, 0.6 + 0.4 * smoothstep(60.0, 400.0, far));
+
 	float beach = smoothstep(0.4, 0.6, ground.r + brush * 0.25);
-	color = mix(color, SAND * (0.95 + small.r * 0.1), beach * (1.0 - bare * 0.6));
+	color = mix(color, SAND * (0.95 + small.r * 0.1), beach * (1.0 - cliff * 0.6));
 
 	// The bank is earth and then wet sand. Under the water, the color goes to the color of the bed.
-	float bank = 1.0 - smoothstep(1.2, 4.2, ground.b * 16.0 + brush * 2.0);
-	color = mix(color, mix(EARTH, SAND, max(beach, 0.35)), bank * 0.75);
+	float bank = 1.0 - smoothstep(1.2, 5.5, ground.b * 16.0 + brush * 4.0);
+	color = mix(color, mix(earth_color, SAND, max(beach, 0.35)), bank * 0.75);
 	color = mix(color, mix(BED, WET, beach), smoothstep(-0.16, 0.05, dry_depth + brush * 0.08));
 	color = mix(color, vec3(0.20, 0.38, 0.34), smoothstep(0.2, 5.0, dry_depth) * 0.9);
 	color = ford_bed(color, place.xz, smoothstep(-0.22, 0.06, dry_depth + brush * 0.10), dry_depth, far);
@@ -107,7 +128,7 @@ void fragment() {
 	white *= smoothstep(0.6, 3.4, ground.b * 16.0 + brush * 3.0) * (1.0 - smoothstep(-0.25, 0.0, dry_depth));
 	color = mix(color, SNOW, white * (1.0 - beach * 0.7));
 
-	color = with_water_help(color, place.xz, ground.a * (1.0 - stone) * (1.0 - beach) * (1.0 - smoothstep(-0.4, -0.1, dry_depth)) * known);
+	color = with_water_help(color, place.xz, (1.0 - stone) * (1.0 - beach) * (1.0 - smoothstep(-0.4, -0.1, dry_depth)) * known);
 	color *= 0.955 + 0.09 * smoothstep(0.36, 0.64, small.g * 0.5 + middle.r * 0.5);
 
 	// Near the camera, each face shows a little, as in cut paper.

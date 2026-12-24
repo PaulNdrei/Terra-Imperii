@@ -1493,7 +1493,7 @@
   "growth.family.Beds": "Ninguna casa tiene dos camas libres",
   "growth.family.Food.done": "Comida para {0} días, con la familia nueva",
   "growth.family.Food": "Poca comida: con la familia nueva, para {0} días, y hacen falta {1}",
-  "growth.family.Wood.done": "Leña suficiente: {0} troncos",
+  "growth.family.Wood.done": "Leña suficiente para recibir a una familia: {0} troncos",
   "growth.family.Wood": "Poca leña para recibir a más gente: {0} de {1} troncos",
   "growth.family.Mood.done": "La gente vive a gusto",
   "growth.family.Mood": "La gente está descontenta",

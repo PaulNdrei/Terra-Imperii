@@ -198,6 +198,18 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         var camps = Ownership.All<Building>(world, Ownership.FirstCity)
             .Where(item => item.Component.Type == BuildingType.WoodCamp && Storage.IsReady(world, item.Entity)).ToArray();
         var empty = camps.Where(item => !_woods.HasTree(world, item.Entity)).ToArray();
+        foreach (var (camp, _) in camps)
+        {
+            var isBare = empty.Any(item => item.Entity == camp);
+            if (isBare && !world.Has<BareCamp>(camp))
+            {
+                world.Set(camp, new BareCamp());
+            }
+            else if (!isBare)
+            {
+                world.Remove<BareCamp>(camp);
+            }
+        }
         if (empty.Length > 0)
         {
             var severity = empty.Length == camps.Length ? Severity.Warning : Severity.Info;

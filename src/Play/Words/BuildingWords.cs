@@ -98,7 +98,7 @@ public static class BuildingWords
         }
         if (building.Kind.Recipe is not { } recipe)
         {
-            if (RuleNotices.Find(world, NoticeKind.NoTrees)?.Place == entity.Id)
+            if (EffortWords.HasNoTrees(world, entity))
             {
                 return texts["state.no-trees"];
             }

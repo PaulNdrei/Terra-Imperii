@@ -1,6 +1,5 @@
 {
   "and": " and ",
-  "or": " or ",
 
   "decimal": ".",
   "menu.Village": "Village",
@@ -590,7 +589,6 @@
   "goal.Winter.name": "Wood for the winter",
   "goal.GoodLife": "A good life: build a temple or a market near the homes ([Build], [NextPage], then [Temple] or [Market]).",
   "goal.School": "Something new to wish for: build a school ([Build], [NextPage], then [School]). On the page of the knowledge ([Knowledge]) you choose what it teaches.",
-  "goal.unknown": "A good life needs one more building: {0}. First the city must learn {1}: choose one on the page of the knowledge ([Knowledge]).",
   "goal.GoodLife.name": "A good life",
   "wish.title": "What next?",
   "wish.title.help": "Follow one of these wishes, or none. They have no clock.",

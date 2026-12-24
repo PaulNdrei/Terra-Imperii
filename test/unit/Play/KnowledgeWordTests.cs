@@ -186,6 +186,7 @@ public sealed class KnowledgeWordTests
     public void The_goal_of_a_good_life_waits_until_the_city_can_build_it()
     {
         // All other goals are done. The wishes of the people have their time when there is no goal.
+        _town.Run(1);
         var goals = new GoalList();
         for (var i = 0; i < Goals.Steps(_town.World).Count - 1; i++)
         {

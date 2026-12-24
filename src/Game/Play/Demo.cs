@@ -99,6 +99,8 @@ internal static class Demo
                 Order(rules, [(type, (i % 7 * 11) - 34, (i / 7 * 13) - 30, i % 4)]);
                 rules.Tick();
             }
+            // The last one, so all others keep their place in the pictures.
+            Order(rules, [(BuildingType.School, 34, 14, 0)]);
             Finish(rules);
         }
         if (Arguments.Value("knows") is { } pieces)

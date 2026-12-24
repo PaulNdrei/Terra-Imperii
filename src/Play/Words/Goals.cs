@@ -2,7 +2,6 @@ using System.Runtime.CompilerServices;
 using Terra.Play.Build;
 using Terra.Play.Cities;
 using Terra.Play.Keys;
-using Terra.Play.Knowledge;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
@@ -82,6 +81,13 @@ public static class Goals
 
     public static bool IsWood(World world, int step) => Steps(world)[step].Name == Winter;
 
+    /// <summary>
+    /// The city must learn something first, and that can take an hour. The goal waits for it, so the wishes of the people
+    /// have their time. It comes when the city can build it.
+    /// </summary>
+    internal static bool MustLearn(World world, int step) => Steps(world)[step] is { Types.Length: > 0 } goal
+        && goal.Types.All(type => KnowledgeRules.Check(world, type, Ownership.FirstCity) == Refusal.NotKnown);
+
     public static bool IsDone(World world, int step) => Steps(world)[step] is var goal && goal.Name == Winter
         ? Spare(world) >= Logs(world)
         : Ready(world, goal) >= goal.Count;
@@ -101,11 +107,7 @@ public static class Goals
         var sites = world.Ours<Building>().Where(item => goal.Types.Contains(item.Component.Type) && world.Has<Site>(item.Entity)).ToArray();
         if (sites.Length == 0)
         {
-            // Nobody can build it yet, so the goal says how to learn it.
-            var isUnknown = goal.Types.All(type => KnowledgeRules.Check(world, type, Ownership.FirstCity) == Refusal.NotKnown);
-            return isUnknown ? Unknown(world, texts, goal.Types)
-                : goal.IsGeneral ? General(texts, goal.Types)
-                : texts[$"goal.{goal.Name}", goal.Count, Ready(world, goal)];
+            return goal.IsGeneral ? General(texts, goal.Types) : texts[$"goal.{goal.Name}", goal.Count, Ready(world, goal)];
         }
         var (site, building) = sites[0];
         var needs = sites.Any(item => Construction.CanBuild(world, item.Entity)) ? "" : BuildingWords.StillNeeds(world, texts, site);
@@ -122,11 +124,6 @@ public static class Goals
     public static string Name(World world, Texts texts, int step) => Steps(world)[step] is var goal && texts.Has($"goal.{goal.Name}.name")
         ? texts[$"goal.{goal.Name}.name"]
         : texts[$"building.{goal.Types[0]}"];
-
-    // The names of the pieces come from the rules, so this is also right for a people that builds only one of them.
-    private static string Unknown(World world, Texts texts, BuildingType[] types) => texts["goal.unknown",
-        string.Join(texts["or"], types.Select(type => texts[$"building.{type}"].ToLowerInvariant())),
-        string.Join(texts["or"], types.Select(type => KnowledgeRules.Lacks(world, type)).OfType<PieceKind>().Select(kind => KnowledgeWords.Name(texts, kind.Piece).ToLowerInvariant()))];
 
     // Any of these buildings, with the page of the menu and the key of the first one.
     private static string General(Texts texts, BuildingType[] types)
@@ -205,7 +202,7 @@ public sealed class GoalList
             {
                 _done.Add(i);
             }
-            else if (next < 0 && !_done.Contains(i))
+            else if (next < 0 && !_done.Contains(i) && !Goals.MustLearn(world, i))
             {
                 next = i;
             }

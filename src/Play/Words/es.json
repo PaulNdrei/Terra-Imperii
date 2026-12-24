@@ -1,6 +1,5 @@
 {
   "and": " y ",
-  "or": " o ",
 
   "decimal": ",",
   "menu.Village": "Pueblo",
@@ -590,7 +589,6 @@
   "goal.Winter.name": "Leña para el invierno",
   "goal.GoodLife": "Una buena vida: construye un templo o un mercado cerca de las casas ([Build], [NextPage] y luego [Temple] o [Market]).",
   "goal.School": "Algo nuevo que desear: construye una escuela ([Build], [NextPage] y luego [School]). En la página de los conocimientos ([Knowledge]) eliges lo que enseña.",
-  "goal.unknown": "Una buena vida necesita otro edificio: {0}. Antes la ciudad debe aprender {1}: elige en la página de los conocimientos ([Knowledge]).",
   "goal.GoodLife.name": "Una buena vida",
   "wish.title": "¿Y ahora?",
   "wish.title.help": "Sigue uno de estos deseos, o ninguno. No tienen prisa.",

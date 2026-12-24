@@ -313,7 +313,7 @@ public sealed partial class Crowd : Node3D
             if (person.Pixels > SmallestTool || isAtEyes)
             {
                 AddTool(person, seen, seenTurn);
-                _gear.AddLeft(person, seen, seenTurn, person.Scale * Grown(person, SmallestTool));
+                _gear.AddLeft(person, isAtEyes ? seen + Vector3.Transform(Gear.ShieldBeforeEyes(person) * person.Scale, seenTurn) : seen, seenTurn, person.Scale * Grown(person, SmallestTool));
             }
             if (person.Pixels > SmallestLoad)
             {

@@ -26,7 +26,7 @@ internal sealed class Gear
     // X is where its sides are, a little behind the hand. The others are half the width and half the height.
     private static readonly Vector3 LargeShield = new(-0.023f, 0.335f, 0.52f);
     private const float OverGround = 0.012f;
-    private const float UnderTheMiddle = 0.06f;
+    private const float UnderTheMiddle = 0.14f;
     private const float RollStep = 0.01f;
 
     private readonly Batch?[,] _armor = new Batch?[Enum.GetValues<Figure>().Length, PeopleModels.Levels];
@@ -60,11 +60,10 @@ internal sealed class Gear
     /// </summary>
     public static Vector3 ArmsBeforeEyes(Person person)
     {
-        var raised = Math.Clamp((person.Grip - 45) / 30, 0, 1);
         var hips = person.Pose.Places[0];
 
         // In an attack the shield goes aside. Then the arms can come higher, so that the player sees the blade.
-        var aside = Math.Clamp((person.Joints[Bones.LeftHand].Place.X - hips.X - 0.16f) / 0.12f, 0, 1);
+        var (raised, aside) = ShieldOf(person);
         var high = 0.11f - (0.17f * raised) + (0.24f * aside);
         var hand = person.Joints[Bones.LeftHand];
         if (person.View.Left == LeftHand.LargeShield)
@@ -73,6 +72,22 @@ internal sealed class Gear
         }
         return new Vector3(-hips.X, high, 0.30f - (hips.Z + 0.045f));
     }
+
+    /// <summary>
+    /// How much lower and more to the side the left arm holds a shield before the eyes, in metres of the model. Else a
+    /// shield that only waits hides the arm and the weapon of the enemy, and the player does not know when to block.
+    /// </summary>
+    /// <param name="raised">From 0 to 1: how far the shield is up against a blow.</param>
+    /// <param name="aside">From 0 to 1: how far it is out of the way of the own blow.</param>
+    public static Vector3 ShieldBeforeEyes(float raised, float aside) => new Vector3(0.10f, -0.32f, 0) * (1 - Math.Max(raised, aside));
+
+    /// <summary>The same for a person. It is zero for everybody with no large shield.</summary>
+    public static Vector3 ShieldBeforeEyes(Person person) =>
+        person.View.Left == LeftHand.LargeShield && ShieldOf(person) is var (raised, aside) ? ShieldBeforeEyes(raised, aside) * person.Fights : Vector3.Zero;
+
+    private static (float Raised, float Aside) ShieldOf(Person person) => (
+        Math.Clamp((person.Grip - 45) / 30, 0, 1),
+        Math.Clamp((person.Joints[Bones.LeftHand].Place.X - person.Pose.Places[0].X - 0.16f) / 0.12f, 0, 1));
 
     /// <summary>
     /// How far a large shield can go up at most, so that its top stays below the middle of the view. In a wound or a dodge

@@ -1,6 +1,8 @@
 using Terra.Play.Setup;
 using Terra.Play.Words;
+using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Terrain;
 using Xunit;
 
@@ -34,6 +36,17 @@ public sealed class GameSetupTests
     }
 
     [Fact]
+    public void The_player_can_choose_how_well_the_neighbor_plans_and_behind_More_its_character()
+    {
+        var setup = New(Rome);
+        Assert.Equal((SetupPart.City, SetupPart.More), (Part("skill"), Part("trait")));
+        setup["skill"] = "VeryHard";
+        setup["trait"] = "Greedy";
+        Assert.Equal(GameChoices.Land(12) with { Neighbor = Rome, NeighborSkill = RivalSkill.VeryHard, NeighborTrait = Trait.Greedy }, setup.Choose(12, 0));
+        SetupPart Part(string key) => setup.Choices.Single(choice => choice.Key == key).Part;
+    }
+
+    [Fact]
     public void The_surprise_comes_from_the_number_of_a_new_land_and_from_the_luck_on_a_real_place()
     {
         var setup = New(Rome, Egypt);
@@ -46,7 +59,7 @@ public sealed class GameSetupTests
 
     [Fact]
     public void With_one_civilization_nothing_is_left_to_the_surprise() =>
-        Assert.Equal(["Rome", "Rome", "none"], New(Rome).Choices.Where(choice => choice.Part == SetupPart.City).SelectMany(choice => choice.Options));
+        Assert.Equal(["Rome", "Rome", "none"], New(Rome).Choices.Where(choice => choice.Words == "civilization").SelectMany(choice => choice.Options));
 
     [Fact]
     public void It_begins_with_the_last_game_and_a_strange_memory_gives_the_first_option()

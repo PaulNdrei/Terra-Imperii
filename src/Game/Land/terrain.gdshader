@@ -81,16 +81,6 @@ void fragment() {
 	float scree = smoothstep(0.38, 0.70, kind.a * 0.62 + small.b * 0.34 + brush * 0.45);
 	color = mix(color, rock_color * (0.80 + small.r * 0.28), scree * 0.36);
 
-	float stone = smoothstep(0.35, 0.6, ground.g + brush * 0.3);
-	float layer = sin((place.y + middle.r * 6.0 + wide.b * 9.0 + small.g * 0.9) * 2.4);
-	vec3 rock = mix(rock_color, rock_color * vec3(0.82, 0.78, 0.72), smoothstep(0.0, 0.8, layer) * (0.05 + middle.g * 0.32) * (1.0 - smoothstep(120.0, 380.0, far)) + smoothstep(0.015, 0.11, steep) * 0.25);
-	rock *= 0.94 + small.r * 0.18;
-	rock = mix(rock, meadow_color * 0.95, smoothstep(0.60, 0.70, middle.b + small.r * 0.2 - steep * 1.6) * 0.5);
-	color = mix(color, rock, stone);
-
-	// The eye finds a valley and a ridge from far.
-	color *= mix(1.0, 0.68 + kind.b * 0.58 - kind.b * kind.b * 0.10, 0.6 + 0.4 * smoothstep(60.0, 400.0, far));
-
 	// Feet and tools wear the grass beside a building or a road: first it is thin, and then there is only earth.
 	float trodden = smoothstep(0.28, 0.62, verge + brush * 0.45);
 	color = mix(color, thin, smoothstep(0.08, 0.40, verge + brush * 0.25) * 0.35);
@@ -101,6 +91,16 @@ void fragment() {
 	float path = smoothstep(0.23, 0.55, worn + brush * 0.16);
 	color = mix(color, thin, smoothstep(0.04, 0.30, worn + brush * 0.06) * 0.5);
 	color = mix(color, soil, path * 0.9);
+
+	float stone = smoothstep(0.35, 0.6, ground.g + brush * 0.3);
+	float layer = sin((place.y + middle.r * 6.0 + wide.b * 9.0 + small.g * 0.9) * 2.4);
+	vec3 rock = mix(rock_color, rock_color * vec3(0.82, 0.78, 0.72), smoothstep(0.0, 0.8, layer) * (0.05 + middle.g * 0.32) * (1.0 - smoothstep(120.0, 380.0, far)) + smoothstep(0.015, 0.11, steep) * 0.25);
+	rock *= 0.94 + small.r * 0.18;
+	rock = mix(rock, meadow_color * 0.95, smoothstep(0.60, 0.70, middle.b + small.r * 0.2 - steep * 1.6) * 0.5);
+	color = mix(color, rock, stone);
+
+	// The eye finds a valley and a ridge from far.
+	color *= mix(1.0, 0.68 + kind.b * 0.58 - kind.b * kind.b * 0.10, 0.6 + 0.4 * smoothstep(60.0, 400.0, far));
 
 	float beach = smoothstep(0.4, 0.6, ground.r + brush * 0.25);
 	color = mix(color, SAND * (0.95 + small.r * 0.1), beach * (1.0 - cliff * 0.6));

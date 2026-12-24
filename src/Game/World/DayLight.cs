@@ -166,7 +166,7 @@ public sealed partial class DayLight(WorldClock clock) : Node3D
             : DirectionalLight3D.ShadowMode.Orthogonal;
 
         // Each picture has its own small error, so the shadow below a roof is wider in one than in the next one. A person
-        // who walks sees it change on the whole wall in one step. The blend costs about 0.7 ms of each picture at High, so
+        // who walks sees it change on the whole wall in one step. The blend costs about 1 ms of each picture at High, so
         // only the eyes near the ground get it. The low quality is for slow computers, so it has no blend.
         var over = GetViewport().GetCamera3D()?.GlobalPosition is { } place ? place.Y - Ground(place.X, place.Z) : HighestSplit;
         _light.DirectionalShadowBlendSplits = Picture.Details.HasSoftShadowSteps && over < (_light.DirectionalShadowBlendSplits ? BlendsUntil : BlendsBelow);

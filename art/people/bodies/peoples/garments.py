@@ -227,4 +227,4 @@ def pins(skin, s):
         return
     for sign in (1, -1):
         x = 0.098 * s.shoulders
-        skin.ball((x * sign, -0.034, 1.352), np.array((0.015, 0.012, 0.015)), torso, FIXED, GOLD, sides=6, rows=2)
+        skin.ball((x * sign, -0.034, 1.352), np.array((0.015, 0.012, 0.015)), torso, FIXED, GOLD, sides=5, rows=2)

@@ -23,8 +23,7 @@ public static class HomeWords
     {
         var need = People(world, home).Sum(person =>
             Body.IsAdult(world.Get<Citizen>(new(person)), world.Now) ? Needs.FoodPerDay : Needs.FoodPerDay * 3 / 5);
-        var held = Held(world, home);
-        return need == 0 ? 0 : ((held[Good.Bread] * Needs.FoodIn(Good.Bread)) + (held[Good.Grain] * Needs.FoodIn(Good.Grain))) * 100 / need;
+        return need == 0 ? 0 : (int)(Needs.FoodIn(Held(world, home)) * 100 / need);
     }
 
     public static string Food(World world, Texts texts, int home) =>

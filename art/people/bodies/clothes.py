@@ -207,10 +207,11 @@ def shell(skin, s, rows, start, end, weigh, slot, color, out=0.012, folds=None):
     skin.loft(rings, weigh, slot, (1.0, 1.0, 1.0) if near else color, closed=False, tones=shades if near else None)
 
 
-def shoulder_caps(skin, s, end, slot, sides="LR", thick=0.011):
+def shoulder_caps(skin, s, end, slot, sides="LR", thick=0.018):
     """Cloth over the shoulders and the upper arms, for a shawl or a cloak."""
-    count = skin.by_level(9, 6, 4, 3)
+    count = skin.by_level(8, 6, 4, 3)
+    thick += LOOSE * 3 if skin.level == 0 else 0  # over the wider sleeves of near, with their folds
     for side in sides:
-        rows = [(0.085, 0.060, 0.058), (SHOULDER - 0.022, 0.070, 0.062), (SHOULDER + 0.035, 0.071, 0.066), (end, 0.076, 0.076)]
+        rows = [(0.085, 0.060, 0.058), (SHOULDER - 0.022, 0.070, 0.062), (end, 0.076, 0.076)]
         rings = [round_x(count, x, ARM_Y - 0.006, ARM_Z - 0.003, ry + thick, rz + thick) for x, ry, rz in rows]
         skin.loft(mirror(rings, side), sleeve_weights(side), slot, (0.97, 0.97, 0.97), flip=side == "R")

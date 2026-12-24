@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Goods;
 using Terra.Game.Net;
 using Terra.Game.Play;
 using Terra.Play.Cities;
@@ -156,9 +157,8 @@ internal sealed partial class TopBar : HFlowContainer
             amount.CustomMinimumSize = new(24, 0);
             _goods[good] = amount;
             var part = TipLayer.For(Style.Row(3, Picture(studio.Of(good), 27), amount), () => GoodTip(good));
-            if (good is Good.Wool or Good.Clothes)
+            if (GoodLooks.Of(good, Culture.Of(_play.World)).IsLate)
             {
-                // A village knows nothing of wool, and the bar has little room.
                 part.Visible = false;
                 _late[good] = part;
             }

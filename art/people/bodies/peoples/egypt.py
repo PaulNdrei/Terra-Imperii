@@ -11,14 +11,14 @@ from . import garments as g
 from . import heads, jewels
 
 OPTIONS = {
-    "Man": ["Wig", "Cropped", "Hat", "Collar", "Tunic"],
+    "Man": ["Wig", "Cropped", "Hat", "Collar", "Tunic", "Cloak"],
     "Woman": ["LongWig", "Wig", "Collar", "Shawl"],
-    "Boy": ["SideLock", "Cropped"],
-    "Girl": ["SideLock", "Bob", "Braid"],
-    "OldMan": ["Cropped", "Bald", "Collar", "Tunic", "Hat"],
+    "Boy": ["SideLock", "Cropped", "Cloak"],
+    "Girl": ["SideLock", "Bob", "Braid", "Cloak"],
+    "OldMan": ["Cropped", "Bald", "Collar", "Tunic", "Hat", "Cloak"],
     "OldWoman": ["LongWig", "Bun", "Shawl", "Collar"],
 }
-FAR = ("Hat", "Wig", "LongWig", "Collar", "Tunic", "Shawl")
+FAR = ("Hat", "Wig", "LongWig", "Tunic", "Shawl", "Cloak")
 HEMS = {"Man": KNEE + 0.05, "Boy": KNEE + 0.06, "OldMan": KNEE - 0.17, "Woman": DRESS, "Girl": KNEE - 0.14, "OldWoman": DRESS}
 PALM = rgb("BFA064")
 TRUNK = ("Man", "Boy", "OldMan")
@@ -95,4 +95,4 @@ def option(skin, name, face, s):
     if name in on_head:
         on_head[name](skin, face)
     else:
-        {"Collar": jewels.collar, "Tunic": tunic, "Shawl": shawl}[name](skin, s)
+        {"Collar": jewels.collar, "Tunic": tunic, "Shawl": shawl, "Cloak": extras.cloak}[name](skin, s)

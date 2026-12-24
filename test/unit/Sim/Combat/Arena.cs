@@ -44,7 +44,7 @@ internal sealed class Arena
         World.Set(person, new Position(x, z));
         World.Set(person, Needs.Fresh with { Food = 900, Water = 1000, Sleep = 1000 });
         World.Set(person, new Hands(weapon, weapon == Good.None ? 0 : 1, aside));
-        World.Set(person, Skills.None with { Fighting = practice });
+        World.Set(person, Skills.None.After(Skill.Fighting, practice));
         Ownership.Give(World, person, city);
         return person;
     }

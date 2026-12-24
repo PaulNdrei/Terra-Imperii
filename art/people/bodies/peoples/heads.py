@@ -142,7 +142,7 @@ def round_cap(skin, face):
 
 
 def earrings(skin, face):
-    if skin.level > 1:
+    if skin.level > 0:
         return
     for sign in (1, -1):
         center = spot(face, 95 * sign, 0.078, 0.014)

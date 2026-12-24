@@ -5,13 +5,14 @@
 // Each row is one person: three texels for each bone, then the colors of the skin, the hair and the clothes.
 uniform sampler2D bones : filter_nearest, repeat_disable;
 
-const int BONE_TEXELS = 69;
+const int BONE_TEXELS = 81;
 const int HEAD = 4;
 
-// The bones of the upper arms. The three bones after each one are the lower arm, the hand and the fingers. The place is
-// the left shoulder.
+// The bones of the upper arms. The LAST bones after each one are the lower arm, the hand and its three
+// parts. The place is the left shoulder.
 const int LEFT_ARM = 6;
-const int RIGHT_ARM = 15;
+const int RIGHT_ARM = 17;
+const int LAST = 5;
 const vec3 SHOULDER = vec3(0.169, 1.307, -0.050);
 
 varying flat vec3 tint;
@@ -21,6 +22,14 @@ varying vec3 place;
 varying flat float changed;
 #endif
 
+// How far the eyes are closed. The colors of a person give the rhythm, because the row can change.
+float blink(int row) {
+	vec3 colors = texelFetch(bones, ivec2(BONE_TEXELS + 1, row), 0).rgb + 3.0 * texelFetch(bones, ivec2(BONE_TEXELS + 2, row), 0).rgb;
+	float own = fract(dot(colors, vec3(12.99, 78.23, 37.72)));
+	float moment = mod(TIME + own * 30.0, 3.4 + own * 2.6);
+	return smoothstep(0.0, 0.02, moment) * (1.0 - smoothstep(0.12, 0.15, moment));
+}
+
 void vertex() {
 #ifdef MIXED
 	changed = fract(INSTANCE_CUSTOM.w);
@@ -29,10 +38,13 @@ void vertex() {
 	int slot = int(UV.x + 0.5);
 	int option = int(UV.y + 0.5);
 	tint = slot == 0 ? vec3(1.0) : texelFetch(bones, ivec2(BONE_TEXELS + slot - 1, row), 0).rgb;
-	if (INSTANCE_CUSTOM.w > 0.5 && INSTANCE_CUSTOM.w < 1.5 && slot == 0 && option == 0 && int(CUSTOM0.x) == HEAD && abs(COLOR.r - COLOR.b) < 0.3) {
-		// The eyes are the only parts of the head with no slot. They get the color of the eyelid when a person sleeps.
-		tint = texelFetch(bones, ivec2(BONE_TEXELS, row), 0).rgb;
-		COLOR.rgb = vec3(0.80, 0.66, 0.61);
+	if (slot == 0 && option == 0 && int(CUSTOM0.x) == HEAD && abs(COLOR.r - COLOR.b) < 0.3) {
+		// The eyes are the only parts of the head with no slot. They get the color of the eyelid when a person sleeps or is dead, and
+		// for a moment when a person blinks. Only the eyes of the model for near have the mark for that.
+		bool closed = INSTANCE_CUSTOM.w > 0.5 && INSTANCE_CUSTOM.w < 1.5;
+		float shut = closed ? 1.0 : UV.x > 0.2 ? blink(row) : 0.0;
+		tint = mix(tint, texelFetch(bones, ivec2(BONE_TEXELS, row), 0).rgb, shut);
+		COLOR.rgb = mix(COLOR.rgb, UV.x > 0.2 ? vec3(0.92, 0.82, 0.79) : vec3(0.80, 0.66, 0.61), shut);
 	}
 	cloud = cloud_light(MODEL_MATRIX[3].xz);
 	if (option > 0 && ((int(INSTANCE_CUSTOM.y + 0.5) >> (option - 1)) & 1) == 0) {
@@ -46,14 +58,14 @@ void vertex() {
 			bool is_left = VERTEX.x > 0.0;
 			int arm = is_left ? LEFT_ARM : RIGHT_ARM;
 			int bone = int(CUSTOM0[0]);
-			if (bone < arm || bone > arm + 3) {
+			if (bone < arm || bone > arm + LAST) {
 				VERTEX = is_left ? SHOULDER : SHOULDER * vec3(-1.0, 1.0, 1.0);
 				weights = vec4(float(arm) + 0.999, 0.0, 0.0, 0.0);
 			}
 			for (int i = 0; i < 4; i++) {
 				// The chest does not pull at the sleeve.
 				int pull = int(weights[i]);
-				weights[i] = pull < arm || pull > arm + 3 ? float(arm) + fract(weights[i]) : weights[i];
+				weights[i] = pull < arm || pull > arm + LAST ? float(arm) + fract(weights[i]) : weights[i];
 			}
 		}
 		vec4 x = vec4(0.0);

@@ -103,6 +103,7 @@ internal sealed partial class Robot
         "number" => MapNumber == key,
         "other-number" => MapNumber.Length > 0 && MapNumber != key,
         "others" => (play.World.All<City>() is [var (city, _), ..] ? $"{Culture.Of(play.World, city.Id)}" : "none") == key,
+        "materials" => $"{GameChoices.Of(play.World)?.Materials}" == key,
         "option" => Of<SetupRow>().Any(row => row.Shows(key)),
         "civilization" => Culture.Of(play.World).ToString() == key,
         "opened" => WebLink.Last == key,

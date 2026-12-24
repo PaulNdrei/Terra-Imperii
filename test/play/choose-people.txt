@@ -1,5 +1,5 @@
 # options: --menu=1 --civilizations=all --size=1280x720 --quality=low
-# The player chooses the people, the neighbor and a real place, and the world follows each one. The next page remembers them.
+# The player chooses the people, the neighbor, a real place and the materials, and the world follows each one. The next page remembers them.
 # `land-number.txt` chooses the number of a new land.
 click menu.new
 wait 1
@@ -11,12 +11,18 @@ click menu.place.alexandria
 expect chosen:alexandria
 expect option:people=Egypt
 wait 0.5
+click setup.more
+wait 0.5
+click menu.setup.materials.next
+click menu.setup.materials.next
+expect option:materials=scarce
 click menu.begin
 reload
 expect menu:0
 expect place:alexandria
 expect civilization:Egypt
 expect others:Rome
+expect materials:Scarce
 key Esc
 click menu.to-start
 reload
@@ -25,3 +31,4 @@ wait 1
 expect chosen:alexandria
 expect option:people=Egypt
 expect option:neighbor=Rome
+expect option:materials=scarce

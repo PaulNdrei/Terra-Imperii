@@ -23,6 +23,7 @@ internal sealed partial class SelectionPanel : MarblePlate
 {
     private const float Wide = 292;
     private const int MostFaces = 21;
+    private const int FirstPeople = 12;
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
@@ -46,8 +47,20 @@ internal sealed partial class SelectionPanel : MarblePlate
 
     private Sim.Core.World World => _play.World;
 
-    /// <summary>Takes the photos of the first people, before the player selects them.</summary>
-    public void PreparePortraits() => _studio.Prepare(World.Ours<Citizen>().Select(item => (item.Entity.Id, LookOf(item.Entity.Id))));
+    /// <summary>
+    /// Builds the panel of a group one time while the game loads, and removes it. So its photos and its letters are there
+    /// before the player selects the first people, and the game does not stop then.
+    /// </summary>
+    public void Prepare()
+    {
+        // A selection of its own, so the one of the player stays empty.
+        var first = new Selection();
+        first.Box(World, World.Ours<Citizen>().Take(FirstPeople).Select(item => item.Entity.Id), false);
+        var group = Many(first.Items);
+        AddChild(group);
+        ResetSize();
+        group.Free();
+    }
 
     /// <summary>Builds the panel again only for another selection. Else it only changes the words.</summary>
     public void Refresh()
@@ -256,13 +269,8 @@ internal sealed partial class SelectionPanel : MarblePlate
 
     private Texture2D Portrait(int id)
     {
-        return _studio.Of(id, LookOf(id));
-    }
-
-    private Look LookOf(int id)
-    {
         var citizen = World.Get<Citizen>(new(id));
-        return Looks.Of(World, id, citizen.Sex == Sex.Male, Body.Age(citizen, World.Now), Looks.IsWarm(World, id));
+        return _studio.Of(id, Looks.Of(World, id, citizen.Sex == Sex.Male, Body.Age(citizen, World.Now), Looks.IsWarm(World, id)));
     }
 
     private Label Live(Label label, Func<string> text)

@@ -44,6 +44,21 @@ internal sealed partial class CommandCard : MarblePlate
     {
     }
 
+    /// <summary>
+    /// Builds the menu and the buttons of a group one time while the game loads, and removes them. The first time takes
+    /// much longer than the next ones, so the player must not wait for it.
+    /// </summary>
+    public void Prepare()
+    {
+        foreach (var part in (Control[])[Menu(), Row(Enum.GetValues<Command>())])
+        {
+            AddChild(part);
+            ResetSize();
+            part.Free();
+        }
+        _buttons.Clear();
+    }
+
     /// <summary>The width beside the panel of the selection. With large letters, the buttons need two rows.</summary>
     public float Room { get; set; } = float.MaxValue;
 

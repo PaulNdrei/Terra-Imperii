@@ -32,6 +32,7 @@ internal sealed partial class PlayInterface : CanvasLayer
     private double _sinceLook = 1;
     private int _seenSelection = -1;
     private Mode _seenMode;
+    private bool _isHalfDone;
 
     public PlayInterface(PlayState play, Controls controls, Placer placer, DirectControl direct, Paints paints, PeopleModels models, Func<Vector2, float> height)
     {
@@ -61,7 +62,8 @@ internal sealed partial class PlayInterface : CanvasLayer
             AddChild(part);
         }
 
-        _selection.PreparePortraits();
+        _selection.Prepare();
+        _commands.Prepare();
 
         // Above the card of an achievement, which comes at any moment, also while the player reads a tip.
         var tips = new CanvasLayer { Layer = 3 };
@@ -84,19 +86,35 @@ internal sealed partial class PlayInterface : CanvasLayer
     {
         // A click shows its panel at once. The numbers can wait a little.
         _sinceLook += delta;
+        if (_isHalfDone)
+        {
+            RefreshRest();
+            return;
+        }
         if (_sinceLook < SecondsBetweenLooks && _play.Selection.Version == _seenSelection && _play.Mode == _seenMode && _play.IsPageOpen == _wasPageOpen)
         {
             return;
         }
+        _isHalfDone = _play.Selection.Version != _seenSelection;
         (_sinceLook, _seenSelection, _seenMode) = (0, _play.Selection.Version, _play.Mode);
         _top.Refresh();
-        var (width, height) = _top.GetViewportRect().Size;
-        _top.FitIn(width);
+        _top.FitIn(_top.GetViewportRect().Size.X);
 
         // A new selection closes the page of the city, so the pages come first.
         _relation.Refresh();
         _life.Refresh();
         _selection.Refresh();
+        if (!_isHalfDone)
+        {
+            RefreshRest();
+        }
+    }
+
+    // A new selection makes two large panels new. The second one comes one picture later, so none of them waits for both.
+    private void RefreshRest()
+    {
+        _isHalfDone = false;
+        var (width, height) = _top.GetViewportRect().Size;
         MarblePlate? page = _relation.IsOpen ? _relation : _life.IsOpen ? _life : null;
         var pageEnd = page is null ? 0 : page.Position.X + (page.Size.X * page.Scale.X);
         _commands.Room = width - (page is not null ? pageEnd : _selection.IsOpen ? _selection.Position.X + _selection.Size.X : 0);

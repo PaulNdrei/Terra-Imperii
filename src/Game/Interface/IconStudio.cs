@@ -18,12 +18,11 @@ namespace Terra.Game.Interface;
 /// </summary>
 internal sealed partial class IconStudio : Node
 {
-    /// <summary>The photos of so many people begin at the start. Later people wait for the player.</summary>
-    private const int FirstPeople = 12;
-
     private readonly Dictionary<object, ImageTexture> _photos = [];
     private readonly Dictionary<object, PhotoJob> _waiting = [];
     private readonly PhotoOrder<object> _queue = new();
+    private readonly Dictionary<SignShape, Image> _signs = [];
+    private readonly Dictionary<object, Node3D> _made = [];
     private readonly StandardMaterial3D _paint = new() { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 1 };
     private readonly ShaderMaterial _road = new();
     private readonly ShaderMaterial[] _canal = [];
@@ -31,6 +30,7 @@ internal sealed partial class IconStudio : Node
     private readonly PersonRoom? _people;
     private PhotoJob? _open;
     private int _waited;
+    private bool _hasPerson;
 
     public IconStudio()
     {
@@ -71,7 +71,16 @@ internal sealed partial class IconStudio : Node
     }
 
     /// <summary>A person from the chest up.</summary>
-    public Texture2D Of(int id, Look look) => Photo(look, SignShape.Person, _people!, () => true, () => _people!.Sit(id, look));
+    public Texture2D Of(int id, Look look)
+    {
+        if (!_hasPerson)
+        {
+            // The card prepares its work for the first person, and that stops the picture. Now the game still loads.
+            _hasPerson = true;
+            _people!.Sit(id, look);
+        }
+        return Photo(look, SignShape.Person, _people!, () => true, () => _people!.Sit(id, look));
+    }
 
     /// <summary>The player can open a menu with these buildings soon, so their photos come when nobody waits for another one.</summary>
     public void Prepare(IEnumerable<Design> designs)
@@ -82,30 +91,33 @@ internal sealed partial class IconStudio : Node
         }
     }
 
-    /// <summary>The same for the first people of the city.</summary>
-    public void Prepare(IEnumerable<(int Id, Look Look)> people)
-    {
-        foreach (var (id, look) in people.Take(FirstPeople))
-        {
-            Photo(look, SignShape.Person, _people!, () => true, () => _people!.Sit(id, look), isAsked: false);
-        }
-    }
-
     private ImageTexture Of(BuildingType type, Civilization builders) => Photo(type, builders, isAsked: true);
 
     private ImageTexture Photo(BuildingType type, Civilization builders, bool isAsked) => type switch
     {
-        BuildingType.Road => Photo((type, builders), SignShape.Ground, _things, () => true, () => _things.Sit(Road(), 0.75f), isAsked),
-        BuildingType.Canal => Photo((type, builders), SignShape.Ground, _things, () => true, () => _things.Sit(CanalMesh.Photo(_canal), 0.75f), isAsked),
+        BuildingType.Road => Ground((type, builders), Road, isAsked),
+        BuildingType.Canal => Ground((type, builders), () => CanalMesh.Photo(_canal), isAsked),
         _ => Photo((type, builders), SignShape.Building, _things, () => BuildingModel.IsReady(type, builders), () => _things.Sit(House(BuildingModel.Of(type, builders)), 0.6f), isAsked),
     };
+
+    // Code makes these forms, and that takes longer than a frame. So it happens at once, while the game still loads.
+    private ImageTexture Ground(object key, Func<Node3D> make, bool isAsked)
+    {
+        if (!_photos.ContainsKey(key))
+        {
+            _made[key] = make();
+        }
+        return Photo(key, SignShape.Ground, _things, () => true, () => _things.Sit(_made[key], 0.75f), isAsked);
+    }
+
+    private Image SignOf(SignShape shape) => _signs.TryGetValue(shape, out var known) ? known : _signs[shape] = PhotoSign.Of(shape);
 
     private ImageTexture Photo(object key, SignShape sign, PhotoRoom room, Func<bool> isReady, Action sit, bool isAsked = true)
     {
         if (!_photos.TryGetValue(key, out var photo))
         {
             // Each one needs a texture of its own, because the real picture takes its place later.
-            _photos[key] = photo = ImageTexture.CreateFromImage(PhotoSign.Of(sign));
+            _photos[key] = photo = ImageTexture.CreateFromImage(SignOf(sign));
             _waiting[key] = new(photo, room, isReady, sit);
         }
         if (_waiting.ContainsKey(key))
@@ -113,6 +125,16 @@ internal sealed partial class IconStudio : Node
             _queue.Ask(key, isAsked ? (long)Engine.GetProcessFrames() : PhotoOrder<object>.Never);
         }
         return photo;
+    }
+
+    // A form that still waits for its photo is in no scene, so nothing else would remove it.
+    public override void _ExitTree()
+    {
+        foreach (var thing in _made.Values.Where(thing => IsInstanceValid(thing) && !thing.IsInsideTree()))
+        {
+            thing.Free();
+        }
+        _made.Clear();
     }
 
     public override void _Process(double delta)

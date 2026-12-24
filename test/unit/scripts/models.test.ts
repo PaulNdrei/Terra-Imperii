@@ -28,8 +28,12 @@ const small = [
   ...["persia/house"],
   ...["china/farm-home", "china/well"],
   ...["india/village-home", "india/ring-well", "india/shop-street"],
+  ...["maya/house", "maya/market"],
 ];
-const roomless = ["well", "egypt/well", "celts/well", "kush/hafir", "china/well", "india/ring-well"];
+const roomless = [
+  ...["well", "egypt/well", "celts/well", "kush/hafir", "china/well", "india/ring-well"],
+  "maya/reservoir",
+];
 const withRooms = names.filter((name) => !roomless.includes(name));
 // The fire of a home can go out, so its flames are a part of their own.
 const withFlame = [
@@ -40,6 +44,7 @@ const withFlame = [
   ...["persia/house", "persia/mansion"],
   ...["china/farm-home", "china/courtyard-house"],
   ...["india/village-home", "india/rich-home"],
+  ...["maya/house", "maya/palace"],
 ];
 const sleepers: Record<string, number> = {
   ...{ hut: 2, "brick-house": 2, domus: 3, "farm-house": 2 },
@@ -52,7 +57,12 @@ const sleepers: Record<string, number> = {
   ...{ "persia/house": 2, "persia/mansion": 3, "persia/post-station": 3 },
   ...{ "china/farm-home": 2, "china/courtyard-house": 3 },
   ...{ "india/village-home": 2, "india/rich-home": 3 },
+  ...{ "maya/house": 2, "maya/palace": 3 },
 };
+
+// A building that is a tower, with the height of its top and of its highest floor. The pyramids of the Maya stood over the
+// trees of the forest, and their rooms are on the top. No other building may be so high, else it hides its neighbors.
+const towers: Record<string, { top: number; floor: number }> = { "maya/temple": { top: 12.5, floor: 6.3 } };
 
 // The rules that come need these numbers. The people who work there come first, then the guests or the pupils.
 const people: Record<string, number> = { school: 9, baths: 13, theater: 44, "training-ground": 12 };
@@ -117,6 +127,11 @@ test("the first Indian set has its eight buildings", () => {
   );
 });
 
+test("the first Maya set has its eight buildings", () => {
+  const names = ["cookhouse", "house", "lime-kiln", "market", "palace", "reservoir", "round-store", "temple"];
+  expect(all.filter((name) => name.startsWith("maya/")).sort()).toEqual(names.map((name) => `maya/${name}`));
+});
+
 test("no name builds every model, and an unknown name is an error", () => {
   expect(pickModels(["hut", "well"], [])).toEqual(["hut", "well"]);
   expect(pickModels(["hut", "well"], ["well"])).toEqual(["well"]);
@@ -143,7 +158,10 @@ test.each(names)("%s fits the game", (name) => {
 test.each(names)("a person can walk to each place of work of %s", (name) => {
   const bytes = readFileSync(join(models, `${name}.glb`));
   const { markers } = readModel(bytes);
-  const walk = new Walk(trianglesOf(bytes, ["Body", "Roof", "Interior"]));
+  const walk = new Walk(
+    trianglesOf(bytes, ["Body", "Roof", "Interior"]),
+    name in towers ? towers[name]!.floor + 3.6 : undefined,
+  );
   const places = Object.entries(markers).filter(([place]) => !/^(Bed|Window)/.test(place));
   const pool = pools[name];
   const goals = places.map(([place, [x, y, z]]) => {
@@ -265,7 +283,7 @@ function expectMarkers({ markers, pieces }: Model, name: string): void {
   for (const [marker, [x, y, z]] of Object.entries(markers)) {
     expect(x).toBeWithin(low[0] - 1, high[0] + 1);
     expect(z).toBeWithin(low[2] - 1, high[2] + 2);
-    expect(y).toBeWithin(0, marker.startsWith("Window") ? 3 : 2);
+    expect(y).toBeWithin(0, marker.startsWith("Window") ? 3 : (towers[name]?.floor ?? 2));
   }
 }
 
@@ -273,9 +291,9 @@ function expectSize({ pieces }: Model, name: string): void {
   const { low, high } = pieces["Body"]!;
   // The ground is at zero. Stones can sink a little.
   expect(low[1]).toBeWithin(-0.1, 0.05);
-  // People are 1.7 m tall: a roof is over their heads, and no building of this set is a tower.
+  // People are 1.7 m tall: a roof is over their heads, and only a building of the list is a tower.
   const top = pieces["Roof"]!.high[1];
-  expect(top).toBeWithin(2.5, 10);
+  expect(top).toBeWithin(2.5, towers[name]?.top ?? 10);
   for (const side of [0, 2] as const) {
     const [from, to] = [low[side], high[side]];
     expect(to - from).toBeWithin(3, 22);

@@ -10,26 +10,14 @@ internal sealed class Sculpt
 {
     private static readonly (Vector3[] Points, int[] Faces)[] Balls = [Ball(0), Ball(1), Ball(2)];
 
-    // The large faces go before the small leaves. A single large face in the air looks like a broken plate.
-    private const float LastFace = 0.55f;
-
     private readonly List<Vector3> _points = [];
     private readonly List<Vector3> _normals = [];
     private readonly List<Color> _colors = [];
     private readonly List<Vector2> _sway = [];
     private readonly List<int> _faces = [];
-    private readonly List<(Vector3 Place, float Moment)> _ends = [];
 
     /// <summary>The mark of a leaf with no other mark. The shader of the plants says what each mark means.</summary>
     public float LeafMark { get; set; }
-
-    /// <summary>Gives each face of a lump its own points, so that the faces can go away one by one.</summary>
-    public bool IsLoose { get; set; }
-
-    /// <summary>
-    /// Where each point goes when its part of the shape goes away, and when, from 0 to 1. Only a loose shape has them.
-    /// </summary>
-    public IReadOnlyList<(Vector3 Place, float Moment)> Ends => _ends;
 
     public IReadOnlyList<Vector3> Points => _points;
 
@@ -44,17 +32,7 @@ internal sealed class Sculpt
         _normals.Add(normal.Normalized());
         _colors.Add(color);
         _sway.Add(new(sway, mark == 0 && color.A > 0 ? LeafMark : mark));
-        _ends.Add(default);
         return _points.Count - 1;
-    }
-
-    /// <summary>The points from a number to the last one are one part, which goes away into one place at one moment.</summary>
-    public void End(int first, Vector3 place, float moment)
-    {
-        for (var i = first; i < _points.Count; i++)
-        {
-            _ends[i] = (place, moment);
-        }
     }
 
     /// <summary>Adds a face. It turns the face to the side of its normals.</summary>
@@ -82,35 +60,18 @@ internal sealed class Sculpt
         var turn = new Basis(Vector3.Up, seed * 1.7f) * new Basis(Vector3.Right, seed * 0.9f);
         var first = _points.Count;
         var inside = new bool[points.Length];
-        var made = new (Vector3 Point, Vector3 Normal, Color Color, float Sway)[points.Length];
         for (var i = 0; i < points.Length; i++)
         {
             var way = turn * points[i];
             var bump = 1 + ((SoftNoise.Hash(i, seed, 100) - 0.5f) * 2 * bumps);
             var point = center + (way * radius * bump);
             var (color, normal, sway) = paint(point, (way / radius).Normalized());
-            made[i] = (point, normal, color, sway);
-            if (!IsLoose)
-            {
-                Add(point, normal, color, sway);
-            }
+            Add(point, normal, color, sway);
             inside[i] = hidden?.Invoke(point) ?? false;
         }
         for (var i = 0; i < faces.Length; i += 3)
         {
-            if (inside[faces[i]] && inside[faces[i + 1]] && inside[faces[i + 2]])
-            {
-                continue;
-            }
-            if (IsLoose)
-            {
-                var own = _points.Count;
-                var corners = new[] { made[faces[i]], made[faces[i + 1]], made[faces[i + 2]] };
-                Array.ForEach(corners, corner => Add(corner.Point, corner.Normal, corner.Color, corner.Sway));
-                Face(own, own + 1, own + 2);
-                End(own, (corners[0].Point + corners[1].Point + corners[2].Point) / 3, SoftNoise.Hash(i, seed, 101) * LastFace);
-            }
-            else
+            if (!(inside[faces[i]] && inside[faces[i + 1]] && inside[faces[i + 2]]))
             {
                 Face(first + faces[i], first + faces[i + 1], first + faces[i + 2]);
             }
@@ -191,14 +152,8 @@ internal sealed class Sculpt
         arrays[(int)Mesh.ArrayType.Color] = _colors.ToArray();
         arrays[(int)Mesh.ArrayType.TexUV] = _sway.ToArray();
         arrays[(int)Mesh.ArrayType.Index] = _faces.ToArray();
-        var format = (Mesh.ArrayFormat)0;
-        if (IsLoose)
-        {
-            arrays[(int)Mesh.ArrayType.Custom0] = _ends.SelectMany(end => new[] { end.Place.X, end.Place.Y, end.Place.Z, end.Moment }).ToArray();
-            format = (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift);
-        }
         var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays, flags: format);
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
         return mesh;
     }
 

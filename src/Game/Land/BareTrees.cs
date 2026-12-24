@@ -21,6 +21,13 @@ internal static class BareTrees
     /// <summary>Loses its leaves in winter.</summary>
     public static bool Is(TreeShape shape) => shape is TreeShape.Oak or TreeShape.Ash;
 
+    /// <summary>
+    /// The shapes that a near tree shows at a strength of the winter: the whole crown, the crown that loses its leaves,
+    /// and the limbs. Only the second one leaves points out, because that is slow on Intel Arc.
+    /// </summary>
+    public static (bool Crown, bool Thinning, bool Limbs) Shown(float winter) =>
+        (winter < 0.995f, false, winter > 0.005f);
+
     public static ArrayMesh Make(TreeShape shape, int detail)
     {
         var sculpt = new Sculpt { LeafMark = Limb };

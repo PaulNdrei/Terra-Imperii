@@ -64,13 +64,8 @@ void vertex() {
 	leafy = step(0.5, COLOR.a);
 #endif
 	bare *= step(0.1, leaf);
-	// The limbs of a near tree grow first, inside its crown. Then each small part of the crown shrinks at its own place and
-	// moment, so the crown gets thinner and never smaller. A far tree has no limbs, so its crown shrinks a little.
-	// TreeMeshes gives the marks, and CUSTOM0 has the place and the moment of a part.
-	float is_near = step(UV.y, 0.13);
-	float gone_part = smoothstep(CUSTOM0.w * 0.6, CUSTOM0.w * 0.6 + 0.38, bare);
-	VERTEX = mix(VERTEX, CUSTOM0.xyz, is_near * gone_part);
-	float back = max(bare * (1.0 - is_near) * 0.26, is_limb * falls * (1.0 - smoothstep(0.0, 0.3, winter())));
+	// The crown of a near tree goes away while its limbs grow. A far tree only gets thinner. TreeMeshes gives the marks.
+	float back = max(bare * (UV.y < 0.13 ? 1.0 : 0.26), is_limb * falls * (1.0 - smoothstep(0.0, 0.8, winter())));
 	VERTEX = mix(VERTEX, vec3(0.0, 3.3, 0.0), back);
 #ifdef FALLING
 	// The leaves and the limbs become smaller, until they are in the trunk.
@@ -82,7 +77,7 @@ void vertex() {
 #endif
 	vec3 gold = mix(vec3(0.86, 0.62, 0.20), vec3(0.78, 0.34, 0.14), smoothstep(0.35, 0.75, any));
 	float light_part = dot(COLOR.rgb, vec3(0.4, 0.5, 0.1));
-	float turning = falls * leaf * smoothstep(any * 0.45, any * 0.45 + 0.5, gilded());
+	float turning = falls * leaf * smoothstep(any * 0.45, any * 0.45 + 0.5, autumn());
 	COLOR.rgb = mix(COLOR.rgb, gold * (0.35 + light_part * 1.35), turning);
 	COLOR.rgb = mix(COLOR.rgb, vec3(0.56, 0.48, 0.42) * (0.5 + light_part), bare);
 	COLOR.rgb = mix(COLOR.rgb, vec3(light_part) * vec3(0.96, 1.0, 0.92), leaf * winter() * 0.28 * (1.0 - falls));

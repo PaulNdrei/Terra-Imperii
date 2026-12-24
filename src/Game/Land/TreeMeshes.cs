@@ -28,7 +28,7 @@ internal static class TreeMeshes
     {
         // Only an oak and an ash lose their leaves in winter. The mark tells the shader.
         var falls = BareTrees.Is(shape);
-        var sculpt = new Sculpt { LeafMark = !falls ? 0 : detail <= 1 ? NearCrown : FarCrown, IsLoose = falls && detail <= 1 };
+        var sculpt = new Sculpt { LeafMark = !falls ? 0 : detail <= 1 ? NearCrown : FarCrown };
         switch (shape)
         {
             case TreeShape.Oak:
@@ -213,10 +213,6 @@ internal static class TreeMeshes
                 var tip = sculpt.Add(root + (forward * length), normal, color.Lightened(0.1f), 1);
                 var corner = sculpt.Add(root + (forward * length * 0.45f) + (around * leaf * length * 0.5f), normal, color, 0.9f);
                 sculpt.Face(start, tip, corner);
-            }
-            if (sculpt.IsLoose)
-            {
-                sculpt.End(start, root, 0.3f + (Any(119) * 0.7f));
             }
         }
     }

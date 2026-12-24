@@ -35,9 +35,9 @@ internal sealed partial class SelectionPanel
             {
                 hands.AddChild(TopBar.Picture(_studio.Of(held.Load), 24));
             }
-            else if (held.HasTool)
+            else if (held.Tool != Good.None)
             {
-                hands.AddChild(TopBar.Picture(_studio.Of(Good.Tool), 24));
+                hands.AddChild(TopBar.Picture(_studio.Of(held.Tool), 24));
             }
             hands.AddChild(Style.Text(text, 14, Style.SoftInk));
         });
@@ -47,7 +47,7 @@ internal sealed partial class SelectionPanel
             var best = PersonWords.BestSkill(World, id);
             skill.Set(best is { } known ? Texts[$"skill.{known.Skill}"] : Texts["skill.none"], best?.Level / 1000f);
         });
-        TipLayer.For(skill, () => new(Texts["body"], Texts["body.values", citizen.Strength, citizen.Speed, citizen.Fitness, Body.MostWeight(citizen, World.Now)], Texts["skill.help"]));
+        TipLayer.For(skill, () => new(Texts["body"], Texts["body.values", citizen.Strength, citizen.Speed, citizen.Fitness, Body.MostWeight(citizen, World.Now)], Texts[PersonWords.BestSkill(World, id)?.Skill == Skill.Fighting ? "skill.help.Fighting" : "skill.help"]));
         var card = Card(
             Portrait(id),
             () => $"{PersonWords.Name(World, Texts, id)}",
@@ -72,7 +72,7 @@ internal sealed partial class SelectionPanel
             var bar = new NeedLine(sign);
             NeedBar Now() => NeedWords.Bars(World, id).FirstOrDefault(need => need.Name == first.Name) ?? first;
             _live.Add(() => bar.Set(Now().Share, Now().Level));
-            grid.AddChild(TipLayer.For(bar, () => new($"{Texts[first.Title]}: {Now().Share * 100:F0} %", Texts[Now().Help])));
+            grid.AddChild(TipLayer.For(bar, () => new($"{Texts[first.Title]}: {Now().Share * 100:F0} %", sign == Sign.Warmth ? $"{Texts[Now().Help]} {NeedWords.Clothes(World, Texts, id)}".TrimEnd() : Texts[Now().Help])));
         }
         return grid;
     }

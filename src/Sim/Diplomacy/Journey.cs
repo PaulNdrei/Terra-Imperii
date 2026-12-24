@@ -28,6 +28,9 @@ public enum Purpose : byte
 
     /// <summary>Nothing is wrong. The messenger tells something and looks around.</summary>
     Visit,
+
+    /// <summary>Somebody of the host struck their people without a war.</summary>
+    ComplainOfViolence,
 }
 
 /// <summary>What a visitor talks about. Each one is true when the messenger leaves.</summary>
@@ -55,6 +58,9 @@ public enum Topic : byte
 
     /// <summary>They want to know how we live.</summary>
     Daily,
+
+    /// <summary>The walk was long. This and the one before are always true, so nobody must say the same words again.</summary>
+    Road,
 }
 
 /// <summary>Why no carrier goes today. The screen says it beside the agreement.</summary>
@@ -137,7 +143,7 @@ public sealed record Journey(
     public static IReadOnlyList<Trait> TonesOf(Purpose purpose) => purpose switch
     {
         Purpose.Greet => [Trait.Open, Trait.Careful],
-        Purpose.Complain or Purpose.ComplainOfTrees or Purpose.Warn or Purpose.WarnOfTrees => [Trait.Patient, Trait.Hot],
+        Purpose.Complain or Purpose.ComplainOfTrees or Purpose.Warn or Purpose.WarnOfTrees or Purpose.ComplainOfViolence => [Trait.Patient, Trait.Hot],
         Purpose.OfferTrade => [Trait.Open, Trait.Proud, Trait.Greedy],
         _ => [Trait.None],
     };
@@ -147,15 +153,16 @@ public sealed record Journey(
         Purpose.Greet or Purpose.Visit => [Choice.Welcome, Choice.GiveGift, Choice.SendAway],
         Purpose.Complain => [Choice.TakeAway, Choice.Apologize, Choice.Refuse],
         Purpose.Warn => [Choice.TakeAway, Choice.Pay, Choice.Refuse],
-        Purpose.ComplainOfTrees => [Choice.Pay, Choice.Apologize, Choice.Refuse],
+        Purpose.ComplainOfTrees or Purpose.ComplainOfViolence => [Choice.Pay, Choice.Apologize, Choice.Refuse],
         Purpose.WarnOfTrees => [Choice.Pay, Choice.Refuse],
         Purpose.OfferTrade or Purpose.OfferPeace => [Choice.Accept, Choice.Refuse],
         Purpose.AskForFood or Purpose.AskForWood => [Choice.GiveGift, Choice.Refuse],
         _ => [],
     };
 
+    /// <summary>It is about a <see cref="Grievance"/>.</summary>
     internal static bool IsAboutLand(Purpose purpose) =>
-        purpose is Purpose.Complain or Purpose.Warn or Purpose.ComplainOfTrees or Purpose.WarnOfTrees;
+        purpose is Purpose.Complain or Purpose.Warn or Purpose.ComplainOfTrees or Purpose.WarnOfTrees or Purpose.ComplainOfViolence;
 
     /// <summary>With this answer, the person takes the goods home.</summary>
     internal static bool TakesGoods(Choice answer) => answer is Choice.GiveGift or Choice.Pay;

@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Paths;
@@ -70,7 +71,7 @@ public sealed class QuarryGround
     {
         var ways = new Ways();
         var places = Enumerable.Range(0, 4).SelectMany(Places).OrderBy(place => Apart(place.Middle, from)).Take(MostChecks);
-        return places.FirstOrDefault(place => Placement.Check(world, place) == Refusal.None && ways.CanReach(world, Cell.Of(from), place.Entrance));
+        return places.FirstOrDefault(place => Placement.Check(world, place, Ownership.FirstCity) == Refusal.None && ways.CanReach(world, Cell.Of(from), place.Entrance));
     }
 
     private static List<Building> Search(Land land, Building wish)

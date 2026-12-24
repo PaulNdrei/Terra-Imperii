@@ -108,6 +108,41 @@ internal sealed class Sculpt
         return this;
     }
 
+    /// <summary>The hard part of the shape up to a height: the foot of a tree, for example. The faces end exactly there.</summary>
+    public Sculpt Below(float height)
+    {
+        const float hard = 0.04f;
+        var foot = new Sculpt();
+        for (var i = 0; i < _faces.Count; i += 3)
+        {
+            int[] face = [_faces[i], _faces[i + 1], _faces[i + 2]];
+            if (face.Any(point => _colors[point].A >= hard))
+            {
+                continue;
+            }
+            List<int> kept = [];
+            for (var j = 0; j < 3; j++)
+            {
+                var (a, b) = (face[j], face[(j + 1) % 3]);
+                var (isIn, isNextIn) = (_points[a].Y <= height, _points[b].Y <= height);
+                if (isIn)
+                {
+                    kept.Add(foot.Add(_points[a], _normals[a], _colors[a]));
+                }
+                if (isIn != isNextIn)
+                {
+                    var part = (height - _points[a].Y) / (_points[b].Y - _points[a].Y);
+                    kept.Add(foot.Add(_points[a].Lerp(_points[b], part), _normals[a].Lerp(_normals[b], part), _colors[a].Lerp(_colors[b], part)));
+                }
+            }
+            for (var j = 2; j < kept.Count; j++)
+            {
+                foot.Face(kept[0], kept[j - 1], kept[j]);
+            }
+        }
+        return foot;
+    }
+
     public ArrayMesh Build()
     {
         var arrays = new Godot.Collections.Array();

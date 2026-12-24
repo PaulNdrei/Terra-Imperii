@@ -21,7 +21,7 @@ internal sealed class LifeSentences(World world, Texts texts, Past past)
 
     private readonly CityState _state = CityState.Of(world);
 
-    public static int Deaths(CityLog log) => log.DiedOfAge + log.DiedOfHunger + log.DiedOfThirst + log.DiedOfCold;
+    public static int Deaths(CityLog log) => log.DiedOfAge + log.DiedOfHunger + log.DiedOfThirst + log.DiedOfCold + log.DiedInCombat;
 
     public (string Text, Level Level) People()
     {
@@ -36,7 +36,7 @@ internal sealed class LifeSentences(World world, Texts texts, Past past)
             (NoticeKind.Birth, past.Change(now => now.Log.Born)), (NoticeKind.FamilyCame, past.Change(now => now.Log.Arrived)),
             (NoticeKind.FamilyLeft, past.Change(now => now.Log.Left)), (NoticeKind.DiedOfAge, past.Change(now => now.Log.DiedOfAge)),
             (NoticeKind.DiedOfHunger, past.Change(now => now.Log.DiedOfHunger)), (NoticeKind.DiedOfThirst, past.Change(now => now.Log.DiedOfThirst)),
-            (NoticeKind.DiedOfCold, past.Change(now => now.Log.DiedOfCold)),
+            (NoticeKind.DiedOfCold, past.Change(now => now.Log.DiedOfCold)), (NoticeKind.DiedInCombat, past.Change(now => now.Log.DiedInCombat)),
         ];
         var happened = all.Where(item => item.Count > 0).ToArray();
         var level = happened.Any(item => item.Kind >= NoticeKind.DiedOfHunger) ? Level.Bad : happened.Any(item => item.Kind == NoticeKind.FamilyLeft) ? Level.Low : Level.Good;
@@ -65,9 +65,9 @@ internal sealed class LifeSentences(World world, Texts texts, Past past)
     public (string Text, Level Level) Work()
     {
         var places = world.Ours<Building>().Where(item => item.Component.Kind.Jobs > 0 && Storage.IsReady(world, item.Entity)).ToArray();
-        var open = places.Sum(item => Math.Max(0, item.Component.Kind.Jobs - HireSystem.Workers(world, item.Entity).Count));
+        var open = places.Sum(item => EffortWords.OpenJobs(world, item.Entity));
         var text = $"{texts["life.workers", past.Now.Workers]}, {texts["life.free", past.Now.Free]}. {(past.Now.Idle == 0 ? texts["idle.none"] : texts["life.idle", past.Now.Idle])}. {texts[open == 0 ? "life.no-places" : "life.places", open]}";
-        return (text, places.Any(item => HireSystem.Workers(world, item.Entity).Count == 0) ? Level.Low : Level.Good);
+        return (text, places.Any(item => EffortWords.LacksPeople(world, item.Entity)) ? Level.Low : Level.Good);
     }
 
     public (string Text, Level Level) Mood()

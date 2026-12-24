@@ -5,7 +5,9 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
+using Terra.Sim.Forests;
 using Terra.Sim.Goods;
+using Terra.Sim.Herding;
 using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
@@ -34,7 +36,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
             var goesOn = act.Deed switch
             {
                 Deed.Walk => Walk(world, person, act),
-                Deed.Stride => Stride.Go(world, ways, person, act.Place!),
+                Deed.Stride => Stride.Go(world, ways, person, act.Place!, world.Has<Controlled>(person)),
                 Deed.Enter => Enter(world, person, act),
                 _ when doing.Until > 0 => world.Now < doing.Until || Finish(world, person, act),
                 _ => Labor(world, person, act),
@@ -127,8 +129,8 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 world.Set(person, hands.With(Good.Grain, 1));
                 GoodsLog.Make(world, Ownership.Of(world, person), Good.Grain, 1);
                 break;
-            case Deed.Learn:
-                // One lesson, and then the person looks for other work.
+            case Deed.Learn or Deed.Train:
+                // One lesson or one drill, and then the person looks for other work.
                 world.Remove<Errand>(person);
                 break;
             case Deed.Sleep when world.Has<Controlled>(person) && world.Get<Needs>(person).Sleep < Needs.Full:
@@ -177,14 +179,12 @@ public sealed class ActionSystem(Ways ways) : ISystem
             {
                 Grievances.CutTree(world, host, city, place);
             }
-            world.Destroy(target);
-            Piles.Drop(world, Reach.Ground(world, place), Good.Wood, Timber.Logs(tree), city);
-            GoodsLog.Make(world, city, Good.Wood, Timber.Logs(tree));
+            Fells.Start(world, target, world.Get<Position>(person), city);
             return false;
         }
         world.Remove<WorkDone>(target);
         var recipe = world.Get<Building>(target).Kind.Recipe!;
-        var made = Gains.Batch(world, Ownership.Of(world, target), recipe);
+        var made = act.Deed == Deed.Shear ? Flocks.Shear(world, target) : Gains.Batch(world, Ownership.Of(world, target), recipe);
         world.Set(target, new Stock(world.Get<Stock>(target).Held.Minus(recipe.In).With(recipe.Out, made)));
         GoodsLog.Use(world, Ownership.Of(world, target), recipe.In);
         GoodsLog.Make(world, Ownership.Of(world, target), recipe.Out, made);

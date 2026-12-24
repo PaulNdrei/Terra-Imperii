@@ -9,6 +9,7 @@ import math
 import numpy as np
 
 FIXED, SKIN, HAIR, CLOTH, TRIM = range(5)
+EYE = 0.25  # as FIXED, but the game closes it for a moment when a person blinks
 WHITE = (1.0, 1.0, 1.0)
 
 
@@ -109,6 +110,20 @@ class Skin:
             ring = [np.array(p) * size for p in ring]
             rings.append([np.asarray(center) + (turn(p) if turn else p) for p in ring])
         self.loft(rings, lambda p, _: weigh(p), slot, color, start=True, end=True)
+
+    def weld(self, first):
+        """Points at the same place get the same normal, from the point `first` on. So the light shows no edge between
+        two pieces of skin. The point before `first` that lies at the same place takes part too.
+        """
+        same = {}
+        for i, p in enumerate(self.points):
+            same.setdefault(tuple(np.round(p, 5)), []).append(i)
+        for group in same.values():
+            if len(group) > 1 and group[-1] >= first:
+                total = sum(self.normals[i] for i in group)
+                size = np.linalg.norm(total)
+                for i in group if size > 1e-6 else ():
+                    self.normals[i] = total / size
 
     # --- inside ----------------------------------------------------------------------------------
 

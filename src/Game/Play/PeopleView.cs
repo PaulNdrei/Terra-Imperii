@@ -95,7 +95,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     }
 
     /// <summary>Where the body that the player leads stands for this action, or null when any place is good.</summary>
-    public Vector2? StandFor(Act act, Vector2 from, bool isAtEyes) => _strokes.For(act, from, HeightOf(Led?.Person ?? 0), isAtEyes) is { } stance
+    public Vector2? StandFor(Act act, Vector2 from, bool isAtEyes) => _strokes.For(act, from, HeightOf(Led?.Person ?? 0), isAtEyes, Motions.HasNoAxe(clock.Shown, Led?.Person ?? 0)) is { } stance
         ? new(stance.Place.X, stance.Place.Y)
         : null;
 
@@ -123,7 +123,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         var deed = doing?.Act.Deed ?? Deed.Wait;
         var home = pace > 0.05f || deed is not (Deed.Eat or Deed.Sleep or Deed.Wait) ? null : HomeAround(person, deed, now);
         var seat = home is null || deed == Deed.Sleep ? null : HomePlaces.Seat(home.Model, _atHome[person.Id].Seat);
-        var motion = pace > 0.05f ? Move.Walk : seat is null ? MotionOf(deed) : deed == Deed.Eat ? Move.Eat : Move.Sit;
+        var motion = pace > 0.05f ? Move.Walk : seat is null ? Motions.Of(deed, Motions.HasNoAxe(clock.Shown, person.Id)) : deed == Deed.Eat ? Move.Eat : Move.Sit;
 
         if (motion != Move.Hammer)
         {
@@ -152,7 +152,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             face = new(look.X, look.Z);
             high = Mathf.Max(high, spot.Origin.Y);
         }
-        else if (doing != null && motion == Move.Chop && StanceOf(person, doing.Act, place, led) is { } stance)
+        else if (doing != null && deed == Deed.Chop && motion != Move.Walk && StanceOf(person, doing.Act, place, led) is { } stance)
         {
             goal = new Vector2(stance.Place.X, stance.Place.Y) - place;
             face = new(Mathf.Sin(stance.Direction), Mathf.Cos(stance.Direction));
@@ -228,13 +228,13 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         // A drink has no jar, and the bread of a meal is in the right hand. A log goes from the arms into the fire.
         var load = deed is Deed.Eat or Deed.Drink ? Load.None
             : deed == Deed.Kindle ? Load.Log
-            : Carried.LoadOf(motion == Move.Take && doing != null ? doing.Act.Good : hands.Load);
+            : Motions.LoadOf(motion == Move.Take && doing != null ? doing.Act.Good : hands.Load);
         float? progress = motion is Move.Take or Move.Put && doing is { Until: > 0 }
             ? Mathf.Clamp((world.Now - 1 + clock.Blend - doing.Since) / (doing.Until - doing.Since), 0, 1)
             : Swing.Cycle(motion) is var beat and > 0 ? body.Progress / beat : null;
         return new(
             person.Id, new(place.X, body.High.Value, place.Y), body.Direction, body.Look,
-            motion, progress, deed == Deed.Eat && motion != Move.Walk ? Tool.Bread : Carried.ToolOf(world, person, hands, motion), motion == Move.Sow ? Load.Basket : load);
+            motion, progress, deed == Deed.Eat && motion != Move.Walk ? Tool.Bread : Motions.ToolOf(world, person, motion), motion == Move.Sow ? Load.Basket : load);
     }
 
     private void Advance(Entity person, Body body, Move motion, float pace, float step, float? turned, Vector3 place, bool isAtEyes)
@@ -247,7 +247,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         body.Progress = turned ?? body.Progress + (pace * step);
         if (Swing.Seconds(motion) is var beat and > 0 && Mathf.Floor(before / beat) != Mathf.Floor(body.Progress / beat))
         {
-            _blows.Add((new(person.Id, motion, _strokes.Edge(motion, place, body.Direction, HeightOf(person.Id), isAtEyes), body.Direction), place));
+            _blows.Add((new(person.Id, motion, _strokes.Edge(motion, place, body.Direction, HeightOf(person.Id), isAtEyes, motion == Move.Hammer && Motions.HasStone(clock.Shown, person)), body.Direction), place));
         }
         Worked?.Invoke(person, motion, before, body.Progress, place);
     }
@@ -260,7 +260,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             var middle = Metres(tree);
             from = middle + (from - middle).Rotated((SoftNoise.Hash(person.Id, act.Target, 353) - 0.5f) * 1.6f);
         }
-        return _strokes.For(act, from, HeightOf(person.Id), led is { IsAtEyes: true });
+        return _strokes.For(act, from, HeightOf(person.Id), led is { IsAtEyes: true }, Motions.HasNoAxe(clock.Shown, person.Id));
     }
 
     private float HeightOf(int person) => _bodies.GetValueOrDefault(person)?.Look?.Height ?? 1.7f;
@@ -352,24 +352,6 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     // The number of a worker between the others of the same place. A person with no job there comes after them.
     private int NumberOf(Entity person, Entity place) =>
         clock.Shown.All<Job>().Where(item => item.Component.Workplace == place.Id).TakeWhile(item => item.Entity != person).Count();
-
-    internal static Move MotionOf(Deed deed) => deed switch
-    {
-        Deed.Chop => Move.Chop,
-        Deed.Build or Deed.Demolish => Move.Hammer,
-        Deed.Sow => Move.Sow,
-        Deed.Harvest => Move.Harvest,
-        Deed.Dig => Move.DigStone,
-        Deed.Grind => Move.Grind,
-        Deed.Bake => Move.Knead,
-        Deed.DrawWater => Move.DrawWater,
-        Deed.Teach => Move.Talk,
-        Deed.Learn => Move.Sit,
-        Deed.Take or Deed.Drink => Move.Take,
-        Deed.Put or Deed.Kindle => Move.Put,
-        Deed.Sleep => Move.Sleep,
-        _ => Move.Idle,
-    };
 
     private static Vector2 Metres(Position at) => new(at.X / 1000f, at.Z / 1000f);
 

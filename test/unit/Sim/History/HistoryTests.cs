@@ -4,6 +4,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Farming;
+using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.History;
 using Terra.Sim.Homes;
@@ -60,12 +61,12 @@ public sealed class HistoryTests
                 town.Order(new CancelSite(site.Id));
             }
             var plots = world.All<Plot>();
-            var trees = world.All<Tree>().ToDictionary(item => item.Entity, item => item.Component);
+            var trees = world.All<Falling>().ToDictionary(item => item.Entity, item => Fells.Logs(world.Get<Stump>(item.Entity)));
             var loaves = world.All<Hands>().Where(item => world.TryGet<Doing>(item.Entity, out var doing) && doing.Act.Deed == Deed.Eat)
                 .ToDictionary(item => item.Entity, item => item.Component.Amount);
             world.Tick();
             harvested += plots.Count(plot => !plot.Component.IsBare && world.Get<Plot>(plot.Entity).IsBare);
-            logs += trees.Where(tree => !world.Has<Tree>(tree.Key)).Sum(tree => Timber.Logs(tree.Value));
+            logs += trees.Where(tree => !world.Has<Falling>(tree.Key)).Sum(tree => tree.Value);
             eaten += loaves.Where(item => world.TryGet<Hands>(item.Key, out var hands) && !world.Has<Leaving>(item.Key) && hands.Amount < item.Value)
                 .Sum(item => item.Value - world.Get<Hands>(item.Key).Amount);
             if (tick % Quarter != 0 || tick == 0)
@@ -122,7 +123,7 @@ public sealed class HistoryTests
         var marks = Marks.None;
         var one = new Sample(
             0, 100, 100, 100, new(9_000, 9_000, 9_000, 9_000, 9_000, 9_000, 9_000),
-            Amounts.Of([.. GoodKinds.All.Select(good => (good, 9_000))]),
+            Amounts.Of([.. Goods.Select(good => (good, 9_000))]),
             new(Many, Many, Many, Many), 1_000, 1_000, 200, 200, 200, -50, new(Enum.GetValues<MoodCause>().Select(cause => new MoodReason(cause, -5_000))));
         const int quarters = 500 * 16;
         for (var i = 0; i <= quarters; i++)
@@ -174,10 +175,13 @@ public sealed class HistoryTests
         Assert.Contains(hunger, marks.Items);
     }
 
-    // For the save, before it presses the bytes together.
-    private const int MostBytes = 32_000;
+    // For the save, before it presses the bytes together. Each sample counts each good, so more goods need more.
+    private const int MostBytes = 36_000;
 
-    private static Amounts Many { get; } = Amounts.Of([.. GoodKinds.All.Select(good => (good, 900_000))]);
+    private static Amounts Many { get; } = Amounts.Of([.. Goods.Select(good => (good, 900_000))]);
+
+    // The history does not count the arms.
+    private static IEnumerable<Good> Goods => GoodKinds.All.Where(good => !GoodKinds.IsArm(good));
 
     [Fact]
     public void A_hunger_is_one_mark_as_long_as_it_lasts()

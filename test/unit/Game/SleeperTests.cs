@@ -30,7 +30,7 @@ public sealed class SleeperTests
         var beds = Enumerable.Range(1, model.Count("Bed")).Select(bed => rooms.Fit * model.Place($"Bed{bed}")).ToArray();
         var things = ((string[])["Body", "Interior", "Flame"])
             .SelectMany(part => Pieces([.. StockPlaceTests.Placed(model, rooms, part)])).Where(piece => !beds.Any(bed => IsOf(bed, piece))).SelectMany(piece => piece).ToList();
-        var goods = StockPlaceTests.Limits(type, false).SelectMany(item => StockPlaceTests.Boxes(rooms, item.Good, item.Most, false)).ToList();
+        var goods = StockPlaceTests.Limits(type, builders, false).SelectMany(item => StockPlaceTests.Boxes(rooms, item.Good, item.Most, false)).ToList();
         List<string> found = [];
         for (var number = 0; number < HomeKinds.Of(type)!.Beds; number++)
         {

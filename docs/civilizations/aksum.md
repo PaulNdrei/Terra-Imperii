@@ -38,7 +38,7 @@ Crops: wheat, barley, teff (a tiny grain), finger millet, lentils, chickpeas, li
 ## 4. Knowledge that others lack
 
 1. **Giant stelae.** The largest, about 517 tonnes, probably broke when raised [2].
-2. **Own coins** in gold, silver and copper. No other state south of the Sahara had coins [1].
+2. **Own coins** in gold, silver and copper. In ancient times, no other state south of the Sahara made coins [1].
 3. **Vowel letters.** Under Ezana, Ge'ez began to show vowels [6][12].
 4. **Ivory furniture,** turned and carved [1][2].
 

@@ -42,7 +42,7 @@ internal sealed partial class SelectionPanel
 
     private VBoxContainer Messenger(int id)
     {
-        var words = Style.Paragraph($"“{MessengerWords.Says(World, Texts, id)}.”", SpeechWide - 104, 17);
+        var words = Style.Paragraph(MessengerWords.Quote(MessengerWords.Says(World, Texts, id)), SpeechWide - 104, 17);
         words.AddThemeFontOverride("font", Style.Title);
         var head = Style.Row(
             12, Framed(Portrait(id), 84),

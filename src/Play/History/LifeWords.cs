@@ -1,6 +1,7 @@
 using Terra.Play.Cities;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.History;
 using Terra.Sim.Moods;
@@ -44,14 +45,14 @@ public static class LifeWords
     // A remark about a building has no key. It is about its work, and the work of some of them is the food or the wood.
     private static LifePage[] Pages(World world, Notice notice) => notice.Key.Length == 0
         ? world.TryGet<Building>(new(notice.Target), out var building) && !world.Has<Site>(new(notice.Target))
-            && building.Type is BuildingType.Farm or BuildingType.Mill or BuildingType.Bakery or BuildingType.WoodCamp or BuildingType.Store
+            && (building.Type is BuildingType.WoodCamp or BuildingType.Store || Culture.PeopleOf(world).FoodChain.Contains(building.Type))
                 ? [LifePage.Work, LifePage.Food] : [LifePage.Work]
         : Enum.TryParse<NoticeKind>(notice.Key.Split('.')[^1], out var kind) ? kind switch
         {
             NoticeKind.LittleFood or NoticeKind.DiedOfHunger => [LifePage.Food, LifePage.People, LifePage.Mood],
             NoticeKind.LittleFuel or NoticeKind.NoTrees => [LifePage.Food],
             NoticeKind.Freezing or NoticeKind.DiedOfCold => [LifePage.Food, LifePage.People, LifePage.Mood],
-            NoticeKind.Thirsty or NoticeKind.DiedOfThirst or NoticeKind.FamilyLeft or NoticeKind.NoHome or NoticeKind.Unhappy => [LifePage.People, LifePage.Mood],
+            NoticeKind.Thirsty or NoticeKind.DiedOfThirst or NoticeKind.DiedInCombat or NoticeKind.FamilyLeft or NoticeKind.NoHome or NoticeKind.Unhappy => [LifePage.People, LifePage.Mood],
             NoticeKind.WaterFar => [LifePage.Mood],
             NoticeKind.HomesFull or NoticeKind.NoFamilies => [LifePage.People],
             _ => [],
@@ -69,8 +70,9 @@ public static class LifeWords
             var places = group.Sum(item => item.Component.Kind.Jobs);
             return new LifeRow(
                 group.Count() == 1 ? texts[$"building.{group.Key}"] : texts["life.many", texts[$"building.{group.Key}"], group.Count()],
-                $"{workers}/{places}", workers == 0 ? Level.Bad : workers < places ? Level.Low : Level.Good, null,
-                [.. group.Select(item => item.Entity.Id)]);
+                $"{workers}/{places}", group.All(item => EffortWords.LacksPeople(world, item.Entity)) ? Level.Bad
+                    : group.Any(item => EffortWords.OpenJobs(world, item.Entity) > 0) ? Level.Low : Level.Good, null,
+                [.. group.Select(item => item.Entity.Id)], group.Key);
         }),
     ];
 

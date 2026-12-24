@@ -8,13 +8,19 @@ public sealed class LandTests
 {
     [Fact]
     public void The_same_seed_gives_the_same_land() =>
-        Assert.Equal(Lands.World(1).StateHash(), NewGame.Create(1, []).StateHash());
+        Assert.Equal(Lands.World(1).StateHash(), NewGame.Create(GameChoices.Land(1), []).StateHash());
 
     [Fact]
     public void Another_seed_gives_another_land() => Assert.NotEqual(Lands.Of(1).ToString(), Lands.Of(2).ToString());
 
+    // Without the choices of the game, so a new choice does not change the number.
     [Fact]
-    public void The_hash_has_a_fixed_value_on_every_system() => Assert.Equal(5650710357251674339UL, Lands.World(1).StateHash());
+    public void The_hash_has_a_fixed_value_on_every_system()
+    {
+        var world = Lands.World(1).Copy([]);
+        world.Remove<GameChoices>(world.All<Land>()[0].Entity);
+        Assert.Equal(13517345872672464665UL, world.StateHash());
+    }
 
     [Fact]
     public void Generation_leaves_the_random_numbers_of_the_world_unchanged() =>
@@ -132,7 +138,7 @@ public sealed class LandTests
     [Fact]
     public void A_destroyed_tree_changes_the_hash_and_the_revision_and_leaves_the_others()
     {
-        var world = NewGame.Create(1, []);
+        var world = NewGame.Create(GameChoices.Land(1), []);
         var trees = world.All<Tree>();
         var (hash, revision) = (world.StateHash(), world.Revision<Tree>());
         world.Destroy(trees[5].Entity);

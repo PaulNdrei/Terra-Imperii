@@ -1,10 +1,12 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Herding;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
@@ -27,11 +29,13 @@ public static class ActionRules
     /// <summary>Starts the action, or says why it is not possible. It ends the action of this moment.</summary>
     public static Refusal Start(World world, Entity person, Act act)
     {
-        var refusal = Check(world, person, act);
+        // Nobody can stop in the middle of a blow.
+        var refusal = Fighting.IsBusy(world, person) ? Refusal.NotReady : Check(world, person, act);
         if (refusal == Refusal.None)
         {
             world.Remove<Waypoint>(person);
             world.Set(person, new Doing(act, world.Now, End(world, person, act)));
+            Fighting.Begin(world, person, act);
         }
         return refusal;
     }
@@ -49,11 +53,16 @@ public static class ActionRules
             case Deed.Walk:
                 return act.Target == 0 && act.Place is { } place
                     ? OnTheMap(world, place)
-                    : world.Has<Position>(target) ? Refusal.None : Refusal.Gone;
+                    // The stump keeps the entity of its tree, but nobody has work there.
+                    : world.Has<Position>(target) && !world.Has<Forests.Stump>(target) ? Refusal.None : Refusal.Gone;
             case Deed.Stride:
-                return world.Has<Controlled>(person) ? OnTheMap(world, act.Place!) : Refusal.WrongPlace;
+                return world.Has<Controlled>(person) || world.Has<Duty>(person) ? OnTheMap(world, act.Place!) : Refusal.WrongPlace;
+            case Deed.Strike or Deed.Guard or Deed.Dodge:
+                return Fighting.Check(world, person, act, from);
             case Deed.Put when act.Target == 0:
                 return Holds(world, person, act);
+            case Deed.Herd:
+                return Flocks.CheckHerd(world, person, target, from);
             case >= Deed.Eat:
                 return NeedRules.Check(world, person, act, from);
         }
@@ -87,6 +96,7 @@ public static class ActionRules
             Deed.Demolish => world.Has<Demolition>(target) && Reach.Inside(world, from, target) ? Refusal.None : Refusal.WrongPlace,
             Deed.Sow or Deed.Harvest => CheckPlot(world, person, act.Deed, target),
             Deed.Learn => Reach.Inside(world, from, target) && Schools.HasSeat(world, target, person) ? Refusal.None : Refusal.NotReady,
+            Deed.Train => Reach.Inside(world, from, target) && Drills.HasPlace(world, target, person) ? Refusal.None : Refusal.NotReady,
             _ => CheckCraft(world, from, act.Deed, target),
         };
     }
@@ -147,6 +157,9 @@ public static class ActionRules
             Deed.Sow => SowTicks * 100 / Work(world, person, act),
             Deed.Harvest => HarvestTicks * 100 / Work(world, person, act),
             Deed.Learn => Schools.SitTicks,
+            Deed.Train => Drills.Ticks,
+            Deed.Strike or Deed.Guard or Deed.Dodge => Fighting.Ticks(act),
+            Deed.Herd => Flocks.WatchTicks,
             >= Deed.Eat => NeedRules.Ticks(act),
             _ => 0,
         };

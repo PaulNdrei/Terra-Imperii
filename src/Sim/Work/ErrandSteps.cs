@@ -2,7 +2,9 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Forests;
 using Terra.Sim.Goods;
+using Terra.Sim.Herding;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 
@@ -12,7 +14,7 @@ namespace Terra.Sim.Work;
 internal static class ErrandSteps
 {
     /// <summary>The next action, or null when the errand is done or no longer possible.</summary>
-    public static Act? Next(World world, Ways ways, Entity person, Errand errand)
+    public static Act? Next(World world, Ways ways, Pastures pastures, Entity person, Errand errand)
     {
         var hands = world.Get<Hands>(person);
         if (PutAway(world, ways, person, errand, hands) is { } first)
@@ -28,11 +30,22 @@ internal static class ErrandSteps
         {
             return null;
         }
+        if (errand.Kind == ErrandKind.Chop && !world.Has<Tree>(target))
+        {
+            // Nobody walks under a tree that falls. Its logs are the next work. A person who comes too late has no work here.
+            return world.Has<Falling>(target) && Reach.At(world, world.Get<Position>(person), target)
+                ? Act.Wait((int)(world.Get<Stump>(target).Since + Falling.Ticks - world.Now))
+                : null;
+        }
         if (Tool(world, ways, person, errand, hands) is { } tool)
         {
             return tool;
         }
-        var isInside = errand.Kind is not (ErrandKind.Build or ErrandKind.Demolish or ErrandKind.Craft or ErrandKind.Learn)
+        if (errand.Kind == ErrandKind.Herd)
+        {
+            return pastures.Next(world, ways, person, target);
+        }
+        var isInside = errand.Kind is not (ErrandKind.Build or ErrandKind.Demolish or ErrandKind.Craft or ErrandKind.Learn or ErrandKind.Train)
             || Reach.Inside(world, world.Get<Position>(person), target);
         return GoTo(world, ways, person, target)
             ?? (isInside ? Act.Work(DeedOf(world, errand), target) : Act.Enter(target));
@@ -72,23 +85,23 @@ internal static class ErrandSteps
         }
         var keepsTool = isHaul
             ? (errand.Good == Good.Tool && hands.ToolHome == errand.From)
-                || (hands.ToolHome == 0 && (errand.Good == Good.Tool || GoodKinds.Of(errand.Good).Hands < 2 || hands.Load == errand.Good))
+                || (hands.ToolHome == 0 && (errand.Good == hands.Tool || (errand.Good is not (Good.Tool or Good.Shield) && (GoodKinds.Of(errand.Good).Hands < 2 || hands.Load == errand.Good))))
             : errand.Kind is not (ErrandKind.Build or ErrandKind.Demolish)
                 && ActionRules.HasToolFor(world, person, ActionRules.SkillOf(world, new(DeedOf(world, errand), errand.To)));
-        if (!hands.HasTool || keepsTool)
+        if (hands.Tool == Good.None || keepsTool)
         {
             return null;
         }
         var home = new Entity(hands.ToolHome);
         return world.Has<Building>(home) && Storage.Room(world, home, Good.Tool) > 0
             ? GoTo(world, ways, person, home) ?? Act.Put(home, Good.Tool, 1)
-            : Act.Drop(Good.Tool, 1);
+            : Act.Drop(hands.Tool, 1);
     }
 
     // The tool of the workplace, if the work needs one and it is there.
     private static Act? Tool(World world, Ways ways, Entity person, Errand errand, Hands hands)
     {
-        if (errand.Kind is ErrandKind.Build or ErrandKind.Demolish || hands.HasTool || hands.Free == 0 || !world.TryGet<Job>(person, out var job))
+        if (errand.Kind is ErrandKind.Build or ErrandKind.Demolish || hands.Tool != Good.None || hands.Free == 0 || !world.TryGet<Job>(person, out var job))
         {
             return null;
         }
@@ -122,6 +135,8 @@ internal static class ErrandSteps
         ErrandKind.Harvest => Deed.Harvest,
         ErrandKind.Demolish => Deed.Demolish,
         ErrandKind.Learn => Deed.Learn,
+        ErrandKind.Train => Deed.Train,
+        ErrandKind.Herd => Deed.Herd,
         _ => world.TryGet<Building>(new(errand.To), out var building) ? building.Kind.Recipe?.Deed ?? Deed.Dig : Deed.Dig,
     };
 }

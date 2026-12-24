@@ -21,8 +21,9 @@ public sealed class StockPlaceTests
     private const float Uneven = 0.05f;
 
     // Each model once: a civilization with a gap builds the Roman one.
-    public static TheoryData<BuildingType, Civilization> AllBuildings => [.. Enum.GetValues<BuildingType>().Where(type => type != BuildingType.Road)
-        .SelectMany(type => Enum.GetValues<Civilization>().DistinctBy(builders => ModelNames.Of(type, builders)).Select(builders => (type, builders)))];
+    public static TheoryData<BuildingType, Civilization> AllBuildings => [.. Enum.GetValues<Civilization>()
+        .SelectMany(builders => PeopleKinds.Of(builders).Buildings.Select(type => (type, builders))).Where(item => item.type != BuildingType.Road)
+        .DistinctBy(item => (item.type, ModelNames.Of(item.type, item.builders)))];
 
     [Theory]
     [MemberData(nameof(AllBuildings))]
@@ -31,7 +32,7 @@ public sealed class StockPlaceTests
         var rooms = Read(type, builders).Rooms;
         foreach (var isSite in (bool[])[false, true])
         {
-            foreach (var (good, most) in Limits(type, isSite))
+            foreach (var (good, most) in Limits(type, builders, isSite))
             {
                 Assert.True(StockPlaces.Of(rooms, good, isSite).Most(good) >= most, $"{most} {good} do not fit. Site: {isSite}.");
             }
@@ -43,7 +44,7 @@ public sealed class StockPlaceTests
     public void No_good_crosses_the_model_or_another_good(BuildingType type, Civilization builders)
     {
         var (model, rooms) = Read(type, builders);
-        Check(rooms, false, [.. ((string[])["Body", "Roof", "Interior"]).SelectMany(part => Placed(model, rooms, part))]);
+        Check(rooms, builders, false, [.. ((string[])["Body", "Roof", "Interior"]).SelectMany(part => Placed(model, rooms, part))]);
     }
 
     [Theory]
@@ -53,7 +54,7 @@ public sealed class StockPlaceTests
         var (model, rooms) = Read(type, builders);
         var stakes = Stakes.Draw(rooms.Ground);
         var rope = stakes.Faces.Chunk(3).Select(face => face.Select(corner => stakes.Points[corner]).ToArray());
-        Check(rooms, true, [.. ((string[])["Stage1", "Stage2", "Stage3"]).SelectMany(part => Placed(model, rooms, part)), .. rope]);
+        Check(rooms, builders, true, [.. ((string[])["Stage1", "Stage2", "Stage3"]).SelectMany(part => Placed(model, rooms, part)), .. rope]);
     }
 
     [Theory]
@@ -61,7 +62,7 @@ public sealed class StockPlaceTests
     public void The_goods_stay_on_the_own_ground(BuildingType type, Civilization builders)
     {
         var (half, rooms) = (new Vector2(BuildingKinds.Of(type, builders).Width, BuildingKinds.Of(type, builders).Depth), Read(type, builders).Rooms);
-        foreach (var (_, box) in Limits(type, false).SelectMany(item => Boxes(rooms, item.Good, item.Most, false)))
+        foreach (var (_, box) in Limits(type, builders, false).SelectMany(item => Boxes(rooms, item.Good, item.Most, false)))
         {
             Assert.InRange(Math.Abs(box.Middle.X), 0, half.X + 0.1f);
             Assert.InRange(Math.Abs(box.Middle.Z), 0, half.Y + 0.1f);
@@ -78,10 +79,10 @@ public sealed class StockPlaceTests
         Assert.False(box.Crosses(new Box(new(Basis.Identity, new(1.7f, 0.5f, 1)), Vector3.One * 0.25f)));
     }
 
-    private static void Check(Rooms rooms, bool isSite, List<Vector3[]> things)
+    private static void Check(Rooms rooms, Civilization builders, bool isSite, List<Vector3[]> things)
     {
         List<string> found = [];
-        var all = Limits(rooms.Type, isSite).SelectMany(item => Boxes(rooms, item.Good, item.Most, isSite)).ToList();
+        var all = Limits(rooms.Type, builders, isSite).SelectMany(item => Boxes(rooms, item.Good, item.Most, isSite)).ToList();
         foreach (var (good, box) in all)
         {
             var reach = box.Half.Length();
@@ -134,11 +135,11 @@ public sealed class StockPlaceTests
     }
 
     // The rules say it, so a new limit in the rules needs a new place here.
-    internal static IEnumerable<(Good Good, int Most)> Limits(BuildingType type, bool isSite)
+    internal static IEnumerable<(Good Good, int Most)> Limits(BuildingType type, Civilization builders, bool isSite)
     {
         var world = new SimWorld(1, []);
         var entity = world.Create();
-        world.Set(entity, new Building(type, 0, 0, 0));
+        world.Set(entity, new Building(type, 0, 0, 0) { Builders = builders });
         if (isSite)
         {
             world.Set(entity, new Site(0));

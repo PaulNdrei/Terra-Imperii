@@ -26,6 +26,48 @@ internal static class SaveSteps
 
         // 6: the history of the city. An old city has none, so its charts begin when the player opens it.
         _ => { },
+
+        // 7: a neighbor knows what its last visitor said. A save from before the neighbors has no relation.
+        saved =>
+        {
+            const string Relation = "Terra.Sim.Diplomacy.Relation";
+            if (saved.Kinds.Any(kind => kind.Name == Relation))
+            {
+                saved.AddField(Relation, "Topic", _ => "None");
+            }
+        },
+
+        // 8: combat. Nobody of an old city has practice with weapons, and nobody died in a fight.
+        saved =>
+        {
+            saved.AddField("Terra.Sim.Citizens.Skills", "Fighting", _ => 0L);
+            saved.AddField("Terra.Sim.Families.CityLog", "DiedInCombat", _ => 0L);
+        },
+
+        // 9: sheep, wool and warm clothes. Nobody has practice in these two trades yet.
+        saved =>
+        {
+            saved.AddField("Terra.Sim.Citizens.Skills", "Herding", _ => 0L);
+            saved.AddField("Terra.Sim.Citizens.Skills", "Weaving", _ => 0L);
+        },
+
+        // 10: what each city sees. An old city has none of it, so it still sees all.
+        _ => { },
+
+        // 11: a people can refuse a building that it never makes.
+        _ => { },
+
+        // 12: the feet of the people wear the grass. In an old city, the paths begin when the player opens it.
+        _ => { },
+
+        // 13: a stump, a tree that falls and a young tree. The trees that people cut before left nothing.
+        _ => { },
+
+        // 14: the player can choose more or less of a kind of work. In an old city, each choice is normal.
+        _ => { },
+
+        // 15: what the player chose before the game. An old city does not know it.
+        _ => { },
     ];
 
     /// <summary>The format that this game writes.</summary>

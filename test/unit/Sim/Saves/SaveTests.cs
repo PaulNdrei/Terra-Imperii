@@ -19,14 +19,15 @@ public sealed partial class SaveTests
     // the same way. Something that the rules need after a load must be a component, not a new line here.
     private static readonly string[] Caches =
     [
-        "ActionSystem._territory", "ActionSystem.ways", "Blocks.*", "CostMap.*", "DiplomacySystem._territory", "FlowField.*",
-        "HomeSystem._springs", "MapSystem.ways", "MayorSystem._territory", "MayorSystem._woods", "MigrationSystem.ways",
-        "NoticeSystem._territory", "NoticeSystem._woods", "PlanSystem._springs", "PlanSystem._territory", "PlanSystem._trees", "PlanSystem.ways",
+        "ActionSystem._territory", "ActionSystem.ways", "Blocks.*", "CombatSystem.ways", "CostMap.*", "DiplomacySystem._territory", "Eyes.*", "FightSystem.ways", "FlockSystem.ways", "FlowField.*",
+        "HireSystem._woods", "HomeSystem._springs", "MapSystem.ways", "MayorSystem._territory", "MayorSystem._woods", "MigrationSystem.ways",
+        "NoticeSystem._territory", "NoticeSystem._woods", "Pastures.*", "PlanSystem._pastures", "PlanSystem._springs", "PlanSystem._territory", "PlanSystem._trees", "PlanSystem.ways",
+        "SightSystem._eyes",
         "Springs._banks", "Springs._nearest", "Springs._seen", "Springs._wells", "Springs._world", "Springs.ways",
         "Territory.*",
-        "TreeMap._seen", "TreeMap._trees", "TreeMap._world", "WaySystem.ways",
+        "TrailSystem.ways", "TreeMap._seen", "TreeMap._trees", "TreeMap._world", "WaySystem.ways",
         "Ways._blocks", "Ways._changes", "Ways._cleanedAt", "Ways._fields", "Ways._fresh", "Ways._map", "Ways._pages", "Ways._seen", "Ways._spare", "Ways._told", "Ways._world",
-        "Woods._trees", "Woods.ways",
+        "Woods._known", "Woods._territory", "Woods._trees", "Woods.ways",
     ];
 
     [GeneratedRegex(@"\b(?:All|Get|TryGet|Has|Remove|Set|Revision)<([\w.]+)>\(")]
@@ -83,7 +84,7 @@ public sealed partial class SaveTests
     [Fact]
     public void A_village_that_lives_goes_on_in_the_same_way_after_each_load()
     {
-        var world = NewGame.Create(12, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(12), GameRules.Systems());
         var start = Cell.Of(world.All<Land>()[0].Component.Start);
         List<World> loaded = [];
         for (var tick = 0; tick < 6_000; tick++)
@@ -110,7 +111,7 @@ public sealed partial class SaveTests
     [Fact]
     public void A_new_game_with_its_real_land_comes_back()
     {
-        var world = NewGame.Create(3, []);
+        var world = NewGame.Create(GameChoices.Land(3), []);
         Assert.Equal(world.StateHash(), Again(world).StateHash());
     }
 

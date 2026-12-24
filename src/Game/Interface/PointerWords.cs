@@ -103,7 +103,7 @@ internal sealed partial class PointerWords : Control
             : _trees > 0 ? Texts["place.trees", _trees]
             : Texts["place.fits"];
         _state.AddThemeColorOverride("font_color", !draft.Fits ? Style.Bad : _placer.Host is null ? Style.Good : Style.Care);
-        var cost = BuildingKinds.Of(type).Cost;
+        var cost = draft.Building.Kind.Cost;
         var all = Terra.Sim.Goods.GoodKinds.All.Aggregate(Terra.Sim.Goods.Amounts.Empty, (sum, good) => sum.With(good, cost[good] * Math.Max(1, draft.Copies)));
         var missing = BuildMenu.Missing(_play.World, type, Math.Max(1, draft.Copies));
         _price.Text = missing.Total > 0 ? Texts["missing", BuildingWords.Price(Texts, missing)] : Texts["price", BuildingWords.Price(Texts, all)];

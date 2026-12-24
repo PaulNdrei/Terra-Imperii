@@ -31,6 +31,16 @@ internal sealed class Glb
     public Vector3 Marker(string name) =>
         Nodes(name).Select(node => node.TryGetProperty("translation", out var at) ? new Vector3(at[0].GetSingle(), at[1].GetSingle(), at[2].GetSingle()) : Vector3.Zero).Single();
 
+    /// <summary>The place and the turn of a marker, such as "Bed1".</summary>
+    public Transform3D Place(string name) => new(
+        Nodes(name).Select(node => node.TryGetProperty("rotation", out var turn)
+            ? new Basis(new Quaternion(turn[0].GetSingle(), turn[1].GetSingle(), turn[2].GetSingle(), turn[3].GetSingle()))
+            : Basis.Identity).Single(),
+        Marker(name));
+
+    /// <summary>The number of markers with this name, such as "Bed" for "Bed1" and "Bed2".</summary>
+    public int Count(string name) => Enumerable.Range(1, 99).TakeWhile(number => Nodes($"{name}{number}").Any()).Count();
+
     public Aabb Box(string part) => Triangles(part).SelectMany(triangle => triangle).Aggregate((Aabb?)null, (box, point) => box?.Expand(point) ?? new(point, Vector3.Zero))!.Value;
 
     /// <summary>The corners of each triangle. A part that the model does not have gives none.</summary>

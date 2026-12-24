@@ -11,6 +11,7 @@
 - **The ground:** `Land/GroundKinds.cs` decides the kind of the ground from the water, the slope and soft noise. `Play/Maps/LandCharacter.cs` has the colors of each real map, so a new map gets a row there. The ground and the blades on it take their color from `grass_color(...)` in `Land/common.gdshaderinc`. A small plant or a stone comes from `Land/Meadow.cs`, in a group, and never from a chance for each square of a grid.
 - **Late materials:** a material that first shows in the middle of a game stops the picture for a moment. Show it once in the first frames (`DayLight.WarmFrames`).
 - **Changes with the distance:** never use `VisibilityRange` alone, because the thing appears in one picture. Use `DetailCopies` for many copies and `Appearance` for one thing.
+- **Changes of a building:** nothing of it may appear or go away in one picture. `StageChange` says how much of each stage stands, and `BuildingView.SetPart` draws it. A person at a site walks around it (`SiteWays`), and goes in only when the building is whole.
 - **Pictures of the light:** `--time=19.5` and `--season=0.6` stop the clock. `--life=now` brings the animals near and soon. `--moment=416,8,392` shows a moment at a place.
 - **Each game is a new scene.** `Session.Go` changes from one city to another one. So a `static` field must not keep a thing of the city.
 - With any option except `--language` and `--saves`, the game skips the start menu and saves nothing by itself. `--menu=1` shows the menu, `--saves=folder` uses other saves, and `--save-every=5` saves each 5 seconds.

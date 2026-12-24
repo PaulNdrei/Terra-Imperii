@@ -51,6 +51,9 @@ internal sealed partial class Outcrops : Node3D
         }
     }
 
+    /// <summary>The place and the radius of each rock that is there.</summary>
+    public IEnumerable<(Vector2, float)> Rocks => _rocks.Select(rock => (rock.Place, rock.Radius));
+
     /// <summary>The builders took the large rock of this entity away.</summary>
     public bool IsGone(int entity) => _gone.Contains(entity);
 

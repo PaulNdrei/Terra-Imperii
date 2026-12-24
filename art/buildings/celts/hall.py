@@ -49,7 +49,7 @@ def build(m):
     _hall(m.interior, m.flame)
     m.marker("Door", 0, GATE - 1.7, 0)
     m.work((-4.6, -4.6, 0.02, 90), (3.9, -4.7, 0.02, 0), (1.95, CY - 0.62, F, 90), (-1.9, CY - 1.3, F, 180), (5.25, 0.85, F, 90))
-    m.beds((BED, 1.0, F, 90), (BED, 3.1, F, 90), (BED, 5.4, F, 90))
+    m.beds((BED, 1.0, F + 0.35, 90), (BED, 3.1, F + 0.35, 90), (BED, 5.4, F + 0.35, 90))
     m.marker("Store", 5.3, 5.5, F)
     ground.house_site(m, CORNERS, H, _main(), door=(0, X, 1.9), inner=GREAT, pit=(4.9, 1.2), trunks=(-1.5, 3.2), row=0.62, upto=0.3)
     _site(m.stages)

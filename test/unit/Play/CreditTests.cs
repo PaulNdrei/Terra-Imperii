@@ -16,7 +16,8 @@ public sealed class CreditTests
     {
         var keys = Credits.All.Select(credit => $"credits.for.{credit.Id}")
             .Concat(Credits.Groups.Select(group => $"credits.{group.Id}"))
-            .Concat(Credits.Groups.Where(group => group.HasNote).Select(group => $"credits.{group.Id}.note"));
+            .Concat(Credits.Groups.Where(group => group.HasNote).Select(group => $"credits.{group.Id}.note"))
+            .Append("credits.licenses");
         Assert.Equal([], keys.Where(key => !English.Has(key)));
     }
 
@@ -34,6 +35,13 @@ public sealed class CreditTests
         var document = File.ReadAllText(Path.Combine(Here(), "..", "..", "..", "docs", "credits.md"));
         Assert.Equal([], Links.Select(link => $"[{link.Name}]({link.Address})").Where(link => !document.Contains(link, StringComparison.Ordinal)));
     }
+
+    // The path of an installed game has the name of the player, and a stream or a picture would show it.
+    [Theory]
+    [InlineData("https://godotengine.org/", "https://godotengine.org/")]
+    [InlineData("C:/Users/Livia/TerraImperii/versions/1.0.0/LICENSES.txt", "LICENSES.txt")]
+    public void The_tip_of_a_link_shows_a_web_page_or_only_the_name_of_a_file(string address, string tip) =>
+        Assert.Equal(tip, new CreditLink("Name", address).Tip);
 
     private static string Here([CallerFilePath] string file = "") => Path.GetDirectoryName(file)!;
 }

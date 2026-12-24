@@ -25,7 +25,8 @@ public sealed partial class Crowd
         _looks ??= new(_models.Rig);
         seconds = Speed > 0 ? seconds : 0;
         _around.Clear();
-        _around.AddRange(_people.Where(person => person.Level.Now >= 0));
+        // A turned head must not betray a stranger that the player does not see.
+        _around.AddRange(_people.Where(person => person.Level.Now >= 0 && person.View.Shown > 0.5f));
         foreach (var person in _people)
         {
             // The player chooses where the own body looks.

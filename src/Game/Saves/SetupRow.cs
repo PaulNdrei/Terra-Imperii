@@ -51,7 +51,7 @@ internal sealed partial class SetupRow : VBoxContainer
         if (choice.Options.Count > 1)
         {
             _only.Visible = false;
-            _option = new($"menu.setup.{choice.Key}", "", () => Turn(1), 18) { CustomMinimumSize = new(OptionWidth, 40), ClipText = true };
+            _option = new($"menu.setup.{choice.Key}", "", () => Turn(1), 16) { CustomMinimumSize = new(OptionWidth, 40), ClipText = true };
             _option.GuiInput += input =>
             {
                 if ((input.IsActionPressed("ui_left", true) ? -1 : input.IsActionPressed("ui_right", true) ? 1 : 0) is var step and not 0)

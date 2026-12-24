@@ -20,6 +20,9 @@ public sealed class Saver(SaveFolder folder, ((long, int) Moment, FileMark File)
     private readonly ConcurrentQueue<SaveResult> _done = new();
     private Task _work = Task.CompletedTask;
 
+    /// <summary>What the last good save of this game told about the player, or null before the first one.</summary>
+    public SaveHeader? Saved { get; private set; }
+
     public bool IsBusy => !_work.IsCompleted;
 
     /// <param name="kind">Who asked for it.</param>
@@ -40,7 +43,7 @@ public sealed class Saver(SaveFolder folder, ((long, int) Moment, FileMark File)
                         var file = folder.Write(kind, copy, header, Picture(picture));
                         lock (_lock)
                         {
-                            _last = (moment, file);
+                            (_last, Saved) = ((moment, file), header);
                         }
                     }
                     else

@@ -44,6 +44,9 @@ public sealed record SaveHeader
     /// <summary>The branches with a win that the player saw. A win that waits shows itself after the load.</summary>
     public string Wins { get; init; } = "";
 
+    /// <summary>The wish that the player follows, or an empty text. <c>Play/Wishes</c> knows its form.</summary>
+    public string Wish { get; init; } = "";
+
     /// <summary>The speed of the time, or 0 for a pause.</summary>
     public int Speed { get; init; }
 
@@ -65,6 +68,7 @@ public sealed record SaveHeader
         View = View ?? "",
         Hints = Hints ?? "",
         Wins = Wins ?? "",
+        Wish = Wish ?? "",
         Speed = Math.Clamp(Speed, 0, FastestSpeed),
     };
 

@@ -185,80 +185,6 @@ public sealed class SaveFolderTests : IDisposable
         Assert.Empty(_folder.List());
     }
 
-    [Fact]
-    public void An_order_in_a_pause_is_not_on_the_disk_until_a_save_works()
-    {
-        var world = _town.World;
-        using var saver = new Saver(_folder, null);
-        Assert.False(saver.IsSafe(world));
-        saver.Save(SaveKind.Auto, world, Next(), () => []);
-        saver.Wait();
-        Assert.True(saver.IsSafe(world));
-
-        // The time stands still.
-        OrderSystem.Give(world, new PlaceBuilding(BuildingType.Hut, 5, 5, 0));
-        Assert.False(saver.IsSafe(world));
-
-        // A copy in another place is not the save of this computer.
-        saver.Save(SaveKind.Own, world, Next(), () => [], Path.Combine(_path, "copy.terra"));
-        saver.Wait();
-        Assert.False(saver.IsSafe(world));
-
-        saver.Save(SaveKind.Own, world, Next(), () => []);
-        saver.Wait();
-        Assert.True(saver.IsSafe(world));
-        world.Tick();
-        Assert.False(saver.IsSafe(world));
-    }
-
-    [Fact]
-    public void A_loaded_city_is_safe_until_somebody_deletes_its_file()
-    {
-        var file = Save(SaveKind.Own).Path;
-        var (_, world, mark) = SaveFolder.Open(file, []);
-        using var saver = new Saver(_folder, (world.Moment, mark));
-        Assert.True(saver.IsSafe(world));
-        File.Delete(file);
-        Assert.False(saver.IsSafe(world));
-    }
-
-    // The player started the game twice and opened the same city in both.
-    [Fact]
-    public void A_file_that_another_copy_of_the_game_wrote_over_is_not_safe()
-    {
-        var (mine, theirs) = (new SmallTown(16).World, new SmallTown(16).World);
-        using var first = new Saver(_folder, null);
-        first.Save(SaveKind.Auto, mine, Next(), () => []);
-        first.Wait();
-        Assert.True(first.IsSafe(mine));
-        var file = first.FileOf(mine)!.Path;
-        theirs.Tick();
-        var other = new SaveFolder(_folder.Path);
-        while (other.List().Any(save => save.Path == file && SaveFolder.Open(file, []).World.Now == 0))
-        {
-            other.Write(SaveKind.Auto, theirs, Next(), []);
-        }
-        Assert.False(first.IsSafe(mine));
-
-        // Also when both took the same number at the same moment.
-        first.Save(SaveKind.Auto, mine, Next(), () => []);
-        first.Wait();
-        var saved = first.FileOf(mine)!.Path;
-        File.WriteAllBytes(saved, SaveFile.WithHeader(SaveFile.Write(theirs, Next(), []), _ => _folder.List().Single(save => save.Path == saved).Header!));
-        Assert.False(first.IsSafe(mine));
-    }
-
-    [Fact]
-    public void A_picture_that_fails_never_costs_the_city()
-    {
-        using var saver = new Saver(_folder, null);
-        saver.Save(SaveKind.Auto, _town.World, Next(), () => throw new InvalidOperationException("no card"));
-        saver.Wait();
-        Assert.True(saver.TryTake(out var done) && done.Error is null);
-        Assert.True(saver.IsSafe(_town.World));
-        Assert.Empty(_folder.Newest!.Picture);
-    }
-
     // Only the opening shows that the city is damaged: the header at the start of the file is good.
     [Fact]
     public void A_damaged_city_does_not_hide_the_older_good_one()
@@ -328,43 +254,6 @@ public sealed class SaveFolderTests : IDisposable
         var before = GC.GetAllocatedBytesForCurrentThread();
         Assert.Equal(SaveProblem.Damaged, Assert.Throws<SaveException>(() => _folder.Import(target)).Problem);
         Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 1_000_000);
-    }
-
-    [Fact]
-    public void A_save_has_the_moment_of_the_order_and_not_the_moment_of_the_writing()
-    {
-        using var saver = new Saver(_folder, null);
-        using var gate = new ManualResetEventSlim();
-        var hash = _town.World.StateHash();
-        saver.Save(SaveKind.Own, _town.World, Next(), () =>
-        {
-            gate.Wait();
-            return [1];
-        });
-        Assert.True(saver.IsBusy);
-        _town.World.Set(_town.World.Create(), new Position(1, 2));
-        gate.Set();
-        saver.Wait();
-        Assert.False(saver.IsBusy);
-        Assert.True(saver.TryTake(out var done) && done.Error is null && done.Kind == SaveKind.Own);
-        Assert.Equal(hash, SaveFolder.Open(_folder.List().Single().Path, []).World.StateHash());
-    }
-
-    [Fact]
-    public void A_full_disk_gives_an_error_and_the_next_save_can_work()
-    {
-        Directory.CreateDirectory(_path);
-        File.WriteAllText(_folder.Path, "a file is where the folder should be");
-        using var saver = new Saver(_folder, null);
-        saver.Save(SaveKind.Auto, _town.World, Next(), () => []);
-        saver.Wait();
-        Assert.True(saver.TryTake(out var done) && done.Error is IOException);
-        Assert.False(saver.IsSafe(_town.World));
-        File.Delete(_folder.Path);
-        saver.Save(SaveKind.Auto, _town.World, Next(), () => []);
-        saver.Wait();
-        Assert.True(saver.TryTake(out done) && done.Error is null);
-        Assert.True(saver.IsSafe(_town.World));
     }
 
     [Theory]

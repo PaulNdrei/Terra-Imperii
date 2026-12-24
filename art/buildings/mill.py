@@ -38,6 +38,8 @@ def build(m):
     m.marker("Door", CX, CY - R - 0.9, 0)
     m.work((CX, CY - 2.0, 0.08, 90), (CX, CY + 2.1, 0.08, -90), (3.0, 0.4, 0.12, 180))
     m.marker("Store", 3.45, 1.4)
+    m.marker("StockGrain_2x2x1", 4.07, 2.7)
+    m.marker("StockFlour_3x3x2", 3.85, -1.12)
     house = stages.Shape(walls.rectangle(X0, Y0, X1, Y1), H + 0.35, 1.3, "y", (1, 2.9))
     stages.brick_site(m, stages.Shape(ring, H, 2.35, "cone", (5, None)), house, scaffold=((0, 5), (1, 0)))
 

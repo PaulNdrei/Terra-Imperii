@@ -1470,7 +1470,7 @@
   "growth.family.Beds": "No home has two free beds",
   "growth.family.Food.done": "Food for {0} days, with the new family",
   "growth.family.Food": "Little food: for {0} days with the new family, and {1} are needed",
-  "growth.family.Wood.done": "Enough wood: {0} logs",
+  "growth.family.Wood.done": "Enough wood to welcome a family: {0} logs",
   "growth.family.Wood": "Little wood to welcome more people: {0} of {1} logs",
   "growth.family.Mood.done": "People like to live here",
   "growth.family.Mood": "People are unhappy",

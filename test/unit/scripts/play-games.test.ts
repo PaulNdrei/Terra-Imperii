@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { playedWell, playTestOf, robotArguments } from "../../../scripts/lib/play-games.ts";
+import { endOf, playedWell, playTestOf, robotArguments } from "../../../scripts/lib/play-games.ts";
 
 test("a line `restart` begins another game", () => {
   const { games } = playTestOf("key B\nrestart\nkey H\nrestart # no step\n");
@@ -33,4 +33,11 @@ test("a game is good only when it ends with no error", () => {
   expect(playedWell(1, "ROBOT done")).toBe(false);
   expect(playedWell(0, "ROBOT expect menu")).toBe(false);
   expect(playedWell(0, "ERROR: System.Exception\nROBOT done")).toBe(false);
+});
+
+test("a crash is not the same as a game that takes too long", () => {
+  expect(endOf(null, 40, 900)).toBe("");
+  expect(endOf("SIGSEGV", 40, 900)).toBe("The game ended by SIGSEGV after 40 seconds.");
+  expect(endOf("SIGTERM", 40, 900)).toBe("The game ended by SIGTERM after 40 seconds.");
+  expect(endOf("SIGTERM", 900.2, 900)).toBe("The game was stopped, because it needed more than 900 seconds.");
 });

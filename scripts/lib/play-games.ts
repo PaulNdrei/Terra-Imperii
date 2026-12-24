@@ -14,8 +14,8 @@ export function playTestOf(text: string): PlayTest {
 }
 
 /**
- * The words after the program of Godot. The time between two pictures is fixed, so a slow computer plays the same game as
- * a fast one. Two programs that play together (`isShared`) need the real time for the network.
+ * The words after the program of Godot. The time between two pictures is fixed, so the rules and the camera do the same
+ * on a slow computer and on a fast one. Only work in the background, such as a search for stone, still needs real time. Two programs that play together (`isShared`) need the real time for the network.
  */
 export function robotArguments(game: {
   project: string;
@@ -33,4 +33,12 @@ export function robotArguments(game: {
 /** Godot can end with code 0 after an error, so the output counts too. */
 export function playedWell(code: number, output: string): boolean {
   return code === 0 && output.includes("ROBOT done") && !/^(SCRIPT )?ERROR: System/m.test(output);
+}
+
+/** Says why a game ended before its last step, or nothing. `Bun` also calls a program killed that crashed by itself. */
+export function endOf(signal: string | null, seconds: number, mostSeconds: number): string {
+  if (signal === null) return "";
+  return signal === "SIGTERM" && seconds >= mostSeconds
+    ? `The game was stopped, because it needed more than ${mostSeconds} seconds.`
+    : `The game ended by ${signal} after ${Math.round(seconds)} seconds.`;
 }

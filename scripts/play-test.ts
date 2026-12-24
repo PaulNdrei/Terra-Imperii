@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { importAssets } from "./lib/import-assets.ts";
-import { playedWell, playTestOf, robotArguments } from "./lib/play-games.ts";
+import { endOf, playedWell, playTestOf, robotArguments } from "./lib/play-games.ts";
 import { giveWay, outOfSight, programPath, toolEnvironment } from "./lib/tools.ts";
 
 giveWay();
@@ -33,6 +33,7 @@ interface Played {
 }
 
 async function start(script: string, options: string[], isShared: boolean): Promise<Played> {
+  const from = performance.now();
   const game = Bun.spawn([...godot, ...robotArguments({ project, script, options, isShared })], {
     env,
     timeout: MOST_SECONDS * 1000,
@@ -43,8 +44,8 @@ async function start(script: string, options: string[], isShared: boolean): Prom
     await Promise.all([new Response(game.stdout).text(), new Response(game.stderr).text()])
   ).join("");
   const code = await game.exited;
-  const end = game.killed && game.signalCode ? `\nThe game was stopped after ${MOST_SECONDS} seconds.` : "";
-  return { ok: playedWell(code, output), output: output + end };
+  const end = endOf(game.signalCode, (performance.now() - from) / 1000, MOST_SECONDS);
+  return { ok: playedWell(code, output), output: `${output}\n${end}` };
 }
 
 /** Plays one script. A script can need options of the game, and a line `restart` starts the game again. */

@@ -20,6 +20,16 @@ expect option:neighbor=none
 expect chosen:athens
 click menu.place.naples
 expect chosen:naples
+# A player who changes the land in the middle of a change still sees the last one.
+wait 3
+key Up
+key Up
+key Down
+wait 3
+expect drawn:carthage
+click menu.place.naples
+wait 3
+expect drawn:naples
 key Down
 key Enter
 reload

@@ -18,29 +18,34 @@ internal static class Rhythm
         {
             // On the first day, a city thinks only of its own bread and of the player. And its people are home at night.
             return world.Now >= Day && Clock.TimeOfDay(world.Now) <= DiplomacySystem.LastStart
-                && Silence(world, relation => relation.From == city && relation.To != Ownership.FirstCity) >= Day
-                && Silence(world, relation => relation.From == city && relation.To == other) >= Neighbors(world, city) * Day;
+                && Silence(world, relation => relation.From == city && relation.To != Ownership.FirstCity) >= Day;
         }
-        if (Neighbors(world, Ownership.FirstCity) is var all && all <= 1)
-        {
-            return true;
-        }
+        var others = Ownership.Cities(world).Where(each => each != city && each != Ownership.FirstCity && Ownership.HasPeople(world, each)).ToArray();
+
         // Food for hungry people never waits for good manners.
-        return Market.IsHungry(world, other)
-            ? CanInterrupt(world, city, other)
-            : Others(world, city, other) >= Day && Silence(world, relation => relation.From == city && relation.To == other) >= all * Day;
+        if (others.Length == 0 || Market.IsHungry(world, other))
+        {
+            return CanInterrupt(world, city, other);
+        }
+        // The next one can be ill or have nothing to say, so the others wait only one day more.
+        var own = Last(world, city, other);
+        return Silence(world, relation => relation.To == other) >= (others.All(each => own <= Last(world, each, other)) ? Day : 2 * Day);
     }
 
-    /// <summary>The city may complain. Two neighbors who are angry on the same morning do not come together.</summary>
-    public static bool CanInterrupt(World world, int city, int other) => Others(world, city, other) >= Day / 4;
+    /// <summary>All other cities, in the order in which the city speaks to them. The player comes first, and then the one that waited longest.</summary>
+    public static IReadOnlyList<int> Listeners(World world, int city) =>
+    [
+        Ownership.FirstCity,
+        .. Ownership.Cities(world).Where(other => other != city && other != Ownership.FirstCity && Ownership.HasPeople(world, other)).OrderBy(other => Last(world, city, other)),
+    ];
 
-    private static long Others(World world, int city, int other) => Silence(world, relation => relation.From != city && relation.To == other);
+    /// <summary>The city may complain. Two neighbors who are angry on the same morning do not come together.</summary>
+    public static bool CanInterrupt(World world, int city, int other) =>
+        Silence(world, relation => relation.From != city && relation.To == other) >= Day / 4;
 
     // The time since the last messenger, or a very long time.
     private static long Silence(World world, Func<Relation, bool> isWanted) => world.Now - world.All<Relation>().Select(item => item.Component)
         .Where(relation => relation.LastMessage >= 0 && isWanted(relation)).Select(relation => relation.LastMessage).DefaultIfEmpty(-(long)int.MaxValue).Max();
 
-    // The cities that the computer leads, without this one.
-    private static int Neighbors(World world, int city) =>
-        Ownership.Cities(world).Count(other => other != city && other != Ownership.FirstCity && Ownership.HasPeople(world, other));
+    private static long Last(World world, int city, int other) => Relations.Of(world, city, other).LastMessage;
 }

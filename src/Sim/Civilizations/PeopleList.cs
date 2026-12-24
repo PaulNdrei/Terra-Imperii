@@ -20,7 +20,7 @@ public sealed class PeopleList(IEnumerable<Civilization> items) : IReadOnlyList<
 
     public override bool Equals(object? obj) => Equals(obj as PeopleList);
 
-    public override int GetHashCode() => _items.Aggregate(_items.Length, HashCode.Combine);
+    public override int GetHashCode() => _items.Aggregate(_items.Length, (sum, item) => (sum * 31) + (int)item);
 
     public override string ToString() => string.Join(' ', _items);
 

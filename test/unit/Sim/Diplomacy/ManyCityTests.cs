@@ -1,0 +1,180 @@
+using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
+using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
+using Terra.Sim.Goods;
+using Terra.Sim.Notices;
+using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
+using Terra.Sim.Tests.Cities;
+using Terra.Sim.Tests.Living;
+using Xunit;
+
+namespace Terra.Sim.Tests.Diplomacy;
+
+// Each pair of cities has a story of its own, and the player still has a calm year.
+public sealed partial class ManyCityTests
+{
+    private const int Day = Calendar.TicksPerDay;
+    private static readonly (Good, int)[] Fed = [(Good.Bread, 100), (Good.Wood, 60)];
+
+    [GeneratedRegex(@"All<City>\(\)(?:\s*\[|\s*is \[|[^;{}]*\.(?:First|Single|Last))")]
+    private static partial Regex OnlyOne();
+
+    // Ours is in the west, Veii in the east and Caere between them in the north.
+    private static (SmallTown Town, int Veii, int Caere) Three((Good, int)[] veii, (Good, int)[] caere)
+    {
+        var (town, one, _, _) = Neighbors.Two(Fed, veii);
+        var two = town.City(55, 15, "Caere");
+        town.Building(BuildingType.Store, 53, 10, 0, caere).For(town, two);
+        town.Building(BuildingType.Well, 59, 10).For(town, two);
+        for (var i = 0; i < 3; i++)
+        {
+            town.Settler(53 + i, 18).For(town, two);
+        }
+        return (town, one, two);
+    }
+
+    private static Relation Feels(SmallTown town, int from, int to) => Relations.Of(town.World, from, to);
+
+    [Fact]
+    public void Two_neighbors_greet_each_other_and_each_keeps_its_own_opinion()
+    {
+        var (town, veii, caere) = Three(Fed, Fed);
+        town.Until(() => Feels(town, veii, caere).Trust > 0 && Feels(town, caere, veii).Trust > 0, 3 * Day);
+        Relations.Remember(town.World, veii, caere, RelationPart.Trust, RelationCause.Insult, -30);
+        Assert.True(Feels(town, veii, caere).Trust < 0);
+        Assert.True(Feels(town, caere, veii).Trust > 0);
+        Assert.Equal(0, Feels(town, veii, Ownership.FirstCity).Points(RelationCause.Insult));
+    }
+
+    [Fact]
+    public void Two_neighbors_trade_and_both_are_glad_about_it()
+    {
+        var (town, veii, caere) = Three([(Good.Bread, 300), (Good.Stone, 0)], [(Good.Bread, 80), (Good.Stone, 200)]);
+        town.World.Set(town.World.Create(), new Agreement(veii, caere, new(Good.Bread, 12), new(Good.Stone, 2), 1, true, 0, 0, 0));
+        town.Until(() => Feels(town, veii, caere).Trade > 0 && Feels(town, caere, veii).Points(RelationCause.KeptAgreement) > 0, 2 * Day);
+        Assert.True(Feels(town, caere, veii).Points(RelationCause.Agreements) > 0);
+        Assert.Equal(0, Feels(town, caere, Ownership.FirstCity).Trade);
+    }
+
+    [Fact]
+    public void A_neighbor_answers_a_complaint_of_another_one_and_gives_the_land_back()
+    {
+        var (town, veii, caere) = Three(Fed, Fed);
+        Relations.Change(town.World, veii, caere, relation => relation with { LastMessage = 0 });
+        var guest = town.Building(BuildingType.Hut, 80, 44).For(town, caere);
+        town.Until(() => town.World.All<Grievance>().Any(item => item.Component.Victim == veii && item.Component.Offender == caere), Day);
+        town.Until(() => !town.World.Has<Building>(guest), 6 * Day);
+        town.Until(() => Feels(town, veii, caere).Points(RelationCause.LandReturned) > 0, Day);
+        Assert.DoesNotContain(town.World.All<Relation>(), item => item.Component.To == Ownership.FirstCity && item.Component.Trust < 0);
+    }
+
+    [Theory]
+    [InlineData(Purpose.Visit, 0, Choice.Welcome)]
+    [InlineData(Purpose.Visit, 60, Choice.GiveGift)]
+    [InlineData(Purpose.Visit, -60, Choice.SendAway)]
+    [InlineData(Purpose.AskForFood, 0, Choice.GiveGift)]
+    [InlineData(Purpose.AskForFood, -60, Choice.Refuse)]
+    [InlineData(Purpose.OfferTrade, 0, Choice.Accept)]
+    [InlineData(Purpose.OfferTrade, -60, Choice.Refuse)]
+    [InlineData(Purpose.OfferPeace, -60, Choice.Accept)]
+    [InlineData(Purpose.Warn, -60, Choice.TakeAway)]
+    [InlineData(Purpose.Complain, 0, Choice.TakeAway)]
+    [InlineData(Purpose.Complain, -60, Choice.Refuse)]
+    [InlineData(Purpose.ComplainOfTrees, 0, Choice.Pay)]
+    [InlineData(Purpose.WarnOfTrees, -60, Choice.Pay)]
+    public void The_answer_of_a_neighbor_follows_what_it_feels(Purpose purpose, int trust, Choice answer)
+    {
+        var (town, veii, caere) = Three(Fed, Fed);
+        town.World.Set(new(veii), new Character(80, 50, 50));
+        Relations.Remember(town.World, veii, caere, RelationPart.Trust, RelationCause.Visits, trust, 100);
+        Assert.Equal(answer, Replies.Wishes(town.World, veii, caere, new(veii, purpose, 0, Stage.Wait, 0, Load.None, Load.None))[0]);
+    }
+
+    [Fact]
+    public void A_neighbor_with_empty_stores_gives_nothing_away()
+    {
+        var (town, veii, caere) = Three([], Fed);
+        Assert.Equal([Choice.Refuse], Replies.Wishes(town.World, veii, caere, new(veii, Purpose.AskForFood, 0, Stage.Wait, 0, Load.None, Load.None)));
+    }
+
+    [Fact]
+    public void One_quarrel_of_three_does_not_keep_the_families_away_but_half_of_the_neighbors_do()
+    {
+        var (town, veii, caere) = Three(Fed, Fed);
+        var third = town.City(20, 90, "Gabii");
+        town.Settler(20, 92).For(town, third);
+        void Close(int city) => Relations.Change(town.World, city, Ownership.FirstCity, relation => relation with { Stance = Stance.Closed });
+        Close(veii);
+        Assert.False(Relations.IsShunned(town.World, Ownership.FirstCity));
+        Close(caere);
+        Assert.True(Relations.IsShunned(town.World, Ownership.FirstCity));
+        Assert.Equal([veii, caere], Relations.ClosedTo(town.World, Ownership.FirstCity));
+    }
+
+    [Fact]
+    public void The_news_of_two_neighbors_are_two_notices_and_say_who_it_was()
+    {
+        var (town, veii, caere) = Three(Fed, Fed);
+        foreach (var city in (int[])[veii, caere, veii])
+        {
+            Outcomes.Close(town.World, city, Ownership.FirstCity);
+        }
+        Assert.Equal(
+            [(veii, 2), (caere, 1)],
+            town.World.All<Notice>().Where(item => item.Component.Kind == NoticeKind.DoorsClosed).Select(item => (item.Component.Place, item.Component.Count)));
+    }
+
+    [Fact]
+    public void Three_neighbors_bring_no_more_messengers_than_one_and_each_of_them_comes()
+    {
+        var world = NewGame.Create(GameChoices.Land(4) with { Neighbors = [Civilization.Rome, Civilization.Egypt, Civilization.Rome] }, GameRules.Systems());
+        List<(long Tick, int City, bool IsOurs)> came = [];
+        HashSet<int> waiting = [];
+        while (world.Now < 2 * Calendar.TicksPerYear)
+        {
+            foreach (var (person, journey) in world.All<Journey>())
+            {
+                if (journey.Stage != Stage.Wait)
+                {
+                    waiting.Remove(person.Id);
+                }
+                else if (waiting.Add(person.Id))
+                {
+                    came.Add((world.Now, Ownership.Of(world, person), journey.Host == Ownership.FirstCity));
+                    if (journey.Host == Ownership.FirstCity)
+                    {
+                        OrderSystem.Give(world, new AnswerMessenger(person.Id, journey.Choices[0]));
+                    }
+                }
+            }
+            world.Tick();
+        }
+        foreach (var year in (int[])[0, 1])
+        {
+            Assert.InRange(came.Count(item => item.IsOurs && item.Tick / Calendar.TicksPerYear == year), 2, 4);
+        }
+        Assert.Equal(3, came.Where(item => item.IsOurs).Select(item => item.City).Distinct().Count());
+        Assert.Contains(came, item => !item.IsOurs);
+
+        // The cities of the player and of the computer still live, and each one has an opinion about each other one.
+        Assert.All(world.All<City>(), city => Assert.True(Ownership.All<Citizens.Citizen>(world, city.Entity.Id).Count > 14));
+        Assert.Equal(9, world.All<Relation>().Count);
+    }
+
+    // One neighbor is only a small list. Code that takes the first city would forget the others.
+    [Fact]
+    public void No_code_asks_for_the_only_neighbor()
+    {
+        var source = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Here())!, "../../../../src"));
+        var files = Directory.EnumerateFiles(source, "*.cs", SearchOption.AllDirectories).Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")).ToArray();
+        Assert.True(files.Length > 300);
+        Assert.Equal([], files.Where(file => OnlyOne().IsMatch(File.ReadAllText(file))).Select(Path.GetFileName));
+    }
+
+    private static string Here([CallerFilePath] string here = "") => here;
+}

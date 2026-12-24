@@ -47,13 +47,9 @@ public sealed class DiplomacySystem : ISystem
             Replies.Give(world, entity.Id);
             DropLostOffers(world, entity.Id);
 
-            // The city of the player comes first, so its messengers never wait for the talk of the others.
-            foreach (var other in Ownership.Cities(world))
+            foreach (var other in Rhythm.Listeners(world, entity.Id))
             {
-                if (other == Ownership.FirstCity || (other != entity.Id && Ownership.HasPeople(world, other)))
-                {
-                    Think(world, entity.Id, other);
-                }
+                Think(world, entity.Id, other);
             }
         }
     }

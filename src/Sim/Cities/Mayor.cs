@@ -1,3 +1,5 @@
+using Terra.Sim.Cities.Planning;
+
 namespace Terra.Sim.Cities;
 
 /// <summary>
@@ -8,6 +10,12 @@ namespace Terra.Sim.Cities;
 public sealed class Mayor(string name)
 {
     public string Name => name;
+
+    /// <summary>
+    /// How it plans. Without it, the city builds the first thing that is missing, as the first version did, and only then
+    /// it reads the numbers for people below.
+    /// </summary>
+    public Plans? Plans { get; init; }
 
     /// <summary>The ticks between two decisions.</summary>
     public int Interval { get; init; } = 400;

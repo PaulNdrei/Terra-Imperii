@@ -1,0 +1,132 @@
+using Terra.Sim.Borders;
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Cities.Planning;
+using Terra.Sim.Civilizations;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Orders;
+using Terra.Sim.Paths;
+using Terra.Sim.Terrain;
+using Terra.Sim.Tests.Civilizations;
+using Terra.Sim.Trails;
+using Terra.Sim.Work;
+using Xunit;
+
+namespace Terra.Sim.Tests.Cities.Planning;
+
+// Our city has a store with two people, and a well. See Neighbors.Two.
+public sealed class PlannerTests
+{
+    private static readonly Wish Temple = new(Want.Temple, 90);
+    private static readonly Wish Beds = new(Want.Beds, 10);
+    private static readonly Wish Shelves = new(Want.Shelves, 10) { PeopleForOne = 1 };
+
+    private static SmallTown Town(params (Good, int)[] goods) => Neighbors.Two(goods, []).Town;
+
+    private static Plans Plans(params Wish[] wishes) => new() { Wishes = wishes, WoodReserve = 0 };
+
+    /// <summary>One look at the city, and the orders that come from it.</summary>
+    private static Order[] Decide(SmallTown town, Plans plans)
+    {
+        var ways = new Ways();
+        var before = town.World.All<PendingOrder>().Count;
+        new Planner(town.World, Ownership.FirstCity, new Mayor("test"), plans, ways, new Woods(ways), new Territory()).Decide();
+        return [.. town.World.All<PendingOrder>().Skip(before).Select(item => item.Component.Order)];
+    }
+
+    private static Building Placed(SmallTown town, Plans plans)
+    {
+        var order = Assert.IsType<PlaceBuilding>(Assert.Single(Decide(town, plans)));
+        return Culture.Plan(town.World, order.Type, order.Column, order.Row, order.Turn);
+    }
+
+    private static int Fear(SmallTown town, Fear fear, int daysAhead)
+    {
+        var woods = new Woods(new Ways());
+        return new Outlook(town.World, Ownership.FirstCity, new Mayor("test"), Plans() with { DaysAhead = daysAhead }, woods).Of(fear);
+    }
+
+    [Theory]
+    [InlineData(Good.Bread, 25, Sim.Cities.Planning.Fear.Hunger)]
+    [InlineData(Good.Wood, 45, Sim.Cities.Planning.Fear.Cold)]
+    public void Only_a_city_that_looks_ahead_fears_the_next_winter_in_spring(Good good, int amount, Fear fear)
+    {
+        var town = Town((good, amount));
+        town.Building(BuildingType.Hut, 30, 50);
+        town.Building(BuildingType.Hut, 30, 58);
+        Assert.Equal(0, Fear(town, fear, 0));
+        Assert.InRange(Fear(town, fear, 3), 1, 100);
+    }
+
+    [Fact]
+    public void A_city_saves_its_stone_for_the_wish_on_top()
+    {
+        var town = Town((Good.Wood, 60), (Good.Stone, 20));
+        Assert.Empty(Decide(town, Plans(Shelves, Temple)));
+        Assert.Equal(BuildingType.Temple, town.World.All<CityPlan>()[0].Component.Goal);
+        // The hut needs only wood, and there is enough for both.
+        Assert.Equal(BuildingType.Hut, Placed(town, Plans(Beds, Temple)).Type);
+        Assert.Equal(BuildingType.Temple, Placed(Town((Good.Wood, 60), (Good.Stone, 40)), Plans(Shelves, Temple)).Type);
+    }
+
+    [Fact]
+    public void A_little_more_need_does_not_change_the_plan_but_a_large_one_does()
+    {
+        var town = Town((Good.Wood, 60), (Good.Stone, 2));
+        Decide(town, Plans(Temple));
+        Decide(town, Plans(Temple, new(Want.Shelves, 95) { PeopleForOne = 1 }));
+        Assert.Equal(BuildingType.Temple, town.World.All<CityPlan>()[0].Component.Goal);
+        Decide(town, Plans(Temple, new(Want.Shelves, 150) { PeopleForOne = 1 }));
+        Assert.Equal(BuildingType.Store, town.World.All<CityPlan>()[0].Component.Goal);
+    }
+
+    [Fact]
+    public void A_forgetful_city_does_nothing_and_a_busy_one_waits()
+    {
+        var town = Town((Good.Wood, 60), (Good.Stone, 40));
+        Assert.Empty(Decide(town, Plans(Beds) with { Forgets = 100 }));
+        town.Site(BuildingType.Hut, 40, 50);
+        Assert.Empty(Decide(town, Plans(Temple)));
+        Assert.Single(Decide(town, Plans(Temple) with { Sites = 2 }));
+    }
+
+    [Fact]
+    public void A_home_stands_near_the_well_and_in_a_row_with_the_next_one()
+    {
+        var town = Town((Good.Wood, 60));
+        town.Building(BuildingType.Well, 40, 30);
+        var first = Placed(town, Plans(Beds));
+        Assert.InRange(Math.Max(Math.Abs(first.Column - 40), Math.Abs(first.Row - 30)), 0, 14);
+        town.Building(BuildingType.Hut, first.Column, first.Row, first.Turn);
+        var second = Placed(town, Plans(new Wish(Want.Beds, 10) { PeopleForOne = 1 }));
+        Assert.Equal(first.Turn, second.Turn);
+        Assert.True(first.Turn % 2 == 0 ? first.Row == second.Row : first.Column == second.Column);
+    }
+
+    [Fact]
+    public void A_path_that_many_feet_wore_becomes_a_road()
+    {
+        var town = Town((Good.Wood, 60), (Good.Stone, 60));
+        town.Building(BuildingType.Hut, 40, 53, 1);
+        var store = town.World.All<Building>()[0].Component;
+        var row = store.Entrance.R;
+        var patches = Enumerable.Range(0, 4).Select(i => new WornPatch(
+            WornPatch.NumberOf(new(i * WornPatch.Side, row)),
+            [.. Enumerable.Range(0, WornPatch.Side * WornPatch.Side).Select(place => place / WornPatch.Side == row % WornPatch.Side ? 800 : 0)])).ToArray();
+        Assert.Empty(Decide(town, Plans() with { RoadFrom = 300 }));
+        town.World.Set(town.World.Create(), new WornGround(patches));
+        Assert.Empty(Decide(town, Plans()));
+        var road = Assert.IsType<PlaceRoad>(Assert.Single(Decide(town, Plans() with { RoadFrom = 300 })));
+        Assert.InRange(road.Cells.Count, 10, 40);
+        Assert.InRange(road.Cells.Count(cell => cell.R == row), road.Cells.Count * 3 / 4, road.Cells.Count);
+    }
+
+    [Fact]
+    public void A_people_without_a_mill_builds_its_own_kitchen()
+    {
+        var town = Town((Good.Wood, 60), (Good.Stone, 60));
+        MaizePeople.Settle(town);
+        Assert.Equal(BuildingType.Market, Placed(town, Plans(new Wish(Want.Meals, 50), new Wish(Want.Craft, 60))).Type);
+    }
+}

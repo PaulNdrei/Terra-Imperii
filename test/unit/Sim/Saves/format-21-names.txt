@@ -659,6 +659,7 @@ record Terra.Sim.Lives.Grave
   Yard Number
 record Terra.Sim.Lives.Life
   Lines Thing Terra.Sim.Lives.LifeLines
+  Rest Thing Terra.Sim.Lives.LifeLines
 enum Terra.Sim.Lives.LifeEvent
   Born
   Came

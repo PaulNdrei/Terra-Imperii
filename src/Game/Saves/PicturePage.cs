@@ -21,6 +21,15 @@ internal abstract partial class MenuLayer
         ]);
     }
 
+    // The open page must show what the key changed.
+    private void ShowSwitch()
+    {
+        if (IsOpen && _page == ShowPicture)
+        {
+            Go(ShowPicture);
+        }
+    }
+
     private StoneButton Test()
     {
         var test = Choice("menu.benchmark", TestSpeed, Style.Name);

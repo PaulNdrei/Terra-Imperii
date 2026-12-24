@@ -24,11 +24,12 @@ def build(m):
     _gate(b)
     _stable(b)
     _yard(b)
+    roofs.floor(b, -X + 0.1, Y0 + 0.1, X - 0.1, Y1 - 0.1, 0.03, p.EARTH)  # the round edge of the yard leaves the corners free
     _roof(m.roof)
     _rooms(m.interior)
     m.marker("Door", GX, Y0 - 1.0, 0)
     m.work((-2.95, 0.3, 0.02, 180), (1.65, -1.1, 0.02, 90), (2.2, 2.9, F, -90))
-    m.beds((4.0, 3.65, F), (5.1, 3.65, F), (6.2, 3.65, F))
+    m.beds((3.95, 3.65, F), (4.95, 3.65, F), (5.95, 3.65, F))
     m.marker("Store", 2.0, 1.65, F)
     _site(m.stages)
 
@@ -88,7 +89,7 @@ def _yard(b):
             b.beam((x, -1.1 + s * 0.02, 1.12), (x, -1.1 + s * 0.2, 0.5), 0.66, 0.035, tone, up=(0, s, 0.3))
             b.beam((x, -1.1 + s * 0.2, 0.52), (x, -1.1 + s * 0.23, 0.42), 0.665, 0.045, rim, up=(0, s, 0.3))
         b.box(x, -1.1, 1.095, 0.66, 0.14, 0.05, tone, bevel=0.0, bottom=True)
-    ground.stair(b, -0.2, -1.9, 0, 0.9, 0.6, 3, color=p.MUD_PALE)  # a block to get on the horse
+    b.box(-1.98, -2.2, 0, 0.44, 0.85, 0.42, p.MUD_PALE, bevel=0.04)  # a block to get on the horse
     plants.plane(b, 5.0, -3.05, 0, 0.98, tall=2.2)
     b.box(5.0, -1.95, 0, 1.9, 0.42, 0.42, p.MUD_PALE, bevel=0.05)
     goods.heap(b, 1.6, -3.95, 0.02, 1.7, 1.0, 0.75, color=p.HAY)
@@ -98,6 +99,7 @@ def _yard(b):
 
 def _roof(r):
     roofs.flat(r, 0.9, 0.7, X, Y1, H, (1, 1, 1, 0))
+    r.box(0.98, (0.7 + Y1) / 2, H - 0.03, 0.12, Y1 - 0.74, 0.2, p.MUD, bevel=0.0)  # closes the slit between the two roofs
     roofs.flat(r, -X, FRONT - 0.15, 0.9, Y1, STALL, (1, 0, 1, 1))
     columns.beam(r, (-X + 0.05, FRONT), (0.88, FRONT), STALL - 0.235, 0.26, 0.23)
     # A small high room to watch the road. Its door opens on the roof.
@@ -119,24 +121,24 @@ def _roof(r):
 
 def _rooms(i):
     for k, tone in enumerate((p.RED, p.BLUE, p.GREEN)):
-        goods.bed(i, 4.0 + k * 1.1, 3.55, F, blanket=tone, w=0.88)
-    goods.chest(i, 6.15, 1.45, F, 0.8, turn=180)
-    goods.rug(i, 4.9, 1.95, F, 2.2, 0.8)
+        goods.bed(i, 3.95 + k, 3.55, F, blanket=tone, w=0.88)
+    goods.chest(i, 6.0, 1.42, F, 0.8, turn=180)
+    goods.rug(i, 5.3, 2.1, F, 1.7, 0.7)
     # The rider gets sealed wine, bread and flour here, and gives his tablet.
     for k in range(3):
-        goods.jar(i, 1.55 + k * 0.6, 4.15, F, 0.95)
-    goods.table(i, 1.55, 3.0, F, 0.55, 1.2, 0.62)
+        goods.jar(i, 1.53 + k * 0.51, 4.15, F, 0.85)
+    goods.table(i, 1.6, 3.0, F, 0.55, 1.2, 0.62)
     for k in range(3):
-        goods.loaf(i, 1.55, 2.65 + k * 0.33, F + 0.62, 0.27, kind=k)
+        goods.loaf(i, 1.6, 2.65 + k * 0.33, F + 0.62, 0.27, kind=k)
     goods.sack(i, 2.65, 3.45, F, 0.6)
-    goods.shelf(i, 1.46, 1.75, F, 1.1, 1.2, turn=90, goods=lambda q, x, y, z, n: goods.pot(q, x, y, z, 0.24, color=p.TABLET if n % 2 else None))
+    goods.shelf(i, 1.49, 1.75, F, 1.1, 1.2, turn=90, goods=lambda q, x, y, z, n: goods.pot(q, x, y, z, 0.24, color=p.TABLET if n % 2 else None))
 
 
 def _site(parts):
     one, two, three = parts
     ground.marked(one, -X, Y0, X, Y1, POSTS, 0.115)
     for part, share in ((two, 0.5), (three, 1.0)):
-        ground.yard(part, ground.around(-X, Y0, X, Y1, 0.3), 0.03)
+        ground.site(part, -X, Y0, X, Y1)
         ground.brick_walls(part, HOUSE, H, share, [(0, 2.2, 3.3)])
         ground.brick_walls(part, [(0.95, Y1), (-X, Y1), (-X, FRONT)], STALL, share, closed=False)
         low = 1.9 * share
@@ -152,4 +154,4 @@ def _site(parts):
     ground.beams(three, 0.9, 0.7, X, Y1, H)
     ground.beams(three, -X, FRONT, 0.9, Y1, STALL, share=0)
     columns.beam(three, (-X, FRONT), (0.9, FRONT), STALL - 0.21, 0.26, 0.21)
-    three.box(GX, Y0 + 0.1, 3.21, 2 * GW + 1.7, 0.8, 0.22, p.CEDAR, bevel=0.0, bottom=True)
+    three.box(GX, Y0 + 0.1, 3.19, 2 * GW + 1.7, 0.8, 0.22, p.CEDAR, bevel=0.0, bottom=True)

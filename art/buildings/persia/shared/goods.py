@@ -11,7 +11,7 @@ def jar(part, x, y, z, size=0.9, color=None, seal=True, sides=8, stand=True):
     """A storage jar for wine or beer. A cap of clay with a seal closes it, and a ring of clay holds its foot."""
     s, shade = size, part.pick(color or p.PALE_CLAY)
     if stand:
-        part.lathe(x, y, z, [(0.24 * s, 0), (0.19 * s, 0.1 * s)], p.CLAY[1], sides=sides, smooth=False, top=False)
+        part.lathe(x, y, z, [(0.24 * s, 0), (0.125 * s, 0.1 * s)], p.CLAY[1], sides=sides, smooth=False, top=False)
     up = 0.05 * s if stand else 0
     dark = tuple(v * 0.84 for v in shade)
     shape = [(0.1 * s, 0), (0.24 * s, 0.24 * s), (0.29 * s, 0.52 * s), (0.27 * s, 0.62 * s), (0.13 * s, 0.82 * s), (0.17 * s, 0.94 * s)]
@@ -115,7 +115,7 @@ def silver(part, x, y, z, rows=3, turn=0.0, color=p.SILVER):
     with part.placed(x, y, z, turn=turn):
         for row in range(rows):
             for k in range(rows + 1 - row):
-                part.box((k - (rows - row) / 2) * 0.17, 0, row * 0.09, 0.145, 0.4, 0.085, color, bevel=0.0, taper=0.8)
+                part.box((k - (rows - row) / 2) * 0.17, 0, row * 0.083, 0.145, 0.4, 0.085, color, bevel=0.0, taper=0.8)
 
 
 def horn(part, x, y, z, size=0.3, turn=0.0, color=p.GOLD):
@@ -158,7 +158,7 @@ def oven(part, x, y, z, size=0.9, turn=0.0, flame=None):
         flames(flame, x, y, z + 0.61 * s, 0.26 * s)
 
 
-def dome_oven(part, x, y, z, size=1.3, turn=0.0):
+def dome_oven(part, x, y, z, size=1.3, turn=0.0, lit=True):
     """A large oven of bricks with a round top and a mouth at -y. The bread bakes on its hot floor."""
     s = size
     with part.placed(x, y, z, turn=turn):
@@ -168,7 +168,8 @@ def dome_oven(part, x, y, z, size=1.3, turn=0.0):
             part.box(side * 0.24 * s, -0.42 * s, 0.5, 0.12 * s, 0.2 * s, 0.32 * s, p.MUD_PALE, bevel=0.0)
         part.box(0, -0.42 * s, 0.5 + 0.3 * s, 0.62 * s, 0.22 * s, 0.1 * s, p.MUD_PALE, bevel=0.0, bottom=True)
         part.box(0, -0.4 * s, 0.505, 0.36 * s, 0.14 * s, 0.3 * s, p.SOOT, bevel=0.0)
-        part.box(0, -0.45 * s, 0.505, 0.3 * s, 0.08 * s, 0.09 * s, p.EMBER, bevel=0.0)
+        if lit:
+            part.box(0, -0.45 * s, 0.505, 0.3 * s, 0.08 * s, 0.09 * s, p.EMBER, bevel=0.0)
 
 
 def lamp(part, x, y, z, h=1.1, fire=None):

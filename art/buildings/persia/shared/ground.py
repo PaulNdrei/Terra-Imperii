@@ -4,7 +4,7 @@ import math
 
 from kit import furniture, props, stages
 
-from . import columns, palette as p
+from . import columns, palette as p, roofs
 
 
 def yard(part, points, z=0.02, color=None, soft=2, rings=3):
@@ -86,6 +86,22 @@ def marked(part, x0, y0, x1, y1, bases=(), r=0.15, bricks=None, pile=None, pit=N
     part.lathe(px, py, 0.03, [(0.58, 0.05), (0.15, 0.08)], p.SOIL, sides=11)
     for cx, cy in bases:
         columns.base(part, cx, cy, 0.03, r)
+
+
+def site(part, x0, y0, x1, y1):
+    """The ground of a building with walls on all sides."""
+    yard(part, around(x0, y0, x1, y1, 0.3), 0.03)
+    inside(part, x0, y0, x1, y1)
+
+
+def inside(part, x0, y0, x1, y1):
+    """Earth up to the corners of a room. A round yard alone leaves green corners inside the walls."""
+    roofs.floor(part, x0 + 0.1, y0 + 0.1, x1 - 0.1, y1 - 0.1, 0.04, p.EARTH, 2.6)
+
+
+def lintel(part, x, y, z, w, thick):
+    """A beam of cedar over a gap with the width w, so that the beams of the roof have a wall under them. z is the top."""
+    part.box(x, y, z - 0.255, w + 0.6, thick, 0.26, p.CEDAR, bevel=0.0, bottom=True)
 
 
 def brick_walls(part, corners, height, share=1.0, doors=(), thick=0.4, bay=1.7, row=0.55, closed=True):

@@ -106,7 +106,7 @@ def _rooms(i):
         i.box(-8.2, 6.1 + k * 1.7, F, 1.9, 0.95, 0.1, p.REED, bevel=0.03)
         i.box(-7.95, 6.1 + k * 1.7, F + 0.1, 1.2, 0.85, 0.1, p.LINEN[k], bevel=0.04)
         i.box(-8.85, 6.1 + k * 1.7, F + 0.1, 0.35, 0.6, 0.13, p.WOOL[k], bevel=0.04)
-    goods.jar(i, -5.75, 8.8, F, 0.8, seal=False)
+    goods.jar(i, -6.1, 8.8, F, 0.8, seal=False)
     for row in range(4):
         for k in range(6 - row):
             y = 8.95 - (k + row * 0.5) * 0.31
@@ -130,7 +130,7 @@ def _site(parts):
     one, two, three = parts
     ground.marked(one, -X, -X, X, X, POSTS[::2], 0.15)
     for part, share in ((two, 0.5), (three, 1.0)):
-        ground.yard(part, ground.around(-X, -X, X, X, 0.3), 0.03)
+        ground.site(part, -X, -X, X, X)
         ground.brick_walls(part, CORNERS, H, share, [(0, X - 1.05, X + 1.05)], bay=2.8, row=0.66)
         for x in (COURT, -COURT):
             for s in (-1, 1):
@@ -144,6 +144,7 @@ def _site(parts):
         columns.base(two, x, y, 0.03, 0.15)
         three.box(x, y, 0.03, 0.5, 0.5, 0.3, p.STONE, bevel=0.0)
         three.rod((x, y, 0.3), (x, y, H - 0.24), 0.14, p.CEDAR, sides=6)
+    ground.lintel(three, 0, -X + 0.2, H, 2.1, 0.42)
     ground.scaffold(two, (X, -X), (X, X), 1.6)
     ground.heaps(two, 0, -3.2)
     for s in (-1, 1):

@@ -98,12 +98,12 @@ def _roof(r):
 
 def _rooms(i):
     # The porch of the court: a writer sits on a rug and presses the tablets.
-    goods.rug(i, -2.2, -3.95, F, 1.8, 0.9)
+    goods.rug(i, -2.2, -4.06, F, 1.8, 0.68)
     for k in range(3):
         goods.tablet(i, -2.6 + k * 0.4, -4.25, F + 0.04, 0.2, turn=k * 13 - 10)
     # Left of the gate: the guard. Right of it: the table where people bring their tablets.
     goods.bed(i, -8.3, -6.3, F, turn=90, blanket=p.GREEN)
-    goods.chest(i, -4.6, -6.95, F, 0.9, turn=180)
+    goods.chest(i, -4.6, -6.92, F, 0.9, turn=180)
     goods.stool(i, -5.6, -6.2, F, turn=20, seat=p.BLUE)
     goods.rug(i, -6.6, -6.1, F, 1.4, 1.9, color=p.CREAM, trim=p.RED, inner=p.GREEN, signs=1)
     goods.rug(i, 0, 5.2, F, 1.5, 5.0, turn=90, color=p.BLUE, inner=p.CREAM, signs=4)
@@ -111,7 +111,7 @@ def _rooms(i):
     for k in range(5):
         goods.tablet(i, 5.9 + k * 0.3, -6.8, F + 0.7, 0.18, turn=k * 11 - 20)
     goods.basket(i, 8.7, -6.9, F, 0.6, fill=p.TABLET, count=7)
-    goods.shelf(i, 8.0, -4.93, F, 1.5, 1.4, goods=lambda q, x, y, z, n: goods.pot(q, x, y, z, 0.24, color=p.SILVER if n % 3 == 0 else None, sides=5))
+    goods.shelf(i, 8.45, -4.93, F, 1.5, 1.4, goods=lambda q, x, y, z, n: goods.pot(q, x, y, z, 0.24, color=p.SILVER if n % 3 == 0 else None, sides=5))
     # The left side is the archive.
     goods.tablets(i, -9.05, -2.7, F, turn=90, w=2.4)
     goods.tablets(i, -9.05, 0.2, F, turn=90, w=2.4)
@@ -143,7 +143,7 @@ def _site(parts):
     one, two, three = parts
     ground.marked(one, -X, -Y, X, Y, POSTS, 0.17, bricks=(-7.6, -1.2), pile=(5.4, 4.6), pit=(6.6, -2.6))
     for part, share in ((two, 0.5), (three, 1.0)):
-        ground.yard(part, ground.around(-X, -Y, X, Y, 0.3), 0.03)
+        ground.site(part, -X, -Y, X, Y)
         ground.brick_walls(part, CORNERS, H, share, [(0, X - 0.9, X + 0.9)], bay=2.8, row=0.68)
         run = dict(closed=False, thick=0.28, bay=2.6, row=0.85)
         for s in (-1, 1):
@@ -155,6 +155,8 @@ def _site(parts):
         columns.base(two, x, y, 0.03, 0.17)
         three.box(x, y, 0.03, 0.6, 0.6, 0.3, p.STONE, bevel=0.0)
         three.rod((x, y, 0.3), (x, y, H - 0.24), 0.15, p.CEDAR, sides=6)
+    for y, thick in ((-Y + 0.2, 0.42), (FRONT + 0.14, 0.3), (BACK + 0.14, 0.3)):
+        ground.lintel(three, 0, y, H, 2.0, thick)
     ground.scaffold(two, (X, -Y), (X, Y), 1.6)
     ground.heaps(two, 0, -0.6)
     ground.beams(three, -X, BACK, X, Y, H, share=0.4, step=1.5)

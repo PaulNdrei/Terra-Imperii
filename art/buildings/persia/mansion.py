@@ -126,7 +126,7 @@ def _rooms(i, flame):
     goods.rug(i, -6.6, 2.5, F, 1.9, 0.9)
     goods.bed(i, -7.55, 5.2, F, blanket=p.BLUE)
     goods.rug(i, -6.1, 5.0, F, 1.1, 1.8, color=p.BLUE, inner=p.RED, signs=2)
-    goods.chest(i, -5.6, 6.15, F, 0.9)
+    goods.chest(i, -5.6, 6.12, F, 0.9)
     # Right: the kitchen in the tower, the room for wool, and a room to sleep.
     goods.oven(i, 7.5, -1.75, F, 0.95, turn=-90, flame=flame)
     goods.table(i, 5.7, -2.7, F, 1.1, 0.55)
@@ -150,6 +150,7 @@ def _site(parts):
     ground.marked(one, -X, -6.0, X, Y1, [*FRONT, *INNER], 0.19, bricks=(-7.4, 0.6), pile=(5.6, 4.4), pit=(6.4, -0.6))
     for part, share in ((two, 0.5), (three, 1.0)):
         ground.yard(part, ground.around(-X, -6.0, X, Y1, 0.4), 0.03, soft=1)
+        ground.inside(part, -X, 0, X, Y1)
         ground.brick_walls(part, CORNERS, H, share, [(2, IN - 0.95, IN + 0.95)], bay=2.4, row=0.62)
         for s in (-1, 1):
             ground.brick_walls(part, [(s * IN, 2.7), (s * IN, Y1 - 0.4)], H, share, closed=False, thick=0.28, bay=2.4, row=0.7)

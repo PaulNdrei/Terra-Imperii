@@ -151,6 +151,7 @@ def _site(parts):
     one.lathe(CX, CY, 0.02, [(R + 0.1, 0), (R + 0.05, 0.2), (R - 0.5, 0.2), (R - 0.55, 0)], p.STONE, sides=20, smooth=False, top=False)
     for part, share in ((two, 0.5), (three, 1.0)):
         ground.yard(part, ground.around(-5.7, -3.2, 4.9, 4.2, 0.4), 0.03)
+        ground.inside(part, *OFFICE[0], *OFFICE[2])
         _ring(part, H, share, brick=True)
         ground.brick_walls(part, OFFICE, OH, share, [(0, 1.2, 2.3)])
         for x in (-5.4, -2.45):
@@ -158,6 +159,6 @@ def _site(parts):
     ground.heaps(two, -1.9, -3.7)
     # The dome grows in rings, with no wood under it.
     for k, (radius, z) in enumerate(((3.18, H), (3.02, H + 0.3), (2.8, H + 0.6))):
-        three.lathe(CX, CY, z, [(radius, 0), (radius - 0.03, 0.28), (radius - 0.42, 0.28), (radius - 0.45, 0)], p.BRICKS, sides=20, smooth=False, top=False, wobble=0.006)
+        three.lathe(CX, CY, z, [(radius, 0), (radius - 0.03, 0.31), (radius - 0.42, 0.31), (radius - 0.45, 0)], p.BRICKS, sides=20, smooth=False, top=False, wobble=0.006)
     _stair(three)
     ground.beams(three, -5.7, 0.2, -2.15, 3.9, OH)

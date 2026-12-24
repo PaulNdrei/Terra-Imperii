@@ -63,9 +63,9 @@ def _roof(r):
     # On summer nights the family sleeps on the roof, under a striped cloth.
     roofs.awning(r, -3.3, 1.9, -1.2, 3.5, top, 1.5, cloth=(p.RED, p.CREAM))
     goods.rug(r, -2.2, 2.7, top, 1.3, 1.9, turn=90, signs=1)
-    r.box(2.5, -2.6, top, 1.9, 1.4, 0.05, p.REED, bevel=0.0)
+    r.box(2.5, -2.6, top - 0.02, 1.9, 1.4, 0.05, p.REED, bevel=0.0)
     for k in range(12):
-        r.lump(1.9 + (k % 4) * 0.4, -3.0 + (k // 4) * 0.4, top + 0.045, (0.28, 0.28, 0.11), p.FIG if k % 4 < 2 else p.QUINCE, sides=5, small=True)
+        r.lump(1.9 + (k % 4) * 0.4, -3.0 + (k // 4) * 0.4, top + 0.025, (0.28, 0.28, 0.11), p.FIG if k % 4 < 2 else p.QUINCE, sides=5, small=True)
     goods.pot(r, 3.3, 3.5, top, 0.45)
     goods.pot(r, 2.75, 3.7, top, 0.36, color=p.PALE_CLAY)
 
@@ -74,7 +74,7 @@ def _rooms(i):
     goods.table(i, -3.05, 2.5, F, 0.75, 1.3, 0.62)
     for k in range(3):
         goods.loaf(i, -3.05, 2.1 + k * 0.36, F + 0.62, 0.28, kind=k)
-    goods.rug(i, -1.3, 2.6, F, 1.2, 1.9, signs=2)
+    goods.rug(i, -1.2, 2.75, F, 1.2, 1.7, signs=2)
     goods.stool(i, -0.2, 3.2, F, turn=75, seat=p.BLUE)
     goods.shelf(i, -1.6, 3.83, F, 1.5, 1.35, goods=lambda q, x, y, z, n: goods.pot(q, x, y, z, 0.25, color=None if n % 3 else p.PALE_CLAY))
     goods.jar(i, -3.3, 3.65, F, 0.8)
@@ -96,6 +96,8 @@ def _site(parts):
     doors = [(0, 2.0, 3.1), (1, 2.05, 3.15)]
     for part, share in ((two, 0.5), (three, 1.0)):
         ground.yard(part, ground.around(-X, Y0, X, Y1, 0.3), 0.03)
+        ground.inside(part, -X, BACK, X, Y1)
+        ground.inside(part, IN, Y0, X, BACK + 0.2)
         ground.brick_walls(part, CORNERS, H, share, doors)
         ground.brick_walls(part, [(IN, BACK), (X - 0.4, BACK)], H, share, closed=False, thick=0.3)
     for x in (-3.55, -0.05):

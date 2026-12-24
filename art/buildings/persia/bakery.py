@@ -49,7 +49,7 @@ def _porch(b):
     goods.jar(b, 5.0, 1.15, 0, 0.85)
     for row in range(3):  # wood for the ovens, along the wall
         for k in range(5 - row):
-            b.rod((-4.78, 0.2 + (k + row * 0.5) * 0.27, 0.13 + row * 0.23), (-5.45, 0.2 + (k + row * 0.5) * 0.27, 0.13 + row * 0.23), 0.125, p.BARK, sides=6, end_color=p.PALE_WOOD[1])
+            b.rod((-4.78, 0.2 + (k + row * 0.5) * 0.225, 0.11 + row * 0.19), (-5.45, 0.2 + (k + row * 0.5) * 0.225, 0.11 + row * 0.19), 0.125, p.BARK, sides=6, end_color=p.PALE_WOOD[1])
 
 
 def _roof(r):
@@ -92,7 +92,7 @@ def _rooms(i):
     for k in range(4):
         i.lump(-3.55 + k * 0.42, 0.15, F + 0.7, (0.26, 0.26, 0.15), p.LINEN[1], sides=7, rough=0.05, small=True)
     i.rod((-2.0, -0.08, F + 0.76), (-2.0, 0.37, F + 0.76), 0.055, p.CEDAR, sides=6)
-    goods.shelf(i, -3.95, 1.0, F, 1.5, 1.35, turn=90, goods=lambda q, x, y, z, n: goods.loaf(q, x, y, z, 0.29, kind=n))
+    goods.shelf(i, -3.91, 1.0, F, 1.5, 1.35, turn=90, goods=lambda q, x, y, z, n: goods.loaf(q, x, y, z, 0.29, kind=n))
     # The beer: wet barley in wide jars on a bench, and the thin beer drips into the jars below.
     i.box(2.55, 2.75, F, 3.1, 0.8, 0.6, p.MUD, bevel=0.04)
     for k, tone in enumerate((p.GRAIN[1], p.BREAD[0], p.GRAIN[0])):
@@ -113,11 +113,15 @@ def _site(parts):
     ground.marked(one, -X, PORCH, X, Y1, POSTS, 0.105)
     for part, share in ((two, 0.5), (three, 1.0)):
         ground.yard(part, ground.around(-X, PORCH - 0.4, X, Y1, 0.3), 0.03)
+        ground.inside(part, -X, Y0, X, Y1)
         ground.brick_walls(part, CORNERS, H, share, [(0, 1.1, 3.8), (0, 4.85, 5.95)])
         ground.brick_walls(part, [(WALL - 0.4, 0.95), (WALL - 0.4, Y1 - 0.4)], H, share, closed=False, thick=0.28)
         for x, y in POSTS:
             (columns.column(part, x, y, 0.03, 2.3, 0.105, sides=8) if share == 1 else columns.base(part, x, y, 0.03, 0.105))
-    goods.dome_oven(two, -3.2, 2.5, 0.03, 1.16)
+    for k in range(3):  # the ovens grow with the house, and nobody lights them yet
+        x = -3.45 + k * 1.27
+        two.box(x, 2.55, 0.03, 1.16, 1.22, 0.5, p.BRICKS, bevel=0.0)
+        goods.dome_oven(three, x, 2.55, 0.03, 1.16, lit=False)
     ground.scaffold(two, (X, Y0), (X, Y1), 1.4)
     ground.heaps(two, 1.8, 0.4)
     ground.beams(three, -X, Y0, X, Y1, H)

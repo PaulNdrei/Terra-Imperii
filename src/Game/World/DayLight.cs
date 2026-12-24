@@ -24,7 +24,7 @@ public sealed partial class DayLight(WorldClock clock) : Node3D
         ShadowNormalBias = 1.5f,
         ShadowOpacity = 0.94f,
         DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits,
-        DirectionalShadowBlendSplits = true,
+        DirectionalShadowBlendSplits = false,
         DirectionalShadowFadeStart = 0.85f,
     };
 
@@ -56,6 +56,11 @@ public sealed partial class DayLight(WorldClock clock) : Node3D
 
     // The height of the eye, in metres, where one picture of the shadows takes the place of four.
     private const float HighestSplit = 24;
+
+    // The height of the eye over the ground, in metres, where the four pictures of the shadows begin to blend. The space
+    // between the two numbers stops a change at each step.
+    private const float BlendsBelow = 7;
+    private const float BlendsUntil = 9;
     private readonly ShaderMaterial _sky = new();
 
     public DayLight()
@@ -74,6 +79,9 @@ public sealed partial class DayLight(WorldClock clock) : Node3D
 
     /// <summary>The strength of the autumn now, from 0 to 1.</summary>
     public float Autumn => Seasons.Autumn(Now.Year);
+
+    /// <summary>The height of the ground at a place.</summary>
+    public Func<float, float, float> Ground { get; set; } = (_, _) => 0;
 
     public override void _Ready()
     {
@@ -156,6 +164,12 @@ public sealed partial class DayLight(WorldClock clock) : Node3D
         _light.DirectionalShadowMode = eye < (isFour ? HighestSplit : HighestSplit * 0.94f)
             ? DirectionalLight3D.ShadowMode.Parallel4Splits
             : DirectionalLight3D.ShadowMode.Orthogonal;
+
+        // Each picture has its own small error, so the shadow below a roof is wider in one than in the next one. A person
+        // who walks sees it change on the whole wall in one step. The blend costs about 0.7 ms of each picture at High, and from above
+        // nobody sees the difference, so only the eyes near the ground get it.
+        var over = GetViewport().GetCamera3D()?.GlobalPosition is { } place ? place.Y - Ground(place.X, place.Z) : HighestSplit;
+        _light.DirectionalShadowBlendSplits = over < (_light.DirectionalShadowBlendSplits ? BlendsUntil : BlendsBelow);
 
         // One picture is about twice as deep, and the space that stops false shadows grows with the depth. With the same
         // value, the shadows of small things such as a cart go away.

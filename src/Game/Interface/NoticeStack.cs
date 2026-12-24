@@ -134,7 +134,7 @@ internal sealed partial class NoticePlate : PanelContainer
     public NoticePlate(Action<Notice> press)
     {
         _press = press;
-        _text = Style.Paragraph("", 0, 14);
+        _text = Style.Paragraph("", 0, Style.Body);
         MouseDefaultCursorShape = CursorShape.PointingHand;
         AddChild(Style.Row(8, _sign, _text));
     }

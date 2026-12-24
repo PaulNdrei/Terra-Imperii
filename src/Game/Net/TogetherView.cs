@@ -17,8 +17,8 @@ internal sealed partial class TogetherView(PlayState play, Party party, SaveKeep
     private const float UnderBar = 196;
     private const float LeastTop = 256;
 
-    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(false, 12, 6));
-    private readonly Label _words = Style.Text("", 19, Style.TerracottaDark, true);
+    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(12));
+    private readonly Label _words = Style.Text("", Style.Part, Style.TerracottaDark, true);
     private bool _isLeaving;
 
     public TogetherView()
@@ -137,7 +137,7 @@ internal sealed partial class PlayerSigns : HBoxContainer
         foreach (var player in _shown)
         {
             var color = late.Contains(player.Name) ? Style.Care : player.Id == _party.Me ? Style.TerracottaDark : Style.Ink;
-            var name = Style.Text(player.Name, 15, color);
+            var name = Style.Text(player.Name, Style.Body, color);
             var width = name.GetThemeFont("font").GetStringSize(player.Name, fontSize: 15).X;
             (name.ClipText, name.TextOverrunBehavior) = (true, TextServer.OverrunBehavior.TrimEllipsis);
             _names.Add((name, Mathf.Min(LongestName, Mathf.Ceil(width) + 2)));

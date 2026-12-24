@@ -24,6 +24,7 @@ internal sealed partial class IconStudio : Node
     private readonly ShaderMaterial[] _canal = [];
     private readonly Queue<(int Id, Look Look, ImageTexture Photo)> _portraits = [];
     private ImageTexture? _sitting;
+    private Image? _shadow;
     private int _waited;
     private SubViewport? _booth;
     private Crowd? _sitter;
@@ -71,7 +72,9 @@ internal sealed partial class IconStudio : Node
         {
             return known;
         }
-        var photo = Empty();
+
+        // Each person needs a texture of their own, because the real picture takes its place later.
+        var photo = ImageTexture.CreateFromImage(_shadow ??= Shadow());
         _portraits.Enqueue((id, look, photo));
         return _photos[look] = photo;
     }
@@ -137,6 +140,24 @@ internal sealed partial class IconStudio : Node
     }
 
     private static ImageTexture Empty() => ImageTexture.CreateFromImage(Image.CreateEmpty(Pixels, Pixels, true, Image.Format.Rgba8));
+
+    // The soft form of a person, until the real picture comes. Many people need some moments, and an empty box looks broken.
+    private static Image Shadow()
+    {
+        var image = Image.CreateEmpty(Pixels, Pixels, true, Image.Format.Rgba8);
+        for (var y = 0; y < Pixels; y++)
+        {
+            for (var x = 0; x < Pixels; x++)
+            {
+                var at = new Vector2(x - (Pixels / 2f), y);
+                var head = at.DistanceTo(new(0, Pixels * 0.40f)) - (Pixels * 0.15f);
+                var body = (new Vector2(at.X, (at.Y - Pixels) * 0.9f).Length()) - (Pixels * 0.34f);
+                image.SetPixel(x, y, new Color(Style.SoftInk, 0.25f * Mathf.Clamp(0.5f - Mathf.Min(head, body), 0, 1)));
+            }
+        }
+        image.GenerateMipmaps();
+        return image;
+    }
 
     private static SubViewport Room()
     {

@@ -2,6 +2,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Living;
 using Terra.Sim.Paths;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
@@ -38,6 +39,12 @@ internal static class Scouts
 
     /// <summary>Later than this after the start, a searcher begins no new way and goes home to drink and sleep.</summary>
     private const int LongSearch = Day * 2 / 3;
+
+    /// <summary>The time of a person for a cell of the straight line. The food at home is the reserve for detours.</summary>
+    private const int TicksForEachCell = 7;
+
+    /// <summary>The food that a person still has at home.</summary>
+    private const int FoodAtHome = 150;
 
     /// <summary>After this time without a look, the news about a place are old.</summary>
     private const int Old = Day / 2;
@@ -115,7 +122,8 @@ internal static class Scouts
             {
                 var cell = new Cell(c, r);
                 var (at, apart) = (cell.Center, Distance(home, cell));
-                if (apart >= Nearest && IsOpen(land, cell) && IsNew(at) && busy.All(other => Distance(Cell.Of(other.Place), cell) >= Apart))
+                if (apart >= Nearest && IsOpen(land, cell) && IsNew(at) && CanCarryOn(world, person, from, cell, home)
+                    && busy.All(other => Distance(Cell.Of(other.Place), cell) >= Apart))
                 {
                     all.Add((Math.Abs(apart - Usual) + (from is { } near ? Distance(near, cell) : 0) + world.Random.Next(Spacing), cell));
                 }
@@ -139,7 +147,7 @@ internal static class Scouts
     /// <summary>The next step of a person who looks, or null when the person saw enough.</summary>
     public static Act? Next(World world, Ways ways, Entity person)
     {
-        if (!world.TryGet<Lookout>(person, out var lookout))
+        if (!world.TryGet<Lookout>(person, out var lookout) || IsTired(world, person))
         {
             return null;
         }
@@ -147,7 +155,7 @@ internal static class Scouts
         {
             return way;
         }
-        if (!lookout.IsSearch || Sights.Knows(world, person.Id, lookout.City) || world.Now - world.Get<Journey>(person).Since > LongSearch)
+        if (!lookout.IsSearch || IsFound(world, person, lookout) || world.Now - world.Get<Journey>(person).Since > LongSearch)
         {
             return null;
         }
@@ -166,7 +174,8 @@ internal static class Scouts
     public static void LookUp(World world, Entity person)
     {
         if (world.TryGet<Journey>(person, out var journey) && journey is { Purpose: Purpose.Look, Stage: Stage.Go }
-            && world.TryGet<Lookout>(person, out var lookout) && SawEnough(world, person, lookout))
+            && world.TryGet<Doing>(person, out var doing) && doing.Act.Deed == Deed.Walk // Nobody stops to drink because of a view.
+            && world.TryGet<Lookout>(person, out var lookout) && (SawEnough(world, person, lookout) || IsTired(world, person)))
         {
             world.Remove<Doing>(person);
         }
@@ -191,5 +200,20 @@ internal static class Scouts
     }
 
     private static bool SawEnough(World world, Entity person, Lookout lookout) =>
-        (lookout.IsSearch && Sights.Knows(world, person.Id, lookout.City)) || Sights.Of(world, person.Id, lookout.Place) == View.Seen;
+        (lookout.IsSearch && IsFound(world, person, lookout)) || Sights.Of(world, person.Id, lookout.Place) == View.Seen;
+
+    // This person saw the city, or another one was home with the news before.
+    private static bool IsFound(World world, Entity person, Lookout lookout) =>
+        Sights.Knows(world, person.Id, lookout.City) || Sights.Knows(world, Ownership.Of(world, person), lookout.City);
+
+    // The food is only enough for the way home. Nobody needs more for it than for the way until here.
+    private static bool IsTired(World world, Entity person) => world.TryGet<Needs>(person, out var needs)
+        && needs.Food < FoodFor(world.Now - world.Get<Journey>(person).Since) + FoodAtHome;
+
+    // The food is enough for the way to the next place and from there home.
+    private static bool CanCarryOn(World world, Entity? person, Cell? from, Cell next, Cell home) =>
+        person is not { } searcher || from is not { } here || !world.TryGet<Needs>(searcher, out var needs)
+        || needs.Food >= FoodFor((Distance(here, next) + Distance(next, home)) * TicksForEachCell) + FoodAtHome;
+
+    private static long FoodFor(long ticks) => ticks * Needs.FoodPerDay / Day;
 }

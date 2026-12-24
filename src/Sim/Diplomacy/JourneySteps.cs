@@ -27,6 +27,9 @@ internal static class JourneySteps
     /// <summary>With less water than this, a traveller drinks before the way home.</summary>
     private const int Thirsty = 700;
 
+    /// <summary>The cost of 20 cells of grass. So far, somebody who looks leaves the way for water. Nobody else has any for them.</summary>
+    private const int Detour = 200;
+
     /// <summary>The next action, or null when the journey is over.</summary>
     public static Act? Next(World world, Ways ways, Springs springs, Entity person)
     {
@@ -46,7 +49,8 @@ internal static class JourneySteps
             var act = journey.Stage switch
             {
                 Stage.Load => Load(world, ways, person, journey),
-                Stage.Go when journey.Purpose == Purpose.Look => Scouts.Next(world, ways, person) ?? Turn(world, person, journey with { Stage = Stage.Return }),
+                Stage.Go when journey.Purpose == Purpose.Look => Drink(world, ways, springs, person, journey, Detour)
+                    ?? Scouts.Next(world, ways, person) ?? Turn(world, person, journey with { Stage = Stage.Return }),
                 Stage.Go => Go(world, ways, springs, person, journey),
                 Stage.Wait => Wait(world, ways, person, journey),
                 Stage.Deliver => Drink(world, ways, springs, person, journey) ?? Deliver(world, ways, person, journey),

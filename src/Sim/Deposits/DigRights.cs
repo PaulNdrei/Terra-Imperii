@@ -31,17 +31,18 @@ public static class DigRights
     internal static IReadOnlyList<ZoneClaim> Around(World world, int city, Good good, Territory territory)
     {
         var middle = Ownership.Middle(world, city);
-        var places = world.All<Building>().Where(item => item.Component.Kind.Digs == good)
-            .Select(item => (City: Ownership.Of(world, item.Entity), Zone: Digging.Under(world, item.Component)?.Deposit.Zone, item.Entity)).ToArray();
+        int? ZoneOf(Building building) => building.Kind.Digs == good ? Digging.Under(world, building)?.Deposit.Zone : null;
+        var own = Ownership.All<Building>(world, city).Select(item => ZoneOf(item.Component)).ToArray();
+        // As somebody of the city saw them last. A quarry in the fog is no rival, and one that is gone still is.
+        var others = Sights.Buildings(world, city).Select(item => (item.City, Zone: ZoneOf(item.Building))).ToArray();
         var rights = world.All<DigRight>().Where(item => item.Component.City == city).Select(item => item.Component.Zone).ToHashSet();
         return [.. world.All<Deposit>().Where(item => item.Component.Good == good && !item.Component.IsLow
                 && Digging.Apart(middle, item.Component.Heart) <= Farthest && Digging.IsKnown(world, city, item.Component))
             .Select(item =>
             {
                 var zone = item.Component.Zone;
-                var isOwn = rights.Contains(zone) || places.Any(place => place.Zone == zone && place.City == city);
-                var digger = places.Where(place => place.Zone == zone && place.City != city && Sights.Of(world, city, place.Entity) != View.Unknown)
-                    .Select(place => (int?)place.City).FirstOrDefault();
+                var isOwn = rights.Contains(zone) || own.Contains(zone);
+                var digger = others.Where(place => place.Zone == zone).Select(place => (int?)place.City).FirstOrDefault();
                 var holder = territory.At(world, Terrain.Cell.Of(item.Component.Heart));
                 return new ZoneClaim(item.Entity, item.Component, digger ?? (holder == city ? null : holder), isOwn);
             })];

@@ -4,6 +4,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Deposits;
 using Terra.Sim.Goods;
+using Terra.Sim.Sight;
 
 namespace Terra.Sim.Diplomacy;
 
@@ -63,7 +64,7 @@ internal static class DigTalks
 
     // A building of the other city that came later into a zone where the city digs. With much stone left, there is enough
     // for both.
-    private static Entity? Newcomer(World world, int city, int other, Good good)
+    private static KnownBuilding? Newcomer(World world, int city, int other, Good good)
     {
         if (Digging.IsEndless(world))
         {
@@ -75,13 +76,10 @@ internal static class DigTalks
             {
                 continue;
             }
-            foreach (var (entity, theirs) in Ownership.All<Building>(world, other))
+            if (Outlook.Buildings(world, city, other).FirstOrDefault(theirs => theirs.Building.Kind.Digs == good && theirs.First > Territory.Age(world, own)
+                    && Outlook.IsLeaving(world, city, theirs) != true && Digging.Under(world, theirs.Building)?.Deposit.Zone == deposit.Zone) is { } newcomer)
             {
-                if (theirs.Kind.Digs == good && Territory.Age(world, entity) > Territory.Age(world, own)
-                    && !world.Has<Demolition>(entity) && Digging.Under(world, theirs)?.Deposit.Zone == deposit.Zone)
-                {
-                    return entity;
-                }
+                return newcomer;
             }
         }
         return null;

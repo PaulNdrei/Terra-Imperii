@@ -98,6 +98,10 @@ internal sealed partial class Robot
         "saved" => GetParent().GetChildren().OfType<SaveKeeper>().Single().Written >= number,
         "chosen" => Of<LandCard>().Any(card => card.IsChosen && card.Place == key),
         "place" => NewGame.Maps.FirstOrDefault(IsHere) == (key == "none" ? null : key),
+        // `land:4711`: this new land, and not only its number.
+        "land" => GameChoices.Of(play.World) is { Place: "", Number: var chosen } && $"{chosen}" == key && play.World.All<SimLand>()[0].Component.ToString() == NewGame.Create(GameChoices.Land(chosen), []).All<SimLand>()[0].Component.ToString(),
+        "number" => MapNumber == key,
+        "other-number" => MapNumber.Length > 0 && MapNumber != key,
         "others" => (play.World.All<City>() is [var (city, _), ..] ? $"{Culture.Of(play.World, city.Id)}" : "none") == key,
         "option" => Of<SetupRow>().Any(row => row.Shows(key)),
         "civilization" => Culture.Of(play.World).ToString() == key,
@@ -105,6 +109,9 @@ internal sealed partial class Robot
         "menu" => GetTree().Root.FindChildren("*", owned: false).OfType<MenuLayer>().Any(menu => menu.Visible) == (number > 0),
         _ => null,
     };
+
+    // The field on the page of a new game.
+    private string MapNumber => Of<LineEdit>().SingleOrDefault(line => MenuLayer.RobotName(line) == "setup.number")?.Text ?? "";
 
     private bool IsHere(string map)
     {

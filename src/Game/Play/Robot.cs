@@ -358,6 +358,9 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         {
             Keycode = key,
             PhysicalKeycode = key,
+
+            // A field for a number wants the sign.
+            Unicode = parts is [{ Length: 1 } sign] && char.IsDigit(sign[0]) ? sign[0] : 0,
             Pressed = pressed,
             CtrlPressed = parts.Contains("Ctrl"),
             ShiftPressed = parts.Contains("Shift"),

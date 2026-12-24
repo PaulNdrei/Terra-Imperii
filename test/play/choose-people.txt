@@ -1,5 +1,6 @@
 # options: --menu=1 --civilizations=all --size=1280x720 --quality=low
-# The player changes each choice of a new game, and the world follows each one. The next page remembers them.
+# The player chooses the people, the neighbor and a real place, and the world follows each one. The next page remembers them.
+# `land-number.txt` chooses the number of a new land.
 click menu.new
 wait 1
 click menu.setup.people

@@ -23,6 +23,15 @@ internal sealed partial class FlockView(GameClock clock, LandView land, CityView
     private readonly UsedGround _ground = new();
     private readonly Dictionary<int, Group> _groups = [];
 
+    /// <summary>The first sheepfold of a city must not stop the picture, so the models come with the game.</summary>
+    public override void _Ready()
+    {
+        foreach (var name in (string[])["Ram", "Ewe", "Lamb"])
+        {
+            _ = AnimalModel.Of(name);
+        }
+    }
+
     public override void _Process(double delta)
     {
         var world = clock.Shown;

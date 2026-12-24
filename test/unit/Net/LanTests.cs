@@ -40,7 +40,7 @@ public sealed class LanTests
         using var host = new Host(door, "Livia", "1");
         host.Start();
         using var beacon = new Beacon(host, "1", door.Port, port);
-        using var clock = new GameClock(NewGame.Create(12, []), GameRules.Systems(), turns: host);
+        using var clock = new GameClock(NewGame.Create(GameChoices.Land(12), []), GameRules.Systems(), turns: host);
         using var finder = new Finder(port);
         var game = await Soon(() => finder.Look() is [var only] ? only : null);
         Assert.Equal(("Livia", "1", 1, false), (game.Name, game.Version, game.Players, game.IsFull));

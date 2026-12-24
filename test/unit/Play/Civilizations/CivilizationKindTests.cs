@@ -60,7 +60,7 @@ public sealed class CivilizationKindTests
     [Fact]
     public void The_people_of_a_neighbor_have_the_names_of_their_civilization()
     {
-        var world = NewGame.Create(12, [], true, neighbor: Civilization.Egypt);
+        var world = NewGame.Create(GameChoices.Land(12) with { Neighbor = Civilization.Egypt }, []);
         foreach (var (person, citizen) in world.All<Citizen>())
         {
             var names = CivilizationKinds.Of(world.IsForeign(person.Id) ? Civilization.Egypt : Civilization.Rome).Names;
@@ -114,7 +114,7 @@ public sealed class CivilizationKindTests
     [Fact]
     public void An_Egyptian_has_one_name_and_a_child_has_the_name_of_its_father()
     {
-        var egypt = NewGame.Create(12, [], civilization: Civilization.Egypt);
+        var egypt = NewGame.Create(GameChoices.Land(12) with { People = Civilization.Egypt }, []);
         var (child, family) = egypt.All<Family>().First(item => item.Component.Father != 0);
         var father = PersonWords.Name(egypt, English, family.Father);
         Assert.DoesNotContain(' ', father);

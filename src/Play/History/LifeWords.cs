@@ -70,8 +70,9 @@ public static class LifeWords
             var places = group.Sum(item => item.Component.Kind.Jobs);
             return new LifeRow(
                 Many(texts, BuildingWords.Name(world, texts, group.Key.Type, group.Key.Builders), group.Count()),
-                $"{workers}/{places}", workers == 0 ? Level.Bad : workers < places ? Level.Low : Level.Good, null,
-                [.. group.Select(item => item.Entity.Id)]);
+                $"{workers}/{places}", group.All(item => EffortWords.LacksPeople(world, item.Entity)) ? Level.Bad
+                    : group.Any(item => EffortWords.OpenJobs(world, item.Entity) > 0) ? Level.Low : Level.Good, null,
+                [.. group.Select(item => item.Entity.Id)], group.Key.Type);
         }),
     ];
 

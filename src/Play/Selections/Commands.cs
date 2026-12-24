@@ -19,6 +19,9 @@ public enum Command
     /// <summary>Another type of building in the same place. It also works for many buildings at once.</summary>
     Replace,
     Demolish,
+
+    /// <summary>More, less or normal work for all workplaces of this type.</summary>
+    ChangeEffort,
     KeepBuilding,
     CancelSite,
     Center,
@@ -38,7 +41,7 @@ public static class Commands
         Command.GiveWork => 'R',
         Command.ShowWorkers => 'R',
         Command.Center => 'F',
-        Command.TakeControl => 'T',
+        Command.TakeControl or Command.ChangeEffort => 'T',
         Command.LeaveJob or Command.CancelSite or Command.Demolish or Command.KeepBuilding => 'X',
         Command.PutDown or Command.Replace => 'C',
         _ => 'V',
@@ -63,7 +66,7 @@ public static class Commands
         Thing.Demolition => [Command.KeepBuilding, Command.Center],
         Thing.Building when kind.Type == BuildingType.Road => [Command.BuildAnother, Command.Demolish, Command.Center],
         Thing.Building when kind.HasJobs =>
-            [Command.ShowWorkers, Command.BuildAnother, Command.Replace, Command.Demolish, Command.Center],
+            [Command.ShowWorkers, Command.ChangeEffort, Command.BuildAnother, Command.Replace, Command.Demolish, Command.Center],
         Thing.Building => [Command.BuildAnother, Command.Replace, Command.Demolish, Command.Center],
         _ => [Command.Center],
     };
@@ -76,6 +79,7 @@ public static class Commands
         Command.PutDown => selected.Any(id => world.TryGet<Hands>(new(id), out var hands) && hands.Load != Good.None),
         Command.ShowWorkers => selected.Any(id => HireSystem.Workers(world, new(id)).Count > 0),
         Command.BuildAnother => selected.Select(id => Kind.Of(world, id)).Select(kind => (kind.Type, kind.Builders)).Distinct().Count() == 1,
+        Command.ChangeEffort => selected.Select(id => Kind.Of(world, id).Type).Distinct().Count() == 1,
         _ => true,
     };
 }

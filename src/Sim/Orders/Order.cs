@@ -52,6 +52,9 @@ public sealed record AssignJob(int Person, int Workplace) : Order;
 
 public sealed record LeaveJob(int Person) : Order;
 
+/// <summary>How much of this work the city wants. It counts for all workplaces of the type, also for later ones.</summary>
+public sealed record ChooseEffort(BuildingType Type, Effort Effort) : Order;
+
 /// <summary>Sends a person to one errand, such as this tree or this site. The automatic plan goes on after it.</summary>
 public sealed record Send(int Person, Errand Errand) : Order;
 

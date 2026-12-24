@@ -1,0 +1,90 @@
+using Terra.Play.Cities;
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Notices;
+using Terra.Sim.Orders;
+using Terra.Sim.Work;
+
+namespace Terra.Play.Words;
+
+/// <summary>The one calm choice for a kind of work: less, normal or more.</summary>
+public static class EffortWords
+{
+    /// <summary>In the order of the buttons.</summary>
+    public static readonly IReadOnlyList<Effort> All = [Effort.Less, Effort.Normal, Effort.More];
+
+    /// <summary>The choice of now. An order that waits counts too: else a click during a pause shows nothing.</summary>
+    public static Effort Of(World world, IReadOnlyList<Order> waiting, BuildingType type) =>
+        waiting.OfType<ChooseEffort>().LastOrDefault(order => order.Type == type)?.Effort ?? Efforts.Of(world, Ownership.FirstCity, type);
+
+    /// <summary>The one that a key gives: more, then less, then normal again.</summary>
+    public static Effort After(Effort now) => now switch { Effort.Normal => Effort.More, Effort.More => Effort.Less, _ => Effort.Normal };
+
+    /// <summary>What the choice does. Wood and stone also have a stock that follows it.</summary>
+    public static string Help(Texts texts, BuildingType type, Effort effort)
+    {
+        var help = texts[$"effort.{effort}.help"];
+        return Made(type) is not { } good || effort == Effort.Normal ? help
+            : good == Good.Wood && effort == Effort.Less ? $"{help} {texts["effort.Less.wood"]}"
+            : $"{help} {texts[$"effort.{effort}.stock", texts[$"good.{good}"]]}";
+    }
+
+    /// <summary>
+    /// The good that the city has enough of, so nobody makes more of it, or null. It is no problem then that nobody works
+    /// there.
+    /// </summary>
+    public static Good? Enough(World world, BuildingType type) =>
+        Made(type) is { } good && Supply.Of(world, Ownership.FirstCity, type) == SupplyLevel.Plenty ? good : null;
+
+    /// <summary>The jobs that wait for somebody. A place whose work nobody needs has none, and less work means one job.</summary>
+    public static int OpenJobs(World world, Entity workplace)
+    {
+        var building = world.Get<Building>(workplace);
+        var jobs = Supply.EffortNow(world, Ownership.FirstCity, building.Type) == Effort.Less ? Math.Min(1, building.Kind.Jobs) : building.Kind.Jobs;
+        return IsNeeded(world, workplace) ? Math.Max(0, jobs - HireSystem.Workers(world, workplace).Count) : 0;
+    }
+
+    /// <summary>A workplace with nobody, although the city could use its work.</summary>
+    public static bool LacksPeople(World world, Entity workplace)
+    {
+        var building = world.Get<Building>(workplace);
+        return building.Kind.Jobs > 0 && Storage.IsReady(world, workplace) && HireSystem.Workers(world, workplace).Count == 0
+            && IsNeeded(world, workplace);
+    }
+
+    /// <summary>Why it is fine that nobody works in this place now, or null when it has people or lacks them.</summary>
+    internal static string? WhyEmpty(World world, Texts texts, Entity workplace)
+    {
+        if (HireSystem.Workers(world, workplace).Count > 0 || IsNeeded(world, workplace))
+        {
+            return null;
+        }
+        var type = world.Get<Building>(workplace).Type;
+        return Enough(world, type) is { } good ? texts["state.enough", texts[$"good.{good}"]]
+            : HasNoTrees(world, workplace) ? texts["state.no-trees"]
+            : type == BuildingType.Farm && !Supply.HasFieldWork(world, workplace) ? texts["state.farm-winter"]
+            : Supply.MakesFood(world, Ownership.FirstCity, type) ? texts["state.enough-food"]
+            : texts["state.not-needed"];
+    }
+
+    private static bool IsNeeded(World world, Entity workplace) => Supply.IsNeeded(world, workplace) && !HasNoTrees(world, workplace);
+
+    // The notice names one camp and counts the others. People go to a camp with trees first, so the empty camps are the
+    // ones without trees, as long as the notice counts so many.
+    private static bool HasNoTrees(World world, Entity camp) =>
+        world.Get<Building>(camp).Type == BuildingType.WoodCamp && RuleNotices.Find(world, NoticeKind.NoTrees) is { } notice
+        && (notice.Place == camp.Id || world.Ours<Building>().Count(item => item.Component.Type == BuildingType.WoodCamp
+            && Storage.IsReady(world, item.Entity) && HireSystem.Workers(world, item.Entity).Count == 0) <= notice.Count);
+
+    /// <summary>Another camp is good advice only when the city needs its wood.</summary>
+    internal static bool NeedsCamp(World world)
+    {
+        var level = Supply.Of(world, Ownership.FirstCity, BuildingType.WoodCamp);
+        var isLast = RuleNotices.Find(world, NoticeKind.NoTrees) is { Severity: Severity.Warning };
+        return level == SupplyLevel.Low || (isLast && level == SupplyLevel.Fine);
+    }
+
+    private static Good? Made(BuildingType type) => type switch { BuildingType.WoodCamp => Good.Wood, BuildingType.Quarry => Good.Stone, _ => null };
+}

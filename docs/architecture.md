@@ -68,7 +68,7 @@ Four things to know before you draw the fog (#162):
 
 And before the neighbor thinks with it (#163): a map holds no buildings of its own city and no number of people, and it does not say who told the news.
 
-Not all of the game asks yet: the screen (#162) and the mind of the neighbor (#163) still know all, so a new game has absolute vision. `NewGame.Create(..., vision: new(IsMapKnown: true, HasFog: true))` turns the fog on, for example in a test.
+Not all of the game asks yet: the screen (#162) and the mind of the neighbor (#163) still know all, so a new game has absolute vision. `GameChoices.Land(12) with { Vision = new(IsMapKnown: true, HasFog: true) }` turns the fog on, for example in a test.
 
 ## Play together
 
@@ -76,11 +76,22 @@ Not all of the game asks yet: the screen (#162) and the mind of the neighbor (#1
 
 Three things are different in a shared city (`GameClock.IsShared`): the speed is always normal, an order needs 200 ms, and only the host saves. So a new panel must not trust that an order is in the world at once: ask `GameClock.Waiting`.
 
+## The start of a game
+
+`GameChoices` in `src/Sim` holds all that somebody chose before a game. `NewGame.Create` takes it, and nothing else begins a game: the page, the options of the program, the tests and a shared city all fill it. The land keeps it, so a rule can read it with `GameChoices.Of(world)`, and each save has it.
+
+To add a choice:
+
+1. A field of `GameChoices`, and what it does in `NewGame` or in a system. The field needs a step in `Sim/Saves/SaveSteps.cs`, with a good value for the older games.
+2. `Play/Setup/GameSetup.cs`: one row with its options. `SetupPart` says if it is a city or behind "More". The page, the keyboard and the memory of the last game then work.
+3. `Play/Words/en.json` and `es.json`: `setup.<key>`, and `setup.<key>.<option>` with `.help` for each option. A test names the missing ones.
+4. `test/play/choose-people.txt`: change it, start, and look at the world.
+
 ## Add a map of a real place
 
 1. `art/maps/recipes/<name>.json`: the rectangle of the Earth, the city, the river and the hills. Read `art/maps/AGENTS.md`.
 2. `src/Play/Words/en.json` and `es.json`: `place.<name>` and `place.<name>.help`.
-3. `bun run maps <name>` writes `src/Sim/Terrain/Maps/<name>.map` and the picture of its card, `src/Play/Maps/Pictures/<name>.jpg`. The page of a new city finds both by the name, so the code of the game does not change.
+3. `bun run maps <name>` writes `src/Sim/Terrain/Maps/<name>.map` and the picture of its card, `src/Play/Maps/Pictures/<name>.jpg`. The page of a new game finds both by the name, so the code of the game does not change.
 4. `bun run capture <file.png> --map=<name>`: look at it.
 
 ## Add a good
@@ -115,7 +126,7 @@ What the parts do:
 
 - `Culture` is the component of the city, and `Building.Builders` says who built a building. Make each new building with `Culture.Plan`, so that it has the look and the size of the city.
 - Each city has its own `Culture`, also a neighbor. Ask for the one of a city, or with `Culture.OfThing` for the one of a person or a building. `Culture.PeopleOf` gives what the people of a city build, with their prices.
-- `Game/Saves/NewCityPage.cs` offers each civilization with no gap.
+- `Play/Setup/GameSetup.cs` offers each civilization with no gap on the page of a new game.
 - `Game/Shell/CityLook.cs` gives the definition to the screen when a scene begins.
 
 `docs/civilizations/README.md` has the checklist of all parts.
@@ -124,7 +135,7 @@ What the parts do:
 
 To see all places, search for `BuildingType.Bakery`.
 
-1. `Sim/Buildings/BuildingKinds.cs`: the name and its row. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `Game/Play/Motions.cs` \*. A new skill needs a step with work in the saves. Then add it to the list of each people that builds it, in `Sim/Civilizations/Peoples`.
+1. `Sim/Buildings/BuildingKinds.cs`: the name and its row. A workplace that gathers a good also needs its line in `Supply.Of` \*, so that people go there when the good is short. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `Game/Play/Motions.cs` \*. A new skill needs a step with work in the saves. Then add it to the list of each people that builds it, in `Sim/Civilizations/Peoples`.
 2. `Sim/Saves/SaveSteps.cs`: a new format.
 3. `Play/Build/BuildMenu.cs`, and `Models` in `Play/Civilizations/Rome.cs`. Each other people with this building and no own model has a gap: add it to the list in `CivilizationKindTests`. A people that starts to work in an old building, such as cooks in a market, needs the texts of the work too: `goes.Craft.*` and `does.Craft.*`, and `job.*` and `state.*` with the end `@<Name>`. Without them, the cook is called "Free".
 4. `Play/Words/en.json` and `es.json`: the keys of `building.Bakery` and all others that end with `.Bakery`. A test names the missing ones, but not `goes.Craft.*`, `does.Craft.*` and `hand.*` \*.

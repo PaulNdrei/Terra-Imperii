@@ -364,6 +364,10 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
             case Command.TakeControl:
                 Led?.Invoke(selected[0]);
                 break;
+            case Command.ChangeEffort:
+                var type = world.Get<Building>(new(selected[0])).Type;
+                Choose(type, EffortWords.After(EffortOf(type)));
+                break;
             case Command.BuildAnother:
                 Hold(Culture.DesignOf(world, world.Get<Building>(new(selected[0]))));
                 break;

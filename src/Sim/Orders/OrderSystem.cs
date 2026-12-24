@@ -110,9 +110,21 @@ public sealed class OrderSystem : ISystem
         AnswerMessenger answer => Outcomes.Answer(world, city, new(answer.Messenger), answer.Choice),
         SendGift gift => Gift(world, gift, city),
         EndAgreement end => End(world, new(end.Agreement), city),
+        ChooseEffort choose => Choose(world, city, choose),
         Study study => KnowledgeRules.Choose(world, city, study.Piece),
         _ => throw new NotSupportedException(order.ToString()),
     };
+
+    private static Refusal Choose(World world, int city, ChooseEffort choose)
+    {
+        // The same building can have jobs in one people and none in another.
+        if (Culture.PeopleOf(world, city).Of(choose.Type).Jobs == 0)
+        {
+            return Refusal.Malformed;
+        }
+        Efforts.Choose(world, city, choose.Type, choose.Effort);
+        return Refusal.None;
+    }
 
     private static Refusal Gift(World world, SendGift gift, int city)
     {

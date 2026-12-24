@@ -84,11 +84,11 @@ public sealed class TrailTests
             town.Building(BuildingType.Road, column, 21);
         }
         var person = town.Puppet(10, 21);
-        for (var i = 0; i < 40; i++)
+        for (var i = 0; i < 80; i++)
         {
             town.Do(person, Act.WalkTo(SmallTown.At(i % 2 == 0 ? 30 : 10, 21)));
         }
-        Assert.InRange(Wear(town), 0, before / 2);
+        Assert.InRange(Wear(town), 0, before * 2 / 5);
         Assert.Equal(0, WornGround.Of(town.World).At(new(20, 21)));
     }
 

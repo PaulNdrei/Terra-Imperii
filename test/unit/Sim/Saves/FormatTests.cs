@@ -17,7 +17,7 @@ public sealed class FormatTests
     // Add a new record here only when it never comes into a world. The old files have some of these names, so none goes away.
     private static readonly string[] NeverSaved =
     [
-        "Terra.Sim.Buildings.BuildingKind", "Terra.Sim.Buildings.Recipe", "Terra.Sim.Citizens.Skill", "Terra.Sim.Combat.Attack",
+        "Terra.Sim.Buildings.BuildingKind", "Terra.Sim.Buildings.Recipe", "Terra.Sim.Citizens.Skill",
         "Terra.Sim.Combat.FightSystem+Body", "Terra.Sim.Combat.Weapon", "Terra.Sim.Core.Entity", "Terra.Sim.Diplomacy.Forecast",
         "Terra.Sim.Goods.GoodKind", "Terra.Sim.Homes.HomeKind",
     ];
@@ -26,15 +26,8 @@ public sealed class FormatTests
 
     private static NameList[] Rules => NameList.Of(SavedWorld.Of(SaveFile.Payload(OneOfEach())));
 
-    // All names of a format, as a save that the steps can change.
-    private static SavedWorld Names(int format)
-    {
-        if (format >= FirstWithNames)
-        {
-            return NameList.ToSave(NameList.Read(File.ReadAllLines(Place($"format-{format}-names.txt"))));
-        }
-        return Kinds(format);
-    }
+    private static NameList[] Listed(int format) => NameList.Read(File.ReadAllLines(
+        Kept($"format-{format}-names.txt", format, path => File.WriteAllLines(path, NameList.Write(NameList.WithForms(Rules))))));
 
     // One thing of each kind, as the format wrote it.
     private static SavedWorld Kinds(int format)
@@ -49,20 +42,24 @@ public sealed class FormatTests
 
     // A step sees all names of the format before it. So it finds there each name that it wants, or the name is wrong.
     [Fact]
-    public void Each_step_leads_from_the_names_of_an_old_format_to_the_ones_of_the_rules()
+    public void One_thing_of_each_kind_opens_from_each_format()
     {
         var rules = Rules;
-        for (var format = 1; format < SaveSteps.Newest; format++)
+        for (var format = 1; format <= SaveSteps.Newest; format++)
         {
-            var saved = Names(format);
-            SaveSteps.All[format - 1](saved);
-            Assert.True(saved.Unknown.Count == 0, $"The step to format {format + 1} wants a name that format {format} does not have: {string.Join(", ", saved.Unknown)}");
-            foreach (var step in SaveSteps.All.Skip(format))
+            // The last one has all names of the format.
+            SavedWorld[] olds = format < FirstWithNames ? [Kinds(format)] : [Kinds(format), NameList.ToSave(Listed(format))];
+            foreach (var saved in olds)
             {
-                step(saved);
+                foreach (var step in SaveSteps.All.Skip(format - 1))
+                {
+                    step(saved);
+                    Assert.True(saved != olds[^1] || step != SaveSteps.All[format - 1] || saved.Unknown.Count == 0,
+                        $"The step to format {format + 1} wants a name that format {format} does not have: {string.Join(", ", saved.Unknown)}");
+                }
+                Assert.Equal([], NameList.Problems(NameList.Of(saved), rules));
+                Assert.InRange(Opens(saved), 21, int.MaxValue);
             }
-            Assert.Equal([], NameList.Problems(NameList.Of(saved), rules));
-            Opens(saved);
         }
     }
 
@@ -82,6 +79,12 @@ public sealed class FormatTests
         saved = NameList.ToSave([new(Kind, false, [])]);
         saved.AddField(Kind, "Amount", _ => "five");
         Assert.ThrowsAny<Exception>(() => Opens(saved));
+
+        // A field that was away can come back with another form.
+        saved = NameList.ToSave([new(Kind, false, ["Amount Text"])]);
+        saved.DropField(Kind, "Amount");
+        saved.AddField(Kind, "Amount", _ => 5L);
+        Assert.Equal(1, Opens(saved));
     }
 
     // A new record, building or good needs no step, but the list must have it. Else nobody finds a later change of it.
@@ -91,33 +94,27 @@ public sealed class FormatTests
         var rules = NameList.WithForms(Rules);
         Assert.Equal([], rules.Select(kind => kind.Kind).Intersect(NeverSaved));
         var lines = NameList.Write(rules);
-        var file = Kept($"format-{SaveSteps.Newest}-names.txt", SaveSteps.Newest, path => File.WriteAllLines(path, lines));
-        var old = File.ReadAllLines(file);
-        var problems = NameList.Problems(NameList.Read(old), rules);
+        var old = Listed(SaveSteps.Newest);
+        var problems = NameList.Problems(old, rules);
         Assert.True(problems.Length == 0, $"""
             Some saves do not open any more. Add a step to SaveSteps, and run the tests again.
             When a name was only in your branch, it needs no step. Take the list of main, and run the tests again.
             When a record is only a row of a table, add it to {nameof(NeverSaved)}.
             {string.Join("\n", problems)}
             """);
-        if (!old.SequenceEqual(lines))
+        if (!NameList.Write(old).SequenceEqual(lines))
         {
+            var file = Place($"format-{SaveSteps.Newest}-names.txt");
             Assert.True(IsLocal, $"{file} does not have all names. Run the tests on your computer, and commit the file.");
             File.WriteAllLines(file, lines);
         }
     }
 
     [Fact]
-    public void The_saves_of_all_formats_still_open()
+    public void A_town_of_each_format_still_opens_and_lives_on()
     {
         for (var format = 1; format <= SaveSteps.Newest; format++)
         {
-            var kinds = Kinds(format);
-            foreach (var step in SaveSteps.All.Skip(format - 1))
-            {
-                step(kinds);
-            }
-            Assert.True(kinds.Build([]).Stores.Count() > 20);
             var world = SaveFile.Read(Save($"format-{format}-town", format, () =>
             {
                 var town = SaveTests.Town();
@@ -137,15 +134,16 @@ public sealed class FormatTests
     [Theory]
     [InlineData("enum Good/  Bread/  Wood/record Stock/  Held Amounts Good/  Size Number")]
     [InlineData("enum Good/  Bread")] // A new good and a new record.
-    [InlineData("record Stock/  Held Amounts Good/  Lost Text/  Size Number")]
+    [InlineData("record Stock/  Held Amounts Good/  Lost Text/  Size Number", "Stock has no field Lost Text.")]
     [InlineData("enum Good/  Bread/  Timber", "Good has no Timber.")]
     [InlineData("record Pile/  Size Number", "The rules have no Pile.")]
     [InlineData("record Good/  Bread", "The rules have no Good.")]
     [InlineData("record Stock/  Held Amounts Good", "Stock has the new field Size Number.")]
-    [InlineData("record Stock/  Held Amounts Good/  Size Text", "Stock has the new field Size Number.")]
-    public void Only_a_new_field_or_another_name_or_form_is_a_problem(string old, params string[] problems)
+    [InlineData("record Stock/  Held Amounts Good/  Size Text", "Stock has the new field Size Number.", "Stock has no field Size Text.")]
+    [InlineData("enum Attack/  Cut 0/  Shoot 1", "Attack has no Shoot 1.")] // A new attack in the middle moved its number.
+    public void Only_a_new_kind_or_a_new_value_is_no_problem(string old, params string[] problems)
     {
-        string[] rules = ["enum Good", "  Bread", "  Wood", "record Stock", "  Held Amounts Good", "  Size Number"];
+        string[] rules = ["enum Attack", "  Cut 0", "  Kick 1", "  Shoot 2", "enum Good", "  Bread", "  Wood", "record Stock", "  Held Amounts Good", "  Size Number"];
         Assert.Equal(rules, NameList.Write(NameList.Read(rules)));
         Assert.Equal(problems, NameList.Problems(NameList.Read(old.Split('/')), NameList.Read(rules)));
     }

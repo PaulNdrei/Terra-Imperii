@@ -50,6 +50,12 @@ internal sealed class WorldReader(Stream stream)
             }
             _world.Stores.Add(things.Count > 0 ? (ids, things) : throw new InvalidDataException("A list of components is empty."));
         }
+
+        // The enums of WorldWriter.PlainNumbers. An old save ends before them.
+        while (stream.ReadByte() == 1)
+        {
+            Kind(Number(), true);
+        }
         return _world;
     }
 

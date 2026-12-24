@@ -52,6 +52,8 @@ public sealed class NewerSaveTests
     [Theory]
     [InlineData("Mill", "Moon")] // The building of the city.
     [InlineData("Bakery", "Brewer")] // A building that the city does not have. A notice can speak of it with its number only.
+    [InlineData("DrawBow", "DrawNet")] // The act of a strike keeps an attack as a number.
+    [InlineData("WellPulley", "WellBucket")] // A notice keeps a piece of knowledge as a number.
     [InlineData("Buildings.Building", "Buildings.Workshop")] // A record or an enum.
     [InlineData("Builders", "Founders")] // A field that this game needs, and the newer one has no more.
     public void An_unknown_name_in_a_whole_file_means_that_the_file_is_newer(string name, string other)

@@ -11,9 +11,10 @@ internal sealed record NameList(string Kind, bool IsEnum, string[] Names)
     // The kinds of this save, with the names only.
     public static NameList[] Of(SavedWorld saved) => [.. saved.Kinds.Select(kind => new NameList(kind.Name, kind.IsEnum, [.. kind.Fields])).OrderBy(kind => kind.Kind, StringComparer.Ordinal)];
 
-    // Each field also says its form and its type, as the rules have them now. Another form needs a step too.
+    // Each field also says its form and its type, as the rules have them now. Another form needs a step too. A value that a
+    // record keeps as a number says this number.
     public static NameList[] WithForms(NameList[] rules) =>
-        [.. rules.Select(kind => kind.IsEnum ? kind : kind with { Names = [.. DataShape.Of(DataShape.Find(kind.Kind)).Select(Text)] })];
+        [.. rules.Select(kind => kind.IsEnum ? Numbered(kind) : kind with { Names = [.. DataShape.Of(DataShape.Find(kind.Kind)).Select(Text)] })];
 
     public static string[] Write(NameList[] kinds) =>
         [.. kinds.SelectMany(kind => kind.Names.Order(StringComparer.Ordinal).Select(name => $"  {name}").Prepend($"{(kind.IsEnum ? "enum" : "record")} {kind.Kind}"))];
@@ -55,14 +56,16 @@ internal sealed record NameList(string Kind, bool IsEnum, string[] Names)
         return saved;
     }
 
-    // Why the rules cannot open a save with the old names. New kinds, new values and lost fields are no problem.
+    // Why the rules cannot open a save with the old names. New kinds and new values are no problem. A lost field needs a step
+    // that drops it: else its old value comes back with the next field of this name.
     public static string[] Problems(NameList[] old, NameList[] rules) =>
     [
         .. old.SelectMany(kind => rules.FirstOrDefault(other => (other.Kind, other.IsEnum) == (kind.Kind, kind.IsEnum)) is not { } now
             ? [$"The rules have no {kind.Kind}."]
             : kind.IsEnum
                 ? kind.Names.Except(now.Names).Select(name => $"{kind.Kind} has no {name}.")
-                : now.Names.Except(kind.Names).Select(name => $"{kind.Kind} has the new field {name}.")),
+                : now.Names.Except(kind.Names).Select(name => $"{kind.Kind} has the new field {name}.")
+                    .Concat(kind.Names.Except(now.Names).Select(name => $"{kind.Kind} has no field {name}."))),
     ];
 
     // An abstract kind has no line of its own, and a kind can hold itself. Both are nothing here.
@@ -91,6 +94,9 @@ internal sealed record NameList(string Kind, bool IsEnum, string[] Names)
     };
 
     private static SavedName First(SavedWorld saved, string type) => new(saved.Kinds.Single(kind => kind.Name == type), 0);
+
+    private static NameList Numbered(NameList kind) => !WorldWriter.PlainNumbers.Contains(DataShape.Find(kind.Kind)) ? kind
+        : kind with { Names = [.. kind.Names.Select(name => $"{name} {Enum.Format(DataShape.Find(kind.Kind), Enum.Parse(DataShape.Find(kind.Kind), name), "d")}")] };
 
     private static string Text(DataField field)
     {

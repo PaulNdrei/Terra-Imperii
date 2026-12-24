@@ -5,7 +5,7 @@ namespace Terra.Sim.Saves;
 /// release has.
 /// </summary>
 /// <remarks>
-/// Only a change with work needs a step: a new field, or another name of a record, a field or an enum value. A new
+/// Only a change with work needs a step: a new or a lost field, or another name of a record, a field or an enum value. A new
 /// component, building or good needs none: an old game does not know the name, so it says "newer" by itself.
 /// </remarks>
 internal static class SaveSteps

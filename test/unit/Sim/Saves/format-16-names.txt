@@ -144,6 +144,17 @@ record Terra.Sim.Civilizations.Culture
 record Terra.Sim.Combat.Aggressor
   Last Number
   Victim Number
+enum Terra.Sim.Combat.Attack
+  CutDown 2
+  CutDownSpear 6
+  CutLeft 1
+  CutLeftSpear 5
+  CutRight 0
+  CutRightSpear 4
+  DrawBow 8
+  Sling 9
+  Thrust 3
+  ThrustSpear 7
 record Terra.Sim.Combat.Duty
   Kind Name Terra.Sim.Combat.DutyKind
   Leg Number
@@ -549,27 +560,27 @@ record Terra.Sim.Knowledge.Learning
 record Terra.Sim.Knowledge.Learnings
   _items List Thing Terra.Sim.Knowledge.Learning
 enum Terra.Sim.Knowledge.Piece
-  Accounts
-  Arch
-  AxeHeads
-  Bricks
-  Calendar
-  Crane
-  DomeOven
-  FrameSaw
-  Herbs
-  Millstones
-  Mortar
-  None
-  Plough
-  SeedRows
-  Sickle
-  ThreshingFloor
-  WaterWheel
-  Wedges
-  Weights
-  WellPulley
-  Writing
+  Accounts 19
+  Arch 9
+  AxeHeads 11
+  Bricks 8
+  Calendar 5
+  Crane 10
+  DomeOven 13
+  FrameSaw 12
+  Herbs 20
+  Millstones 14
+  Mortar 7
+  None 0
+  Plough 3
+  SeedRows 1
+  Sickle 2
+  ThreshingFloor 4
+  WaterWheel 15
+  Wedges 6
+  Weights 18
+  WellPulley 16
+  Writing 17
 enum Terra.Sim.Knowledge.Way
   Idea
   Old

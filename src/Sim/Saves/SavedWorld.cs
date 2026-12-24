@@ -78,6 +78,20 @@ internal sealed record SavedWorld(long Now, int NextId, ulong Random)
         }
     }
 
+    /// <summary>Takes a field away. Else its old value comes back when the record gets a field of this name again.</summary>
+    public void DropField(string kind, string field)
+    {
+        foreach (var known in Of(kind, false))
+        {
+            var at = Find(known, field);
+            foreach (var thing in Things[known])
+            {
+                thing.Values.RemoveAt(at);
+            }
+            known.Fields.RemoveAt(at);
+        }
+    }
+
     public void RenameField(string kind, string field, string name) => Rename(kind, false, field, name);
 
     /// <summary>Gives a value of an enum another name, in each record and in each list of amounts.</summary>

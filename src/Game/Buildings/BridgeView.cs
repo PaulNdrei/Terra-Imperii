@@ -87,6 +87,8 @@ internal sealed partial class BridgeView : Node3D
 
     public bool IsReady => _progress >= 1;
 
+    public bool IsDown => _isDown;
+
     /// <summary>The rules know it no more, and what is left of it goes away.</summary>
     public bool IsGone { get; private set; }
 
@@ -307,7 +309,7 @@ internal sealed partial class BridgeView : Node3D
         _yard.SetInstanceShaderParameter("shown", Mathf.Min(_left, _shown * 40));
         if (_items is not null)
         {
-            _items.Visible = !isWhole;
+            _items.Visible = !isWhole || _missing > 0;
             if (!isWhole && _left >= 1)
             {
                 _items.Follow(seconds);

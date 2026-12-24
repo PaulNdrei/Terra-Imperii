@@ -120,7 +120,8 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
                     Moments.Moments.Show(Moment.BuildingPlaced, view.Position);
                 }
             }
-            var (wasReady, stood) = (view.IsReady, view.Stage);
+            // A building that stays was ready before.
+            var (wasReady, stood) = (view.IsReady || view.IsDown, view.Stage);
             var isDown = world.Has<Demolition>(entity);
             view.Show(isDown ? 1000 - Demolishing.Progress(world, entity) : Construction.Progress(world, entity), isDown);
             if (isDown && view.Stage < stood && IsNews(entity.Id, watched))
@@ -153,7 +154,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
                 Moments.Moments.Show(Moment.BuildingPlaced, place);
             }
         }
-        var (wasReady, isDown) = (view.IsReady, world.Has<Demolition>(entity));
+        var (wasReady, isDown) = (view.IsReady || view.IsDown, world.Has<Demolition>(entity));
         view.Show(isDown ? 1000 - Demolishing.Progress(world, entity) : Construction.Progress(world, entity), isDown);
         if (view.IsReady && !wasReady && !isDown && !_isFirst && !world.IsForeign(entity.Id))
         {

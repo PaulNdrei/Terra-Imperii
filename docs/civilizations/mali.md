@@ -6,7 +6,7 @@
 
 The land goes from the desert to green savanna, along the Niger river. The far north has 2-3 months of rain [4]. Rice grows in the wet valleys, millet on the dry land [4]. Trees: baobab, shea, jujube [1][7]. Some old baobabs hold rain water. In one, a weaver had set up his loom [1].
 
-**Uncertain:** the place of the capital. Many say Niani, on the Sankarani river. Scholars debate it [4].
+**Uncertain:** the place of the capital. Many say Niani, on the Sankarani river [4]. Other scholars reject it [2]. When this text names Niani, it follows [4].
 
 **The joy:** a caravan comes out of the desert after two months [1]. The city weighs gold for its salt, and all walls are of the same earth as the ground.
 
@@ -14,24 +14,24 @@ The land goes from the desert to green savanna, along the Niger river. The far n
 
 **Palette.** `mud` `#C08F62`, `wet mud` `#9C6C47`, `pale plaster` `#D9B98C`, `palm wood` `#7A5A3C`, `thatch` `#C8A968`, `salt` `#E9E4DA`, `indigo` `#34466F`, `gold` `#D9A62E`, `red` `#A63A2C`, `cotton` `#EFE6D2`. All sizes and hex values without a source are our choice.
 
-The Arab writer al-Umari tells how they build. They lay clay about 35 cm high, let it dry and lay the next. The ceiling is of beams and reeds, mostly like a cone or the hump of a camel. The floor is earth with sand [4]. Digs also found mud brick, and walls both round and straight [6]. Bundles of palm sticks stick out of the walls of the great mosque of Djenné, about 60 cm. They are also the scaffold for the men who renew the mud [9]. Its flat roof drains through pipes of burnt clay [9].
+The Arab writer al-Umari tells how they build. They lay clay about 35 cm high, let it dry and lay the next. The ceiling is of beams and reeds, mostly like a cone or the hump of a camel. The floor is earth with sand [4]. Digs also found mud brick, and walls both round and straight [6]. Bundles of palm sticks stick out of the walls of the great mosque of Djenné, about 60 cm. They are also the scaffold for the men who renew the mud [9]. Its flat roof drains through pipes of burnt clay [9]. This building is from 1907. **Uncertain:** so many sticks in the time of Mali. We use them, our choice.
 
-| Building            | Use                    | Form                                                                                                                                                  | Materials and colors        | Rome                          |
-| ------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ----------------------------- |
-| Round house         | Common home            | Clay in layers, a roof like a cone [4]. Round, 5 m wide. A roof of straw is still common there today [4]                                              | `mud`, `thatch`             | Hut                           |
-| Court house         | Better home            | Straight walls [6]. 12×12 m, flat roof of beams and reeds, rooms around a court, small windows                                                        | `mud`, `palm wood`          | Domus                         |
-| Granary             | Store                  | The king had granaries, with a keeper [4]. 3 m wide, 4 m high, round, on stones, a small high door                                                    | `wet mud`, `thatch`         | Store                         |
-| Mosque              | Prayer                 | Like Djinguereber: three inner courts, two towers, 25 rows of pillars [8]. Buttresses that get thin to the top [10]. Ours: 18×14 m, one tower of 11 m | `pale plaster`, `palm wood` | Temple                        |
-| House of books      | School, copies         | Children learn the Koran by heart [1]. The books of Timbuktu begin in the late 13th century [12]. Ours: 9×7 m, a porch, wooden shelves                | `pale plaster`, `palm wood` | School, library               |
-| Seat of the king    | Justice, feasts        | A platform under a tree, three steps, silk, cushions. A silk umbrella with a golden bird [1]. Ours: 5×5 m in a walled yard                            | `mud`, `red`, `gold`        | Basilica, for the justice     |
-| Caravan yard        | Guests, camels, trade  | Walled yard, sheds, water trough. 18×18 m, our choice                                                                                                 | `mud`, `thatch`             | Inn (_mansio_)                |
-| Salt and gold house | Weighs gold, cuts salt | Slabs of salt stand at the wall. A camel carries two [1]. Ours: 8×6 m, a bench with scales                                                            | `mud`, `salt`, `gold`       | Money changer. No salt slabs  |
-| Gold camp           | Gold dust              | Shafts and washing bowls at a stream. The gold came from Bure and Bambuk [4]. **Uncertain:** the form                                                 | `wet mud`, `palm wood`      | Gold mine                     |
-| Smithy              | Tools                  | Low clay furnace, bellows, open shed. The king had great forges at Niani [4]. 7×6 m                                                                   | `mud`, `thatch`             | Smithy                        |
-| Weaver and dyer     | Cotton cloth           | Narrow loom in the shade, clay jars in the ground for indigo. Some peoples of the north were known for indigo cloth [2]. 7×5 m                        | `mud`, `indigo`, `cotton`   | Weaver                        |
-| Fish yard           | Dried and smoked fish  | Racks, baskets, landing for dugout boats [1][4]. 8×6 m                                                                                                | `palm wood`, `thatch`       | Fish salting works            |
-| Market              | Trade                  | Women sell millet, rice, milk, chickens and pounded beans [1]. 16×16 m, mats and shade roofs                                                          | `thatch`, `indigo`          | Market                        |
-| Speaking tree       | Griots, news           | A baobab with a ring bench. 6 m wide, our choice                                                                                                      | `mud`, `palm wood`          | Speakers' platform (_rostra_) |
+| Building            | Use                    | Form                                                                                                                                                                                            | Materials and colors        | Rome                          |
+| ------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ----------------------------- |
+| Round house         | Common home            | Clay in layers, a roof like a cone [4]. Round, 5 m wide. A roof of straw is still common there today [4]                                                                                        | `mud`, `thatch`             | Hut                           |
+| Court house         | Better home            | Straight walls [6]. 12×12 m, flat roof of beams and reeds, rooms around a court, small windows                                                                                                  | `mud`, `palm wood`          | Domus                         |
+| Granary             | Store                  | The king had granaries, with a keeper [4]. 3 m wide, 4 m high, round, on stones, a small high door                                                                                              | `wet mud`, `thatch`         | Store                         |
+| Mosque              | Prayer                 | Like Djinguereber: three inner courts, two towers, 25 rows of pillars, as it stands today after works from 1570 [8]. Buttresses that get thin to the top [10]. Ours: 18×14 m, one tower of 11 m | `pale plaster`, `palm wood` | Temple                        |
+| House of books      | School, copies         | Children learn the Koran by heart [1]. The books of Timbuktu begin in the late 13th century [12]. Ours: 9×7 m, a porch, wooden shelves                                                          | `pale plaster`, `palm wood` | School, library               |
+| Seat of the king    | Justice, feasts        | A platform under a tree, three steps, silk, cushions. A silk umbrella with a golden bird [1]. Ours: 5×5 m in a walled yard                                                                      | `mud`, `red`, `gold`        | Basilica, for the justice     |
+| Caravan yard        | Guests, camels, trade  | Walled yard, sheds, water trough. 18×18 m, our choice                                                                                                                                           | `mud`, `thatch`             | Inn (_mansio_)                |
+| Salt and gold house | Weighs gold, cuts salt | Slabs of salt stand at the wall. A camel carries two [1]. Ours: 8×6 m, a bench with scales                                                                                                      | `mud`, `salt`, `gold`       | Money changer. No salt slabs  |
+| Gold camp           | Gold dust              | Shafts and washing bowls at a stream. The gold came from Bure and Bambuk [4]. **Uncertain:** the form                                                                                           | `wet mud`, `palm wood`      | Gold mine                     |
+| Smithy              | Tools                  | Low clay furnace, bellows, open shed. The king had great forges at Niani [4]. 7×6 m                                                                                                             | `mud`, `thatch`             | Smithy                        |
+| Weaver and dyer     | Cotton cloth           | Narrow loom in the shade, clay jars in the ground for indigo. Some peoples of the north were known for indigo cloth [2]. 7×5 m                                                                  | `mud`, `indigo`, `cotton`   | Weaver                        |
+| Fish yard           | Dried and smoked fish  | Racks, baskets, landing for dugout boats [1][4]. 8×6 m                                                                                                                                          | `palm wood`, `thatch`       | Fish salting works            |
+| Market              | Trade                  | Women sell millet, rice, milk, chickens and pounded beans [1]. 16×16 m, mats and shade roofs                                                                                                    | `thatch`, `indigo`          | Market                        |
+| Speaking tree       | Griots, news           | A baobab with a ring bench. 6 m wide, our choice                                                                                                                                                | `mud`, `palm wood`          | Speakers' platform (_rostra_) |
 
 In the salt town Taghaza, houses and a mosque were of salt blocks with roofs of camel skins [1]. It is for a far place on a map, not for the city.
 
@@ -39,7 +39,7 @@ In the salt town Taghaza, houses and a mosque were of salt blocks with roofs of 
 
 ## 3. Food and work
 
-**Crops:** pearl millet first, then sorghum, African rice, fonio (a very small grain) and cowpeas [6][7]. Cotton arrives in about 1200 [6]. Yams in the south [4]. **Animals:** cattle, sheep, goats [4], chickens, guinea fowl, horses [5], camels [1], donkeys [4]. **Water:** wells, the river, water skins on the road [1]. **Tools:** iron hoe (_daba_), sickle [4], dugout boat from one trunk [1].
+**Crops:** pearl millet and fonio (a very small grain) first. Then a little African rice, sorghum and cowpeas [6][7]. At one dig, cotton arrives in about 1200 [6]. Yams in the south [4]. **Animals:** cattle, sheep, goats [4], chickens, guinea fowl, horses [5], camels [1], donkeys [4]. **Water:** wells, the river, water skins on the road [1]. **Tools:** iron hoe (_daba_), sickle [4], dugout boat from one trunk [1].
 
 **Dishes:** pounded millet with honey and milk, rice, fish, fried beef, sour milk [1]. Kola nuts come from the southern forest [4][6].
 
@@ -47,13 +47,13 @@ In the salt town Taghaza, houses and a mosque were of salt blocks with roofs of 
 
 ## 4. Knowledge that others lack
 
-1. **The desert road:** a paid guide goes ahead alone, water waits in skins [1].
+1. **The desert road:** a guide leads the caravan, and it carries water in skins. A paid messenger (_takshif_) goes ahead alone with letters. Then people of the town come out four nights to meet the caravan with more water [1].
 2. **Pure gold with melted glass.** The glass takes the dirt out of the gold. Finds near Tadmekka, a town in the desert, show it [2][3]. **Uncertain:** how common it was.
 3. **A living wall:** sticks in the wall make the repair easy [9]. The whole town renews the mosque today [9]. **Uncertain:** the feast in this time.
 4. **History by heart:** griots (_jeli_) keep names, deeds and law in song. The craft goes from parent to child [13].
 5. **Rice of its own:** African rice is another plant than the rice of Asia [7][11].
 
-**Learned from others:** Islam, Arabic letters and books, from the north. Musa brought scholars home from his journey [3][12].
+**Learned from others:** Islam, Arabic letters and books, from the north [12]. Musa brought scholars home from his journey [3].
 
 **What they never had, and what they did instead**
 
@@ -79,11 +79,11 @@ Cloth: `cotton` `#EFE6D2`, `indigo` `#34466F`, `pale indigo` `#7F93B5`, `mud bro
 
 **Skin tones** (our choice): `#8A5A3B`, `#74482E`, `#5E3923`, `#4B2D1C`, `#3A2316`.
 
-**Women.** Few names have a source from the time: Kassi, Bendjou [15]; Sogolon, Sassouma, Namandjé, Kolonkan [14]; Kanku [3]. The others are of Muslim or later use, and are **uncertain** for Mali: Fatima, Aisha, Khadija, Maryam, Hawa, Aminata, Nana, Safiya, Zaynab, Halima, Ruqayya, Hafsa, Sira.
+**Women.** Two names are from the time: Kassi, Bendjou [15]. From the epic, written down much later: Sogolon, Sassouma, Namandjé, Kolonkan [14]. From later tradition: Kanku [3]. The others are of Muslim or later use, and are **uncertain** for Mali: Fatima, Aisha, Khadija, Maryam, Hawa, Aminata, Nana, Safiya, Zaynab, Halima, Ruqayya, Hafsa, Sira.
 
-**Men:** Sundiata, Uli, Wati, Khalifa, Sakura, Qu, Musa, Maghan, Sulayman, Qanba, Mari, Mahmud [16]; Fakoli, Tiramakhan, Balla, Dankaran [14]; Dugha, Husayn [1].
+**Men:** Sundiata, Uli, Wati, Khalifa, Sakura, Qu, Musa, Maghan, Sulayman, Qanba, Mari, Mahmud [16]; from the epic: Fakoli, Tiramakhan, Balla, Dankaran [14]; Dugha, Husayn [1].
 
-**Family names** exist: Keita, Konaté, Kouyaté, Traoré, Kanté, Condé, Bereté [2][14], Camara [4]. The name is the clan. It comes after the first name: Balla Kouyaté. Show both. A person can also carry the name of the mother in front: Kanku Musa may mean "Musa, son of Kanku" [3]. A child takes the father's, our choice. In the west, children belonged to the family of the mother [4].
+**Family names** exist: Keita, Konaté, Kouyaté, Traoré, Kanté, Condé, Bereté [2][14], Camara [4]. The name is the clan. It comes after the first name: Balla Kouyaté. Show both. A person can also carry the name of the mother in front: Kanku Musa may mean "Musa, son of Kanku" [3]. A child takes the father's, our choice. In Walata, a man left his goods to the sons of his sister [1]. A report from after 1400 says that in the west children belonged to the family of the mother [4].
 
 Smiths, leather workers and griots were born into their craft [13][17].
 
@@ -91,14 +91,14 @@ Slaves dug the salt of Taghaza and served the court [1]. Tell it as a wrong, nev
 
 ## 6. Soldiers and weapons
 
-| Soldier     | Weapons and armor                                                                                                     | What is different                                                          |
-| ----------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Bowman      | Bow, two quivers, iron-tipped arrows with barbs, knife on the arm [2]. The two quivers are from a 16th century report | Most of the foot soldiers [18]. He twangs his string to thank the king [1] |
-| Spearman    | Stabbing spear, large shield of reed or hide [2]                                                                      | Later: one spearman to three bowmen [2]                                    |
-| Rider       | Lance, sword, iron or leather helmet, sometimes mail from abroad [18]                                                 | Horses are dear: about 100 mithqals [1]                                    |
-| Royal guard | Lance, bow [1]. Swords and quivers with gold on feast days [1]                                                        | Stands beside the seat of the king                                         |
+| Soldier     | Weapons and armor                                                                                                                                        | What is different                                                          |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Bowman      | Bow, two quivers, iron-tipped arrows with barbs, knife on the arm [2]. The two quivers are from a 16th century report                                    | Most of the foot soldiers [18]. He twangs his string to thank the king [1] |
+| Spearman    | Stabbing spear, large shield of reed or hide [2]                                                                                                         | Later: one spearman to three bowmen [2]                                    |
+| Rider       | Lance, sword, iron or leather helmet, sometimes mail from abroad [18]                                                                                    | Horses are dear: about 100 mithqals [1]                                    |
+| Royal guard | Lance and bow, like the guard of the king's deputy in Walata [1]. On feast days: swords with gold, gold and silver quivers and lances, crystal maces [1] | 300 armed slaves walk behind the king [1]                                  |
 
-The army had about 10,000 riders under Musa [18]. Some arrows had poison [18]. It is a fact for the text, not a special attack.
+The army had about 10,000 riders under Musa [18]. Most arrows had poison [2][18]. It is a fact for the text, not a special attack.
 
 ## 7. Neighbors
 
@@ -127,7 +127,7 @@ Mali and Morocco were friends: the king held a feast to honor a dead sultan of M
 1. [Travels, Ibn Battuta, Fordham](https://sourcebooks.fordham.edu/source/1354-ibnbattuta.asp). Supports: 1-9.
 2. [Mali Empire, Wikipedia](https://en.wikipedia.org/wiki/Mali_Empire). Supports: 1-7.
 3. [Mansa Musa, Wikipedia](https://en.wikipedia.org/wiki/Mansa_Musa). Supports: 1, 4, 5, 7, 9.
-4. [General History of Africa IV, chapter 6, Niane, UNESCO](https://archive.org/details/unesco_general_history_africa_iv). Supports: 1-5.
+4. [General History of Africa IV, chapters 6 and 7, Niane and Ly-Tall, UNESCO](https://archive.org/details/unesco_general_history_africa_iv). Supports: 1-5.
 5. [Segou and Sorotomo, MacDonald, UCL](https://discovery.ucl.ac.uk/id/eprint/10179068/1/Macdonald_MacDonald_Bamanaya%20is%20so%20difficult%20to%20leave%20behind_Revised%20Version_Dec22.pdf). Supports: 3, 5.
 6. [Togu Missiri, kola and cotton](https://link.springer.com/content/pdf/10.1007/s10437-021-09445-7.pdf). Supports: 2, 3.
 7. [Crops of Sadia, Champion](https://link.springer.com/content/pdf/10.1007/s12520-021-01293-5.pdf). Supports: 1, 3, 4.

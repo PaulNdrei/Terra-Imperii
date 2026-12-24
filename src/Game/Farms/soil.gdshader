@@ -10,6 +10,9 @@ uniform float rows = 1.0;
 uniform vec4 earth : source_color = vec4(0.44, 0.33, 0.22, 1.0);
 uniform vec4 crumbs : source_color = vec4(0.60, 0.46, 0.31, 1.0);
 
+// The bare earth around a new house spreads from its middle, from 0 to 1.
+instance uniform float shown : hint_range(0.0, 1.0) = 1.0;
+
 varying vec3 place;
 varying float cloud;
 
@@ -21,7 +24,7 @@ void vertex() {
 void fragment() {
 	vec4 small = texture(noise_map, place.xz / 7.0);
 	vec4 tiny = texture(noise_map, place.xz / 2.1);
-	float inside = COLOR.a + (small.r - 0.5) * 0.35 + (tiny.g - 0.5) * 0.12;
+	float inside = COLOR.a + (small.r - 0.5) * 0.35 + (tiny.g - 0.5) * 0.12 - (1.0 - shown) * 0.75;
 	if (inside < 0.5) {
 		discard;
 	}

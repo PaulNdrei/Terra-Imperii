@@ -58,10 +58,15 @@ internal sealed partial class PlayInterface : CanvasLayer
     {
         Visible = Arguments.HasPanels;
         AddChild(_studio);
-        foreach (var part in (Control[])[_top, _notes, _selection, _commands, _words, _hand, _relation, _life, _knowledge, new TipLayer()])
+        foreach (var part in (Control[])[_top, _notes, _selection, _commands, _words, _hand, _relation, _life, _knowledge])
         {
             AddChild(part);
         }
+
+        // Above the card of an achievement, which comes at any moment, also while the player reads a tip.
+        var tips = new CanvasLayer { Layer = 3 };
+        tips.AddChild(new TipLayer());
+        AddChild(tips);
     }
 
     // One soft horn when a messenger arrives. The notice stays, so the player can finish the work first.

@@ -6,6 +6,7 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
 using Terra.Sim.Goods;
 
 namespace Terra.Game.Interface;
@@ -26,6 +27,10 @@ internal sealed partial class SelectionPanel
         {
             return Messenger(id);
         }
+        if (World.TryGet<Traveller>(new(id), out _))
+        {
+            return Passer(id);
+        }
         var city = World.CityName(id);
         if (kind.IsPerson)
         {
@@ -34,6 +39,15 @@ internal sealed partial class SelectionPanel
         return kind.IsBuilt
             ? ForeignBuilding(World.Get<Building>(new(id)), city)
             : Card(_studio.Of(World.Get<Pile>(new(id)).Good), () => Texts["pile"], () => Texts["foreign.building", city]);
+    }
+
+    // Somebody who looks for a home.
+    private HBoxContainer Passer(int id)
+    {
+        string Now(Func<string> words) => World.Has<Traveller>(new(id)) ? words() : "";
+        return Card(
+            Portrait(id), () => Now(() => Texts["traveller.title", PersonWords.Name(World, Texts, id)]), () => Now(() => GrowthWords.Passer(World, Texts, id).Words),
+            Live(Style.Paragraph("", Wide, 14, Style.SoftInk), () => Now(() => GrowthWords.Passer(World, Texts, id).Help)));
     }
 
     // Their house has their picture and their word.

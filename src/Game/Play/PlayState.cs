@@ -260,6 +260,10 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
         {
             return;
         }
+        if (OpenIfUnknown(type))
+        {
+            return;
+        }
         Hold(type);
         if (type == BuildingType.Quarry)
         {

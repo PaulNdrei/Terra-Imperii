@@ -29,6 +29,7 @@ internal sealed partial class TopBar : HFlowContainer
     private readonly Label _date = Style.Text("", 16, Style.Ink, true);
     private readonly SeasonBar _season = new();
     private readonly Label _people = Style.Text("", 16);
+    private readonly GrowthSigns _growth = new();
     private readonly Label _free = Style.Text("", 16);
     private readonly Label _idle = Style.Text("", 16);
     private readonly List<SlotButton> _speeds = [];
@@ -88,6 +89,7 @@ internal sealed partial class TopBar : HFlowContainer
         _state = CityState.Of(world);
         _people.Text = $"{_state.People}/{_state.Beds}";
         Paint(_people, _state.Homes);
+        _growth.Show(Growth.Families(world));
         Show(_food, _foodSign, _state.FoodDays, _state.Food);
         Show(_fuel, _fuelSign, _state.FuelDays, _state.Fuel);
         (_face.Sign, _face.Color) = (Style.FaceOf(_state.Face), Style.Of(_state.Face));
@@ -207,13 +209,13 @@ internal sealed partial class TopBar : HFlowContainer
     {
         var plate = new MarblePlate(false, 5, 3);
         var row = Style.Row(12);
-        row.AddChild(TipLayer.For(Style.Row(3, new Glyph(Sign.Person, 22, Style.TerracottaDark), _people), () =>
+        row.AddChild(TipLayer.For(Style.Row(3, new Glyph(Sign.Person, 22, Style.TerracottaDark), Style.Column(0, _people, _growth)), () =>
         {
             var world = _play.World;
             var adults = world.Ours<Citizen>().Count(item => Body.IsAdult(item.Component, world.Now) && !world.Has<Leaving>(item.Entity));
-            return new(Texts["top.beds", _state.People, _state.Beds], Texts["top.beds.help", adults, _state.People - adults], Texts["life.open"]);
+            return new(Texts["top.beds", _state.People, _state.Beds], GrowthWords.Inhabitants(Texts, adults, _state.People - adults), Texts["life.open"]) { Conditions = GrowthTip() };
         }));
-        Opens(row.GetChild<Control>(0), LifePage.People);
+        Opens(row.GetChild<Control>(0), LifePage.People).Name = "People";
         row.AddChild(TipLayer.For(Style.Row(3, new Glyph(Sign.Free, 22, Style.TerracottaDark), _free), () => new(Texts["free"], Texts["free.help"])));
         var idle = new SlotButton(31, "", _play.NextIdle, sign: Sign.Idle)
         {
@@ -225,6 +227,16 @@ internal sealed partial class TopBar : HFlowContainer
         row.AddChild(Style.Row(4, idle, _idle));
         plate.AddChild(row);
         return plate;
+    }
+
+    private TipList GrowthTip()
+    {
+        var families = GrowthWords.Families(_play.World, Texts);
+        static TipLine Line(GrowthLine line) => new(line.Text, line is { IsMet: false, Help: null } ? null : line.IsMet);
+        return new([
+            new(Texts["growth.title.family"], IsTitle: true), .. families.Select(Line), .. GrowthWords.Outlook(_play.World, Texts, families) is { } next ? (TipLine[])[new(next)] : [],
+            new(Texts["growth.title.birth"], IsTitle: true), .. GrowthWords.Births(_play.World, Texts).Select(Line),
+        ]);
     }
 
     // Three signs that tell the state of the city by their color.
@@ -252,6 +264,8 @@ internal sealed partial class TopBar : HFlowContainer
         {
             if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false })
             {
+                // The page has the same words, so the tip would only cover it.
+                TipLayer.Show(null, sign);
                 _play.OpenLife(page);
             }
         };

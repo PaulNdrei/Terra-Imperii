@@ -37,6 +37,9 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
     /// </summary>
     public int? OnlyOpen { get; set; }
 
+    /// <summary>The speed of the game, or 0 in a pause.</summary>
+    public int Speed { get; set; } = 1;
+
     /// <summary>Reads the world again after a tick.</summary>
     public void Follow()
     {
@@ -52,7 +55,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
             {
                 Sounds.PlayAt(Sound.FallingWall, _views[gone].Position);
             }
-            _views[gone].QueueFree();
+            _views[gone].Leave();
             _views.Remove(gone);
         }
         foreach (var (entity, building) in world.All<Building>())
@@ -63,10 +66,10 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
             }
             if (!_views.TryGetValue(entity.Id, out var view))
             {
-                _views[entity.Id] = view = new(land, paints, building, world.IsForeign(entity.Id));
+                _views[entity.Id] = view = new(land, paints, building, world.IsForeign(entity.Id), !_isFirst);
                 AddChild(view);
                 Covered?.Invoke(Outline(view));
-                if (!_isFirst)
+                if (!_isFirst && !world.IsForeign(entity.Id))
                 {
                     Moments.Moments.Show(Moment.BuildingPlaced, view.Position);
                 }
@@ -78,7 +81,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
             {
                 Sounds.PlayAt(Sound.FallingWall, view.Position);
             }
-            if (view.IsReady && !wasReady && !isDown && !_isFirst)
+            if (view.IsReady && !wasReady && !isDown && !_isFirst && !world.IsForeign(entity.Id))
             {
                 Moments.Moments.Show(Moment.BuildingReady, view.Position);
             }
@@ -94,6 +97,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
             var apart = eye.DistanceTo(view.Position + (Vector3.Up * 2));
             view.IsOpen = OnlyOpen is { } only ? id == only : IsSelected(id) || apart < (view.IsOpen ? CloseFrom : OpenFrom);
             view.IsHovered = id == Hovered;
+            view.Speed = Speed;
             view.IsLit = Hearth.IsLit(world, new(id));
         }
     }

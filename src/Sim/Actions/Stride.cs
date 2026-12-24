@@ -1,3 +1,4 @@
+using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Forests;
@@ -18,6 +19,12 @@ public static class Stride
     // From the middle of a normal tree to the middle of the body.
     private const int Trunk = 650;
 
+    /// <summary>
+    /// The back of a quarry is rock. The middle of the body stays this far from the back side, in millimetres. A test
+    /// compares it with the model.
+    /// </summary>
+    public const int Rock = 4_000;
+
     /// <summary>The longest step of a tick at this place, in millimetres.</summary>
     public static int Pace(World world, Ways ways, Entity person, Position at)
     {
@@ -35,12 +42,38 @@ public static class Stride
     internal static Position Slide(World world, Ways ways, Position from, Position to, bool seesTrees)
     {
         var land = Placement(world);
+        to = BeforeRock(world, from, to);
         var x = Math.Clamp(to.X, Girth, (land.Columns * Land.CellSize) - Girth - 1);
         var z = Math.Clamp(to.Z, Girth, (land.Rows * Land.CellSize) - Girth - 1);
         var side = Along(from.X, x, at => IsFree(world, ways, from, new(at, from.Z)));
         var place = new Position(side, Along(from.Z, z, at => IsFree(world, ways, new(side, from.Z), new(side, at))));
         return seesTrees ? AroundTrees(world, ways, from, place) : place;
     }
+
+    // The body slides along the rock. Someone who already stands in it, such as a worker, can only go out.
+    private static Position BeforeRock(World world, Position from, Position to)
+    {
+        foreach (var (entity, building) in world.All<Building>())
+        {
+            if (building.Type != BuildingType.Quarry || !building.Covers(Cell.Of(from)) || IsOnlyPlanned(world, entity))
+            {
+                continue;
+            }
+            var (left, top) = (building.Column * Land.CellSize, building.Row * Land.CellSize);
+            var (right, bottom) = (left + (building.Columns * Land.CellSize), top + (building.Rows * Land.CellSize));
+            return building.Turn switch
+            {
+                0 => to with { Z = Math.Max(to.Z, Math.Min(from.Z, top + Rock)) },
+                1 => to with { X = Math.Min(to.X, Math.Max(from.X, right - Rock)) },
+                2 => to with { Z = Math.Min(to.Z, Math.Max(from.Z, bottom - Rock)) },
+                _ => to with { X = Math.Max(to.X, Math.Min(from.X, left + Rock)) },
+            };
+        }
+        return to;
+    }
+
+    // The rock shows with the first work.
+    private static bool IsOnlyPlanned(World world, Entity building) => world.Has<Site>(building) && Construction.Progress(world, building) <= 0;
 
     // The body slides around a trunk. Someone who already stands in one can only go out.
     private static Position AroundTrees(World world, Ways ways, Position from, Position to)

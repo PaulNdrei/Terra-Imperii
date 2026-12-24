@@ -54,7 +54,7 @@ public readonly record struct Kind(Thing Thing, BuildingType Type = default, boo
             ? new(Thing.Pile, default, world.IsForeign(id))
             : new(world.Has<Tree>(entity) ? Thing.Tree
             : world.Has<StoneOutcrop>(entity) ? Thing.Stone
-            : world.Has<Grave>(entity) && world.Has<Position>(entity) ? Thing.Grave
+            : world.TryGet<Grave>(entity, out var grave) && grave.IsLaid && world.Has<Position>(entity) ? Thing.Grave
             : Thing.None);
     }
 

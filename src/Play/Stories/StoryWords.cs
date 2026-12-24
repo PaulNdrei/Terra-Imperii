@@ -56,15 +56,17 @@ public static class StoryWords
     }
 
     /// <summary>The time of a life, such as "Lived 62 years. Died in the winter of year 3".</summary>
-    public static string Years(Texts texts, Grave grave) => texts["story.lived", texts["story.years", grave.Age], When(texts, grave.Died)];
+    public static string Years(Texts texts, Grave grave) => texts["story.lived", Age(texts, grave), When(texts, grave.Died)];
 
     /// <summary>The name, the cause, the age and what the person did, such as for a notice.</summary>
     public static string Death(World world, Texts texts, int thing)
     {
         var grave = world.Get<Grave>(new(thing));
-        var end = texts[$"story.death.{grave.Cause}", NameOn(world, texts, thing), texts["story.years", grave.Age]];
+        var end = texts[$"story.death.{grave.Cause}", NameOn(world, texts, thing), Age(texts, grave)];
         return Sim.Lives.Life.Of(world, new(thing)).MainWork is { } work ? $"{end}. {Say(world, texts, thing, work with { Who = null })}" : end;
     }
+
+    private static string Age(Texts texts, Grave grave) => grave.Age == 0 ? texts["story.baby"] : texts["story.years", grave.Age];
 
     private static Sex SexOf(World world, int thing) =>
         world.TryGet<Grave>(new(thing), out var grave) ? grave.Name.Sex : world.Get<Citizen>(new(thing)).Sex;

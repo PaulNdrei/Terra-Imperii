@@ -245,7 +245,8 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
             IsRelationOpen = true;
             return;
         }
-        Selection.Set(world.Has<Position>(new(notice.Target)) ? [notice.Target] : []);
+        // The grave of a dead person is nothing to see before the family laid the stone.
+        Selection.Set(world.Has<Position>(new(notice.Target)) && Kind.Of(world, notice.Target).Thing != Thing.None ? [notice.Target] : []);
         if (Selection.Items.Count > 0)
         {
             GoTo(Selection.Items);

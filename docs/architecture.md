@@ -37,7 +37,7 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 
 ## The story of a life
 
-`Sim/Lives/LifeBook` writes a line at the place where the event happens, such as `LifeSystem` for a birth. A line keeps names as `Named`, because the other person can be dead. `Play/Stories` makes the words at the moment of reading. `StoryNews` takes the news of a followed person from the same lines, so the rules keep no list of news. A new event needs a value in `LifeEvent`, its words, and a line in the tests of both.
+`Sim/Lives/LifeBook` writes a line at the place where the event happens, such as `LifeSystem` for a birth. A line keeps names as `Named`, because the other person can be dead. `Play/Stories` makes the words at the moment of reading. `StoryNews` takes the news of a remembered person from the same lines, so the rules keep no list of news. A new event needs a value in `LifeEvent`, its words, and a line in the tests of both.
 
 A dead person becomes an entity with a `Grave` and the same `Life`. `Graveyard` finds the place, `GraveSystem` invites the family, and `Game/Graves` draws it.
 

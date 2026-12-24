@@ -80,12 +80,11 @@ internal static class RuleNotices
             NoticeKind.Birth when notice.Count == 1 && Youngest(world) is { } child =>
                 texts[$"notice.Birth.{world.Get<Citizen>(new(child)).Sex}", PersonWords.Name(world, texts, child)],
             NoticeKind.Wedding when Named.Of(world, notice.Place) is not null && Named.Of(world, Family.Of(world, new(notice.Place)).Partner) is { } groom =>
-                texts["notice.Wedding.names", PersonWords.Name(world, texts, notice.Place), PersonWords.Name(world, texts, groom.Id)],
+                More(texts, texts["notice.Wedding.names", PersonWords.Name(world, texts, notice.Place), PersonWords.Name(world, texts, groom.Id)], "notice.married.more", notice),
 
             // An old save has the news and no grave.
             >= NoticeKind.DiedOfAge and <= NoticeKind.DiedInCombat when world.Has<Grave>(new(notice.Place)) =>
-                notice.Count == 1 ? StoryWords.Death(world, texts, notice.Place)
-                    : $"{StoryWords.Death(world, texts, notice.Place)}. {texts["notice.died.more", notice.Count - 1]}",
+                More(texts, StoryWords.Death(world, texts, notice.Place), "notice.died.more", notice),
             NoticeKind.MessengerWaits when notice.Count == 1 => texts["notice.messenger-waits", world.CityName(notice.Place)],
             NoticeKind.DoorsClosed or NoticeKind.NoFamilies when RelationWords.Neighbor(world) is { } city =>
                 $"{texts[notice.Key]}. {RelationWords.WayOut(world, texts, city)}",
@@ -96,6 +95,10 @@ internal static class RuleNotices
             help is null ? text : $"{text}. {texts[$"notice.help.{help}"]}",
             Person(world, notice) ?? notice.Place, help, notice.Severity, notice.At, notice.Key);
     }
+
+    // The newest one by name, and then the number of the others.
+    private static string More(Texts texts, string newest, string key, RuleNotice notice) =>
+        notice.Count == 1 ? newest : $"{newest}. {texts[key, notice.Count - 1]}";
 
     // A person who suffers says more than a place on the ground: the panel shows the reasons.
     private static int? Person(World world, RuleNotice notice) => notice.Kind switch

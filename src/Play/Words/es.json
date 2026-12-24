@@ -1622,6 +1622,8 @@
   "notice.Wedding": "{0} parejas se han casado",
   "notice.Wedding.one": "{0} pareja se ha casado",
   "notice.Wedding.names": "{0} y {1} se han casado",
+  "notice.married.more": "En el último día se han casado {0} parejas más",
+  "notice.married.more.one": "En el último día se ha casado {0} pareja más",
   "notice.died.more": "En el último día han muerto {0} personas más de lo mismo",
   "notice.died.more.one": "En el último día ha muerto {0} persona más de lo mismo",
   "story": "Su historia",
@@ -1643,6 +1645,7 @@
   "story.in.autumn.one": "en el primer otoño",
   "story.in.winter": "en el invierno del año {0}",
   "story.in.winter.one": "en el primer invierno",
+  "story.baby": "menos de un año",
   "story.years": "{0} años",
   "story.years.one": "{0} año",
   "story.seasons": "{0} estaciones",
@@ -1684,12 +1687,12 @@
   "story.death.Thirst": "{0} murió de sed con {1}",
   "story.death.Cold": "{0} murió de frío con {1}",
   "story.death.Combat": "{0} murió en un combate con {1}",
-  "command.Follow": "Seguir esta vida",
+  "command.Follow": "Recordar a esta persona",
   "command.Follow.help": "Recibes noticias tranquilas de esta persona y de su familia. Púlsalo otra vez para dejarlo.",
   "done.Follow": "Te contamos cómo le va",
   "done.Unfollow": "Sin más noticias de esta vida",
   "goes.Mourn": "Va a una tumba",
   "does.Mourn": "Se despide ante una tumba",
   "order.mourn": "Vamos a despedirnos",
-  "refusal.GraveInTheWay": "Aquí descansa alguien"
+  "refusal.GraveInTheWay": "Este sitio es de una tumba"
 }

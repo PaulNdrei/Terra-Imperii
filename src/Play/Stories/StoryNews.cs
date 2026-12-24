@@ -25,7 +25,7 @@ public static class StoryNews
     /// <param name="others">The other news of the screen.</param>
     public static IEnumerable<Notice> Of(World world, Texts texts, IReadOnlyList<Notice> others)
     {
-        var told = others.SelectMany(notice => About(world, notice.Target)).ToHashSet();
+        var told = others.SelectMany(notice => Said(world, texts, notice)).ToHashSet();
         foreach (var (entity, grave) in world.Ours<Grave>())
         {
             if (grave.WasFollowed && IsNew(world, grave.Died) && told.Add(grave.Name.Id))
@@ -79,14 +79,15 @@ public static class StoryNews
         }
     }
 
-    // The people in another notice: a dead person is known by the grave, and a bride by herself and the partner.
-    private static IEnumerable<int> About(World world, int target)
+    // The people whom another notice names. A notice about three births names nobody.
+    private static IEnumerable<int> Said(World world, Texts texts, Notice notice)
     {
-        yield return world.TryGet<Grave>(new(target), out var grave) ? grave.Name.Id : target;
-        if (Sim.Families.Family.Of(world, new(target)).Partner is not 0 and var partner)
+        if (world.TryGet<Grave>(new(notice.Target), out var grave))
         {
-            yield return partner;
+            return [grave.Name.Id];
         }
+        int[] couple = [notice.Target, Sim.Families.Family.Of(world, new(notice.Target)).Partner];
+        return couple.Where(id => world.Has<Citizen>(new(id)) && notice.Text.Contains(PersonWords.Name(world, texts, id), StringComparison.Ordinal));
     }
 
     private static bool IsNew(World world, long at) => at <= world.Now && world.Now - at < Lasts;

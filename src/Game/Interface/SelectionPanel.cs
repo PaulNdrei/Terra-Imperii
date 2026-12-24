@@ -6,12 +6,14 @@ using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
 using Terra.Play.Keys;
 using Terra.Play.Selections;
+using Terra.Play.Stories;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Lives;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 using Tree = Terra.Sim.Terrain.Tree;
@@ -242,11 +244,13 @@ internal sealed partial class SelectionPanel : MarblePlate
         var kind = Kind.Of(World, id);
         var picture = kind.IsPerson
             ? Portrait(id)
-            : kind.IsBuilt ? _studio.Of(World.Get<Building>(new(id))) : _studio.Of(Good.Wood);
+            : kind.IsBuilt ? _studio.Of(World.Get<Building>(new(id)))
+            : World.TryGet<Grave>(new(id), out var grave) ? _studio.Of(grave) : _studio.Of(Good.Wood);
         return new SlotButton(size, "", () => _play.Selection.Click(id, Input.IsKeyPressed(Key.Shift)), picture)
         {
             Tip = () => Kind.Of(World, id).IsPerson
                 ? new(PersonWords.Name(World, Texts, id), kin.Length > 0 ? kin : PersonWords.Doing(World, Texts, id), PersonWords.Job(World, Texts, id))
+                : World.TryGet<Grave>(new(id), out var stone) ? new(StoryWords.NameOn(World, Texts, id), StoryWords.Years(Texts, stone))
                 : World.TryGet<Building>(new(id), out var building) ? new(BuildingWords.Name(World, Texts, building), BuildingWords.State(World, Texts, id))
                 : new(BuildingWords.Name(World, Texts, kind.Type, kind.Builders), ""),
         };

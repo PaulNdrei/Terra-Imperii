@@ -14,7 +14,8 @@ public readonly record struct Spot(double East, double South);
 /// <param name="Pixels">Rows of red, green and blue bytes, from the north-west corner.</param>
 /// <param name="Mine">The first huts of the player.</param>
 /// <param name="Neighbor">Where another city would start, or null for a land with no room for it.</param>
-public sealed record LandPreview(int Side, IReadOnlyList<byte> Pixels, Spot Mine, Spot? Neighbor)
+/// <param name="Facts">What a player wants to know about the land around the first huts.</param>
+public sealed record LandPreview(int Side, IReadOnlyList<byte> Pixels, Spot Mine, Spot? Neighbor, IReadOnlyList<LandFact> Facts)
 {
     /// <summary>
     /// Makes the real land, so the picture never promises something else. It takes about half a second. The place of the
@@ -28,6 +29,6 @@ public sealed record LandPreview(int Side, IReadOnlyList<byte> Pixels, Spot Mine
         var land = world.All<Land>()[0].Component;
         Spot At(Position place) => new((double)place.X / (land.Columns * Land.CellSize), (double)place.Z / (land.Rows * Land.CellSize));
         var side = Math.Min(most, land.Columns);
-        return new(side, LandPainter.Paint(world, side), At(land.Start), world.All<City>() is [var (_, city), ..] ? At(city.Middle) : null);
+        return new(side, LandPainter.Paint(world, side), At(land.Start), world.All<City>() is [var (_, city), ..] ? At(city.Middle) : null, LandFact.Of(world));
     }
 }

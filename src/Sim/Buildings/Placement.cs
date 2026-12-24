@@ -119,9 +119,19 @@ public static class Placement
 
     private static Refusal Problem(World world, Building building, Entity entity, Building other)
     {
-        if (Overlap(building, other))
+        // A road over a canal is a small bridge.
+        if (Overlap(building, other) && (building.Type, other.Type) is not ((BuildingType.Road, BuildingType.Canal) or (BuildingType.Canal, BuildingType.Road)))
         {
             return Refusal.SomethingInTheWay;
+        }
+        // Nobody wants to wade to a door.
+        if (building.Type == BuildingType.Canal && !other.Kind.Open && building.Covers(other.Entrance))
+        {
+            return Refusal.BlocksAnEntrance;
+        }
+        if (other.Type == BuildingType.Canal && !building.Kind.Open && other.Covers(building.Entrance))
+        {
+            return Refusal.NoWayIn;
         }
         if (!other.Kind.Open && !building.Kind.Open)
         {

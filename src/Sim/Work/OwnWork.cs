@@ -130,7 +130,7 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         for (var i = 0; i < field.Cells.Count; i++)
         {
             var entity = field.Plot(i);
-            var stage = world.Get<Plot>(entity).Stage(world.Now);
+            var stage = world.Get<Plot>(entity).Stage(world);
             var reap = stage == PlotStage.Ripe && canReap;
             if ((!reap && (stage != PlotStage.Bare || isWinter || hands.Load != Good.None)) || ledger.Claims(entity.Id) > 0)
             {

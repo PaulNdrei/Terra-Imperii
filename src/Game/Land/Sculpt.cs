@@ -8,7 +8,13 @@ namespace Terra.Game.Land;
 /// </summary>
 internal sealed class Sculpt
 {
-    private static readonly (Vector3[] Points, int[] Faces)[] Balls = [Ball(0), Ball(1), Ball(2)];
+    private static readonly (Vector3[] Points, int[] Faces)[] Balls = [Ball(0), Ball(1), Ball(2), Peaks(5), Peaks(3)];
+
+    /// <summary>The detail of a ball with only ten faces, for a crown that is a few pixels high.</summary>
+    public const int Gem = 3;
+
+    /// <summary>The detail of a ball with only six faces.</summary>
+    public const int Chip = 4;
 
     private readonly List<Vector3> _points = [];
     private readonly List<Vector3> _normals = [];
@@ -155,6 +161,21 @@ internal sealed class Sculpt
         var mesh = new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
         return mesh;
+    }
+
+    // Two pyramids with one base.
+    private static (Vector3[] Points, int[] Faces) Peaks(int sides)
+    {
+        List<Vector3> points = [Vector3.Up, Vector3.Down];
+        List<int> faces = [];
+        for (var i = 0; i < sides; i++)
+        {
+            var turn = Mathf.Tau * i / sides;
+            points.Add(new(Mathf.Cos(turn), 0, Mathf.Sin(turn)));
+            var (one, next) = (2 + i, 2 + ((i + 1) % sides));
+            faces.AddRange([0, one, next, 1, next, one]);
+        }
+        return ([.. points], [.. faces]);
     }
 
     // A ball of 20 equal triangles. Each level of detail cuts a triangle into four.

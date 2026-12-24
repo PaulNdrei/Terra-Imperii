@@ -33,24 +33,6 @@ internal static class Patch
         List<Vector3> places = [];
         List<Color> colors = [];
         List<int> faces = [];
-        float Value(float x, float z)
-        {
-            var (column, row) = (Mathf.FloorToInt(x / Cell), Mathf.FloorToInt(z / Cell));
-            var sum = 0f;
-            for (var r = row - 1; r <= row + 1; r++)
-            {
-                for (var c = column - 1; c <= column + 1; c++)
-                {
-                    if (inside.Contains(new(c, r)))
-                    {
-                        var apart = new Vector2((x / Cell) - c - 0.5f, (z / Cell) - r - 0.5f).Length() / spread;
-                        var near = Mathf.Max(0, 1 - (apart * apart));
-                        sum += near * near;
-                    }
-                }
-            }
-            return sum;
-        }
         int Point(int column, int row)
         {
             if (points.TryGetValue((column, row), out var known))
@@ -58,7 +40,7 @@ internal static class Patch
                 return known;
             }
             var (x, z) = (column * Cell / steps, row * Cell / steps);
-            var value = Value(x, z);
+            var value = Value(inside, spread, x, z);
             var high = lift + (bump?.Invoke(x, z, value) ?? 0);
             // At the border it goes into the ground, so nobody sees an edge in the air.
             places.Add(new(x, land.HeightAt(x, z) + (high * Mathf.SmoothStep(Border * 0.5f, Border * 1.2f, value)), z));
@@ -82,6 +64,34 @@ internal static class Patch
             }
         }
         return Build(places, colors, faces);
+    }
+
+    /// <summary>The cells that the surface covers: the ones of the shape, and each small hole that it closes.</summary>
+    public static IEnumerable<Cell> Covered(IReadOnlyCollection<Cell> cells, float spread)
+    {
+        var inside = cells.ToHashSet();
+        return cells.SelectMany(Around).Distinct()
+            .Where(cell => inside.Contains(cell) || Value(inside, spread, (cell.C + 0.5f) * Cell, (cell.R + 0.5f) * Cell) > Border);
+    }
+
+    // How far a place is inside the shape. The surface shows from the value of the border.
+    private static float Value(HashSet<Cell> inside, float spread, float x, float z)
+    {
+        var (column, row) = (Mathf.FloorToInt(x / Cell), Mathf.FloorToInt(z / Cell));
+        var sum = 0f;
+        for (var r = row - 1; r <= row + 1; r++)
+        {
+            for (var c = column - 1; c <= column + 1; c++)
+            {
+                if (inside.Contains(new(c, r)))
+                {
+                    var apart = new Vector2((x / Cell) - c - 0.5f, (z / Cell) - r - 0.5f).Length() / spread;
+                    var near = Mathf.Max(0, 1 - (apart * apart));
+                    sum += near * near;
+                }
+            }
+        }
+        return sum;
     }
 
     public static IEnumerable<Cell> Around(Cell cell)

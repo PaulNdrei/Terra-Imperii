@@ -1,0 +1,101 @@
+using System.Collections;
+using Terra.Sim.Buildings;
+using Terra.Sim.Goods;
+using Terra.Sim.Pastimes;
+
+namespace Terra.Sim.Civilizations;
+
+/// <summary>
+/// What a people builds. An entry can change the shared row of <see cref="BuildingKinds"/>: the site, the cost, the jobs
+/// or the recipe. A building that is not here does not exist for them.
+/// </summary>
+public sealed class BuildingList : IEnumerable<BuildingType>
+{
+    private readonly Dictionary<BuildingType, BuildingKind> _kinds = [];
+
+    public void Add(BuildingType type) => _kinds.Add(type, BuildingKinds.Shared(type));
+
+    public void Add(BuildingType type, Func<BuildingKind, BuildingKind> change) => _kinds.Add(type, change(BuildingKinds.Shared(type)));
+
+    public IEnumerator<BuildingType> GetEnumerator() => _kinds.Keys.Order().GetEnumerator();
+
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+    internal BuildingKind? Find(BuildingType type) => _kinds.GetValueOrDefault(type);
+}
+
+/// <summary>One people as the rules see it. It is data: its look and its words are in <c>Terra.Play.Civilizations</c>.</summary>
+public sealed class PeopleKind
+{
+    // One row for each building, so that a question in the middle of a tick makes no new record.
+    private readonly BuildingKind[] _kinds;
+    private readonly bool[] _builds;
+
+    /// <param name="buildings">Everything that these people build.</param>
+    /// <param name="towns">The names of the towns that can be a neighbor.</param>
+    public PeopleKind(BuildingList buildings, IReadOnlyList<string> towns)
+    {
+        var types = Enum.GetValues<BuildingType>();
+        _builds = [.. types.Select(type => buildings.Find(type) is not null)];
+        _kinds = [.. types.Select(type => buildings.Find(type) ?? BuildingKinds.Shared(type))];
+        (Buildings, Towns) = ([.. buildings], towns);
+        FoodChain = Chain(Maker(Good.Bread) is null ? Good.Grain : Good.Bread);
+    }
+
+    /// <summary>In the order of the types.</summary>
+    public IReadOnlyList<BuildingType> Buildings { get; }
+
+    public IReadOnlyList<string> Towns { get; }
+
+    /// <summary>Where they go in their free time.</summary>
+    public IReadOnlyList<Pastime> Pastimes { get; init; } = PastimeKinds.Shared;
+
+    /// <summary>
+    /// The workplaces between the field and the meal, such as the farm, the mill and the bakery. The last one makes the
+    /// food. The well is not one of them, because each city needs it for its people.
+    /// </summary>
+    public IReadOnlyList<BuildingType> FoodChain { get; }
+
+    public bool Builds(BuildingType type) => _builds[(int)type];
+
+    /// <summary>
+    /// The numbers of a building as these people make it. For one that they never build, it is the shared row, so that a
+    /// plan on the screen still has a size when the rules refuse it.
+    /// </summary>
+    public BuildingKind Of(BuildingType type) => _kinds[(int)type];
+
+    /// <summary>The first workplace that makes the good, or null.</summary>
+    public BuildingType? Maker(Good good) => Buildings.Select(type => (BuildingType?)type).FirstOrDefault(type => Makes(Of(type!.Value), good));
+
+    /// <summary>They eat, drink or wear it, work with it or build with it. The flour of another people is worth nothing to them.</summary>
+    public bool Uses(Good good) => good is Good.Bread or Good.Grain or Good.Water or Good.Tool
+        || (good == Good.Clothes && Maker(good) is not null)
+        || Buildings.Any(type => Of(type) is var kind && (kind.Cost[good] > 0 || kind.Recipe?.In[good] > 0));
+
+    private static bool Makes(BuildingKind kind, Good good) => kind.Recipe?.Out == good || kind.Gathers == good;
+
+    // The makers of the good and of all that it needs, the first work first.
+    private List<BuildingType> Chain(Good good)
+    {
+        List<BuildingType> chain = [];
+        List<Good> seen = [Good.Water];
+        void Follow(Good wanted)
+        {
+            if (seen.Contains(wanted) || Maker(wanted) is not { } maker)
+            {
+                return;
+            }
+            seen.Add(wanted);
+            foreach (var need in GoodKinds.All)
+            {
+                if (Of(maker).Recipe?.In[need] > 0)
+                {
+                    Follow(need);
+                }
+            }
+            chain.Add(maker);
+        }
+        Follow(good);
+        return chain;
+    }
+}

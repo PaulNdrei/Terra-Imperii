@@ -1,60 +1,20 @@
 """Stand, walk, rest and feel. Many of these begin with a clip of the Universal Animation Library."""
 
+from dataclasses import replace
+
 import numpy as np
 
 from kit.clip import blend, library, make
 from kit.keys import Tracks, wave
 from kit.pose import BALL, Pose
 from kit.skeleton import SCALE
-from kit.turns import around, back, euler, times, turned
+from kit.turns import around, euler, times, turned
 
-STRIDE = 1.3 * SCALE  # metres in one turn of the walks of the library
+from .gait import RUNS, STEP, WALKS, brisk, run, turn_chest, walk
+from .stand import SEATS, STANDS, fold, sit, stand, talk
+
 RUN = 4.911 * SCALE
-FORWARD, UP = np.array((0, -1.0, 0)), np.array((0, 0, 1.0))
-
-
-def relax(pose, narrow=0.62, arms=9.0):
-    """The library stands like a hero. This puts the feet and the arms nearer to the body."""
-    ankles = {side: (pose.place("Foot" + side), pose["Foot" + side].copy(), pose["Toes" + side].copy()) for side in "LR"}
-    for side, sign in (("L", 1), ("R", -1)):
-        ankle, foot, toes = ankles[side]
-        inside = around(UP, -14 * sign * (1 - narrow) / 0.4)
-        ankle = ankle * (narrow, 1, 1)
-        foot, toes = times(inside, foot), times(inside, toes)
-        pose.leg(side, ankle, turned(foot, FORWARD) + FORWARD * 0.4, foot, toes)
-        lower_arms(pose, side, arms)
-    head_up(pose)
-
-
-def head_up(pose, degrees=8):
-    """The people of the library look at the ground, and that looks sad."""
-    lift = around((1, 0, 0), -degrees)
-    pose["Head"] = times(times(pose["Chest"], times(lift, back(pose["Chest"]))), pose["Head"])
-    pose["Neck"] = times(times(pose["Chest"], times(around((1, 0, 0), -degrees / 2), back(pose["Chest"]))), pose["Neck"])
-
-
-def lower_arms(pose, side, degrees):
-    sign = 1 if side == "L" else -1
-    turn = times(pose["Chest"], times(around((0, 1, 0), degrees * sign), back(pose["Chest"])))
-    for bone in ("UpperArm", "LowerArm", "Hand", "Fingers"):
-        pose[bone + side] = times(turn, pose[bone + side])
-
-
-def longer(pose, share):
-    """Longer steps: the feet go farther to the front and to the back."""
-    for side in "LR":
-        ankle, ball = pose.place("Foot" + side), pose.place("Toes" + side)
-        foot, toes = pose["Foot" + side].copy(), pose["Toes" + side].copy()
-        ankle[1] += (ball[1] - BALL[1]) * (share - 1)
-        pose.leg(side, ankle, FORWARD, foot, toes)
-
-
-def _walk(pose, _):
-    pose.hips[2] -= 0.018
-    head_up(pose)
-    longer(pose, 1.18)
-    for side in "LR":
-        lower_arms(pose, side, 7)
+UP = np.array((0, 0, 1.0))
 
 
 def carry_arms(pose, sway=0.0):
@@ -96,86 +56,75 @@ def _with(base, seconds, change):
 
 def lean(pose, side=0.0, bend=0.0):
     """Turns the back and the arms, and leaves the legs."""
-    turn = euler(bend, 0, side)
-    for name in ("Spine", "Chest", "Neck", "Head", *(b + s for s in "LR" for b in ("Shoulder", "UpperArm", "LowerArm", "Hand", "Fingers"))):
-        pose[name] = times(turn if name != "Spine" else euler(bend / 2, 0, side / 2), pose[name])
+    turn_chest(pose, times(euler(bend, 0, side), pose["Chest"]))
 
 
-def walks():
+def _loaded(gait):
+    """The walk of a person with a load: the same feet and hips, with a quiet back that does not bend."""
+    return replace(gait, step=gait.step * 0.94, tall=max(gait.tall, 6), shoulders=gait.shoulders * 0.3, turn=gait.turn * 0.6, rock=gait.rock * 0.6, sway=gait.sway * 0.8, drop=gait.drop * 0.6)
+
+
+def _carrying(way):
+    """The same way to go with each thing that a person carries: nothing, a long tool, and a load on the shoulder or in the arms."""
+
+    def tool(pose, share):
+        way(pose, share)
+        tool_on_shoulder(pose)
+
     def shoulder(pose, share):
-        _walk(pose, share)
+        way(pose, share)
         lean(pose, side=4, bend=3)
         carry_shoulder(pose)
 
-    def tool(pose, share):
-        _walk(pose, share)
-        tool_on_shoulder(pose)
-
     def arms(pose, share):
-        longer(pose, 1.05)
-        lean(pose, bend=5)
-        pose.head(-3, 0)
+        way(pose, share)
         carry_arms(pose, 0.006 * wave(share, 1, 2))
+        pose.head(-1, 0)
 
-    def run(pose, _):
-        longer(pose, 0.6)
-        for side in "LR":
-            lower_arms(pose, side, 10)
+    return tool, shoulder, arms
 
-    seconds = 1.33
-    stride = STRIDE * 1.18
-    return [
-        make("Walk", seconds, _with("Walk_Loop", seconds, _walk), stride=stride),
-        make("WalkTool", seconds, _with("Walk_Loop", seconds, tool), stride=stride),
-        make("CarryShoulder", seconds, _with("Walk_Loop", seconds, shoulder), stride=stride),
-        make("CarryArms", 1.6, _with("Walk_Carry_Loop", 1.6, arms), stride=STRIDE * 1.05),
-        make("Run", 0.72, _with("Jog_Fwd_Loop", 0.72, run), stride=RUN * 0.6),
-    ]
+
+def walks():
+    clips = []
+    for who, gait in WALKS.items():
+        # The seconds give each pose a moment of the library, so that no foot is between two of them.
+        for start, seconds, row in (("", 40 / 30, gait), ("Brisk", 20 / 30, brisk(gait))):
+            loaded = _loaded(row)
+            tool, _, _ = _carrying(walk(row))
+            _, shoulder, arms = _carrying(walk(loaded))
+            for name, change, ours in (("Walk", walk(row), row), ("WalkTool", tool, row), ("CarryShoulder", shoulder, loaded), ("CarryArms", arms, loaded)):
+                clips.append(make(start + name, seconds, _with("Walk_Loop", seconds, change), stride=STEP * ours.ground).of(who))
+    return clips + [make("Run", 0.72, _with("Jog_Fwd_Loop", 0.72, run(gait)), stride=RUN * gait.step).of(who) for who, gait in RUNS.items()]
 
 
 def idles():
-    def stand(pose, share):
-        relax(pose)
-        look = 7 * wave(share, 1) + 4 * wave(share, 1, 2, 0.2)
-        pose["Head"] = times(around(UP, look), pose["Head"])
+    def holding(who, change):
+        def held(pose, share):
+            stand(who)(pose, share)
+            change(pose)
 
-    def fold(pose, _):
-        relax(pose, arms=0)
+        return _with("Idle_Loop", 3.0, held)
 
-    def talk(pose, _):
-        relax(pose, arms=4)
-
-    def with_arms(pose, share):
-        stand(pose, share)
-        lean(pose, bend=-4)
-        carry_arms(pose)
-
-    def with_tool(pose, share):
-        stand(pose, share)
-        tool_on_shoulder(pose)
-
-    def with_shoulder(pose, share):
-        stand(pose, share)
+    def shoulder(pose):
         lean(pose, side=4)
         carry_shoulder(pose)
 
-    return [
-        make("Idle", 3.0, _with("Idle_Loop", 3.0, stand)),
-        make("IdleFold", 3.0, _with("Idle_FoldArms_Loop", 3.0, fold)),
-        make("Talk", 2.93, _with("Idle_Talking_Loop", 2.93, talk)),
-        make("IdleTool", 3.0, _with("Idle_Loop", 3.0, with_tool)),
-        make("HoldArms", 3.0, _with("Idle_Loop", 3.0, with_arms)),
-        make("HoldShoulder", 3.0, _with("Idle_Loop", 3.0, with_shoulder)),
-    ]
+    def shield(pose):
+        """The left arm holds a large shield beside the body, in each stand and each walk."""
+        pose.hold("L", pose.on("Chest", (0.355, -0.08, 0.80)), turned(pose["Chest"], (0, -1, 0)), reach=turned(pose["Chest"], (0.05, 0, -1)), elbow=turned(pose["Chest"], (0.6, 1, -0.2)))
+
+    clips = []
+    for who in STANDS:
+        clips.append(make("Idle", 3.0, _with("Idle_Loop", 3.0, stand(who))).of(who))
+        clips.append(make("IdleFold", 3.0, _with("Idle_FoldArms_Loop" if who == "Man" else "Idle_Loop", 3.0, fold(who))).of(who))
+        clips.append(make("Talk", 2.93, _with("Idle_Talking_Loop", 2.93, talk(who))).of(who))
+        for name, change in (("IdleTool", tool_on_shoulder), ("HoldArms", carry_arms), ("HoldShoulder", shoulder)):
+            clips.append(make(name, 3.0, holding(who, change)).of(who))
+    return [*clips, make("ShieldArm", 0.1, holding("Man", shield))]
 
 
 def sitting():
     sit_at, _ = library("Sitting_Idle_Loop", 3.0, lambda pose, _: None)
-
-    def sit(t):
-        pose = sit_at(t)
-        pose["Head"] = times(around(UP, 8 * wave(t, 3)), pose["Head"])
-        return pose
 
     k = Tracks(2.8, True, up=[(0.0, 0.0), (0.35, 0.0), (0.95, 1.0), (1.45, 1.0), (2.05, 0.0)], bow=[(0.3, 2), (0.95, 9), (1.45, 7), (2.1, 2)])
 
@@ -191,7 +140,7 @@ def sitting():
         pose.hold("R", spot, axis, reach=turned(chest, (0.45, -0.65, 0.5)), elbow=turned(chest, (-0.6, 0.2, -1)), curl=80)
         return pose
 
-    return [make("Sit", 3.0, sit), make("Eat", 2.8, eat)]
+    return [*(make("Sit", 3.0, _with("Sitting_Idle_Loop", 3.0, sit(who))).of(who) for who in SEATS), make("Eat", 2.8, eat)]
 
 
 def _lying(t):
@@ -300,7 +249,7 @@ def die():
         pose = fall_at(t)
         if t < 0.3:
             relaxed = fall_at(t)
-            relax(relaxed)
+            stand("Man")(relaxed, 0)
             pose = blend(relaxed, pose, t / 0.3)
         return pose
 

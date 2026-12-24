@@ -49,7 +49,7 @@ public sealed class TwoCityTests
     public void The_goals_hints_and_remarks_do_not_see_the_buildings_of_a_neighbor()
     {
         var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60)]);
-        var well = Goals.Steps.ToList().FindIndex(goal => goal.Name == "Mill");
+        var well = Goals.Steps(town.World).ToList().FindIndex(goal => goal.Name == "Mill");
         town.Building(BuildingType.Mill, 80, 40).For(town, city);
         town.Building(BuildingType.WoodCamp, 70, 40).For(town, city);
         Assert.False(Goals.IsDone(town.World, well));

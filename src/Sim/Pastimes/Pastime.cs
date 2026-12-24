@@ -28,23 +28,19 @@ public sealed record Pastime(BuildingType At, Deed Deed, int Weight)
 }
 
 /// <summary>
-/// Where the people of each civilization go when they are free. A theater or a bath is one more row here, with its
-/// movement and its places in the model.
+/// Where people go when they are free. A people with a place of its own, such as a theater or a bath, gives an own list
+/// in its file of <c>Civilizations/Peoples</c>, with the movement and the places in the model.
 /// </summary>
 public static class PastimeKinds
 {
-    private static readonly Pastime[] Shared =
+    public static IReadOnlyList<Pastime> Shared { get; } =
     [
         new(BuildingType.Market, Deed.Browse, 4) { Places = 12, Hosts = 4, Joy = 10, Cause = MoodCause.Market, FarCause = MoodCause.MarketFar },
         new(BuildingType.Temple, Deed.Pray, 3) { Places = 9, Joy = 15, Cause = MoodCause.Temple, FarCause = MoodCause.TempleFar },
         new(BuildingType.Well, Deed.Talk, 2),
     ];
 
-    public static IReadOnlyList<Pastime> Of(Civilization civilization) => civilization switch
-    {
-        Civilization.Rome or Civilization.Egypt => Shared,
-        _ => throw new ArgumentOutOfRangeException(nameof(civilization), civilization, "Its people have no place to go."),
-    };
+    public static IReadOnlyList<Pastime> Of(Civilization civilization) => PeopleKinds.Of(civilization).Pastimes;
 
     /// <summary>What visitors do inside this building, or null when nobody visits it.</summary>
     public static Pastime? In(Civilization civilization, BuildingType type)

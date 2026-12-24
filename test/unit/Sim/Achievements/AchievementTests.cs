@@ -244,7 +244,7 @@ public sealed class AchievementTests
     [Fact]
     public void The_city_of_a_neighbor_earns_nothing_for_the_player()
     {
-        var world = NewGame.Create(12, []);
+        var world = NewGame.Create(GameChoices.Land(12), []);
         var before = AchievementKinds.All.Select(kind => kind.Look(world)).ToArray();
         var city = world.Create();
         world.Set(city, new City("Gabii", new(0, 0)));
@@ -275,7 +275,7 @@ public sealed class AchievementTests
     [Fact]
     public void A_new_village_reaches_its_first_three_achievements_with_normal_play()
     {
-        var world = NewGame.Create(12, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(12), GameRules.Systems());
         var start = Cell.Of(world.All<Land>()[0].Component.Start);
         foreach (var type in (BuildingType[])[BuildingType.WoodCamp, BuildingType.Well, BuildingType.Hut, BuildingType.Mill, BuildingType.Bakery])
         {
@@ -293,7 +293,7 @@ public sealed class AchievementTests
     private static PlaceBuilding Near(World world, Cell start, BuildingType type) =>
         Enumerable.Range(6, 60).SelectMany(ring => Enumerable.Range(-ring, (2 * ring) + 1)
                 .SelectMany(along => (Cell[])[new(start.C + along, start.R + ring), new(start.C + ring, start.R + along), new(start.C - ring, start.R + along)]))
-            .Where(cell => Placement.Check(world, new(type, cell.C, cell.R, 0)) == Refusal.None)
+            .Where(cell => Placement.Check(world, new(type, cell.C, cell.R, 0), Ownership.FirstCity) == Refusal.None)
             .Select(cell => new PlaceBuilding(type, cell.C, cell.R, 0)).First();
 
     private static string Here([CallerFilePath] string here = "") => here;

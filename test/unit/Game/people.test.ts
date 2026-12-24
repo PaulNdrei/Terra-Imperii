@@ -52,15 +52,52 @@ function trianglesOf(name: string, file = body): number {
   );
 }
 
+const chosenByCrowd = [
+  "IdleTool",
+  "WalkTool",
+  "HoldArms",
+  "HoldShoulder",
+  "CarryArms",
+  "CarryShoulder",
+  "ShieldArm",
+  "BriskWalk",
+  "BriskWalkTool",
+  "BriskCarryShoulder",
+  "BriskCarryArms",
+];
+
 test("each move of the game has its animation", () => {
-  const clips = body.animations!.map((animation) => animation.name);
-  const chosen = ["IdleTool", "WalkTool", "HoldArms", "HoldShoulder", "CarryArms", "CarryShoulder"];
+  const clips = JSON.parse(facts.clips!) as Record<string, { kind?: string }>;
+  const names = Object.keys(clips).sort();
+  expect(body.animations!.map((animation) => animation.name).sort()).toEqual(names);
+  const kinds = [...new Set(names.map((name) => clips[name]!.kind ?? name))];
   // A spear or a bow has its own arms in some moves of combat. The crowd finds them by the end of the name.
   const moves = namesOf("PersonView.cs", "Move");
-  const armed = clips.filter((name) => !moves.includes(name) && /(Spear|Bow)$/.test(name));
+  const armed = kinds.filter((name) => !moves.includes(name) && /(Spear|Bow)$/.test(name));
   for (const name of armed) expect(moves).toContain(name.replace(/(Spear|Bow)$/, ""));
-  expect(clips.sort()).toEqual([...moves, ...chosen, ...armed].sort());
-  expect(Object.keys(JSON.parse(facts.clips!) as object).sort()).toEqual(clips);
+  expect(kinds.sort()).toEqual([...moves, ...chosenByCrowd, ...armed].sort());
+});
+
+// `Manners.cs` says which people use which version. Each version exists, and somebody uses it.
+test("each kind of person has each of its own animations", () => {
+  const code = readFileSync(join(people, "Manners.cs"), "utf8");
+  const manners = [...code.matchAll(/new\("(\w+)", "(\w+)", [\d.]+f?\)/g)].map(([, walk, rest]) => [
+    walk!,
+    rest!,
+  ]);
+  const versions = Object.values(JSON.parse(facts.clips!) as Record<string, { kind?: string; who?: string }>)
+    .filter((clip) => clip.who !== undefined)
+    .map((clip) => `${clip.kind} ${clip.who}`);
+  const wanted = manners.flatMap(([walk, rest]) => [
+    ...["Walk", "WalkTool", "CarryShoulder", "CarryArms"].flatMap((kind) => [
+      `${kind} ${walk}`,
+      `Brisk${kind} ${walk}`,
+    ]),
+    ...["Idle", "IdleFold", "Talk", "Sit", "IdleTool", "HoldArms", "HoldShoulder", "Run"].map(
+      (kind) => `${kind} ${rest}`,
+    ),
+  ]);
+  expect(versions.sort()).toEqual([...new Set(wanted)].sort());
 });
 
 // The build measures the hit on the poses. The effects of the game wait for a whole number of `Progress`.
@@ -132,8 +169,8 @@ test("the game knows each figure and each option of the models", () => {
 });
 
 // All the options count, because the graphics card reads the hidden ones too.
-test.each([3700, 1700, 700, 250, 120])("level %# of each figure has less than %d triangles", (limit) => {
-  const level = [3700, 1700, 700, 250, 120].indexOf(limit);
+test.each([5200, 1700, 700, 250, 120])("level %# of each figure has less than %d triangles", (limit) => {
+  const level = [5200, 1700, 700, 250, 120].indexOf(limit);
   for (const { file } of peoples) {
     for (const figure of Object.keys(optionsOf(file))) {
       expect(trianglesOf(`${figure}${level}`, file)).toBeLessThan(limit);

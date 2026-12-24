@@ -44,13 +44,13 @@ window.spanish = {
   "together.alt": "Un pueblo con los nombres de dos jugadores, Livia y Marcus, en la barra de arriba",
   "land.title": "Una tierra viva",
   "land.text":
-    "Los ciervos se acercan al borde del bosque, los pájaros salen de los árboles y los peces saltan en el río.",
+    "Los ciervos se acercan al borde del bosque, los pájaros salen de los árboles y los peces saltan en el río. El árbol que cortas cruje, se inclina y cae, y con los años el bosque vuelve a crecer.",
   "land.alt": "Unos ciervos comen al borde de un bosque, junto al río",
   "places.title": "Empieza en lugares de verdad",
   "places.text":
-    "Funda tu ciudad junto al Tíber, al pie de la Acrópolis o del Vesubio, en el golfo de Túnez o donde el Nilo llega al mar. O elige una tierra nueva que nadie conoce todavía.",
+    "Funda tu ciudad junto al Tíber, al pie de la Acrópolis o del Vesubio, en el golfo de Túnez o donde el Nilo llega al mar. O elige una tierra nueva que nadie conoce todavía. El mapa enseña dónde empezáis tú y tu vecino, y tú decides si alguien vive a tu lado.",
   "places.alt":
-    "La página de una ciudad nueva, con seis tarjetas. Cada una muestra una tierra desde arriba: una nueva, Lacio, Alejandría, Atenas, Cartago y Nápoles.",
+    "La página de una partida nueva. A la izquierda hay seis tierras: una nueva, Lacio, Alejandría, Atenas, Cartago y Nápoles. Un mapa grande de Atenas enseña con banderas dónde empezáis tú y tu vecino. A la derecha eliges a tu vecino.",
   "visitor.title": "Alguien llama a la puerta",
   "visitor.text":
     "Un mensajero llega a pie desde el pueblo vecino y tú eliges la respuesta. Hazte su amigo, comercia o manda regalos. Pero no olvidan una casa en sus tierras.",

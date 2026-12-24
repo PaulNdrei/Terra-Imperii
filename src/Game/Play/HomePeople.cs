@@ -64,7 +64,7 @@ internal sealed class HomePeople(GameClock clock, CityView city)
         var seat = deed == Deed.Sleep ? null : HomePlaces.Seat(home.Model, _seats.GetValueOrDefault(person.Id));
         var (spot, motion) = seat is { } stool ? (stool, deed == Deed.Eat ? People.Move.Eat : People.Move.Sit)
             : deed is Deed.Sleep or Deed.Rest ? (HomePlaces.Bed(home.Model, _beds.GetValueOrDefault(person.Id)), People.Move.Sleep)
-            : (home.Model.Work(0), PeopleView.MotionOf(deed));
+            : (home.Model.Work(0), Motions.Of(deed));
         return (home.Transform * spot, motion);
     }
 

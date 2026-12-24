@@ -33,9 +33,10 @@ internal sealed partial class SaveRow : HBoxContainer
         {
             words.AddChild(Style.Paragraph(SaveWords.Problem(texts, problem), 300, 14, Style.Bad));
         }
-        else if (save.Kind == SaveKind.Auto)
+        else
         {
-            words.AddChild(Style.Text(texts["saves.auto"], 14, Style.SoftInk));
+            string[] more = [save.Header is { } game ? SaveWords.Game(texts, game) : "", save.Kind == SaveKind.Auto ? texts["saves.auto"] : ""];
+            words.AddChild(Style.Text(string.Join(" · ", more.Where(part => part.Length > 0)), 14, Style.SoftInk));
         }
         words.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         var inside = Style.Row(14, Picture(save.Picture, new(PictureWidth, Height - 12)), words);

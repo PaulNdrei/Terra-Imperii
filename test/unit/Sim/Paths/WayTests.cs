@@ -1,5 +1,6 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
@@ -346,7 +347,7 @@ public sealed class WayTests
             {
                 var type = round % 2 == 0 ? BuildingType.Store : BuildingType.Road;
                 var (c, r) = (random.Next(58), random.Next(58));
-                if (Placement.Check(town.World, new(type, c, r, 0)) == Refusal.None)
+                if (Placement.Check(town.World, new(type, c, r, 0), Ownership.FirstCity) == Refusal.None)
                 {
                     built.Add(town.Building(type, c, r));
                 }

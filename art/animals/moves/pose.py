@@ -4,11 +4,12 @@ The turn of a bone is the difference with the rest pose, in the world, as for th
 the front down, and a leg that hangs goes to the back.
 """
 
+import math
+
 import numpy as np
 
 from kit.turns import NONE, around, euler, times, toward, turned, unit
 
-LEFT = np.array((1.0, 0, 0))
 LEGS = ("FL", "FR", "HL", "HR")
 # How each joint shares the fold of a leg. In the front, the elbow brings the lower leg to the front. In the back, the
 # knee and the hock always fold together.
@@ -17,7 +18,8 @@ LEAST, MOST = -42.0, 125.0  # degrees
 
 
 def pitch(degrees):
-    return around(LEFT, degrees)
+    half = math.radians(degrees) / 2
+    return np.array((math.cos(half), math.sin(half), 0.0, 0.0))
 
 
 class Skeleton:

@@ -16,14 +16,17 @@ public static class Reach
         if (world.TryGet<Building>(target, out var building))
         {
             var cell = Cell.Of(from);
-            return cell == building.Entrance || building.Covers(cell);
+            return cell == building.Entrance || Covers(building, cell);
         }
         return world.TryGet<Position>(target, out var place)
             && (Near(from, place, Arm) || (Cell.Of(from) is var here && here != Cell.Of(place) && here == Beside(world, place)));
     }
 
     public static bool Inside(World world, Position from, Entity target) =>
-        world.TryGet<Building>(target, out var building) && building.Covers(Cell.Of(from));
+        world.TryGet<Building>(target, out var building) && Covers(building, Cell.Of(from));
+
+    // Who works on a bridge stands on its bank. Over the water, a person would keep it from closing.
+    private static bool Covers(Building building, Cell cell) => building.Covers(cell) && !Crossings.IsOver(building, cell);
 
     public static bool Near(Position a, Position b, int distance)
     {
@@ -42,9 +45,18 @@ public static class Reach
         var cell = Cell.Of(place);
         foreach (var (_, building) in world.All<Building>())
         {
-            if (!building.Kind.Open && building.Covers(cell))
+            if (!building.Covers(cell))
+            {
+                continue;
+            }
+            if (!building.Kind.Open)
             {
                 return building.Entrance.Center;
+            }
+            // Below the floor of a bridge is water. Nobody could reach the goods there.
+            if (Crossings.IsOver(building, cell))
+            {
+                return Crossings.Mouths(building).MinBy(mouth => Math.Abs(mouth.C - cell.C) + Math.Abs(mouth.R - cell.R)).Center;
             }
         }
         var open = Beside(world, place);
@@ -82,6 +94,14 @@ public static class Reach
         return new(
             (cell.C * Land.CellSize) + middle + ((((person.Id * 7) % 9) - 4) * 180),
             (cell.R * Land.CellSize) + middle + ((((person.Id * 5) % 9) - 4) * 180));
+    }
+
+    /// <summary>On a narrow floor, everybody keeps to the right. So two people who meet can pass.</summary>
+    internal static Position Lane(Cell from, Cell to, Entity person)
+    {
+        var aside = 350 + (person.Id * 7 % 4 * 70);
+        var middle = to.Center;
+        return new(middle.X - ((to.R - from.R) * aside), middle.Z + ((to.C - from.C) * aside));
     }
 
     /// <summary>The place of a person inside a building.</summary>

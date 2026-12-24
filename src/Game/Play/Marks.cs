@@ -100,7 +100,7 @@ internal sealed partial class Marks : Node3D
     private void Outlines(HashSet<int> active)
     {
         var doomed = Terra.Play.Build.Waiting.Demolitions(_play.Clock.Waiting);
-        var wanted = _play.Selection.Items.Append(Hover).Concat(doomed).Where(_play.City.Views.ContainsKey).ToHashSet();
+        var wanted = _play.Selection.Items.Append(Hover).Concat(doomed).Where(id => _play.City.Views.ContainsKey(id) || _play.City.Bridges.ContainsKey(id)).ToHashSet();
         foreach (var gone in _outlines.Keys.Where(id => !wanted.Contains(id)).ToList())
         {
             _outlines[gone].QueueFree();
@@ -110,7 +110,7 @@ internal sealed partial class Marks : Node3D
         {
             if (!_outlines.TryGetValue(id, out var outline))
             {
-                outline = new MeshInstance3D { Mesh = Outline(_play.City.Views[id]), MaterialOverride = _band };
+                outline = new MeshInstance3D { Mesh = _play.City.Views.TryGetValue(id, out var view) ? Outline(view.Model.Ground, view.Transform, _land.SurfaceAt) : Outline(_play.City.Bridges[id]), MaterialOverride = _band };
                 _outlines[id] = outline;
                 AddChild(outline);
             }
@@ -151,12 +151,22 @@ internal sealed partial class Marks : Node3D
 
     private static ArrayMesh Quad() => Band([new(-1, 0, -1), new(-1, 0, 1)], [new(1, 0, -1), new(1, 0, 1)], [new(-1, -1), new(-1, 1)], [new(1, -1), new(1, 1)]);
 
+    // Around a bridge, the band lies on the water.
+    private ArrayMesh Outline(BridgeView bridge)
+    {
+        var (from, to) = (bridge.World(0, 0), bridge.World(0, bridge.Building.Kind.Depth * 2));
+        var ground = new Rect2(from, Vector2.Zero).Expand(to).Grow(0.9f);
+        var middle = (from + to) / 2;
+        var water = _land.WaterAt(middle.X, middle.Y);
+        return Outline(ground, Transform3D.Identity, (x, z) => Mathf.Max(_land.HeightAt(x, z), water));
+    }
+
     // A band around the site of a building, with round corners. It lies on the land.
-    private ArrayMesh Outline(BuildingView view)
+    private static ArrayMesh Outline(Rect2 site, Transform3D at, Func<float, float, float> height)
     {
         const float wide = 0.17f;
         const float round = 1.1f;
-        var ground = view.Model.Ground.Grow(0.55f);
+        var ground = site.Grow(0.55f);
         List<Vector2> path = [];
         (Vector2 Corner, float From)[] corners =
         [
@@ -181,8 +191,8 @@ internal sealed partial class Marks : Node3D
             var along = (path[(i + 1) % (path.Count - 1)] - path[(i + path.Count - 2) % (path.Count - 1)]).Normalized();
             foreach (var (side, into) in ((float, List<Vector3>)[])[(-wide, inner), (wide, outer)])
             {
-                var place = view.Transform * new Vector3(path[i].X + (along.Y * side), 0, path[i].Y - (along.X * side));
-                into.Add(place with { Y = _land.SurfaceAt(place.X, place.Z) + Lift });
+                var place = at * new Vector3(path[i].X + (along.Y * side), 0, path[i].Y - (along.X * side));
+                into.Add(place with { Y = height(place.X, place.Z) + Lift });
             }
         }
         return Band(inner, outer, [.. inner.Select(_ => new Vector2(-1, 0))], [.. outer.Select(_ => new Vector2(1, 0))]);

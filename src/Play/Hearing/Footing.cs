@@ -54,6 +54,7 @@ public static class Footings
     private static Footing Floor(Building building) => building.Type switch
     {
         BuildingType.Store when ModelNames.Of(building.Type, building.Builders) == "store" => Footing.Wood,
+        BuildingType.Footbridge => Footing.Wood,
         BuildingType.Road or BuildingType.BrickHouse or BuildingType.Temple => Footing.Paved,
         _ => Footing.Earth,
     };

@@ -208,7 +208,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "ready" => Count(entity => !world.Has<Site>(entity)) >= number,
             "stored" => world.Ours<Stock>().Where(item => Storage.IsStore(world, item.Entity)).Sum(item => item.Component.Held[Enum.Parse<Good>(parts[1])]) >= number,
             "workers" => world.Ours<Job>().Count(job => world.TryGet<Building>(new(job.Component.Workplace), out var place) && place.Type == Type() && job.Component.ByOrder) >= number,
-            _ when (Life(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
+            _ when (Life(parts, number) ?? IsCart(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
             _ => IsSaveTrue(parts[0], parts[^1], number) ?? throw new FormatException($"The robot cannot ask \"{what}\"."),
         };
     }
@@ -238,7 +238,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             return MenuButton(text);
         }
         var at = Ground(text);
-        var high = Kinds(text) is Thing.Adult ? 0.9f : Kinds(text) is Thing.Tree ? 1.5f : text.StartsWith("ground", StringComparison.Ordinal) ? 0 : 1.2f;
+        var high = Kinds(text) is Thing.Adult ? 0.9f : Kinds(text) is Thing.Tree ? 1.5f : text.StartsWith("ground", StringComparison.Ordinal) ? 0 : text == "wheels" ? 0.7f : 1.2f;
         var pixel = GetViewport().GetCamera3D().UnprojectPosition(new(at.X, land.SurfaceAt(at.X, at.Y) + high, at.Y));
         return GetViewport().GetVisibleRect().HasPoint(pixel) ? pixel : throw new InvalidOperationException($"\"{text}\" is not on the screen.");
     }
@@ -291,7 +291,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 var wish = Pair(parts[2]);
                 var draft = Demo.Near(world, Enum.Parse<BuildingType>(parts[1]), (int)wish.X, (int)wish.Y, 0) ?? throw new InvalidOperationException("Nothing fits.");
                 return new(draft.Building.Middle.X / 1000f, draft.Building.Middle.Z / 1000f);
-            case "messenger" or "theirs" or "their-place" or "their-person" or "their-tree":
+            case "messenger" or "theirs" or "their-place" or "their-person" or "their-tree" or "cart" or "wheels":
                 return Abroad(parts);
             default:
                 var type = Enum.Parse<BuildingType>(parts[0]);

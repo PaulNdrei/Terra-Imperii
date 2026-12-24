@@ -7,6 +7,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Transport;
 
 namespace Terra.Game.Interface;
 
@@ -31,9 +32,19 @@ internal sealed partial class SelectionPanel
         {
             return Card(Portrait(id), () => Texts["of", PersonWords.Name(World, Texts, id), city], () => World.Has<Citizen>(new(id)) ? PersonWords.Doing(World, Texts, id) : "");
         }
+        if (kind.Thing == Thing.Cart)
+        {
+            return Card(_studio.OfCart(), () => World.Has<Carrier>(new(id)) ? CartWords.Name(World, Texts, id) : "", () => Texts["foreign.building", city]);
+        }
         return kind.IsBuilt
             ? ForeignBuilding(World.Get<Building>(new(id)), city)
             : Card(_studio.Of(World.Get<Pile>(new(id)).Good), () => Texts["pile"], () => Texts["foreign.building", city]);
+    }
+
+    private HBoxContainer Cart(int id)
+    {
+        string Say(Func<Sim.Core.World, Texts, int, string> words) => World.Has<Carrier>(new(id)) ? words(World, Texts, id) : "";
+        return Card(_studio.OfCart(), () => Say(CartWords.Name), () => Say(CartWords.Load), Live(Style.Paragraph("", Wide, 15), () => Say(CartWords.Doing)));
     }
 
     // Their house has their picture and their word.

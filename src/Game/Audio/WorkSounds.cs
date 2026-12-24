@@ -74,7 +74,7 @@ public static class WorkSounds
             _ => null,
         },
         Deed.Drink => Sound.SmallSplash,
-        Deed.Kindle => Sound.LogDown,
+        Deed.Kindle or Deed.TakePoles or Deed.LetGo => Sound.LogDown,
         _ => null,
     };
 

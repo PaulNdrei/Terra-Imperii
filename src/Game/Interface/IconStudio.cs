@@ -3,6 +3,7 @@ using Terra.Game.Buildings;
 using Terra.Game.Goods;
 using Terra.Game.People;
 using Terra.Game.Shell;
+using Terra.Game.Transport;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Goods;
@@ -48,6 +49,9 @@ internal sealed partial class IconStudio : Node
         (type, builders), () => type == BuildingType.Road ? Road() : House(BuildingModel.Of(type, builders)), type == BuildingType.Road ? 0.75f : 0.6f);
 
     public Texture2D Of(Good good) => Photo(good, () => Heap(good), good is Good.Water ? 0.2f : 0.55f);
+
+    /// <summary>A hand cart with no load.</summary>
+    public Texture2D OfCart() => Photo("cart", Cart, 0.45f);
 
     /// <summary>A person from the chest up.</summary>
     public Texture2D Of(int id, Look look)
@@ -176,6 +180,17 @@ internal sealed partial class IconStudio : Node
         foreach (var part in (string[])["Body", "Roof"])
         {
             node.AddChild(new MeshInstance3D { Mesh = model.Part(part), MaterialOverride = _paint });
+        }
+        return node;
+    }
+
+    private Node3D Cart()
+    {
+        var node = new Node3D();
+        node.AddChild(new MeshInstance3D { Mesh = CartMesh.Body(), MaterialOverride = _paint });
+        foreach (var side in (float[])[-1, 1])
+        {
+            node.AddChild(new MeshInstance3D { Mesh = CartMesh.Wheel(), MaterialOverride = _paint, Position = new(side * CartPose.Track, CartMesh.Radius, 0) });
         }
         return node;
     }

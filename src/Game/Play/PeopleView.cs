@@ -23,7 +23,7 @@ namespace Terra.Game.Play;
 /// Turns the people of the rules into the people of the picture: the place between two ticks, the side to look at, and the motion.
 /// A worker in a building goes to a work place of the model, because the rules only know that the person is inside.
 /// </summary>
-internal sealed class PeopleView(GameClock clock, LandView land, CityView city, Crowd crowd)
+internal sealed partial class PeopleView(GameClock clock, LandView land, CityView city, Crowd crowd)
 {
     private const float TurnSpeed = 9;
     private const float ShiftSpeed = 3.2f;
@@ -68,6 +68,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         _blows.ForEach(blow => Struck?.Invoke(blow.Blow, blow.Feet));
         _blows.Clear();
         ShareHomes();
+        FindCarts();
         foreach (var (person, citizen) in world.All<Citizen>())
         {
             if (!_bodies.TryGetValue(person.Id, out var body))
@@ -123,6 +124,11 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         var seat = home is null || deed == Deed.Sleep ? null : HomePlaces.Seat(home.Model, _atHome[person.Id].Seat);
         var motion = pace > 0.05f ? Move.Walk : seat is null ? MotionOf(deed) : deed == Deed.Eat ? Move.Eat : Move.Sit;
 
+        var pulls = _carts.TryGetValue(person.Id, out var cart);
+        if (pulls && motion is Move.Walk or Move.Idle)
+        {
+            motion = motion == Move.Walk ? Move.Pull : Move.HoldPoles;
+        }
         if (motion != Move.Hammer)
         {
             _strokes.Leave(person.Id);
@@ -174,8 +180,13 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             face = new(Mathf.Sin(side), Mathf.Cos(side));
         }
 
+        if (motion is Move.Pull or Move.HoldPoles)
+        {
+            // Both hands are on the poles, so the body looks where the cart does.
+            face = cart;
+        }
         body.Shift = body.Shift.MoveToward(goal, ShiftSpeed * step * Math.Max(1, speed));
-        if (body.Shift.DistanceTo(goal) > (Swing.Seconds(motion) > 0 ? Slide : 0) && motion != Move.Walk)
+        if (body.Shift.DistanceTo(goal) > (Swing.Seconds(motion) > 0 ? Slide : 0) && motion is not (Move.Walk or Move.Pull))
         {
             // On the way to the work place, inside the building.
             (motion, face) = (Move.Walk, goal - body.Shift);
@@ -188,7 +199,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
             body.Direction = Mathf.LerpAngle(body.Direction, Mathf.Atan2(way.X, way.Y), 1 - Mathf.Exp(-TurnSpeed * step * Math.Max(1, speed)));
         }
         var turned = Swing.InAction(motion, doing, world.Now - 1 + clock.Blend, SoftNoise.Hash(person.Id, 2, 350));
-        Advance(person, body, motion, motion == Move.Walk ? pace : 1, step * speed, turned, new(place.X, body.High.Value, place.Y), led is { IsAtEyes: true });
+        Advance(person, body, motion, motion is Move.Walk or Move.Pull ? pace : 1, step * speed, turned, new(place.X, body.High.Value, place.Y), led is { IsAtEyes: true });
 
         if (body.Look is null || body.Age != Terra.Sim.Citizens.Body.Age(citizen, world.Now))
         {
@@ -200,7 +211,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         // A drink has no jar, and the bread of a meal is in the right hand. A log goes from the arms into the fire.
         var load = deed is Deed.Eat or Deed.Drink ? Load.None
             : deed == Deed.Kindle ? Load.Log
-            : LoadOf(motion == Move.Take && doing != null ? doing.Act.Good : hands.Load);
+            : LoadOf(doing != null && (motion == Move.Take || (pulls && motion == Move.Put)) ? doing.Act.Good : hands.Load);
         float? progress = motion is Move.Take or Move.Put && doing is { Until: > 0 }
             ? Mathf.Clamp((world.Now - 1 + clock.Blend - doing.Since) / (doing.Until - doing.Since), 0, 1)
             : Swing.Cycle(motion) is var beat and > 0 ? body.Progress / beat : null;
@@ -213,7 +224,7 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
     {
         if (motion != body.Motion)
         {
-            (body.Motion, body.Progress) = (motion, motion == Move.Walk ? 0 : turned ?? SoftNoise.Hash(person.Id, 2, 350) * 0.4f);
+            (body.Motion, body.Progress) = (motion, motion is Move.Walk or Move.Pull ? 0 : turned ?? SoftNoise.Hash(person.Id, 2, 350) * 0.4f);
         }
         var before = body.Progress;
         body.Progress = turned ?? body.Progress + (pace * step);
@@ -362,17 +373,6 @@ internal sealed class PeopleView(GameClock clock, LandView land, CityView city, 
         Deed.Put or Deed.Kindle or Deed.Dress => Move.Put,
         Deed.Sleep => Move.Sleep,
         _ => Move.Idle,
-    };
-
-    private static Load LoadOf(Good good) => good switch
-    {
-        Good.Wood => Load.Log,
-        Good.Stone => Load.Block,
-        Good.Grain or Good.Flour or Good.Wool => Load.Sack,
-        Good.Clothes => Load.Basket,
-        Good.Water => Load.Amphora,
-        Good.Bread => Load.BreadBasket,
-        _ => Load.None,
     };
 
     private static Vector2 Metres(Position at) => new(at.X / 1000f, at.Z / 1000f);

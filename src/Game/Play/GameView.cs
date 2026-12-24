@@ -15,6 +15,7 @@ using Terra.Game.Net;
 using Terra.Game.People;
 using Terra.Game.Saves;
 using Terra.Game.Shell;
+using Terra.Game.Transport;
 using Terra.Play.Achievements;
 using Terra.Play.Cities;
 using Terra.Play.Orders;
@@ -45,6 +46,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
     private RoadView _roads = null!;
     private GoodsView _goods = null!;
     private PeopleView _people = null!;
+    private CartsView _carts = null!;
     private PlayState _play = null!;
     private DirectControl _direct = null!;
     private Pointer _pointer = null!;
@@ -82,6 +84,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
             crowd.UseClouds(clouds);
         }
         _people = new PeopleView(_clock, land, _city, crowd);
+        AddChild(_carts = new CartsView(_clock, land, _people, paints));
         var chips = new Chips();
         AddChild(chips);
         var sounds = new PeopleSounds(_clock, land);
@@ -115,7 +118,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         _play = new PlayState(world, _clock, _city, camera, Language.Texts);
         AddChild(_direct = new DirectControl(_play, land, _people, _goods));
         _city.IsSelected = _play.Selection.Has;
-        var pointer = _pointer = new Pointer(world, land, _city, _people);
+        var pointer = _pointer = new Pointer(world, land, _city, _people, _carts);
         if (Arguments.Value("robot") is { } script)
         {
             AddChild(new Robot(script, _play, land, pointer, _direct, id => _people.Figures.Where(figure => figure.Id == id).Select(figure => (Vector3?)figure.Place).FirstOrDefault()));
@@ -179,6 +182,7 @@ public sealed partial class GameView(Start start, LandView land, StrategyCamera 
         }
         _direct.Move(delta);
         _people.Show(delta);
+        _carts.Show((float)delta);
         _direct.Look(delta);
         if (_play.Hints.Current == 0 && (camera.Pose.DistanceTo(_firstPose) > 0.25f || camera.Target.DistanceTo(_firstTarget) > 12))
         {

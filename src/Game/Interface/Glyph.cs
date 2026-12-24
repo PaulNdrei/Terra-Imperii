@@ -234,7 +234,7 @@ internal sealed partial class Glyph : Control
                 break;
             case Sign.Pennant:
                 Line(2.2f, new(5, 2), new(5, 22));
-                DrawColoredPolygon([new(6, 3), new(21, 4), new(16.5f, 8.5f), new(21, 13), new(6, 14)], Style.Neighbor);
+                DrawColoredPolygon([new(6, 3), new(21, 4), new(16.5f, 8.5f), new(21, 13), new(6, 14)], _color == Style.Ink ? Style.Neighbor : _color);
                 DrawColoredPolygon([new(6, 7), new(18, 7.2f), new(16.5f, 8.5f), new(17.8f, 9.8f), new(6, 10)], Style.Marble);
                 break;
             case Sign.Trust:

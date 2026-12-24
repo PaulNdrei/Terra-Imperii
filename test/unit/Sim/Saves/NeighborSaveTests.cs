@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
@@ -85,7 +86,7 @@ public sealed class NeighborSaveTests
     [Fact]
     public void Two_years_after_a_load_are_the_same_as_without_a_load()
     {
-        var world = NewGame.Create(12, GameRules.Systems(), true);
+        var world = NewGame.Create(GameChoices.Land(12) with { Neighbor = Civilization.Rome }, GameRules.Systems());
         for (var i = 0; i < 5_000; i++)
         {
             world.Tick();

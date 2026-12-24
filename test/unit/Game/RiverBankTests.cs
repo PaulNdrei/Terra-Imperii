@@ -17,7 +17,7 @@ public sealed class RiverBankTests
     public static TheoryData<string> Lands => [.. NewGame.Maps, "1", "2", "3", "5", "12"];
 
     private static Relief ReliefOf(string land) => Reliefs.GetOrAdd(land, name => new(() =>
-        new((ulong.TryParse(name, out var seed) ? NewGame.Create(seed, []) : NewGame.Create(name, [])).All<SimLand>()[0].Component))).Value;
+        new(NewGame.Create(ulong.TryParse(name, out var seed) ? GameChoices.Land(seed) : GameChoices.At(name), []).All<SimLand>()[0].Component))).Value;
 
     [Theory]
     [MemberData(nameof(Lands))]

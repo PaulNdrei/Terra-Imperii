@@ -3,6 +3,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Orders;
 using Terra.Sim.Sight;
@@ -75,7 +76,7 @@ public sealed class LockstepTests
     [Fact]
     public void Each_computer_has_the_same_view_of_each_city()
     {
-        var world = NewGame.Create(12, [], true, vision: new(IsMapKnown: false, HasFog: true));
+        var world = NewGame.Create(GameChoices.Land(12) with { Neighbor = Civilization.Rome, Vision = new(IsMapKnown: false, HasFog: true) }, []);
         using var table = new Table(world);
         table.Run(5);
         var guest = table.Sit();

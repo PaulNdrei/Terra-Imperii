@@ -3,6 +3,7 @@ using Terra.Play.Benchmark;
 using Terra.Play.Time;
 using Terra.Play.Words;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Terrain;
 using Xunit;
@@ -55,7 +56,7 @@ public sealed class BenchmarkTests
     [Fact]
     public void The_trip_shows_the_neighbor_as_a_new_game_has_one()
     {
-        var world = NewGame.Create(Trip.Map, [], hasNeighbor: true);
+        var world = NewGame.Create(GameChoices.Land(Trip.Map) with { Neighbor = Civilization.Rome }, []);
         var start = world.All<Land>()[0].Component.Start;
         var other = Assert.Single(world.All<City>()).Component.Middle;
         var (east, south) = ((other.X - start.X) / 1000.0, (other.Z - start.Z) / 1000.0);

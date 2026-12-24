@@ -135,19 +135,54 @@ public sealed class NeighborTests
     public void The_mayor_opens_the_quarry_with_the_shortest_walk()
     {
         // The stone over the river is 15 cells away, and the stone on this bank 25.
-        var (town, city) = ByTheRiver(stone: (c, r) => (c > River && r is > 45 and < 65) || (c is > 60 and < 72 && r is > 75 and < 90));
+        var (town, city) = ByTheRiver(soil: (c, r) => (c > River && r is > 45 and < 65) || (c is > 60 and < 72 && r is > 75 and < 90) ? Ground.Stone : Ground.Grass);
         town.Until(() => Has(town, city, BuildingType.Quarry), 6_000);
         var quarry = Ownership.All<Building>(town.World, city).Select(item => item.Component).Single(building => building.Type == BuildingType.Quarry);
         Assert.InRange(quarry.Column, 0, River - 1);
     }
 
+    // The mayor looked only at the own bank, because the farm fits there. But nothing grows on its sand, and the city got no farm.
+    [Theory]
+    [InlineData(86, Ground.Sand, 0)]
+    [InlineData(82, Ground.Stone, 4)]
+    public void The_mayor_crosses_the_river_when_no_field_fits_on_the_own_bank(int river, Ground ground, int strip)
+    {
+        var (town, city) = ByTheRiver(river: river, soil: (c, _) => c > river + strip ? ground : Ground.Grass);
+        town.Until(() => Has(town, city, BuildingType.Farm), 3_000);
+        var farm = Ownership.All<Building>(town.World, city).Select(item => item.Component).Single(building => building.Type == BuildingType.Farm);
+        Assert.InRange(farm.Column, 0, river - 1);
+    }
+
+    // The stone in the north is nearer to the middle of the city, and the stone in the south to its second store.
+    [Fact]
+    public void The_quarry_stands_by_the_nearest_store_and_not_by_the_middle_of_the_city()
+    {
+        var (town, city) = ByTheRiver(soil: (c, r) => (c is > 60 and < 72 && r is > 45 and < 58) || (c is > 84 and < 96 && r is > 80 and < 92) ? Ground.Stone : Ground.Grass);
+        town.Building(BuildingType.Store, 88, 74).For(town, city);
+        town.Until(() => Has(town, city, BuildingType.Quarry), 6_000);
+        var quarry = Ownership.All<Building>(town.World, city).Select(item => item.Component).Single(building => building.Type == BuildingType.Quarry);
+        Assert.InRange(quarry.Row, 78, 92);
+    }
+
+    // People cut a tree on a steep place from the open cell beside it.
+    [Fact]
+    public void The_mayor_sees_a_forest_on_steep_ground()
+    {
+        var (town, city) = ByTheRiver((c, r) => c is > 60 and < 85 && r > 75 ? 6_500 : 5_000);
+        for (var column = 64; column < 80; column++)
+        {
+            town.Tree(column, 75);
+        }
+        Assert.InRange(CampOf(town, city).Row, 60, 90);
+    }
+
     private const int River = 98;
 
     // The only way over the river is far in the north.
-    private static (SmallTown Town, int City) ByTheRiver(Func<int, int, int>? height = null, int river = River, Func<int, int, bool>? stone = null)
+    private static (SmallTown Town, int City) ByTheRiver(Func<int, int, int>? height = null, int river = River, Func<int, int, Ground>? soil = null)
     {
         var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Tool, 9), (Good.Bread, 60)],
-            ground: (c, r) => c == river && r > 4 ? Ground.River : stone?.Invoke(c, r) == true ? Ground.Stone : Ground.Grass, height: height);
+            ground: (c, r) => c == river && r > 4 ? Ground.River : soil?.Invoke(c, r) ?? Ground.Grass, height: height);
         return (town, city);
     }
 

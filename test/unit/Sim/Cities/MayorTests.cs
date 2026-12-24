@@ -122,6 +122,41 @@ public sealed class MayorTests
         Assert.Equal(farms, Farms(After(town, 1_200, name), city));
     }
 
+    // The rich field has soil for 30 people, but its farmers have time only for 18. With the thin one, that is 24.
+    [Fact]
+    public void A_rich_field_does_not_count_for_more_people_than_its_farmers_can_feed()
+    {
+        var town = new SmallTown(80);
+        var city = Village(town, 25);
+        TwoFields(town, city, 100, 20);
+        Assert.Equal(3, Farms(After(town, 1_200, "mayor-3"), city));
+    }
+
+    // The two fields feed 24 people. That is plenty for the ten of the city, but not for the ones who buy its food.
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 3)]
+    public void A_mayor_who_sells_food_needs_soil_for_the_buyers_too(bool sells, int farms)
+    {
+        var town = new SmallTown(80);
+        var city = Village(town, 10);
+        TwoFields(town, city, 60, 20);
+        if (sells)
+        {
+            town.World.Set(town.World.Create(), new Agreement(city, Ownership.FirstCity, new(Good.Grain, 3), new(Good.Stone, 2), 1, true, 0, 0, 0));
+        }
+        Assert.Equal(farms, Farms(After(town, 1_200, "mayor-3"), city));
+    }
+
+    private static void TwoFields(SmallTown town, int city, int first, int second)
+    {
+        var other = town.Farm(30, 50, 40).For(town, city);
+        foreach (var (plot, of) in town.World.All<Plot>())
+        {
+            town.World.Set(plot, of with { Fertility = of.Farm == other.Id ? second : first });
+        }
+    }
+
     [Fact]
     public void A_mayor_brings_water_to_a_dry_field_before_another_farm()
     {

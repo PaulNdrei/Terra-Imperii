@@ -1,25 +1,29 @@
+using Terra.Sim.Buildings;
 using Terra.Sim.Diplomacy;
+using Terra.Sim.Goods;
 
 namespace Terra.Sim.Cities.Planning;
 
-/// <summary>What a building does for the city. The table of its people says which building that is.</summary>
+/// <summary>What a city wants. The table of its people says which buildings give it.</summary>
 public enum Want : byte
 {
+    /// <summary>The building that the wish names.</summary>
+    Building,
+
+    /// <summary>The good that the wish names, with all the workplaces from its first step on.</summary>
+    Good,
+
+    /// <summary>A camp with trees near it.</summary>
     Wood,
-    Stone,
     Water,
     Field,
 
     /// <summary>The last step from the field to the meal. The steps between are <see cref="Craft"/>.</summary>
     Meals,
     Craft,
-    Shelves,
+
+    /// <summary>The best home that the city knows and can spare the goods for.</summary>
     Beds,
-    Market,
-    Temple,
-    School,
-    Wool,
-    Clothes,
 }
 
 /// <summary>What a city is afraid of. Each fear goes from 0 to 100.</summary>
@@ -53,7 +57,21 @@ public enum Fear : byte
 /// <param name="points">How much the city wants it when one is missing and nobody is afraid.</param>
 public sealed class Wish(Want want, int points)
 {
+    /// <summary>The city wants this building.</summary>
+    public Wish(BuildingType building, int points)
+        : this(Want.Building, points) => Building = building;
+
+    /// <summary>The city wants to make this good.</summary>
+    public Wish(Good good, int points)
+        : this(Want.Good, points) => Good = good;
+
     public Want Want => want;
+
+    /// <summary>Only for <see cref="Want.Building"/>.</summary>
+    public BuildingType Building { get; }
+
+    /// <summary>Only for <see cref="Want.Good"/>.</summary>
+    public Good Good { get; }
 
     public int Points => points;
 

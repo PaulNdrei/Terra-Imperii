@@ -6,6 +6,7 @@ using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
@@ -20,10 +21,10 @@ namespace Terra.Sim.Tests.Cities.Planning;
 // Our city has a store with two people, and a well. See Neighbors.Two.
 public sealed class CityPlannerTests
 {
-    private static readonly Wish Temple = new(Want.Temple, 90);
-    private static readonly Wish LateTemple = new(Want.Temple, 90) { From = 50 };
+    private static readonly Wish Temple = new(BuildingType.Temple, 90);
+    private static readonly Wish LateTemple = new(BuildingType.Temple, 90) { From = 50 };
     private static readonly Wish Beds = new(Want.Beds, 10);
-    private static readonly Wish Shelves = new(Want.Shelves, 10) { PeopleForOne = 1 };
+    private static readonly Wish Shelves = new(BuildingType.Store, 10) { PeopleForOne = 1 };
 
     private static SmallTown Town(params (Good, int)[] goods) => Neighbors.Two(goods, []).Town;
 
@@ -90,9 +91,9 @@ public sealed class CityPlannerTests
     {
         var town = Town((Good.Wood, 60), (Good.Stone, 2));
         Decide(town, Plans(Temple));
-        Decide(town, Plans(Temple, new(Want.Shelves, 95) { PeopleForOne = 1 }));
+        Decide(town, Plans(Temple, new(BuildingType.Store, 95) { PeopleForOne = 1 }));
         Assert.Equal(BuildingType.Temple, town.World.All<CityPlan>()[0].Component.Goal);
-        Decide(town, Plans(Temple, new(Want.Shelves, 150) { PeopleForOne = 1 }));
+        Decide(town, Plans(Temple, new(BuildingType.Store, 150) { PeopleForOne = 1 }));
         Assert.Equal(BuildingType.Store, town.World.All<CityPlan>()[0].Component.Goal);
     }
 
@@ -196,7 +197,7 @@ public sealed class CityPlannerTests
     [Fact]
     public void A_proud_city_wants_its_temple_earlier_than_a_greedy_one()
     {
-        var wishes = Plans(new Wish(Want.Temple, 45) { From = 10, Taste = Trait.Proud }, new Wish(Want.Market, 50));
+        var wishes = Plans(new Wish(BuildingType.Temple, 45) { From = 10, Taste = Trait.Proud }, new Wish(BuildingType.Market, 50));
         Assert.Equal((BuildingType.Market, BuildingType.Temple), (First(greed: 100), First(greed: 0)));
 
         BuildingType First(int greed)
@@ -238,6 +239,98 @@ public sealed class CityPlannerTests
         town.Settler(60, 45).For(town, city);
         town.Farm(50, 30, 40).For(town, city);
         Assert.Equal(digs, Decide(town, Plans(), city).SingleOrDefault() is PlaceCanal);
-        Assert.Equal(digs ? 0 : 1L << (int)BuildingType.Canal, town.World.TryGet<CityPlan>(new(city), out var plan) ? plan.NoPlace : 0);
+        Assert.Equal(digs ? TypeList.None : new([BuildingType.Canal]), town.World.TryGet<CityPlan>(new(city), out var plan) ? plan.NoPlace : TypeList.None);
+    }
+
+    // Without a wish, no computer city ever builds it. See "Add a wish of a computer city" in docs/architecture.md.
+    [Fact]
+    public void Each_building_of_each_people_has_a_wish()
+    {
+        // Paving, canals and guards are no wish: the planner has rules for the first two, and it never plans a war. No city
+        // of the computer needs a bridge yet.
+        BuildingType[] others = [BuildingType.Road, BuildingType.Canal, BuildingType.Footbridge, BuildingType.TrainingGround];
+        foreach (var people in PeopleKinds.Known)
+        {
+            foreach (var wishes in Mayors.Skills.Select(mayor => mayor.Plans!.Wishes))
+            {
+                Assert.Empty(people.Buildings.Except(wishes.SelectMany(wish => WishTypes.Of(people, wish))).Except(others));
+            }
+        }
+    }
+
+    // The hut is open for everybody, and the brick house is not.
+    [Fact]
+    public void A_city_builds_huts_until_it_knows_bricks()
+    {
+        var town = Learned(Town((Good.Wood, 90), (Good.Stone, 90)));
+        Assert.Equal(BuildingType.Hut, Build(Decide(town, With([Beds], houses: 1))));
+        KnowledgeRules.Teach(town.World, [Piece.Bricks]);
+        Assert.Equal(BuildingType.BrickHouse, Build(Decide(town, With([Beds], houses: 1))));
+
+        static BuildingType Build(Order[] orders) => Assert.Single(orders.OfType<PlaceBuilding>()).Type;
+    }
+
+    [Theory]
+    [InlineData(Trait.Proud, Piece.Arch)]
+    [InlineData(Trait.Open, Piece.Weights)]
+    public void The_character_says_what_a_city_wants_to_learn_first(Trait trait, Piece piece)
+    {
+        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60)]);
+        Learned(town).World.Set(new Entity(city), Character.Usual.With(trait));
+        var wishes = Plans(new Wish(BuildingType.Temple, 50) { From = 40, Taste = Trait.Proud }, new Wish(BuildingType.Market, 50) { From = 40, Taste = Trait.Open });
+        Assert.Equal(piece, Assert.IsType<Study>(Assert.Single(Decide(town, wishes, city))).Piece);
+        // It follows one wish to its end.
+        town.Run(2);
+        Assert.Equal(piece, KnowledgeRules.Of(town.World, city)!.Study);
+        Assert.Empty(Decide(town, wishes, city));
+    }
+
+    [Fact]
+    public void A_city_with_no_closed_wish_learns_what_its_character_likes()
+    {
+        var (town, city, _, _) = Neighbors.Two([], []);
+        Learned(town).World.Set(new Entity(city), Character.Usual.With(Trait.Careful));
+        Assert.Equal(Realm.Earth, PieceKinds.Of(Assert.IsType<Study>(Assert.Single(Decide(town, Plans(), city))).Piece).Realm);
+    }
+
+    // The clothes need the wool, and one wish for the good asks for both workplaces.
+    [Fact]
+    public void A_wish_for_a_good_builds_each_step_of_its_chain()
+    {
+        var town = Town((Good.Wood, 60), (Good.Stone, 40));
+        var wish = Plans(new Wish(Good.Clothes, 20));
+        var first = Placed(town, wish);
+        Assert.Equal(BuildingType.Sheepfold, first.Type);
+        town.Building(first.Type, first.Column, first.Row, first.Turn);
+        Assert.Equal(BuildingType.Weaver, Placed(town, wish).Type);
+    }
+
+    // A new good, such as a tile, needs no wish when a building costs it.
+    [Fact]
+    public void The_workplaces_of_a_good_come_before_the_building_that_costs_it()
+    {
+        var builders = (Civilization)202;
+        PeopleKinds.Add(builders, new(
+            new()
+            {
+                BuildingType.Hut,
+                BuildingType.Sheepfold,
+                BuildingType.Weaver,
+                { BuildingType.Temple, shared => shared with { Cost = Amounts.Of((Good.Wood, 5), (Good.Clothes, 4)) } },
+            },
+            ["Cloth Hill"],
+            []));
+        var town = Town((Good.Wood, 60));
+        Culture.Settle(town.World, builders);
+        Assert.Equal(BuildingType.Sheepfold, Placed(town, Plans(Temple, Beds)).Type);
+        var rich = Town((Good.Wood, 60), (Good.Clothes, 4));
+        Culture.Settle(rich.World, builders);
+        Assert.Equal(BuildingType.Temple, Placed(rich, Plans(Temple, Beds)).Type);
+    }
+
+    private static SmallTown Learned(SmallTown town)
+    {
+        KnowledgeSystem.Begin(town.World);
+        return town;
     }
 }

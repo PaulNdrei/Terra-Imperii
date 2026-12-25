@@ -84,7 +84,7 @@ public sealed class MayorSightTests
         Sights.Begin(town.World, hasFog ? Explore : Vision.Absolute);
         // This plan wants only a quarry. With a whole plan, it comes after days, and then a scout knows all the land.
         var ways = new Ways();
-        new CityPlanner(town.World, city, new Mayor("test"), new Plans { Wishes = [new(Want.Stone, 50)] }, ways, new Woods(ways), new KnownBorders().For(town.World, city)).Decide();
+        new CityPlanner(town.World, city, new Mayor("test"), new Plans { Wishes = [new(Good.Stone, 50)] }, ways, new Woods(ways), new KnownBorders().For(town.World, city)).Decide();
         town.Run(1);
         Assert.Equal(hasQuarry, Find(town, city, BuildingType.Quarry) != null);
     }

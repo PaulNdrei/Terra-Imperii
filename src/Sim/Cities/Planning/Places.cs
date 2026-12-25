@@ -53,10 +53,10 @@ internal sealed class Places(World world, int city, Prospect prospect, Ways ways
     public (Building Place, Order Order)? Find(Want want, BuildingType type) => want switch
     {
         Want.Field => Field(),
-        Want.Stone => Order(Stone()),
         Want.Wood => Order(Camp()),
         Want.Beds => Order(Best(type, _middle, 5, HomeWalk)),
         Want.Water => Order(Best(type, _middle, 4, place => WaterWalk(place) + (Apart(place.Entrance, _middle) / 2))),
+        _ when Culture.PeopleOf(world, city).Of(type).OnStone => Order(Stone(type)),
         _ => Order(Best(type, _middle, 5, place => Apart(place.Entrance, _middle) + Row(place))),
     };
 
@@ -110,10 +110,10 @@ internal sealed class Places(World world, int city, Prospect prospect, Ways ways
     }
 
     // The nearest stone that is not on the land of somebody else. Without it, the city must trade.
-    private Building? Stone()
+    private Building? Stone(BuildingType type)
     {
         var land = Placement.TheLand(world);
-        var quarry = Culture.Plan(world, BuildingType.Quarry, 0, 0, 0, city);
+        var quarry = Culture.Plan(world, type, 0, 0, 0, city);
         Building? best = null;
         var least = int.MaxValue;
         for (var r = Math.Max(0, _middle.R - FarStone); r < Math.Min(land.Rows, _middle.R + FarStone); r += 3)

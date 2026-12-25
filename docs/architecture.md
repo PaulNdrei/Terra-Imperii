@@ -88,8 +88,8 @@ A bridge is a building with a `Deck` in its row of `BuildingKinds`, and with a `
 `MayorSystem` gives the orders of a player for each city that has no player. `Mayors` has one row of numbers for each version, and the last four rows are the skills. `Sim/Cities/Planning` decides in this order:
 
 1. `Prospect` says how the city is in some days: people, food, winter wood, the forest and the way to the water. A `Fear` is a number from 0 to 100.
-2. `PlanTable` gives the points of each `Wish`. A fear or the character of the city makes a wish louder. A new building needs a row there and a line in `CityPlanner.Types`, and nothing asks for a mill or a bakery by name.
-3. `CityPlanner` takes the wish on top. When the goods are not there, it saves for it: `CityPlan` keeps the goal in the state.
+2. `PlanTable` gives the points of each `Wish`. A fear or the character of the city makes a wish louder. Nothing asks for a mill or a bakery by name. See "Add a wish of a computer city".
+3. `CityPlanner` takes the wish on top. When the goods are not there, it saves for it: `CityPlan` keeps the goal in the state. It also chooses what the school teaches: first what a closed wish needs, then what the character likes.
 4. `Places` compares some allowed places by the walks of the people. `Paving` puts roads on the worn paths.
 
 ## Water
@@ -243,6 +243,20 @@ A piece that is not in the book of a people comes to it only by trade. Then it h
 
 1. `Play/Wishes/PeopleWishes.cs`: a row in `Kinds` (the building, the reason of the mood that it gives, and how many homes must ask), its line in `Has` and in `Helps`. The search asks `Placement.Check`, so a people never wishes for a building that it does not know.
 2. `Play/Words/en.json` and `es.json`: `wish.<building>`, `.words` and `.thanks`. `PeopleWishTests` names a missing one.
+
+## Add a wish of a computer city
+
+A computer city builds only what its table asks for. `CityPlannerTests` fails when a people has a building with no wish.
+
+- **A building:** one row in `Sim/Cities/Planning/PlanTable.cs`, such as `new(BuildingType.Temple, 48) { From = 30 }`. The number is its points. `From` is the number of people, and `PeopleForOne` gives a larger city more of them.
+- **A good:** one row such as `new(Good.Clothes, 22) { From = 55 }`. The city then builds each workplace from the first step on, so the steps need no rows.
+- **A good that only a building costs** needs no row. The city builds its workplaces when it wants that building. A good for each day, such as oil, does need a row.
+- **A home** needs no row. The city takes the home with the most `Comfort` in `HomeKinds` that it knows and can pay.
+- **A building that waits for knowledge** needs nothing more. The city learns its piece in the school, the wish with the most points first.
+- **A character:** `Taste` names the trait that wants it more and earlier.
+- **A new kind of place,** such as a harbor, needs a line in `Places.Find`. A workplace on stone finds its place already.
+
+Then play `bun run rivals mayor-4-normal` and `bun run rivals skills`: each new building takes hands from the food.
 
 ## Add an achievement
 

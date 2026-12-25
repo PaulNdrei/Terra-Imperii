@@ -121,7 +121,10 @@ internal sealed partial class GoodTable : Container
         var warning = new Glyph(Interface.Sign.Warning, WarningSide, Style.Care) { Visible = sign.IsMissing };
         _signs.Add((number, warning));
         var part = Style.Row(3, TopBar.Picture(_studio.Of(sign.Good), PictureSide), warning, number);
-        part.Name = $"Good{sign.Good}";
+
+        // A line below can show the same good again. The robot must find both.
+        var again = _rows.SelectMany(row => row.Parts).Count(one => $"{one.Name}".StartsWith($"Good{sign.Good}", StringComparison.Ordinal));
+        part.Name = $"Good{sign.Good}{(again == 0 ? "" : again + 1)}";
 
         // The picture stays while its numbers change, so the tip asks for the sign of now.
         return _tip is null ? part : TipLayer.For(part, () => _tip(_lines.SelectMany(line => line.Signs.Concat(line.Into)).ElementAt(place)));

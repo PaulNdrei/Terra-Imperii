@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Terra.Game.Curtains;
 using Terra.Game.Camera;
 using Terra.Game.Interface;
 using Terra.Game.Land;
@@ -71,6 +72,10 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
     {
         try
         {
+            while (Passage.IsBusy)
+            {
+                await Frames(1);
+            }
             await Frames(20);
             GetViewport().Disable3D = _isSteady;
             if (_isNext && _steps.TryPeek(out var first) && first == "reload")

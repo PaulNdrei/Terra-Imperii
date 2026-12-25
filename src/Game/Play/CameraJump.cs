@@ -15,7 +15,7 @@ public sealed partial class StrategyCamera
     /// <summary>Goes to a place, softly. It keeps the angle and the distance.</summary>
     public void GoTo(Vector2 place)
     {
-        IsFollowing = false;
+        (IsFollowing, _flight) = (false, null);
         _focus = Inside(place);
     }
 
@@ -26,7 +26,7 @@ public sealed partial class StrategyCamera
 
     public void StartFollowing()
     {
-        IsFollowing = true;
+        (IsFollowing, _flight) = (true, null);
         _glide.Begin(new(_shownFocus.X, _shownFocus.Z), new(_focus.X, _focus.Y));
     }
 

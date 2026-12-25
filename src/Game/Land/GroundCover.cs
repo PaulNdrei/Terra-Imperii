@@ -187,7 +187,7 @@ internal sealed partial class GroundCover : Node3D
             var (relief, kinds, before, flow, stirred) = (_relief, _kinds, _now, _flow, (Stirred(), _isStirNew));
             (_newTrees, _isStirNew) = (null, false);
             _newAreas.Clear();
-            _work = Task.Run(() => Find(relief, kinds, trees, before, areas, flow, stirred, false));
+            _work = Closing.Work(() => Find(relief, kinds, trees, before, areas, flow, stirred, false));
         }
     }
 

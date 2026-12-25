@@ -20,6 +20,13 @@ global uniform float map_length;
 global uniform sampler2D lamp_map : repeat_disable, filter_linear;
 // The corner of the area of the picture, and its length.
 global uniform vec4 lamp_area;
+// The open rooms with a real light: the middle and half of the size of each building (`Lamps/RoomLights.cs`).
+global uniform vec4 room_1;
+global uniform vec4 room_2;
+global uniform vec4 room_3;
+global uniform vec4 room_4;
+global uniform vec4 room_5;
+global uniform vec4 room_6;
 
 // What the city sees, from above (`Land/SightView.cs`): seen before and after the last look, and known before and after it.
 global uniform sampler2D sight_map : repeat_disable, filter_linear;
@@ -144,4 +151,13 @@ vec3 lamp_light(vec2 place) {
 	float flame = 1.0 + 0.05 * sin(TIME * 9.0 + place.x * 0.3) * sin(TIME * 5.3 + place.y * 0.3);
 	// The picture keeps the square root, so that weak light has enough steps.
 	return lamp.rgb * lamp.rgb * 4.5 * on * flame;
+}
+
+bool is_in(vec2 place, vec4 room) {
+	return all(lessThan(abs(place - room.xy), room.zw));
+}
+
+// A room light has no shadow. So it reaches only a thing inside one of the open buildings, and never the street.
+float room_light(vec2 place) {
+	return is_in(place, room_1) || is_in(place, room_2) || is_in(place, room_3) || is_in(place, room_4) || is_in(place, room_5) || is_in(place, room_6) ? 1.0 : 0.0;
 }

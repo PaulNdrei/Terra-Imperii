@@ -2,6 +2,7 @@ using Terra.Play.Cities;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Goods;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
@@ -62,7 +63,8 @@ public static class EffortWords
             return null;
         }
         var type = world.Get<Building>(workplace).Type;
-        return Enough(world, type) is { } good ? texts["state.enough", texts[$"good.{good}"]]
+        return !Digging.HasLeft(world, world.Get<Building>(workplace)) ? texts["state.dug-out"]
+            : Enough(world, type) is { } good ? texts["state.enough", texts[$"good.{good}"]]
             : HasNoTrees(world, workplace) ? texts["state.no-trees"]
             : type == BuildingType.Farm && !Supply.HasFieldWork(world, workplace) ? texts["state.farm-winter"]
             : Supply.MakesFood(world, Ownership.FirstCity, type) ? texts["state.enough-food"]

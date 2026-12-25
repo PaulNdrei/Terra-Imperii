@@ -106,6 +106,7 @@ internal sealed partial class Robot
         // `says:achievements.exported`: these words are on the screen, up to their first value.
         "says" => play.Texts[key].Split('{')[0] is var words && Of<Label>().Any(label => label.IsVisibleInTree() && label.Text.StartsWith(words, StringComparison.Ordinal)),
         "same" => (play.World.Now, play.Clock.Whole.StateHash()) == _remembered,
+        "played" => GetParent<GameView>().IsPlayed == (number > 0),
         "saved" => GetParent().GetChildren().OfType<SaveKeeper>().Single().Written >= number,
         "drawn" => Of<LandMap>().Any(map => map.Drawn == key),
         "chosen" => Of<LandCard>().Any(card => card.IsChosen && card.Place == key),
@@ -115,6 +116,7 @@ internal sealed partial class Robot
         "number" => MapNumber == key,
         "other-number" => MapNumber.Length > 0 && MapNumber != key,
         "others" => (play.World.All<City>() is [var (city, _), ..] ? $"{Culture.Of(play.World, city.Id)}" : "none") == key,
+        "materials" => $"{GameChoices.Of(play.World)?.Materials}" == key,
         "option" => Of<SetupRow>().Any(row => row.Shows(key)),
         "civilization" => Culture.Of(play.World).ToString() == key,
         "opened" => WebLink.Last == key,

@@ -19,6 +19,7 @@ using Terra.Game.People;
 using Terra.Game.Saves;
 using Terra.Game.Shell;
 using Terra.Game.Transport;
+using Terra.Game.World;
 using Terra.Play.Achievements;
 using Terra.Play.Cities;
 using Terra.Play.Loading;
@@ -40,12 +41,13 @@ namespace Terra.Game.Play;
 /// The living city: it runs the rules beside the picture, and draws the buildings, the fields, the goods and the
 /// people. Add it after the land and the camera.
 /// </summary>
-public sealed partial class GameView(Start start, GameClock clock, LandView land, StrategyCamera camera, LampLight light, WildLife life) : Node3D
+public sealed partial class GameView(Start start, GameClock clock, LandView land, StrategyCamera camera, LampLight light, WildLife life, DayLight day) : Node3D
 {
     private readonly SimWorld world = start.World;
 
     private readonly GameClock _clock = clock;
 
+    private Paints _paints = null!;
     private CityView _city = null!;
     private FarmsView _farms = null!;
     private CanalView _canals = null!;
@@ -81,14 +83,14 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
     /// picture, so there the rules must wait for the pictures.
     /// </summary>
     internal static GameClock ClockOf(Start start, Veil? veil) =>
-        new(start.World, GameRules.Systems(), !Arguments.IsSteady, start.Header.Speed, start.Turns, veil, isHeld: true);
+        new(start.World, GameRules.Systems(), !Arguments.IsSteady, start.Waits ? 1 : start.Header.Speed, start.Turns, veil, isHeld: true);
 
     /// <summary>Makes the city, the people and the panels, in small steps. The view must be in the scene.</summary>
     internal IEnumerable<WorkStep> Build()
     {
         const string part = LoadingBar.City;
         var models = PeopleModels.Load();
-        var paints = new Paints(land);
+        var paints = _paints = new Paints(land);
         yield return part;
         AddChild(_city = new CityView(world, land, paints));
         AddChild(_farms = new FarmsView(world, land, paints));
@@ -114,11 +116,12 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         {
             crowd.UseClouds(clouds);
         }
-        _people = new PeopleView(_clock, land, _city, crowd);
+        _people = new PeopleView(_clock, land, _city, crowd, new FightView(_clock));
         AddChild(_carts = new CartsView(_clock, land, _people, paints));
         yield return part;
         var chips = new Chips();
         AddChild(chips);
+        AddChild(new Stones(_clock, land));
         var sounds = new PeopleSounds(_clock, land);
         _people.Worked += sounds.Work;
         crowd.Stepped += sounds.Step;
@@ -145,9 +148,19 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         AddChild(falls.Result);
         yield return part;
         (_lamps, _finished) = (new(world, _city, light), new(world, land));
-        foreach (var step in AddPlay(paints, crowd))
+        AddChild(new RoomLights(_city, light, day));
+        foreach (var step in AddCity(crowd))
         {
             yield return step;
+        }
+
+        if (!start.IsMenu)
+        {
+            foreach (var step in AddPlay())
+            {
+                yield return step;
+            }
+            _isPlayed = true;
         }
 
         // The same as after each tick, one view after another.
@@ -158,8 +171,8 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         }
     }
 
-    // The control and the panels. A panel comes after the controls, so it gets each click first.
-    private IEnumerable<WorkStep> AddPlay(Paints paints, Crowd crowd)
+    // What a city behind a menu needs too.
+    private IEnumerable<WorkStep> AddCity(Crowd crowd)
     {
         const string part = LoadingBar.City;
         _play = new PlayState(world, _clock, _city, camera, Language.Texts);
@@ -174,15 +187,21 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
             AddChild(new Robot(script, _play, land, pointer, _direct, crowd.PlaceOf));
         }
         (_firstPose, _firstTarget) = (camera.Pose, camera.Target);
-        yield return part;
-        if (start.IsMenu)
+        if (Arguments.Value("duel") is not null && Arguments.Value("lead") is null)
         {
-            yield break;
+            AddChild(new DuelScene(_clock, land));
         }
+        yield return part;
+    }
+
+    // The control and the panels. A panel comes after the controls, so it gets each click first.
+    private IEnumerable<WorkStep> AddPlay()
+    {
+        const string part = LoadingBar.City;
         var rewards = new Rewards(world, start.Header.Wins);
         var keeper = new SaveKeeper(_play, start, rewards);
         AddChild(keeper);
-        var placer = new Placer(_play, land, paints);
+        var placer = new Placer(_play, land, _paints);
         var marks = new Marks(_play, land, _people, _carts);
         AddChild(placer);
         var petals = new Petals(land);
@@ -198,16 +217,16 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         yield return part;
         AddChild(new StoneGuide(_play, land));
         AddChild(new BorderView(_play, land));
-        var controls = new Controls(_play, pointer, placer, marks);
+        var controls = new Controls(_play, _pointer, placer, marks);
         AddChild(controls);
 
         // The box of the mouse belongs to the city. Without this, it would wait for the player and follow the mouse.
         _play.Led += _ => controls.Cancel();
         AddChild(new Shortcuts(_play, placer, controls));
         yield return part;
-        var studio = Task.Run(() => new IconStudio(paints, _people.Models));
+        var studio = Closing.Work(() => new IconStudio(_paints, _people.Models));
         yield return new(part, studio);
-        var panels = new PlayInterface(_play, controls, placer, _direct, studio.Result, place => land.SurfaceAt(place.X, place.Y));
+        var panels = new PlayInterface(_play, controls, placer, _direct, _people, studio.Result, place => land.SurfaceAt(place.X, place.Y));
         yield return part;
         AddChild(panels);
         foreach (var step in panels.Build())
@@ -234,7 +253,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         if (Arguments.Value("lead") is { } view)
         {
             // `--lead=first` or `--lead=third` starts in the body of a person, for a picture or a measure.
-            _direct.Start(world.Ours<Citizen>().First(item => Body.IsAdult(item.Component, world.Now)).Entity.Id, view == "first");
+            _direct.Start(DuelScene.Mine ?? world.Ours<Citizen>().First(item => Body.IsAdult(item.Component, world.Now)).Entity.Id, view == "first");
         }
     }
 
@@ -252,13 +271,14 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         }
         _city.Speed = _clock.IsPaused ? 0 : _clock.Speed;
         _direct.Move(delta);
+        PassCalm(delta);
         _people.Show(delta);
         _carts.Show((float)delta, _clock.IsPaused ? 0 : _clock.Speed);
         _direct.Look(delta);
         _play.Follow(_people, (float)delta);
         land.Wet.IsHelp = _play is { Mode: Mode.Placing, Type: BuildingType.Farm or BuildingType.Canal };
         _waders.Show(_people.Figures, _clock.IsPaused ? 0 : (float)delta);
-        if (_play.Hints.Current == 0 && (camera.Pose.DistanceTo(_firstPose) > 0.25f || camera.Target.DistanceTo(_firstTarget) > 12))
+        if (_isPlayed && _play.Hints.Current == 0 && !camera.IsFlying && (camera.Pose.DistanceTo(_firstPose) > 0.25f || camera.Target.DistanceTo(_firstTarget) > 12))
         {
             _play.Hints.CameraMoved();
         }
@@ -269,7 +289,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
     /// <summary>The player closes the window, so the city goes to the disk first.</summary>
     public void Quit()
     {
-        if (_menu is null)
+        if (!_isPlayed || _menu is null)
         {
             Closing.Quit(GetTree());
             return;
@@ -292,7 +312,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
     // What the player must know after a tick: an order that the rules refused, and the first log.
     private void After()
     {
-        if (start.IsMenu)
+        if (!_isPlayed)
         {
             return;
         }

@@ -2,6 +2,7 @@ using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
@@ -27,7 +28,7 @@ namespace Terra.Sim.Cities;
 public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : ISystem
 {
     private const int Farthest = 44;
-    private const int FarQuarry = 80;
+    private const int FarQuarry = 120;
     private const int FieldCells = 80;
     private const int LeastField = 40;
 
@@ -74,6 +75,8 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
             var beds = _buildings.Sum(item => HomeKinds.Of(item.Building.Type)?.Beds ?? 0);
             var isCold = Clock.SeasonOf(world.Now) != Season.Spring && Supply.Spare(world, city, Good.Wood) < Supply.Usual(world, city, Good.Wood) * mayor.LittleWood / 100;
             var isBusy = _buildings.Any(item => !Storage.IsReady(world, item.Entity));
+            // The training ground is a rule of the quarrel (`Raids`) and no skill, so it has no number in `Mayor`: without it,
+            // an old version could never send soldiers, and the versions would differ in danger and not in how they lead.
             // Water makes a dry field feed more people, so it comes before another field. The old rows do not know this.
             var countsSoil = mayor.SoilPerPerson > 0;
             // Each step is true when it gave an order. A city without wood dies, so a camp never waits for another site.
@@ -84,8 +87,10 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                 || (countsSoil && mayor.DigsCanals && Canal())
                 || (NeedsFarm(people) && Farm())
                 || (!countsSoil && mayor.DigsCanals && Canal())
-                || (Has(BuildingType.Quarry) == 0 && Quarry())
+                || (_buildings.FirstOrDefault(item => !Digging.HasLeft(world, item.Building)) is { Building: not null } spent && Order(new Demolish(spent.Entity.Id)))
+                || (!DigRights.HasPlace(world, city, Good.Stone) && (Has(BuildingType.Quarry) == 0 || CanPay(BuildingType.Quarry)) && Quarry())
                 || Kitchen(people)
+                || (Has(BuildingType.TrainingGround) == 0 && Raids.WantsGround(world, city) && Build(BuildingType.TrainingGround, 10))
                 || (Has(BuildingType.Store) < 1 + (people / mayor.PeoplePerStore) && Build(BuildingType.Store, 8))
                 || (Has(BuildingType.Well) < 1 + (people / mayor.PeoplePerWell) && Build(BuildingType.Well, 14))
                 || (people > mayor.MarketAbove && Has(BuildingType.Market) == 0 && Build(BuildingType.Market, 5))
@@ -216,7 +221,8 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
             return false;
         }
 
-        // The nearest stone that is not on the land of somebody else. Without it, the city must trade.
+        // The best stone by the way and by the speed of the work. A zone of somebody else is only for a city that asked.
+        // Without a place, the city must trade.
         private bool Quarry()
         {
             for (var i = 0; i < MostTries && Stone() is { } place; i++)
@@ -236,20 +242,30 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
         private Building? Stone()
         {
             var land = Placement.TheLand(world);
+            var open = DigRights.Around(world, city, Good.Stone, territory).Where(zone => zone.IsOpen).ToDictionary(zone => zone.Deposit.Zone, zone => zone.IsOwn);
             Building? best = null;
-            var nearest = FarQuarry;
+            var least = int.MaxValue;
             var quarry = Culture.Plan(world, BuildingType.Quarry, 0, 0, 0, city);
             for (var r = middle.R - FarQuarry; r <= middle.R + FarQuarry; r += 3)
             {
                 for (var c = middle.C - FarQuarry; c <= middle.C + FarQuarry; c += 3)
                 {
-                    var apart = Math.Max(Math.Abs(c - middle.C), Math.Abs(r - middle.R));
                     var place = quarry with { Column = c, Row = r };
-                    if (apart < nearest && c >= 0 && r >= 0 && c < land.Columns && r < land.Rows
-                        && land.GroundAt(c * Land.CellSize, r * Land.CellSize) == Ground.Stone
-                        && IsFree(new(c, r)) && !IsRefused(place) && Placement.Check(world, place, city, asKnown: true) == Refusal.None && CanWalkTo(place.Entrance))
+                    if (c < 0 || r < 0 || c >= land.Columns || r >= land.Rows || land.GroundAt(c * Land.CellSize, r * Land.CellSize) != Ground.Stone)
                     {
-                        (best, nearest) = (place, apart);
+                        continue;
+                    }
+                    var isAllowed = false;
+                    if (land.HasZones && !open.TryGetValue(land.ZoneAt(place.Middle.X, place.Middle.Z), out isAllowed))
+                    {
+                        continue;
+                    }
+                    // One cell more to walk counts as much as two percent of the speed.
+                    var score = (2 * Math.Max(Math.Abs(c - middle.C), Math.Abs(r - middle.R))) - Digging.Pace(world, place);
+                    if (score < least && (isAllowed || IsFree(new(c, r))) && !IsRefused(place)
+                        && Placement.Check(world, place, city, asKnown: true) == Refusal.None && CanWalkTo(place.Entrance))
+                    {
+                        (best, least) = (place, score);
                     }
                 }
             }

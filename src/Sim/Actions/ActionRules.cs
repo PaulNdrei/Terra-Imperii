@@ -3,6 +3,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
@@ -127,6 +128,7 @@ public static class ActionRules
             * Mood.Pace(world, person) / 100;
         work = work * Gains.Percent(world, Ownership.Of(world, person), Gains.OfWork(act.Deed)) / 100
             * (act.Deed == Deed.Teach ? Schools.Pupils(world, new(act.Target)).Count : 1);
+        work = act.Deed == Deed.Dig ? work * Digging.Pace(world, world.Get<Building>(new(act.Target))) / 100 : work;
         var needsTool = act.Deed is Deed.Chop or Deed.Dig or Deed.Sow or Deed.Harvest;
         return Math.Max(1, needsTool && !HasToolFor(world, person, skill) ? work * BareHands / 100 : work);
     }

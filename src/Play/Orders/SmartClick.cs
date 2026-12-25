@@ -9,6 +9,7 @@ using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
+using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
 using Terra.Sim.Work;
@@ -45,7 +46,8 @@ public sealed class SmartClick(World world)
             : Reach.Goal(world, new(target));
         if (kind.Thing is not (Thing.Adult or Thing.Child or Thing.Stone))
         {
-            people = [.. people.Where(id => _ways.CanReach(world, Cell.Of(PlaceOf(id)), place))];
+            // To a place on the ground, a person can also swim. Work needs a way on foot for the goods.
+            people = [.. people.Where(id => kind.Thing == Thing.None ? SwimRules.CanReach(world, _ways, new(id), place) : _ways.CanReach(world, Cell.Of(PlaceOf(id)), place))];
             adults = [.. adults.Where(people.Contains)];
             if (people.Length == 0)
             {
@@ -307,7 +309,7 @@ public sealed class SmartClick(World world)
                 for (var c = -ring; c <= ring; c++)
                 {
                     var cell = new Cell(goal.C + c, goal.R + r);
-                    if (Math.Max(Math.Abs(c), Math.Abs(r)) == ring && _ways.CanReach(world, Cell.Of(PlaceOf(people[0])), cell))
+                    if (Math.Max(Math.Abs(c), Math.Abs(r)) == ring && SwimRules.CanReach(world, _ways, new(people[0]), cell))
                     {
                         places.Add(ring == 0 && Cell.Of(ground) == cell ? ground : cell.Center);
                     }

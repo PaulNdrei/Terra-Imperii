@@ -60,7 +60,7 @@ public static class ActionRules
             // Both hands are on the poles.
             return Refusal.HandsFull;
         }
-        if (act.Deed is not (Deed.Wait or Deed.Walk or Deed.Stride) && !(act.Deed == Deed.Put && act.Target == 0) && SwimRules.IsInDeepWater(world, from))
+        if (act.Deed is not (Deed.Wait or Deed.Walk or Deed.Stride) && SwimRules.IsInDeepWater(world, from))
         {
             return Refusal.InDeepWater;
         }

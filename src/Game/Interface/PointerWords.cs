@@ -101,12 +101,13 @@ internal sealed partial class PointerWords : Control
         var name = BuildingWords.Name(_play.World, Texts, draft.Building);
         _title.Text = draft.Fits && draft.Building.Kind.Deck is not null ? Texts["place.long", name, draft.Building.Length * Terra.Sim.Terrain.Land.CellSize / 1000] : name;
         _state.Text = !draft.Fits ? Texts[Response.KeyOf(draft.Reason)]
+            : _placer.HasNoWay ? Texts["place.no-way"]
             : _placer.Host is { } city ? Texts["place.foreign", RelationWords.Name(_play.World, city)]
             : draft.Bad.Count > 0 ? Texts["place.partly", draft.Bad.Count]
             : Placer.HasDrag(type) && !_placer.IsDragging ? Texts[$"shape.{type}"]
             : _trees > 0 ? Texts["place.trees", _trees]
             : Texts["place.fits"];
-        _state.AddThemeColorOverride("font_color", !draft.Fits ? Style.Bad : _placer.Host is null ? Style.Good : Style.Care);
+        _state.AddThemeColorOverride("font_color", !draft.Fits ? Style.Bad : _placer.Host is null && !_placer.HasNoWay ? Style.Good : Style.Care);
         var cost = draft.Building.Kind.Cost;
         var all = Terra.Sim.Goods.GoodKinds.All.Aggregate(Terra.Sim.Goods.Amounts.Empty, (sum, good) => sum.With(good, cost[good] * Math.Max(1, draft.Copies)));
         var missing = BuildMenu.Missing(_play.World, Culture.DesignOf(_play.World, draft.Building), Math.Max(1, draft.Copies));

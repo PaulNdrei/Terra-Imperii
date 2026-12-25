@@ -2,7 +2,6 @@ using Godot;
 using Terra.Game.People;
 using Terra.Sim.Core;
 using Terra.Sim.Swimming;
-using Terra.Sim.Terrain;
 
 namespace Terra.Game.Play;
 
@@ -25,7 +24,7 @@ internal sealed partial class PeopleView
     {
         var size = tall / Person.ModelHeight;
         var (surface, floor) = (land.WaterAround(place.X, place.Y), land.FloorAt(place.X, place.Y));
-        body.Swims = surface - floor > (body.Swims ? Shallow : Deep) * size && Terra.Sim.Buildings.Placement.TheLand(clock.Shown).IsDeep((int)(place.X / 2), (int)(place.Y / 2));
+        body.Swims = surface - floor > (body.Swims ? Shallow : Deep) * size && clock.Shown.All<Terra.Sim.Terrain.Land>()[0].Component.IsDeep((int)(place.X / 2), (int)(place.Y / 2));
         return body.Swims ? Mathf.Max(floor, surface - (Swimmers.Surface * size)) : null;
     }
 

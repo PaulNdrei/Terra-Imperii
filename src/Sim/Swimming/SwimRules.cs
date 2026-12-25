@@ -76,6 +76,11 @@ public static class SwimRules
             : Refusal.None;
     }
 
+    /// <summary>This person comes to the goal on foot, or with a swim. Work and needs ask only for the way on foot.</summary>
+    public static bool CanReach(World world, Ways ways, Entity person, Cell goal) =>
+        ways.CanReach(world, Cell.Of(world.Get<Position>(person)), goal)
+        || (Check(world, person) == Refusal.None && Over(world, ways, Cell.Of(world.Get<Position>(person)), goal, false) != null);
+
     /// <summary>The cost of the ground or of the water under this person. A higher cost is a slower step.</summary>
     internal static int CostAt(World world, Ways ways, Entity person, Cell at)
     {

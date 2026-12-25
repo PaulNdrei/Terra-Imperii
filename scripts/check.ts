@@ -22,11 +22,10 @@ async function run(name: string, command: string[]): Promise<boolean> {
   return ok;
 }
 
-// Only Windows can run these files. Its own check measures them. `%2c` is a comma, which MSBuild would read as the end.
-const windowsOnly =
-  process.platform === "win32"
-    ? []
-    : ["StartShortcut", "ShellLink", "TaskBar"].map((name) => `**/${name}.cs`);
+// Only Windows can run these files. Its own check measures them.
+const windowsOnly = process.platform === "win32" ? [] : ["StartShortcut.cs", "ShellLink.cs", "TaskBar.cs"];
+// .NET writes the files in `obj` in each build, so nobody can test them. `%2c` is a comma for MSBuild.
+const unmeasured = ["obj/**/*.cs", ...windowsOnly].map((name) => `**/${name}`).join("%2c");
 
 const test = (area: string): string[] => [
   dotnet,
@@ -34,7 +33,7 @@ const test = (area: string): string[] => [
   `test/unit/${area}`,
   "--no-build",
   ...coverage,
-  ...(windowsOnly.length > 0 ? [`/p:ExcludeByFile=${windowsOnly.join("%2c")}`] : []),
+  `/p:ExcludeByFile=${unmeasured}`,
   `/p:Include=[Terra.${area}]*`,
 ];
 const python = fast ? undefined : pythonWithNumpy();

@@ -107,16 +107,17 @@ beats() {
   while kill -0 "$$" 2> /dev/null; do
     sleep 0.195 2> /dev/null || sleep 1
     beat=$((beat + 1))
-    echo "$beat" > "$work/beat"
+    # A full disk must not stop the clock.
+    { echo "$beat" > "$work/beat.new" && mv "$work/beat.new" "$work/beat"; } || :
     echo "$beat" >&4
   done
 }
 
 # The program that draws waits here for the next beat. It leaves out the beats that are over, so it never runs after them.
 wait_beat='
-until read -r now < "$TERRA_WORK/beat"; do :; done
+read -r now < "$TERRA_WORK/beat" || exit
 said=$now
-while [ "$said" -le "$now" ]; do read -r said; done < "$TERRA_WORK/beats"
+while [ "$said" -le "$now" ]; do read -r said <&5 || exit; done
 stty size < /dev/tty || echo 0 0
 '
 
@@ -820,6 +821,9 @@ main() {
     exec 4<> "$work/beats"
     beats < /dev/null > /dev/null 2>&1 &
     metronome=$!
+    # Now only the clock can write. When it dies, the picture hears the end and the plain lines go on.
+    exec 5< "$work/beats"
+    exec 4>&-
     rich=0
     case "${COLORTERM:-}${WT_SESSION:+truecolor}" in *truecolor* | *24bit*) rich=1 ;; esac
     color=1

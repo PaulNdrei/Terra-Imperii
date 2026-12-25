@@ -44,6 +44,15 @@ public static class NeighborNews
     public static string Name(World whole, Texts texts, int city) =>
         IsMet(whole, city) ? RelationWords.Name(whole, city) : texts["setup.neighbor"];
 
+    /// <summary>The page that the key opens: the city whose messenger waits, or the last one that the player opened.</summary>
+    /// <param name="whole">The world.</param>
+    /// <param name="last">The last one, or null.</param>
+    /// <returns>Null when nobody lives beside us.</returns>
+    public static int? ToOpen(World whole, int? last) => Known(whole) is { Count: > 0 } known ? last is { } city && known.Contains(city) ? city : known[0] : null;
+
+    /// <summary>The flag of a neighbor.</summary>
+    public static CityFlag FlagOf(World whole, int city) => CityFlag.Of(whole, city);
+
     /// <summary>The most important thing, in one sentence.</summary>
     public static string Summary(World whole, Texts texts, int city) =>
         IsMet(whole, city) ? RelationWords.Summary(whole, texts, city) : texts["page.unmet"];

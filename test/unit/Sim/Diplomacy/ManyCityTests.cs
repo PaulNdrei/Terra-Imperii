@@ -268,6 +268,28 @@ public sealed partial class ManyCityTests
         Assert.Equal(answer, AnswerOf(town, veii, caere, Asks(Purpose.AskForWood, new(Good.Wood, 2))));
     }
 
+    [Theory]
+    [InlineData(Purpose.AskToDig, 0, Choice.Accept)]
+    [InlineData(Purpose.AskToDig, -60, Choice.Refuse)]
+    [InlineData(Purpose.AskToShare, 0, Choice.GiveGift)]
+    [InlineData(Purpose.AskToShare, -60, Choice.Refuse)]
+    public void A_neighbor_answers_another_one_about_the_stone(Purpose purpose, int trust, Choice answer)
+    {
+        var (town, veii, caere) = Three([.. Fed, (Good.Stone, 60)], Fed);
+        Relations.Remember(town.World, veii, caere, RelationPart.Trust, RelationCause.Insult, trust, 100);
+        var quarry = town.Building(BuildingType.Quarry, 80, 44).For(town, veii);
+        Assert.Equal(answer, AnswerOf(town, veii, caere, Asks(purpose, new(Good.Stone, 3), quarry.Id)));
+    }
+
+    [Fact]
+    public void A_neighbor_with_little_stone_keeps_its_only_quarry()
+    {
+        var (town, veii, caere) = Three(Fed, Fed);
+        var quarry = town.Building(BuildingType.Quarry, 80, 44).For(town, veii);
+        Assert.Equal(Choice.Refuse, AnswerOf(town, veii, caere, Asks(Purpose.AskToShare, new(Good.Stone, 3), quarry.Id)));
+        Assert.False(MayorAnswers.CanAfford(town.World, veii, Asks(Purpose.AskToShare, new(Good.Stone, 3), quarry.Id), Choice.TakeAway));
+    }
+
     [Fact]
     public void Closed_doors_end_the_trade_of_both_cities_but_not_the_debt_of_the_one_that_closes()
     {

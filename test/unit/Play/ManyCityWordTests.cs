@@ -7,6 +7,8 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Terrain;
+using Terra.Sim.Notices;
+using Terra.Sim.Sight;
 using Terra.Sim.Tests;
 using Terra.Sim.Tests.Cities;
 using Terra.Sim.Tests.Living;
@@ -82,5 +84,60 @@ public sealed class ManyCityWordTests
         Assert.Equal(flags.Length, flags.Select(flag => string.Join(' ', heights.Select(row => $"{flag.Length(row):0.00}"))).Distinct().Count());
         Assert.Equal(flags.Length, flags.Select(flag => string.Join(' ', heights.SelectMany(row => (bool[])[flag.IsLight(row, 0.1), flag.IsLight(row, 0.5)]))).Distinct().Count());
         Assert.All(flags, flag => Assert.All(heights, row => Assert.InRange(flag.Length(row), 0.1, 1.1)));
+    }
+
+    // The player reads "a messenger waits" and presses the key. The page must be the one with the button to talk.
+    [Fact]
+    public void The_key_opens_the_page_of_the_city_whose_messenger_waits()
+    {
+        var (town, veii, caere) = Three();
+        Assert.Equal((veii, caere), (NeighborNews.ToOpen(town.World, null), NeighborNews.ToOpen(town.World, caere)));
+        town.World.Set(town.Settler(20, 60).For(town, caere), new Journey(Ownership.FirstCity, Purpose.Greet, 0, Stage.Wait, 0, Load.None, Load.None));
+        Assert.Equal(caere, NeighborNews.ToOpen(town.World, veii));
+        town.World.Set(town.Settler(21, 60).For(town, veii), new Journey(Ownership.FirstCity, Purpose.Greet, 0, Stage.Wait, 0, Load.None, Load.None));
+        Assert.Equal(veii, NeighborNews.ToOpen(town.World, veii));
+    }
+
+    // One messenger is enough for both to know each other.
+    [Fact]
+    public void Two_neighbors_agree_that_they_met()
+    {
+        var (town, veii, caere) = Three();
+        string Tie(int city) => Assert.Single(RelationWords.Ties(town.World, English, city)).Text;
+        Assert.Equal(("Caere: not met yet", "Veii: not met yet"), (Tie(veii), Tie(caere)));
+        Relations.Change(town.World, veii, caere, relation => relation with { LastMessage = 1 });
+        Assert.Equal(("Caere: calm", "Veii: calm"), (Tie(veii), Tie(caere)));
+    }
+
+    [Fact]
+    public void A_neighbor_that_nobody_met_has_a_flag_that_belongs_to_nobody()
+    {
+        var (town, veii, _) = Three();
+        Assert.Equal(CityFlag.Of(town.World, veii), NeighborNews.FlagOf(town.World, veii));
+        Sights.Begin(town.World, new(IsMapKnown: true, HasFog: true));
+        Assert.Equal(CityFlag.Unknown, NeighborNews.FlagOf(town.World, veii));
+        Assert.DoesNotContain(CityFlag.Unknown.Cloth, Enumerable.Range(0, CityFlag.Count).Select(place => CityFlag.Of(place).Cloth));
+    }
+
+    [Fact]
+    public void The_news_about_our_houses_on_foreign_land_name_the_city()
+    {
+        var (town, _, caere) = Three();
+        var house = town.Building(BuildingType.Hut, 62, 24);
+        town.Run(400);
+        string Text() => CityWords.AllNotices(town.World, English).Single(notice => notice.Key == "notice.OnForeignLand").Text;
+        if (!town.World.All<Grievance>().Any(item => item.Component.Place == house.Id))
+        {
+            town.World.Set(town.World.Create(), new Grievance(caere, Ownership.FirstCity, GrievanceCause.Building, Zone.West, house.Id, town.World.Get<Building>(house).Middle, 10, Talks.None, 0, 0));
+        }
+        Assert.StartsWith("One of our buildings stands on the land of Caere", Text(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_messenger_who_goes_home_happy_has_a_city()
+    {
+        var (town, _, caere) = Three();
+        News.Report(town.World, NoticeKind.MatterSolved, Severity.Info, Ownership.Middle(town.World, caere), caere);
+        Assert.StartsWith("A messenger of Caere goes home happy", CityWords.AllNotices(town.World, English).Single(notice => notice.Key == "notice.MatterSolved").Text, StringComparison.Ordinal);
     }
 }

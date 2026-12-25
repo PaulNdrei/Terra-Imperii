@@ -36,6 +36,9 @@ public sealed record CityFlag(
         new("17a78f", "62e6cc", [0, 1 / 6.0, 1 / 3.0, 0.5, 2 / 3.0, 5 / 6.0, 1], [0, 1], Teeth, (row, _) => row > 0.5),
     ];
 
+    /// <summary>The flag of a city that nobody of us met: gray, with no figure. It does not tell which neighbor it is.</summary>
+    public static CityFlag Unknown { get; } = Ours("8d8a82");
+
     /// <summary>How many flags there are.</summary>
     public static int Count => Neighbors.Length;
 

@@ -85,6 +85,8 @@ public static class CostEstimates
         return one with { Carry = carry, Build = one.Build + (plan.Kind.Work * NextCell / 100 / BuildInTick * (copies - 1)) };
     }
 
+    public static bool CanReach(World world, Ways ways, Building plan, int city = Ownership.FirstCity) => true;
+
     /// <summary>The least work for such a building, when all its goods lie beside it. A menu shows it before a place exists.</summary>
     public static CostEstimate Least(BuildingKind kind)
     {

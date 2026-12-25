@@ -3,7 +3,10 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Orders;
+using Terra.Sim.Paths;
+using Terra.Sim.Work;
 using Xunit;
 
 namespace Terra.Sim.Tests.Buildings;
@@ -28,6 +31,20 @@ public sealed class FirstSiteTests
         Assert.Equal(0, _town.Stored(old, Good.Wood));
         Assert.Empty(World.All<FirstSite>());
         _town.Until(() => !World.Has<Site>(old), 20_000);
+    }
+
+    [Fact]
+    public void A_person_with_wood_in_the_hands_goes_to_a_cold_home_before_the_first_site()
+    {
+        _town.WaitUntil(3 * Calendar.TicksPerDay);
+        var home = _town.Building(BuildingType.Hut, 12, 20);
+        World.Set(home, new Household(4, true, 0, false, false));
+        var site = _town.Site(BuildingType.Hut, 50, 20);
+        World.Set(site, new FirstSite(0));
+        var board = new TaskBoard(World, Ownership.FirstCity, new Ways(), new Ledger(World));
+        Assert.Equal(home, board.PlaceFor(Good.Wood, new(30, 24)));
+        World.Set(home, new Stock(Amounts.Of((Good.Wood, 6))));
+        Assert.Equal(site, new TaskBoard(World, Ownership.FirstCity, new Ways(), new Ledger(World)).PlaceFor(Good.Wood, new(30, 24)));
     }
 
     [Fact]

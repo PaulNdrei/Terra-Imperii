@@ -57,7 +57,7 @@ public sealed class WorkWordTests
         Assert.Equal("from 3 hours for two people", GoodLines.Costs(English, BuildingKinds.Of(BuildingType.Hut, default), 1, Amounts.Empty).Work);
 
         // A canal takes no goods, so the work alone says it.
-        Assert.Equal(("", "from less than an hour for two people"), (GoodLines.Costs(English, BuildingKinds.Of(BuildingType.Canal, default), 1, Amounts.Empty) is var canal ? canal.Words : "", canal.Work));
+        Assert.Equal(("", "less than an hour for two people"), (GoodLines.Costs(English, BuildingKinds.Of(BuildingType.Canal, default), 1, Amounts.Empty) is var canal ? canal.Words : "", canal.Work));
     }
 
     [Theory]
@@ -77,6 +77,9 @@ public sealed class WorkWordTests
         var far = Draft.At(World, BuildingType.Hut, SmallTown.At(56, 56), 0);
         var first = _answers.Of(World, near);
         Assert.Same(first, _answers.Of(World, near));
+
+        // A tree far away makes the same plan again. The number still stays.
+        Assert.Same(first, _answers.Of(World, Draft.At(World, BuildingType.Hut, SmallTown.At(14, 6), 0)));
         Assert.True(_answers.Of(World, far).Total > first.Total * 2);
         Assert.NotEqual(WorkWords.About(English, first), WorkWords.About(English, _answers.Of(World, far)));
 
@@ -108,10 +111,22 @@ public sealed class WorkWordTests
         Assert.StartsWith("Work: about ", Line()!.Name, StringComparison.Ordinal);
         World.Set(site, new SiteWork(Cost(1_000, 0, 0), Cost(1_000, 0, 1_000)));
         Assert.StartsWith("2 hours done, about ", Line()!.Work, StringComparison.Ordinal);
+        Assert.EndsWith(" to go for two people", Line()!.Work, StringComparison.Ordinal);
+        Assert.Equal("2 hours done. Nobody can walk there", GoodLines.Work(World, English, site, () => null)!.Work);
         Assert.StartsWith("Done: 2 hours to carry\nTo go: ", Line()!.WorkMore, StringComparison.Ordinal);
         World.Set(site, new SiteWork(Cost(1_000, 0, 0), Cost(1_000, 0, 200)));
         World.Remove<Site>(site);
         Assert.Equal("Took: 2 hours for two people", Line()!.Name);
+    }
+
+    [Fact]
+    public void A_place_that_nobody_can_reach_says_so_and_names_no_time()
+    {
+        var town = new SmallTown(ground: (c, _) => c is 30 or 31 ? Ground.Sea : Ground.Grass);
+        town.Person(10, 10);
+        Assert.Null(_answers.Of(town.World, Draft.At(town.World, BuildingType.Hut, SmallTown.At(50, 20), 0)));
+        Assert.Equal(("Nobody can walk there", "No se puede llegar a pie"), (WorkWords.About(English, null), WorkWords.About(Spanish, null)));
+        Assert.Equal("", WorkWords.Parts(English, null));
     }
 
     [Fact]

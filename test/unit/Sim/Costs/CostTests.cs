@@ -126,12 +126,76 @@ public sealed class CostTests
     }
 
     [Fact]
+    public void Goods_on_the_way_are_not_missing_so_the_work_to_go_never_grows()
+    {
+        // The store has exactly the wood of the site. So a unit that counts two times would come from far away.
+        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 8));
+        _town.Person(12, 18);
+        _town.Person(14, 18);
+        var before = Of(BuildingType.Hut, 30, 20).Total;
+        var site = _town.Site(BuildingType.Hut, 30, 20);
+        _town.Run(1);
+        Assert.Equal(before, World.Get<SiteWork>(site).Planned.Total);
+        var last = before;
+        while (World.Has<Site>(site))
+        {
+            var left = CostEstimates.Left(World, _ways, site).Total;
+            Assert.True(left <= last + 60, $"{last} and then {left} in tick {World.Now}");
+            last = Math.Min(last, left);
+            _town.Run(20);
+        }
+    }
+
+    [Fact]
+    public void Goods_on_the_way_to_an_older_site_do_not_make_a_new_one_dear()
+    {
+        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 16));
+        _town.Site(BuildingType.Hut, 50, 50);
+        for (var i = 0; i < 3; i++)
+        {
+            _town.Person(12 + i, 18);
+        }
+        var before = Of(BuildingType.Hut, 12, 20).Total;
+        for (var i = 0; i < 40; i++)
+        {
+            _town.Run(20);
+            Assert.InRange(Of(BuildingType.Hut, 12, 20).Total, 1, before + 60);
+        }
+    }
+
+    [Fact]
+    public void A_long_road_does_not_take_all_its_stone_from_a_store_with_two()
+    {
+        CostEstimate Road() => CostEstimates.Of(World, _ways, new(BuildingType.Road, 14, 14, 0), copies: 30);
+        _town.Building(BuildingType.Store, 50, 50, 0, (Good.Stone, 80));
+        var far = Road().Total;
+        var near = _town.Building(BuildingType.Store, 10, 10, 0, (Good.Stone, 2));
+        Assert.InRange(Road().Total, far * 8 / 10, far);
+        World.Set(near, new Stock(Amounts.Of((Good.Stone, 80))));
+        Assert.True(Road().Total < far / 2);
+    }
+
+    [Fact]
+    public void A_place_that_nobody_can_reach_has_no_estimate()
+    {
+        var town = new SmallTown(ground: (c, _) => c is 30 or 31 ? Ground.Sea : Ground.Grass);
+        town.Person(10, 10);
+        bool CanReach(int c) => CostEstimates.CanReach(town.World, _ways, new(BuildingType.Hut, c, 20, 0));
+        Assert.Equal((true, false), (CanReach(15), CanReach(45)));
+        World.Set(_town.Building(BuildingType.Hut, 8, 8), new Household(4, true, 0, false, false));
+        Assert.True(CostEstimates.CanReach(World, _ways, new(BuildingType.Hut, 45, 20, 0)));
+    }
+
+    [Fact]
     public void A_ready_road_forgets_its_work()
     {
         _town.Building(BuildingType.Store, 10, 10, 0, (Good.Stone, 10));
         var road = _town.Site(BuildingType.Road, 20, 20);
         _town.Person(12, 18);
         _town.Until(() => World.Has<SiteWork>(road), 5);
+
+        // A plan for each cell of a long road stops the game for a moment, and nobody reads it.
+        Assert.Equal(CostEstimate.Nothing, World.Get<SiteWork>(road).Planned);
         _town.Until(() => !World.Has<Site>(road), 5_000);
         Assert.False(World.Has<SiteWork>(road));
     }

@@ -117,6 +117,9 @@ internal sealed partial class BuildingView : Node3D
     /// <summary>It is ready, and the picture shows it too: nothing of the site is left.</summary>
     public bool IsWhole => IsReady && _change.IsDone;
 
+    /// <summary>It has the see-through paint of a building in the hand.</summary>
+    public bool IsGhost => _body.MaterialOverride == _paints.Ghost;
+
     /// <summary>How much of it stands, from 0 to 4.</summary>
     public int Stage => _stageShown;
 

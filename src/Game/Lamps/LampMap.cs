@@ -8,7 +8,7 @@ namespace Terra.Game.Lamps;
 /// </summary>
 internal sealed class LampMap
 {
-    // A point is less than a metre wide on each land, or the light of a window becomes a square.
+    // A point is less than a metre wide on each land of the page, or the light of a window becomes a square.
     private const int SmallSize = 1024;
     private const int LargeSize = 2048;
     private const float LargeLand = 1000;

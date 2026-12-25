@@ -125,6 +125,25 @@ record Terra.Sim.Buildings.Felling
   Site Number
 record Terra.Sim.Buildings.FirstSite
   Since Number
+enum Terra.Sim.Buildings.Role
+  Bridge
+  Canal
+  Farm
+  Herd
+  Home
+  Kitchen
+  Market
+  Mill
+  None
+  Road
+  School
+  Stone
+  Store
+  Temple
+  Training
+  Water
+  Weaver
+  Wood
 record Terra.Sim.Buildings.Site
   Since Number
 record Terra.Sim.Cities.City
@@ -1007,6 +1026,7 @@ record Terra.Sim.Orders.PlaceFarm
   Field Thing Terra.Sim.Terrain.CellList
   Row Number
   Turn Number
+  Type Name Terra.Sim.Buildings.BuildingType
 record Terra.Sim.Orders.PlaceRoad
   Cells Thing Terra.Sim.Terrain.CellList
 record Terra.Sim.Orders.ProposeDeal
@@ -1033,6 +1053,9 @@ record Terra.Sim.Orders.SendGift
   Amount Number
   City Number
   Good Name Terra.Sim.Goods.Good
+record Terra.Sim.Orders.Sent
+  Kind Name Terra.Sim.Work.ErrandKind
+  To Number
 record Terra.Sim.Orders.StartDuty
   Kind Name Terra.Sim.Combat.DutyKind
   Person Number
@@ -1051,7 +1074,7 @@ record Terra.Sim.Pastimes.JoyList
 record Terra.Sim.Pastimes.Joys
   Visits Thing Terra.Sim.Pastimes.JoyList
 record Terra.Sim.Pastimes.Pastime
-  At Name Terra.Sim.Buildings.BuildingType
+  At Name Terra.Sim.Buildings.Role
   Cause Name Terra.Sim.Moods.MoodCause
   Deed Name Terra.Sim.Actions.Deed
   FarCause Name Terra.Sim.Moods.MoodCause
@@ -1128,7 +1151,6 @@ record Terra.Sim.Terrain.GameChoices
   Number Number
   People Name Terra.Sim.Civilizations.Civilization
   Place Text
-  Scale Name Terra.Sim.Terrain.LandScale
   Vision Thing Terra.Sim.Sight.Vision
 enum Terra.Sim.Terrain.Ground
   Grass
@@ -1147,10 +1169,6 @@ record Terra.Sim.Terrain.Land
   _rich Numbers
   _water Numbers
   _zone Numbers
-enum Terra.Sim.Terrain.LandScale
-  Large
-  Small
-  VeryLarge
 record Terra.Sim.Terrain.StoneOutcrop
   SizePermille Number
   Turn Number
@@ -1179,7 +1197,7 @@ record Terra.Sim.Transport.CarrierKind
   Pace Number
   Pole Number
   Puller Name Terra.Sim.Transport.Puller
-  Rest Name Terra.Sim.Buildings.BuildingType
+  Rest Name Terra.Sim.Buildings.Role
   Travel Name Terra.Sim.Paths.Travel
 enum Terra.Sim.Transport.CarrierType
   HandCart

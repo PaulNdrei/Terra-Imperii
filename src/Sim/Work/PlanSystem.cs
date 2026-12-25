@@ -275,8 +275,9 @@ internal sealed class Planner
         var own = hasJob && _own.Find(person, job!) is { } found && !_walks.IsForNothing(person, found) ? found : null;
         if (hands.Load != Goods.Good.None)
         {
-            // A farmer or a gatherer fills the hands before the way back.
-            return own?.Kind is ErrandKind.Harvest or ErrandKind.Gather ? own : Bring(person, hands.Load, hands, here, job, Pantry.OwnHome(_world, person, hands.Load));
+            // A farmer or a gatherer fills the hands before the way back. Fresh food goes to the store, so that all homes get some.
+            var home = Goods.GoodKinds.Of(hands.Load).IsFresh ? null : Pantry.OwnHome(_world, person, hands.Load);
+            return own?.Kind is ErrandKind.Harvest or ErrandKind.Gather ? own : Bring(person, hands.Load, hands, here, job, home);
         }
         if (own != null)
         {

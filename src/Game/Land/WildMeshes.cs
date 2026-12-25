@@ -33,13 +33,44 @@ internal static class WildMeshes
         return sculpt;
     }
 
+    /// <summary>The same bush with leaves of its own, for a player who stands beside it.</summary>
+    public static ArrayMesh LeafyBush()
+    {
+        var sculpt = Bush();
+        var (shade, light) = (new Color("3b6233"), new Color("9cc163"));
+        var (points, normals) = (sculpt.Points.ToArray(), sculpt.Normals.ToArray());
+        for (var i = 0; i < points.Length; i++)
+        {
+            var (at, outside) = (points[i], normals[i]);
+            if (at.Y < 0.12f)
+            {
+                continue;
+            }
+            for (var leaf = 0; leaf < 2; leaf++)
+            {
+                float Any(int layer) => SoftNoise.Hash(i, leaf, 460 + layer) - 0.5f;
+                var way = (outside + new Vector3(Any(0) * 1.6f, 0.35f + (Any(1) * 0.8f), Any(2) * 1.6f)).Normalized();
+                var side = way.Cross(new Vector3(Any(3), 1, Any(4))).Normalized() * 0.075f;
+                var (root, length) = (at + new Vector3(Any(5), Any(6), Any(7)) * 0.16f, 0.2f + (Any(1) * 0.08f));
+                var tone = shade.Lerp(light, Mathf.Clamp((at.Y * 0.6f) + 0.1f + (Any(0) * 0.4f), 0, 1));
+                var normal = outside + new Vector3(0, 0.4f, 0);
+                var foot = sculpt.Add(root - (way * 0.03f), normal, tone.Darkened(0.2f), at.Y * 0.3f);
+                var (left, right) = (sculpt.Add(root + (way * length * 0.5f) + side, normal, tone, at.Y * 0.4f), sculpt.Add(root + (way * length * 0.5f) - side, normal, tone, at.Y * 0.4f));
+                var top = sculpt.Add(root + (way * length), normal, tone.Lightened(0.12f), at.Y * 0.5f);
+                sculpt.Face(foot, left, right);
+                sculpt.Face(left, right, top);
+            }
+        }
+        return sculpt.Build();
+    }
+
     /// <summary>One part of the berries. They sit on the leaves of the bush, and the copy gives them their color.</summary>
     /// <param name="bush">The bush that carries them.</param>
     /// <param name="part">The number of the part.</param>
     /// <param name="parts">How many parts there are.</param>
     /// <param name="isFar">From far, a few large ones look the same and cost less.</param>
     public static ArrayMesh Berries(Sculpt bush, int part, int parts, bool isFar) =>
-        Fruits(bush.Points, bush.Normals, part, parts, isFar ? 7 : 20, isFar ? 0.1f : 0.055f, point => point.Y > 0.3f);
+        Fruits(bush.Points, bush.Normals, part, parts, isFar ? 9 : 20, isFar ? 0.13f : 0.055f, point => point.Y > 0.3f, isFar ? 0.45f : 1.1f, !isFar);
 
     /// <summary>One part of the fruits of a tree, and some that lie below it.</summary>
     /// <param name="crown">The mesh of the tree.</param>
@@ -56,25 +87,25 @@ internal static class WildMeshes
         Vector3[] ways = [.. normals.Where((_, i) => colors[i].A > 0.5f)];
         var top = leaves.Max(point => point.Y);
         var sculpt = new Sculpt();
-        AddFruits(sculpt, leaves, ways, part, parts, isFar ? 8 : 16, isFar ? 0.17f : 0.12f, point => point.Y < top * 0.86f);
+        AddFruits(sculpt, leaves, ways, part, parts, isFar ? 8 : 16, isFar ? 0.17f : 0.12f, point => point.Y < top * 0.86f, 0.25f, !isFar);
         for (var i = 0; i < (isFar ? 0 : 3); i++)
         {
             var turn = ((part * 3) + i) * 2.4f;
             var away = 0.9f + (SoftNoise.Hash(part, i, 402) * 0.9f);
-            Fruit(sculpt, new(Mathf.Cos(turn) * away, 0.17f, Mathf.Sin(turn) * away), 0.1f, Vector3.Up);
+            Fruit(sculpt, new(Mathf.Cos(turn) * away, 0.17f, Mathf.Sin(turn) * away), 0.1f, Vector3.Up, true);
         }
         return sculpt.Build();
     }
 
-    private static ArrayMesh Fruits(IReadOnlyList<Vector3> points, IReadOnlyList<Vector3> normals, int part, int parts, int count, float size, Func<Vector3, bool> isGood)
+    private static ArrayMesh Fruits(IReadOnlyList<Vector3> points, IReadOnlyList<Vector3> normals, int part, int parts, int count, float size, Func<Vector3, bool> isGood, float outwards, bool isRound)
     {
         var sculpt = new Sculpt();
-        AddFruits(sculpt, points, normals, part, parts, count, size, isGood);
+        AddFruits(sculpt, points, normals, part, parts, count, size, isGood, outwards, isRound);
         return sculpt.Build();
     }
 
     // Each part takes fruits from all sides, so a bush with one part left has no bare half.
-    private static void AddFruits(Sculpt sculpt, IReadOnlyList<Vector3> points, IReadOnlyList<Vector3> normals, int part, int parts, int count, float size, Func<Vector3, bool> isGood)
+    private static void AddFruits(Sculpt sculpt, IReadOnlyList<Vector3> points, IReadOnlyList<Vector3> normals, int part, int parts, int count, float size, Func<Vector3, bool> isGood, float outwards, bool isRound)
     {
         int[] good = [.. Enumerable.Range(0, points.Count).Where(i => isGood(points[i])).OrderBy(i => SoftNoise.Hash(i, 0, 400))];
         List<Vector3> set = [];
@@ -85,19 +116,25 @@ internal static class WildMeshes
             if (set.TrueForAll(other => other.DistanceTo(at) > size * 1.6f))
             {
                 set.Add(at);
-                Fruit(sculpt, at + (normals[good[i]].Normalized() * size * 0.25f), size * (0.85f + (SoftNoise.Hash(i, part, 401) * 0.3f)), normals[good[i]]);
+                Fruit(sculpt, at + (normals[good[i]].Normalized() * size * outwards), size * (0.85f + (SoftNoise.Hash(i, part, 401) * 0.3f)), normals[good[i]], isRound);
             }
         }
     }
 
-    // Eight faces. The copy gives the color, so the points hold only light and dark.
-    private static void Fruit(Sculpt sculpt, Vector3 at, float size, Vector3 outside)
+    // The copy gives the color, so the points hold only light and dark. From far, eight faces are enough.
+    private static void Fruit(Sculpt sculpt, Vector3 at, float size, Vector3 outside, bool isRound)
     {
+        static float Tone(float up) => 0.72f + (0.28f * Mathf.Clamp(up + 0.6f, 0, 1));
+        if (isRound)
+        {
+            sculpt.Lump(at, Vector3.One * size, 0, 0, 0, (_, normal) => (new Color(Tone(normal.Y), Tone(normal.Y), Tone(normal.Y), 0), normal, 0));
+            return;
+        }
         Vector3[] ways = [Vector3.Up, Vector3.Right, Vector3.Back, Vector3.Left, Vector3.Forward, Vector3.Down];
         var first = -1;
         foreach (var way in ways)
         {
-            var tone = 0.72f + (0.28f * Mathf.Clamp(way.Y + 0.6f, 0, 1));
+            var tone = Tone(way.Y);
             var point = sculpt.Add(at + (way * size), way + (outside * 0.4f), new Color(tone, tone, tone, 0));
             first = first < 0 ? point : first;
         }
@@ -204,10 +241,10 @@ internal static class WildMeshes
     {
         var sculpt = new Sculpt();
         var (shade, light) = (new Color("857c6f", 0), new Color("d8cfba", 0));
-        for (var i = part; i < 4 * parts; i += parts)
+        for (var i = part; i < 5 * parts; i += parts)
         {
-            var size = 0.13f + (SoftNoise.Hash(i, 0, 430) * 0.09f);
-            var at = Around(i) * (0.15f + (0.75f * Mathf.Sqrt((i + 0.5f) / (4 * parts))));
+            var size = 0.095f + (SoftNoise.Hash(i, 0, 430) * 0.075f);
+            var at = Around(i) * (0.15f + (0.75f * Mathf.Sqrt((i + 0.5f) / (5 * parts))));
             sculpt.Lump(at + new Vector3(0, size * 0.45f, 0), new(size * 1.25f, size * 0.8f, size), 0, 0.22f, 60 + i, (point, normal) =>
                 (shade.Lerp(light, Mathf.Clamp(0.35f + (normal.Y * 0.65f), 0, 1)), normal, 0));
         }

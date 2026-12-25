@@ -167,6 +167,11 @@ internal sealed partial class TaskBoard
             // Less than for a home or a site, because these come first.
             See(store, Math.Min(OwnShelf, Call(store, good)));
         }
+        if (best != null && GoodKinds.Of(good).IsFresh)
+        {
+            // The player reads that the berries go to the store. From there, all homes get some.
+            return best;
+        }
         foreach (var offer in _offers.Where(offer => offer is { IsNeed: true, IsForStore: false } && offer.Good == good))
         {
             See(offer.To, NeedFirst + (_world.Has<FirstSite>(offer.To) ? FirstOfAll : _hasFirst ? Hurry(offer) : 0));

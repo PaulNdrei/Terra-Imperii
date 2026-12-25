@@ -10,7 +10,7 @@ namespace Terra.Game.Land;
 /// Draws the bushes, the high grass and the small stones that people gather. It shows how much each one still gives: a part
 /// goes away with each unit, and the next harvest grows slowly.
 /// </summary>
-internal sealed partial class WildView(SimWorld world, Relief relief, ForestView forest, DetailWatch watch, Material plants, Material stone) : Node3D
+internal sealed partial class WildView(SimWorld world, Relief relief, ForestView forest, DetailWatch watch, Material plants, Material nearTree, Material stone) : Node3D
 {
     /// <summary>The green ground around a source where no other plant stands, in metres.</summary>
     public const float Room = 1.1f;
@@ -27,6 +27,9 @@ internal sealed partial class WildView(SimWorld world, Relief relief, ForestView
     // The seconds until the picture of a full source is empty.
     private const float Seconds = 1.6f;
 
+    // A small oak looks like a wild apple tree: a round crown that gets golden in autumn.
+    private const TreeShape FruitShape = TreeShape.Oak;
+
     private static readonly Color Unripe = new("b9c96a", 0);
     private static readonly Color Berry = new("c42645", 0);
     private static readonly Color Apple = new("d8432c", 0);
@@ -36,7 +39,7 @@ internal sealed partial class WildView(SimWorld world, Relief relief, ForestView
     private (long, long) _seen = (-1, -1);
 
     public WildView()
-        : this(null!, null!, null!, null!, null!, null!)
+        : this(null!, null!, null!, null!, null!, null!, null!)
     {
     }
 
@@ -44,15 +47,15 @@ internal sealed partial class WildView(SimWorld world, Relief relief, ForestView
     {
         DetailShape[][] Large(Mesh mesh) => [[new(mesh, plants, Shadow: GeometryInstance3D.ShadowCastingSetting.On)], []];
         DetailShape[][] Small(Mesh mesh, Material paint) => [[new(mesh, paint)], []];
-        DetailShape[][] Fruit(Mesh near, Mesh far) => [[new(near, plants)], [new(far, plants)], []];
+        DetailShape[][] Fruit(Mesh near, Mesh far, Material paint) => [[new(near, paint)], [new(far, plants)], []];
         (DetailShape[][], float[])[] Parts(WildType type, Func<int, int, DetailShape[][]> make, params float[] limits) =>
             [.. Enumerable.Range(0, WildMeshes.Parts(type)).Select(part => (make(part, WildMeshes.Parts(type)), limits))];
 
         var bush = WildMeshes.Bush();
-        var tree = (ArrayMesh)forest.ShapesOf(TreeShape.Olive, 0)[0].Mesh;
-        _shapes[WildType.BerryBush] = [(Large(bush.Build()), [BushEnd]),
-            .. Parts(WildType.BerryBush, (part, parts) => Fruit(WildMeshes.Berries(bush, part, parts, false), WildMeshes.Berries(bush, part, parts, true)), BerryChange, BerryEnd)];
-        _shapes[WildType.FruitTree] = Parts(WildType.FruitTree, (part, parts) => Fruit(WildMeshes.Apples(tree, part, parts, false), WildMeshes.Apples(tree, part, parts, true)), BerryChange, BerryEnd);
+        var tree = (ArrayMesh)forest.ShapesOf(FruitShape, 0)[0].Mesh;
+        _shapes[WildType.BerryBush] = [([[new(WildMeshes.LeafyBush(), plants, Shadow: GeometryInstance3D.ShadowCastingSetting.On)], .. Large(bush.Build())], [BerryChange, BushEnd]),
+            .. Parts(WildType.BerryBush, (part, parts) => Fruit(WildMeshes.Berries(bush, part, parts, false), WildMeshes.Berries(bush, part, parts, true), plants), BerryChange, BerryEnd)];
+        _shapes[WildType.FruitTree] = Parts(WildType.FruitTree, (part, parts) => Fruit(WildMeshes.Apples(tree, part, parts, false), WildMeshes.Apples(tree, part, parts, true), nearTree), BerryChange, BerryEnd);
         _shapes[WildType.Greens] = [(Small(WildMeshes.Nest(), plants), [SmallEnd]), .. Parts(WildType.Greens, (part, parts) => Small(WildMeshes.Greens(part, parts), plants), SmallEnd)];
         _shapes[WildType.HighGrass] = [(Small(WildMeshes.Stubble(false), plants), [SmallEnd]), .. Parts(WildType.HighGrass, (part, parts) => Large(WildMeshes.Grass(part, parts)), BerryEnd)];
         _shapes[WildType.Reeds] = [(Small(WildMeshes.Stubble(true), plants), [SmallEnd]), .. Parts(WildType.Reeds, (part, parts) => Large(WildMeshes.Reeds(part, parts)), BerryEnd)];
@@ -125,7 +128,7 @@ internal sealed partial class WildView(SimWorld world, Relief relief, ForestView
         }
         if (type == WildType.FruitTree)
         {
-            parts = [.. parts, .. forest.Copies(TreeShape.Olive, full)];
+            parts = [.. parts, .. forest.Copies(FruitShape, full)];
         }
         Array.ForEach(parts, part => AddChild(part));
 
@@ -151,11 +154,13 @@ internal sealed partial class WildView(SimWorld world, Relief relief, ForestView
     private static Copy Of(WildType type, Copy full, float there, float ripe) => type switch
     {
         // A small fruit is still between the leaves. It comes out of them while it grows.
-        WildType.BerryBush => full with { Size = full.Size * (ripe < 1 ? Mathf.Lerp(0.9f, 1, ripe) : there), Tint = Unripe.Lerp(Berry, Mathf.SmoothStep(0.55f, 1, ripe)) },
-        WildType.FruitTree => full with { Size = full.Size * (ripe < 1 ? Mathf.Lerp(0.95f, 1, ripe) : there), Tint = Unripe.Lerp(Apple, Mathf.SmoothStep(0.55f, 1, ripe)) },
+        WildType.BerryBush => full with { Size = full.Size * (ripe < 1 ? Comes(ripe, 0.9f) : there), Tint = Unripe.Lerp(Berry, Mathf.SmoothStep(0.55f, 1, ripe)) },
+        WildType.FruitTree => full with { Size = full.Size * (ripe < 1 ? Comes(ripe, 0.95f) : there), Tint = Unripe.Lerp(Apple, Mathf.SmoothStep(0.55f, 1, ripe)) },
         WildType.HighGrass or WildType.Reeds => full with { Size = new Vector3(Mathf.Lerp(0.7f, 1, there), there, Mathf.Lerp(0.7f, 1, there)) * full.Size * (there > 0 ? 1 : 0) },
         _ => full with { Size = full.Size * there },
     };
+
+    private static float Comes(float ripe, float first) => ripe < 0.02f ? 0 : Mathf.Lerp(first, 1, ripe);
 
     private Copy CopyOf(Entity source, Wild wild)
     {
@@ -164,7 +169,7 @@ internal sealed partial class WildView(SimWorld world, Relief relief, ForestView
         float Any(int layer) => SoftNoise.Hash(Mathf.FloorToInt(x * 5), Mathf.FloorToInt(z * 5), layer);
         if (wild.Type == WildType.FruitTree)
         {
-            return forest.CopyOf(new(source.Id, x, z, TreeShape.Olive, size * 0.8f, Any(440) * Mathf.Tau));
+            return forest.CopyOf(new(source.Id, x, z, FruitShape, size * 0.55f, Any(440) * Mathf.Tau));
         }
         var tint = wild.Type == WildType.LooseStones ? Colors.White : Undergrowth.Green(Any(441), Any(442), Any(443));
         return new(new(x, relief.HeightAt(x, z), z), Any(440) * Mathf.Tau, Vector3.One * size, tint);

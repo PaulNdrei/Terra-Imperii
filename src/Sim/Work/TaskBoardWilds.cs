@@ -15,6 +15,9 @@ internal sealed partial class TaskBoard
     /// <summary>In hundredths of a day. Below it, everybody who is free looks for food.</summary>
     private const int AlmostNoFood = 200;
 
+    /// <summary>The same while the homes still need wood for the winter. The cold kills faster than the hunger.</summary>
+    private const int NoFood = 50;
+
     /// <summary>In the cost of a way. For a site, nobody goes farther than this.</summary>
     private const int NearSite = 350;
 
@@ -34,7 +37,7 @@ internal sealed partial class TaskBoard
             }
         }
         var store = _stores.Count > 0 ? Reach(_stores[0]) : (Cell?)null;
-        if (store is not { } door || Pantry.FoodDays(_world, 0, _city) >= AlmostNoFood)
+        if (store is not { } door || Pantry.FoodDays(_world, 0, _city) >= (NeedsFuel() ? NoFood : AlmostNoFood))
         {
             return;
         }
@@ -43,6 +46,8 @@ internal sealed partial class TaskBoard
             Gather(good, door, Foraging.Farthest, 0);
         }
     }
+
+    private bool NeedsFuel() => Clock.SeasonOf(_world.Now) >= Season.Autumn && Pantry.MissingFuel(_world, _city) > 0;
 
     private void Gather(Good good, Cell place, int farthest, int patience)
     {

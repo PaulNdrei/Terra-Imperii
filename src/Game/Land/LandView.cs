@@ -261,7 +261,7 @@ public sealed partial class LandView : Node3D
         AddChild(forest);
         yield return part;
         AddChild(new Regrowth(_world, forest, Watch, foliage));
-        AddChild(new WildView(_world, _relief, forest, Watch, Small.Shapes[PlantKind.Bush][0][0].Material, stone));
+        AddChild(new WildView(_world, _relief, forest, Watch, foliage, near, stone));
         yield return new(part, rocks);
         AddChild(_outcrops = rocks.Result);
         yield return new(part, digs);

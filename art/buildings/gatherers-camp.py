@@ -1,5 +1,7 @@
 """The camp of the gatherers: a roof of straw on four posts, with baskets, bundles and a drying rack."""
 
+import math
+
 from kit import furniture, palette as c, props, roofs, stages
 
 W, D, H = 1.9, 1.35, 2.15
@@ -18,16 +20,13 @@ def build(m):
         b.rod((x, 1.6, 0), (x, 1.6, 0.3), 0.08, c.WOOD, sides=6)
     props.basket(i, 0.2, 1.62, 0.5, 0.36, fill=c.LEAF)
     _rack(b)
+    _baskets(b)
     # A mat for the things to sort, and two empty baskets that wait in each other.
     i.box(-0.1, 0.15, 0.03, 1.1, 0.75, 0.02, c.STRAW, bevel=0.0)
     props.basket(b, 2.45, -0.35, 0.02, 0.5, fill=c.STRAW[0], count=1)
     m.marker("Door", 0.0, -2.9, 0)
     m.marker("Store", 0.35, -0.95, 0.02, 180)
     m.work((-0.65, -0.95, 0.02, 180), (0.0, 0.9, 0.03, 180))
-    m.marker("StockBerries_1x1x2_each6", -1.45, 0.05, 0.03)
-    m.marker("StockGreens_1x1x2_each6", -1.45, 0.95, 0.03)
-    m.marker("StockStone_1x1x3", 1.45, 0.05, 0.03)
-    m.marker("StockStraw_2x1x3", 1.3, 1.35, 0.03, 0)
     m.marker("SiteStraw", -1.3, -4.3, 0)
     _site(m.stages)
 
@@ -74,6 +73,17 @@ def _back(b):
     for row in range(8):
         side = 0.04 if row % 2 else -0.04
         b.beam((-W + 0.1, y + side, 0.12 + row * 0.16), (W - 0.1, y - side, 0.12 + row * 0.16), 0.045, 0.12, c.PALE_WOOD if row % 3 else c.STRAW, ends=False)
+
+
+def _baskets(b):
+    """Empty baskets that wait for hands, and two bundles of straw for a seat."""
+    for x, y, size, turn in ((-1.35, 0.15, 0.62, 0), (-1.3, 0.85, 0.55, 20), (1.35, 0.1, 0.6, 10)):
+        props.basket(b, x, y, 0.02, size, fill=c.EARTH[2], count=0)
+        b.bar([(x + math.cos(a) * size * 0.46, y + math.sin(turn) * 0.02, 0.02 + size * 0.5 + math.sin(a) * size * 0.38) for a in (math.pi * k / 7 for k in range(8))], (0.03, 0.03), c.STRAW, up=(0, 1, 0))
+    for x, y in ((1.2, 1.55), (1.5, 1.1)):
+        b.rod((x, y, 0.02), (x, y, 0.42), 0.13, c.STRAW, sides=9, radius_b=0.12)
+        b.rod((x, y, 0.42), (x, y, 0.85), 0.12, c.STRAW, sides=9, radius_b=0.2)
+        b.rod((x, y, 0.38), (x, y, 0.46), 0.135, c.WOOD, sides=9)
 
 
 def _rack(b):

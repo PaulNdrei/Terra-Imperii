@@ -20,10 +20,9 @@ until foes:3 120
 speed 1
 army
 look Store
+wait 1.5
 until clear 90
-key Space
-attack 10
-key Space
+attack 40
 until target:1 5
 until hurt:1 60
 speed 20

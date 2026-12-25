@@ -349,8 +349,12 @@ internal sealed partial class Robot
         }
         var camera = GetViewport().GetCamera3D();
         var pixel = camera.UnprojectPosition(feet + (Vector3.Up * 0.9f));
-        return GetViewport().GetVisibleRect().HasPoint(pixel) && pointer.At(camera, pixel).Target == person.Id;
+        return GetViewport().GetVisibleRect().HasPoint(pixel) && pointer.At(camera, pixel).Target == person.Id && !IsUnderPanel(pixel);
     }
+
+    // A notice can cover a person. Then the click goes to the notice.
+    private bool IsUnderPanel(Vector2 pixel) => GetTree().Root.FindChildren("*", "Control", owned: false).OfType<Control>()
+        .Any(part => part.MouseFilter == Control.MouseFilterEnum.Stop && part.IsVisibleInTree() && part.GetGlobalRect().HasPoint(pixel));
 
     // `quarry` is the nearest stone. `bank:20,30` is the dry ground at the river, as near as possible to that place.
     private Vector2 Nature(string[] parts, Vector2 middle)

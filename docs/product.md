@@ -82,7 +82,7 @@ A job has a target. The target is a place or another entity. [P]
 - Only free hands practice in the training ground, because work comes first. The player can choose more practice there. [A]
 - Somebody with a bad wound stays at home, and the family there helps the wound to heal. [A]
 - In a body, the left button strikes, the right button holds the shield, and one key dodges. The blow goes where the person looks. A person in a body cannot strike somebody who is no enemy. [A]
-- Nobody steps into the body of an enemy. Two people with shields stay 1.4 m apart, so that no shield goes into the other one. The player always sees the weapon of the enemy, except behind the own raised shield. [A]
+- Nobody steps into the body of an enemy. Two people with shields stay 1.4 m apart, so that no shield goes into the other one. Who runs away goes around the enemy, and the winner stays. The player always sees the weapon of the enemy, except behind the own raised shield. [A]
 - The screen shows no blood. A bar over the head and the movement of the body show who is hurt. [A]
 
 ## Camera and input

@@ -5,6 +5,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Pastimes;
@@ -20,34 +21,32 @@ internal static class WaitWords
 
     public static string Of(World world, Texts texts, Entity person)
     {
-        if (!world.Has<Visit>(person) && world.TryGet<Doing>(person, out var doing) && doing.Act.Deed is not (Deed.Wait or Deed.Walk or Deed.Enter or >= Deed.Browse))
+        if (!world.Has<Visit>(person) && world.TryGet<Doing>(person, out var doing)
+            && (doing.Act.Deed is Deed.Walk or Deed.Enter ? doing.Act.Target != 0 : doing.Act.Deed is not (Deed.Wait or >= Deed.Browse)))
         {
-            // The plan never does this with no errand, so the player asked for it.
+            // The plan never does this with no errand. Its own walks for rest go to no thing.
             return texts["why.order"];
-        }
-        if (Clock.IsNight(world.Now))
-        {
-            return texts["why.evening"];
         }
         if (!Body.IsAdult(world.Get<Citizen>(person)!, world.Now))
         {
             return texts["why.child"];
         }
-        if (world.TryGet<Job>(person, out var job) && AtWork(world, texts, person, new(job.Workplace)) is { } reason)
+        if (Clock.IsNight(world.Now))
         {
-            return reason;
+            return texts["why.evening"];
+        }
+        if (world.TryGet<Job>(person, out var job) && world.TryGet<Building>(new(job.Workplace), out var building) && Storage.IsReady(world, new(job.Workplace)))
+        {
+            // The place could go on, but this person does not: the walk can be too long, or no tree is free. We do not know it here.
+            return AtWork(world, texts, person, new(job.Workplace), building) ?? (Clock.TimeOfDay(world.Now) >= Late ? texts["why.late"] : "");
         }
         return Clock.TimeOfDay(world.Now) >= Late ? texts["why.late"]
             : Waiting(world, texts) ?? texts["why.no-work"];
     }
 
-    // What stops the own workplace, or null when it is something else.
-    private static string? AtWork(World world, Texts texts, Entity person, Entity workplace)
+    // What stops the own workplace, or null when nothing does.
+    private static string? AtWork(World world, Texts texts, Entity person, Entity workplace, Building building)
     {
-        if (!world.TryGet<Building>(workplace, out var building) || !Storage.IsReady(world, workplace))
-        {
-            return null;
-        }
         var city = Ownership.Of(world, person);
         if (!Terra.Sim.Deposits.Digging.HasLeft(world, building))
         {
@@ -55,11 +54,11 @@ internal static class WaitWords
         }
         if (building.Type is BuildingType.WoodCamp or BuildingType.Quarry && Supply.Of(world, city, building.Type) == SupplyLevel.Plenty)
         {
-            return texts["why.wait.plenty"];
+            return texts["why.wait.plenty", texts[$"good.{(building.Type == BuildingType.WoodCamp ? Good.Wood : Good.Stone)}"]];
         }
-        if (world.Has<Sim.Farming.Field>(workplace))
+        if (world.TryGet<Field>(workplace, out var field))
         {
-            return texts[Clock.IsWinter(world.Now) && !Supply.HasFieldWork(world, workplace) ? "why.wait.winter" : "why.wait.field"];
+            return OfField(world, texts, workplace, building.Kind.Gathers, field);
         }
         if (building.Kind.Recipe is not { } recipe)
         {
@@ -67,7 +66,7 @@ internal static class WaitWords
         }
         if (recipe.Out != Good.None && Storage.Room(world, workplace, recipe.Out) < Gains.Batch(world, city, recipe))
         {
-            return texts["why.wait.full", Storage.Held(world, workplace, recipe.Out), texts[$"units.{recipe.Out}", Storage.Limit(world, workplace, recipe.Out)]];
+            return Full(world, texts, workplace, recipe.Out);
         }
         foreach (var good in GoodKinds.All)
         {
@@ -78,6 +77,19 @@ internal static class WaitWords
         }
         return null;
     }
+
+    private static string? OfField(World world, Texts texts, Entity farm, Good crop, Field field)
+    {
+        var stages = Enumerable.Range(0, field.Cells.Count).Select(i => world.Get<Plot>(field.Plot(i))!.Stage(world)).ToHashSet();
+        var isWinter = Clock.IsWinter(world.Now);
+        return stages.Contains(PlotStage.Ripe) ? (Storage.Room(world, farm, crop) <= 0 ? Full(world, texts, farm, crop) : null)
+            : isWinter ? texts["why.wait.winter"]
+            : stages.Contains(PlotStage.Bare) ? null
+            : texts["why.wait.field"];
+    }
+
+    private static string Full(World world, Texts texts, Entity place, Good good) =>
+        texts["why.wait.full", Storage.Held(world, place, good), texts[$"units.{good}", Storage.Limit(world, place, good)]];
 
     // The oldest site that nobody can build, because the city has not enough goods for it.
     private static string? Waiting(World world, Texts texts)

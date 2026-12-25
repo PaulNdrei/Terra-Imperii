@@ -61,22 +61,25 @@ internal sealed partial class SelectionPanel
         _live.Add(() =>
         {
             // Between two actions there is a moment with none. The words of the last one stay then, so they do not blink.
-            if (tick == World.Now || !World.Has<Doing>(entity))
+            if (tick == World.Now || !World.Has<Citizen>(entity) || (shown is not null && !World.Has<Doing>(entity)))
             {
                 return;
             }
             tick = World.Now;
             var now = PersonNow.Of(World, Texts, id);
-            if (now with { At = null } == shown)
+
+            // The end of the walk is only for the line on the ground. Here it says that the person walks.
+            now = now with { At = now.At is null ? null : default(Position) };
+            if (now == shown)
             {
                 return;
             }
             (doing.Text, why.Text, why.Visible) = (now.Doing, now.Why, now.Why.Length > 0);
-            if (shown is null || (now.Goal, now.Place, now.Metres, now.Then) != (shown.Goal, shown.Place, shown.Metres, shown.Then))
+            if (shown is null || (now with { Doing = "", Why = "" }) != (shown with { Doing = "", Why = "" }))
             {
                 Way(way, now, shown);
             }
-            shown = now with { At = null };
+            shown = now;
         });
         var words = Style.Column(2, Style.Row(Style.Near, name, years), doing, why, way);
         words.CustomMinimumSize = new(NowWide, NowHigh);
@@ -87,7 +90,7 @@ internal sealed partial class SelectionPanel
     private void Way(HBoxContainer row, PersonNow now, PersonNow? before)
     {
         string Far() => now.Metres > Near ? Texts["now.metres", now.Metres] : "";
-        if (before is not null && (now.Goal, now.Place, now.Then) == (before.Goal, before.Place, before.Then) && row.FindChild("Metres", true, false) is Label metres)
+        if (before is not null && (now with { Doing = "", Why = "", Metres = 0 }) == (before with { Doing = "", Why = "", Metres = 0 }) && row.FindChild("Metres", true, false) is Label metres)
         {
             metres.Text = Far();
             metres.Visible = now.Metres > Near;
@@ -98,6 +101,10 @@ internal sealed partial class SelectionPanel
         {
             var goal = now.Goal;
             var inside = Style.Row(6);
+            if (now.At is not null)
+            {
+                inside.AddChild(new Glyph(Sign.Right, 13, Style.SoftInk));
+            }
             if (PictureOf(goal) is { } picture)
             {
                 inside.AddChild(TopBar.Picture(picture, GoalPicture));
@@ -177,7 +184,14 @@ internal sealed partial class SelectionPanel
         {
             // The button is a part of what goes away, so its click ends first.
             _showsStory = !_showsStory;
-            Callable.From(Build).CallDeferred();
+            Callable.From(() =>
+            {
+                // Another selection can come before that.
+                if (IsInstanceValid(parts) && parts.IsInsideTree())
+                {
+                    Build();
+                }
+            }).CallDeferred();
         })
         {
             Name = "StoryTab",

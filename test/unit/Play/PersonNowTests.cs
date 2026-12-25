@@ -6,6 +6,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
@@ -54,7 +55,7 @@ public sealed partial class PersonNowTests
         World.Set(me, new Hands(Good.Stone, 2, Good.None));
         Does(me, new(ErrandKind.Haul, site.Id, 0, Good.Stone, 2), Act.WalkTo(site));
         now = Now(me);
-        Assert.Equal(("Brings 2 stones to the building site", "", site.Id, "Well"), (now.Doing, now.Then, now.Goal, now.Place));
+        Assert.Equal(("Brings 2 stones to the building site", "", site.Id, "Site: Well"), (now.Doing, now.Then, now.Goal, now.Place));
     }
 
     [Fact]
@@ -89,6 +90,56 @@ public sealed partial class PersonNowTests
         _town.Run(1);
         Assert.NotEqual("You gave this order", Now(me).Why);
         Assert.False(World.Has<Sent>(me));
+    }
+
+    // The next load goes to the same store, but nobody ordered it.
+    [Fact]
+    public void The_second_load_is_no_order()
+    {
+        var store = _town.Building(BuildingType.Store, 30, 30);
+        var piles = Enumerable.Range(0, 2).Select(i =>
+        {
+            var pile = World.Create();
+            World.Set(pile, SmallTown.At(38 + (2 * i), 40));
+            World.Set(pile, new Pile(Good.Stone, 1, World.Now));
+            return pile;
+        }).ToArray();
+        var me = _town.Person(40, 42);
+        _town.Order(new Send(me.Id, new(ErrandKind.Haul, store.Id, piles[1].Id, Good.Stone, 1)));
+        _town.Run(2);
+        Assert.Equal("You gave this order", Now(me).Why);
+        _town.Until(() => _town.Stored(store, Good.Stone) == 1, 2_000);
+        _town.Until(() => World.TryGet<Errand>(me, out var errand) && errand.From == piles[0].Id, 100);
+        Assert.Equal("It lies on the ground. The store keeps it for everybody", Now(me).Why);
+    }
+
+    [Fact]
+    public void A_walk_to_a_full_site_is_an_order()
+    {
+        var site = _town.Site(BuildingType.Hut, 30, 30);
+        var me = _town.Settler(10, 10);
+        _town.Order(new Perform(me.Id, Act.WalkTo(site)));
+        _town.Run(2);
+        Assert.Equal("You gave this order", Now(me).Why);
+    }
+
+    [Fact]
+    public void A_farmer_with_ripe_grain_and_a_full_barn_says_so()
+    {
+        var farm = _town.Farm(30, 30, 8);
+        var field = World.Get<Field>(farm)!;
+        for (var i = 0; i < field.Cells.Count; i++)
+        {
+            World.Set(field.Plot(i), World.Get<Plot>(field.Plot(i))!.Sow(0));
+        }
+        _town.WaitUntil(Settlers.Day * 5 / 2);
+        var me = _town.Settler(20, 20);
+        World.Set(me, new Job(farm.Id, false));
+        World.Set(me, new Doing(Act.Wait(20), World.Now, World.Now + 20));
+        Assert.Equal("", Now(me).Why);
+        var limit = Storage.Limit(World, farm, Good.Grain);
+        World.Set(farm, new Stock(Amounts.Of((Good.Grain, limit))));
+        Assert.Equal($"The shelf is full: {limit} of {limit} sacks of grain", Now(me).Why);
     }
 
     [Fact]

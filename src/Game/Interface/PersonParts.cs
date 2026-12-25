@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.People;
+using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
@@ -86,7 +87,7 @@ internal sealed partial class SelectionPanel
                 });
             }
         });
-        var skill = Live(Style.Text("", Style.Small, Style.SoftInk), () => PersonWords.BestSkill(World, id) is { Level: >= SomeSkill } best ? $"{Texts[$"skill.{best.Skill}"]} {best.Level / 10} %" : "");
+        var skill = Live(Style.Text("", Style.Small, Style.SoftInk), () => PersonWords.BestSkill(World, id) is { Level: >= SomeSkill } best ? Texts["work.skill", Texts[$"skill.{best.Skill}"], best.Level / 10] : "");
         var chosen = Live(Style.Text(Texts["work.chosen"], Style.Small, Style.SoftInk), () => World.TryGet<Job>(entity, out var job) && job.ByOrder ? Texts["work.chosen"] : "");
         _live.Add(() => (skill.Visible, chosen.Visible) = (skill.Text.Length > 0, chosen.Text.Length > 0));
         var words = Style.Column(0, Live(Style.Paragraph("", WorkWide, Style.Body), () => World.Has<Citizen>(entity) ? PersonWords.Job(World, Texts, id) : ""), skill, chosen);
@@ -105,7 +106,7 @@ internal sealed partial class SelectionPanel
         {
             var home = FamilyWords.HomeOf(World, id);
             var family = FamilyWords.Of(World, id);
-            var now = $"{home}|{string.Join(',', family.Select(relative => $"{relative.Id}{Looks.IsWarm(World, relative.Id)}"))}";
+            var now = $"{home}|{string.Join(',', family.Select(relative => $"{relative.Id}{Looks.IsWarm(World, relative.Id)}{Kind.Of(World, relative.Id).Thing}"))}";
             if (now == before)
             {
                 return;

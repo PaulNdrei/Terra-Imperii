@@ -14,6 +14,7 @@ using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Pastimes;
+using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
 using Terra.Sim.Work;
 
@@ -27,6 +28,9 @@ public static class PersonWhy
 {
     // In hundredths, as the pantry counts.
     private const int Day = 100;
+
+    // The rules send a person to the fire at this warmth.
+    private const int Chilly = 300;
 
     /// <summary>The reason as a short sentence, such as "The building site still needs 4 stones".</summary>
     public static string Of(World world, Texts texts, int person)
@@ -60,12 +64,13 @@ public static class PersonWhy
         _ when PersonWords.ReturnsTool(world, person) => texts["why.tool-home"],
         ErrandKind.Haul => OfLoad(world, texts, person, errand),
         ErrandKind.Build => world.Has<Site>(new(errand.To)) ? texts["why.Build", Construction.Progress(world, new(errand.To)) / 10] : texts["why.Build", 100],
-        ErrandKind.Chop => world.Has<Felling>(new(errand.To)) ? texts["why.fell"] : OfStock(world, texts, person, Good.Wood),
+        ErrandKind.Chop => !world.Has<Tree>(new(errand.To)) ? texts["why.falls"] : world.Has<Felling>(new(errand.To)) ? texts["why.fell"] : OfStock(world, texts, person, Good.Wood),
         ErrandKind.Craft => world.TryGet<Building>(new(errand.To), out var workshop) ? OfCraft(world, texts, person, workshop) : "",
         ErrandKind.Mourn => world.Has<Grave>(new(errand.To)) ? texts["why.Mourn", StoryWords.NameOn(world, texts, errand.To)] : "",
         ErrandKind.Eat => OfBody(world, texts, needs => needs.Food, person, "hungry"),
         ErrandKind.Drink => OfBody(world, texts, needs => needs.Water, person, "thirsty"),
         ErrandKind.Sleep => texts[Clock.IsNight(world.Now) ? "why.night" : world.Has<Wound>(person) ? "why.wound" : "why.tired"],
+        ErrandKind.Warm => texts[world.TryGet<Needs>(person, out var body) && body.Warmth > Chilly ? "why.Warm.more" : "why.Warm"],
         _ => texts[$"why.{errand.Kind}"],
     };
 
@@ -77,7 +82,7 @@ public static class PersonWhy
     private static string OfLoad(World world, Texts texts, Entity person, Errand errand)
     {
         var into = new Entity(errand.To);
-        if (errand.Good == Good.Tool && errand.To == world.Get<Hands>(person)!.ToolHome)
+        if (errand.Good == Good.Tool && errand.To != 0 && errand.To == world.Get<Hands>(person)!.ToolHome)
         {
             return texts["why.tool-home"];
         }

@@ -66,7 +66,8 @@ public sealed record PersonNow(string Doing, string Why, string Then, int Goal, 
 
     private static string Name(World world, Texts texts, int person, int thing) =>
         FamilyWords.HomeOf(world, person) == thing ? texts["home"]
-        : world.TryGet<Building>(new(thing), out var building) ? BuildingWords.Name(world, texts, building)
+        : world.TryGet<Building>(new(thing), out var building) && world.Has<Site>(new(thing)) ? texts["now.site", BuildingWords.Name(world, texts, building)]
+        : building is not null ? BuildingWords.Name(world, texts, building)
         : world.TryGet<Pile>(new(thing), out var pile) ? texts["now.pile", texts[$"good.{pile.Good}"]]
         : world.Has<Carrier>(new(thing)) ? texts["now.cart"]
         : world.Has<Grave>(new(thing)) ? StoryWords.NameOn(world, texts, thing)
@@ -85,7 +86,8 @@ public sealed record PersonNow(string Doing, string Why, string Then, int Goal, 
         {
             var into = new Entity(errand.To);
             var isHeld = Carriers.Holds(world, person, errand.Good) > 0;
-            return !isHeld ? errand.To == 0 || !world.Has<Building>(into) ? "" : texts["then.bring", PersonWords.Where(world, texts, person.Id, errand.To)]
+            return PersonWords.ReturnsTool(world, person) ? ""
+                : !isHeld ? errand.To == 0 || !world.Has<Building>(into) ? "" : texts["then.bring", PersonWords.Where(world, texts, person.Id, errand.To)]
                 : errand.Good == Good.Wood && world.Has<Household>(into) && Clock.IsWinter(world.Now) && !Hearth.IsLit(world, into) ? texts["then.fire"]
                 : "";
         }

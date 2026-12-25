@@ -126,6 +126,10 @@ public static class PersonWords
                 _ => "doing.idle",
             }];
         }
+        if (ReturnsTool(world, entity))
+        {
+            return texts["doing.return-tool"];
+        }
         if (errand.Kind == ErrandKind.Haul)
         {
             var haul = Haul(world, texts, person, errand);
@@ -139,23 +143,19 @@ public static class PersonWords
         {
             return texts[isOnTheWay || act.Deed == Deed.Take ? $"goes.{errand.Kind}" : $"does.{errand.Kind}"];
         }
-        if (ReturnsTool(world, entity))
-        {
-            return texts["doing.return-tool"];
-        }
         return FetchesTool(world, entity, errand, act) ? texts["doing.fetch-tool"] : Work(world, texts, errand, isOnTheWay);
     }
 
     /// <summary>The tool of another work goes home first, before the errand of now.</summary>
     internal static bool ReturnsTool(World world, Entity person) =>
-        world.TryGet<Doing>(person, out var doing) && world.TryGet<Errand>(person, out var errand) && errand.Kind is not ErrandKind.Haul and < ErrandKind.Eat
-        && world.Get<Hands>(person) is { HasTool: true, ToolHome: not 0 and var home } && doing.Act.Target == home && home != errand.To
+        world.TryGet<Doing>(person, out var doing) && world.TryGet<Errand>(person, out var errand) && errand.Kind < ErrandKind.Eat
+        && world.Get<Hands>(person) is { HasTool: true, ToolHome: not 0 and var home } && doing.Act.Target == home && home != errand.To && home != errand.From
         && doing.Act.Deed is Deed.Walk or Deed.Put;
 
     // Nobody needs a tool to say goodbye, and the walk goes to a place beside the grave.
     internal static bool FetchesTool(World world, Entity person, Errand errand, Act act) =>
         errand.Kind is not (ErrandKind.Mourn or ErrandKind.Haul or ErrandKind.Park) and < ErrandKind.Eat && !ReturnsTool(world, person)
-        && (act.Deed == Deed.Take || (act.Deed is Deed.Walk or Deed.Enter && act.Target != errand.To));
+        && (act.Deed == Deed.Take || (act.Deed is Deed.Walk or Deed.Enter && act.Target != 0 && act.Target != errand.To));
 
     internal static string Work(World world, Texts texts, Errand errand, bool isOnTheWay)
     {

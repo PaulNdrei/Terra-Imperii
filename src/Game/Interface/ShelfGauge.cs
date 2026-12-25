@@ -105,7 +105,8 @@ internal sealed partial class ShelfGauge : Control
     {
         Set(ShelfRows.Move(_row, isMost, share) with { IsOwn = true });
         _move(_row, isEnd);
-    }) { Name = $"{(isMost ? "Most" : "Least")}{_row.Good}" };
+    })
+    { Name = $"{(isMost ? "Most" : "Least")}{_row.Good}" };
 
     private void Place()
     {

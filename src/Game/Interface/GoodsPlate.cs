@@ -49,6 +49,7 @@ internal sealed partial class GoodsPlate : MarblePlate
             {
                 part.MouseFilter = MouseFilterEnum.Stop;
                 part.MouseEntered += () => _list.Open(part, group, _sheet);
+                part.MouseExited += () => _list.Leave(part);
             }
             TopBar.Opens(_play, part, group is BarGroup.Food or BarGroup.Wood ? LifePage.Food : LifePage.Work, _list.Close);
             _groups.Add((group, part, sign, number));

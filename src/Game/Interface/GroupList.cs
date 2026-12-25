@@ -12,7 +12,9 @@ namespace Terra.Game.Interface;
 internal sealed partial class GroupList : MarblePlate
 {
     private const float OpenAfter = 0.12f;
-    private const float CloseAfter = 0.18f;
+
+    // The mouse needs a moment for the way from the sign to the list.
+    private const float CloseAfter = 0.25f;
 
     /// <summary>With more goods than this, the list gets one more column, so it never fills the screen.</summary>
     private const int MostInColumn = 11;
@@ -29,6 +31,8 @@ internal sealed partial class GroupList : MarblePlate
     private string _shape = "";
     private float _waited;
     private bool _isPlaced;
+    private bool _isOverSign;
+    private bool _isOverList;
 
     public GroupList()
         : this(null!, null!)
@@ -40,12 +44,16 @@ internal sealed partial class GroupList : MarblePlate
     {
         (_play, _studio) = (play, studio);
         (Name, Visible, HasTipsBeside) = ("GroupList", false, true);
+        MouseEntered += () => _isOverList = true;
+        MouseExited += () => _isOverList = false;
     }
 
     private Texts Texts => _play.Texts;
 
+    /// <summary>The mouse came to a sign.</summary>
     public void Open(Control sign, BarGroup group, GoodsSheet sheet)
     {
+        _isOverSign = true;
         if (_sign == sign)
         {
             return;
@@ -57,10 +65,10 @@ internal sealed partial class GroupList : MarblePlate
         _waited = isReading ? OpenAfter : 0;
     }
 
-    public void Close()
-    {
-        (_sign, IsOpen) = (null, false);
-    }
+    /// <summary>The mouse left a sign. It can go on to the list.</summary>
+    public void Leave(Control sign) => _isOverSign &= _sign != sign;
+
+    public void Close() => (_sign, IsOpen, _isOverList) = (null, false, false);
 
     public override void _Process(double delta)
     {
@@ -68,8 +76,7 @@ internal sealed partial class GroupList : MarblePlate
         {
             return;
         }
-        var mouse = GetGlobalMousePosition();
-        var isOver = _sign.GetGlobalRect().Grow(4).HasPoint(mouse) || (IsOpen && GetGlobalRect().Grow(Around + 4).HasPoint(mouse));
+        var isOver = _isOverSign || _isOverList;
         if (!IsOpen || !_isPlaced)
         {
             _waited += (float)delta;
@@ -160,6 +167,9 @@ internal sealed partial class GroupList : MarblePlate
             {
                 var row = new GroupRow(_studio.Of(line.Good), line.Name, () => _play.Pins.Toggle(line.Good)) { Name = $"Row{line.Good}" };
                 TipLayer.For(row, () => TipOf(row.Line ?? line));
+
+                // The mouse on a line is on the list too.
+                row.MouseFilter = MouseFilterEnum.Pass;
                 _rows.Add(row);
                 column.AddChild(row);
             }

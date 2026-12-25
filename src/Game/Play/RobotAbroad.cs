@@ -37,7 +37,7 @@ internal sealed partial class Robot
             "gift" => RelationWords.GiftObstacle(world, play.Texts, city) is null,
             "closed" => Relations.Of(world, city, Ownership.FirstCity).Stance == Stance.Closed == (number != 0),
             "deals" => RelationWords.Deals(world, play.Texts, city).Count == number,
-            "can-send" => DealWords.Obstacle(world, play.Texts, play.Draft) is null,
+            "can-send" => DealWords.Obstacle(world, play.Texts, play.Draft) is null == (number != 0),
             "promises" => DealWords.Rows(world, play.Texts, city).Count == number,
             "peace" => DealRules.HavePeace(world, city, Ownership.FirstCity) == (number != 0),
             "answered" => DealTalks.LastReply(world, city, Ownership.FirstCity) is { } reply && $"{reply.Why}" == parts[1],

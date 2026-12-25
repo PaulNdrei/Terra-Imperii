@@ -16,6 +16,21 @@ expect whose:2
 click part:Neighbors2
 expect relation:0
 
+# Each neighbor has its own new deal.
+click part:Neighbors2
+click part:DealsButton
+wait 1
+click part:GivePeace
+until can-send 60
+click part:DealBack
+click part:Tab3
+click part:DealsButton
+wait 1
+expect can-send:0
+key Esc
+key Esc
+expect relation:0
+
 # A present goes to the city of the page.
 click part:Neighbors3
 expect whose:3

@@ -66,7 +66,7 @@ public sealed partial class Crowd
             return Interest.Player;
         }
         var (own, theirs) = (person.View.Move, other.View.Move);
-        var isTalk = own != Move.Walk && theirs != Move.Walk && (own == Move.Talk || theirs == Move.Talk);
+        var isTalk = own is not (Move.Walk or Move.Pull) && theirs is not (Move.Walk or Move.Pull) && (own == Move.Talk || theirs == Move.Talk);
         return isTalk ? Interest.Talker : Interest.Passer;
     }
 }

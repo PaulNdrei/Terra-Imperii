@@ -42,8 +42,9 @@ internal sealed partial class Waders : Node3D
     }
 
     /// <param name="people">The people of this picture.</param>
+    /// <param name="atEyes">The person whose eyes are the camera, or 0. The own waves would hide the river.</param>
     /// <param name="seconds">The time of this picture in the city. It is 0 in a pause.</param>
-    public void Show(IReadOnlyList<PersonView> people, float seconds)
+    public void Show(IReadOnlyList<PersonView> people, int atEyes, float seconds)
     {
         var eye = GetViewport().GetCamera3D()?.GlobalPosition ?? default;
         var count = 0;
@@ -63,6 +64,10 @@ internal sealed partial class Waders : Node3D
                 continue;
             }
             var isAfloat = person.Move is Move.Swim or Move.Tread;
+            if (isAfloat && person.Id == atEyes)
+            {
+                continue;
+            }
             var wanted = person.Move is Move.Walk or Move.Run or Move.Swim ? 1 : 0;
             var pace = _paces[person.Id] = Mathf.MoveToward(_paces.GetValueOrDefault(person.Id, wanted), wanted, seconds * 1.6f);
             var tall = person.Look.Height / 1.7f;

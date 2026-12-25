@@ -202,7 +202,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         _carts.Show((float)delta, _clock.IsPaused ? 0 : _clock.Speed);
         _direct.Look(delta);
         land.Wet.IsHelp = _play is { Mode: Mode.Placing, Type: BuildingType.Farm or BuildingType.Canal };
-        _waders.Show(_people.Figures, _clock.IsPaused ? 0 : (float)delta);
+        _waders.Show(_people.Figures, _people.Led is { IsAtEyes: true } led ? led.Person : 0, _clock.IsPaused ? 0 : (float)delta);
         if (_play.Hints.Current == 0 && (camera.Pose.DistanceTo(_firstPose) > 0.25f || camera.Target.DistanceTo(_firstTarget) > 12))
         {
             _play.Hints.CameraMoved();

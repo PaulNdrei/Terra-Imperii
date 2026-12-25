@@ -68,6 +68,10 @@ internal sealed partial class Robot
             case "choose":
                 await Choose(words[1]);
                 return true;
+            case "film":
+                // `film trip- 10 0.5`: ten pictures, one each half second, while the next steps go on.
+                _ = Film(words[1], (int)Number(words[2]), Number(words[3]));
+                return true;
             case "watch":
                 // From now on, `expect steady` says that the camera behind the body never jumped, and `expect clear` that no
                 // head filled the picture.
@@ -116,6 +120,16 @@ internal sealed partial class Robot
         {
             Input.ParseInputEvent(new InputEventMouseMotion { Position = _mouse, GlobalPosition = _mouse, Relative = pixels / parts, ScreenRelative = pixels / parts });
             await Frames(1);
+        }
+    }
+
+    private async Task Film(string name, int count, float seconds)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+            GetViewport().GetTexture().GetImage().SavePng($"{name}{i:D2}.png");
+            await Seconds(seconds);
         }
     }
 

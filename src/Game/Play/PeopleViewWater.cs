@@ -16,6 +16,9 @@ internal sealed partial class PeopleView
     private const float Knees = 0.60f;
     private const float Hair = 2;
 
+    // The water climbs so far in the clothes over its surface.
+    private const float Spray = 0.12f;
+
     // In the last ticks, the clothes get their color back.
     private const float LastTicks = 700;
 
@@ -24,16 +27,22 @@ internal sealed partial class PeopleView
     {
         var size = tall / Person.ModelHeight;
         var (surface, floor) = (land.WaterAround(place.X, place.Y), land.FloorAt(place.X, place.Y));
+        body.Depth = surface - floor;
         body.Swims = surface - floor > (body.Swims ? Shallow : Deep) * size && clock.Shown.All<Terra.Sim.Terrain.Land>()[0].Component.IsDeep((int)(place.X / 2), (int)(place.Y / 2));
         return body.Swims ? Mathf.Max(floor, surface - (Swimmers.Surface * size)) : null;
     }
 
-    // The rules say who is wet and for how long. The picture changes softly.
+    // The rules say who is wet and for how long. The picture changes softly, and the clothes over the water stay dry until the
+    // body swims.
     private void Soak(Entity person, ShownBody body, float seconds)
     {
         var (to, share) = clock.Shown.TryGet<Wet>(person, out var wet)
             ? (wet.IsWhole ? Hair : Knees, Mathf.Clamp((wet.Until - clock.Shown.Now) / LastTicks, 0, 1))
             : (body.Wet.To, 0);
+        if (to == Hair && !body.Swims && body.Look is not null && body.Wet.To < Hair)
+        {
+            to = Mathf.Max(body.Wet.To, body.Depth + Spray);
+        }
         body.Wet = body.Look is null ? (to, share)
             : (body.Wet.Share <= 0 ? Mathf.Min(to, Knees) : Mathf.MoveToward(body.Wet.To, to, 1.4f * seconds), Mathf.MoveToward(body.Wet.Share, share, 1.2f * seconds));
     }

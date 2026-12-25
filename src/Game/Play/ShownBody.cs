@@ -32,6 +32,9 @@ internal sealed class ShownBody
 
     public float Progress { get; set; }
 
+    /// <summary>The water over the ground at this body, in metres.</summary>
+    public float Depth { get; set; }
+
     /// <summary>The body swims now.</summary>
     public bool Swims { get; set; }
 

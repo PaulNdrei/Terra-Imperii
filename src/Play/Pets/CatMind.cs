@@ -51,6 +51,10 @@ public sealed class CatMind(PetBody body, PetKindRow kind, Random random) : PetM
             return;
         }
         Body.Creeps = false;
+        if (On is { } perch)
+        {
+            TurnAlong(perch);
+        }
         (_stays, _holds) = (_stays - seconds, _holds - seconds);
         if (_holds <= 0)
         {

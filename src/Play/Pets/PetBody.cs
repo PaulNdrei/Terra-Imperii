@@ -193,7 +193,13 @@ public sealed class PetBody(PetKindRow kind, Func<Act, Turn> turn, float size = 
         _jump = Math.Min(1, _jump + (seconds / whole / (_jump >= Leaves && _jump < Lands ? slower : 1)));
         var share = Math.Clamp((_jump - Leaves) / (Lands - Leaves), 0, 1);
         var left = rise - (share * (rise + fall));
-        At = Vector3.Lerp(_from.At, goal.At, share) with { Y = top - (left * left) };
+
+
+        // Near a high wall, it goes up beside the wall and then over it, and down it leaves the edge first and then falls.
+        // Else its back would go through the edge.
+        var steep = 1 + Math.Min(1, Math.Abs(goal.At.Y - _from.At.Y));
+        var over = goal.At.Y > _from.At.Y ? MathF.Pow(share, steep) : 1 - MathF.Pow(1 - share, steep);
+        At = Vector3.Lerp(_from.At, goal.At, over) with { Y = top - (left * left) };
         Habit.Jump(_jump);
         if (_jump >= 1)
         {

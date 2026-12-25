@@ -23,7 +23,8 @@ public sealed class ClimbMap
     private const float Margin = 1;
     private const float Walks = 0.28f;
     private const float JumpsUp = 2.1f; // a strong cat reaches this without a step between
-    private const int JumpsFar = 4; // squares
+    private const int JumpsFar = 5; // squares
+    private const float FromWall = 0.38f; // from the middle of a cat to the end of its tail, with some air
     private const float Flat = 0.07f;
     private const float LeastHigh = 0.7f;
     private const float Apart = 1.6f;
@@ -135,7 +136,7 @@ public sealed class ClimbMap
                 {
                     yield return (next, far * Cell, false);
                 }
-                else if (up is > Walks and <= JumpsUp && far is >= 2 and <= JumpsFar && Stands(next) && Stands(cell) && IsFreeOver(x, z, nx, nz))
+                else if (up is > Walks and <= JumpsUp && far is >= 2 and <= JumpsFar && Stands(next) && Stands(cell) && IsFreeOver(x, z, nx, nz) && HasAir(cell, next))
                 {
                     yield return (next, far * Cell, true);
                 }
@@ -177,6 +178,21 @@ public sealed class ClimbMap
             var share = i / (float)JumpsFar;
             var cell = ((int)MathF.Round(float.Lerp(x, nx, share)) * _deep) + (int)MathF.Round(float.Lerp(z, nz, share));
             if (_tops[cell] > most || _closed[cell])
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // At the lower end, the tail or the nose does not reach into the thing where the cat jumps to or from.
+    private bool HasAir(int low, int high)
+    {
+        var (from, to) = (SpotOf(low).Flat, SpotOf(high).Flat);
+        var way = Vector2.Normalize(to - from);
+        for (var far = Fine; far < FromWall; far += Fine)
+        {
+            if (_fine.At(from + (way * far)) > _tops[low] + 0.1f)
             {
                 return false;
             }

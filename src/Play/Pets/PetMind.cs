@@ -131,6 +131,13 @@ public abstract class PetMind(PetBody body, PetKindRow kind, Random random)
         Wish = PetWish.Sit;
     }
 
+    // On a wall it stands along the wall. Across it, half of the body would lie in the air.
+    protected void TurnAlong(Perch perch)
+    {
+        var looks = new Vector2(MathF.Sin(body.Heading), MathF.Cos(body.Heading));
+        body.Face = body.Flat + (Vector2.Dot(looks, perch.Side) < 0 ? -perch.Side : perch.Side);
+    }
+
     protected void BeginOutside(PetScene scene, Vector2 at)
     {
         body.Place(scene.On(at), random.NextSingle() * MathF.Tau, PetWish.Sit);

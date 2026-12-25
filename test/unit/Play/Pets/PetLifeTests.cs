@@ -174,6 +174,25 @@ public class PetLifeTests
         Assert.Equal(Act.Rest, game.Body.Habit.Act);
     }
 
+    // Across the wall, half of the body would lie in the air.
+    [Fact]
+    public void A_cat_that_climbed_up_lies_along_the_wall()
+    {
+        var game = new Game(PetKind.Cat, new CatRun());
+        game.Begin(6.5);
+        var times = 0;
+        for (var i = 0; i < 40_000; i++)
+        {
+            game.Live(12);
+            if (game.Mind.IsHigh && game.Body.Habit.Act is Act.Rest or Act.Sit or Act.Wash && game.Body.At.Y == 2)
+            {
+                times++;
+                Assert.True(Math.Abs(MathF.Cos(game.Body.Heading)) > 0.97f, $"It lies to {game.Body.Heading}");
+            }
+        }
+        Assert.True(times > 100);
+    }
+
     [Fact]
     public void A_cat_whose_family_moves_leaves_the_old_wall_on_its_own_feet()
     {

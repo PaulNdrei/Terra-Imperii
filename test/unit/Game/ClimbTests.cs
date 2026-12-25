@@ -1,4 +1,5 @@
 using System.Numerics;
+using Terra.Play.Life;
 using Terra.Play.Pets;
 using Xunit;
 
@@ -38,6 +39,44 @@ public class ClimbTests
                 }
                 at = spot;
             }
+        }
+    }
+
+    // The nose, the back and the end of the tail pass over the edge of a wall and not through it, on the way up and down.
+    [Theory]
+    [InlineData("egypt/house")]
+    [InlineData("egypt/villa")]
+    [InlineData("egypt/bakery")]
+    [InlineData("egypt/granary")]
+    [InlineData("egypt/well")]
+    public void No_wall_is_in_the_body_of_a_cat_that_jumps(string name)
+    {
+        var map = Of(name);
+        foreach (var perch in map.Perches)
+        {
+            Jump(perch.Start, perch.Up);
+            Jump(perch.Top, Spot.Back(perch.Up, perch.Start));
+        }
+
+        void Jump(Spot start, IReadOnlyList<Spot> way)
+        {
+            var body = new PetBody(PetKinds.Of(PetKind.Cat), act => new(act == Act.Jump ? 0.9f : 1, act == Act.Walk ? 0.4f : 0));
+            var first = way[0].Flat - start.Flat;
+            body.Place(start, MathF.Atan2(first.X, first.Y), PetWish.Stand);
+            body.Way.AddRange(way);
+            for (var i = 0; i < 3000 && body.Goes; i++)
+            {
+                body.Live(PetWish.Stand, 0.8f, 0.02f);
+                foreach (var along in (ReadOnlySpan<float>)(body.Habit.Act == Act.Jump ? [-0.30f, -0.2f, -0.1f, 0, 0.1f, 0.22f] : []))
+                {
+                    var place = body.Flat + (new Vector2(MathF.Sin(body.Heading), MathF.Cos(body.Heading)) * along);
+
+                    // The model lifts its tail in the air, and it stands on the land with the tail lower.
+                    var high = along < -0.25f && body.At.Y > 0.05f ? 0.26f : 0.12f;
+                    Assert.True(map.FineTopAt(place) < body.At.Y + high, $"{name}: {along} of the body at {body.At} is in a wall of {map.FineTopAt(place)}");
+                }
+            }
+            Assert.False(body.Goes);
         }
     }
 

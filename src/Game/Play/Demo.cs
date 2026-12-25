@@ -200,7 +200,7 @@ internal static partial class Demo
     // The stone is far from the first village, so a wish near the village would find no place.
     private static Draft? Quarry(SimWorld world)
     {
-        var ground = new QuarryGround(world);
+        var ground = new DigGround(world);
         ground.Look(world.All<SimLand>()[0].Component.Start).Wait();
         return ground.Nearest is { } place ? Draft.At(world, place.Type, place.Middle, place.Turn) : null;
     }

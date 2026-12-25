@@ -32,6 +32,12 @@ public enum Purpose : byte
     /// <summary>Somebody of the host struck their people without a war.</summary>
     ComplainOfViolence,
 
+    /// <summary>Their stone ends, and we dig in the next zone or hold it.</summary>
+    AskToDig,
+
+    /// <summary>We began to dig where they dig, and not much is left there.</summary>
+    AskToShare,
+
     /// <summary>A friend offers a <see cref="SharedView"/>, for some goods.</summary>
     OfferView,
 
@@ -132,7 +138,8 @@ public sealed record Load(Good Good, int Amount)
 /// <summary>A person on the way for the own city. It is a component of that person, who does nothing else.</summary>
 /// <param name="Host">The city that the person visits. It is the own city for a person who only looks.</param>
 /// <param name="Purpose">Why.</param>
-/// <param name="Subject">The grievance of a complaint or a warning, the agreement of a trade, or 0.</param>
+/// <param name="Subject">The grievance of a complaint or a warning, the agreement of a trade, the zone or the quarry of a question about
+/// it, or 0.</param>
 /// <param name="Stage">How far the person is.</param>
 /// <param name="Since">The tick when the stage began.</param>
 /// <param name="Gives">The goods for the other city.</param>
@@ -160,7 +167,8 @@ public sealed record Journey(
     {
         Purpose.Greet => [Trait.Open, Trait.Careful],
         Purpose.Complain or Purpose.ComplainOfTrees or Purpose.Warn or Purpose.WarnOfTrees or Purpose.ComplainOfViolence
-            or Purpose.Threaten or Purpose.ThreatenForHarm => [Trait.Patient, Trait.Hot],
+            or Purpose.Threaten or Purpose.ThreatenForHarm or Purpose.AskToShare => [Trait.Patient, Trait.Hot],
+        Purpose.AskToDig => [Trait.Proud, Trait.Greedy],
         Purpose.OfferTrade => [Trait.Open, Trait.Proud, Trait.Greedy],
         _ => [Trait.None],
     };
@@ -174,6 +182,8 @@ public sealed record Journey(
         Purpose.WarnOfTrees or Purpose.ThreatenForHarm => [Choice.Pay, Choice.Refuse],
         Purpose.OfferTrade or Purpose.OfferPeace => [Choice.Accept, Choice.Refuse],
         Purpose.AskForFood or Purpose.AskForWood => [Choice.GiveGift, Choice.Refuse],
+        Purpose.AskToDig => [Choice.Accept, Choice.GiveGift, Choice.Refuse],
+        Purpose.AskToShare => [Choice.GiveGift, Choice.TakeAway, Choice.Refuse],
         Purpose.OfferView => [Choice.Pay, Choice.Refuse],
         _ => [],
     };

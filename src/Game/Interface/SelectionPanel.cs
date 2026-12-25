@@ -151,6 +151,12 @@ internal sealed partial class SelectionPanel : MarblePlate
         }
         else
         {
+            var place = World.Get<Building>(entity);
+            if (DigWords.Ground(World, Texts, place) is not null)
+            {
+                parts.Add(Until(Style.Text("", Style.Body, Style.SoftInk), () => DigWords.Ground(World, Texts, place)));
+                parts.Add(Until(Style.Paragraph("", Wide, Style.Body), () => DigWords.Left(World, Texts, place)));
+            }
             if (World.Get<Building>(entity).Kind.Jobs is var jobs and > 0)
             {
                 parts.Add(Workers(entity, jobs));
@@ -284,6 +290,14 @@ internal sealed partial class SelectionPanel : MarblePlate
     {
         var citizen = World.Get<Citizen>(new(id));
         return _studio.Of(id, Looks.Of(World, id, citizen.Sex == Sex.Male, Body.Age(citizen, World.Now), Looks.IsWarm(World, id)));
+    }
+
+    // The line goes away when it has nothing to say any more, such as at the end of the stone.
+    private Label Until(Label label, Func<string?> text)
+    {
+        Live(label, () => text() ?? "");
+        _live.Add(() => label.Visible = label.Text.Length > 0);
+        return label;
     }
 
     private Label Live(Label label, Func<string> text)

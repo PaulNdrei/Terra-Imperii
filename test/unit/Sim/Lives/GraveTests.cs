@@ -128,6 +128,17 @@ public sealed class GraveTests
         Assert.NotEqual(place, Cell.Of(Reach.Ground(town.World, place.Center)));
     }
 
+    // A grave stays for ever, so it would close the place for a quarry for ever.
+    [Fact]
+    public void A_grave_never_lies_on_ground_that_has_a_material()
+    {
+        var usual = First(new());
+        var town = new SmallTown(zones: (c, r) => Math.Abs(c - usual.C) < 5 && Math.Abs(r - usual.R) < 5 ? (1, 50) : (0, 0));
+        town.Deposit(1, 1_000, heart: usual.Center);
+        var place = First(town).Center;
+        Assert.Equal(0, town.World.All<Land>()[0].Component.ZoneAt(place.X, place.Z));
+    }
+
     // Wheels cannot leave closed ground, so nobody could pull this cart home.
     [Fact]
     public void A_grave_never_lies_below_a_cart_that_somebody_left()

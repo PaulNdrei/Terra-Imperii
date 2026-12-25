@@ -381,7 +381,7 @@ internal sealed partial class Robot
     {
         if (parts[0] == "quarry")
         {
-            return play.Stone.Nearest is { } stone ? new(stone.Middle.X / 1000f, stone.Middle.Z / 1000f) : throw new InvalidOperationException("No stone.");
+            return play.Ground.Nearest is { } stone ? new(stone.Middle.X / 1000f, stone.Middle.Z / 1000f) : throw new InvalidOperationException("No stone.");
         }
         var ground = play.World.All<SimLand>()[0].Component;
         var wish = middle + Pair(parts[1]);

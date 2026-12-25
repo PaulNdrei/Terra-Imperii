@@ -81,7 +81,7 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
             }
             if (held == KeyActions.GoToStone)
             {
-                if (play.Type == BuildingType.Quarry)
+                if (play.Digs)
                 {
                     play.GoToStone();
                 }

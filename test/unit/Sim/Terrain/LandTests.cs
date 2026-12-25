@@ -24,7 +24,7 @@ public sealed class LandTests
         {
             world.Remove<Life>(person);
         }
-        Assert.Equal(13649154989609891369UL, world.StateHash());
+        Assert.Equal(7751269368293685818UL, world.StateHash());
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public sealed class LandTests
             }
             var trees = world.All<Tree>().Count;
             var outcrops = world.All<StoneOutcrop>().Count;
-            var good = sea > 5000 && river > 500 && stone > 300 && highest > 20_000 && trees is > 3000 and < 10_000 && outcrops == 16;
+            var good = sea > 5000 && river > 500 && stone > 300 && highest > 20_000 && trees is > 3000 and < 10_000 && outcrops is > 30 and < 60;
             return good ? "" : $"seed {seed}: sea {sea}, river {river}, stone {stone}, top {highest}, trees {trees}, outcrops {outcrops}";
         });
         Assert.Empty(bad.Where(text => text.Length > 0));

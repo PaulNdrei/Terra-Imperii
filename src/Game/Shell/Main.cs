@@ -126,7 +126,7 @@ public sealed partial class Main : Node3D
             : flight?[0] ?? (Arguments.Value("view") is { } view ? CameraView.Parse(view) : CameraView.Saved(_start.Header.View, land.MapSize) ?? FirstView.Of(land, start.X / 1000f, start.Z / 1000f)));
         AddChild(camera);
         yield return new(LoadingBar.City, clock);
-        AddChild(_game = new GameView(_start, clock.Result, land, camera, lamps, life));
+        AddChild(_game = new GameView(_start, clock.Result, land, camera, lamps, life, dayLight));
         foreach (var step in _game.Build())
         {
             yield return step;
@@ -152,7 +152,7 @@ public sealed partial class Main : Node3D
         }
         else if (_start.IsMenu && Arguments.Value("motion") is null)
         {
-            AddChild(new StartMenu(camera));
+            AddChild(new StartMenu(camera, _game));
         }
         var center = new Vector2(start.X / 1000f, start.Z / 1000f);
         if (Arguments.Value("people") is { } people)
@@ -195,7 +195,7 @@ public sealed partial class Main : Node3D
     /// <summary>The player sees the city, so its time begins.</summary>
     internal void Release()
     {
-        _game?.Clock.Release();
+        _game?.Open();
         SoundSwitch.Greet();
     }
 

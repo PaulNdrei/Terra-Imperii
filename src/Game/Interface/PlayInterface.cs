@@ -25,6 +25,7 @@ internal sealed partial class PlayInterface : CanvasLayer
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
+    private readonly HealthBars _bars;
     private readonly TopBar _top;
     private readonly SelectionPanel _selection;
     private readonly CommandCard _commands;
@@ -42,10 +43,11 @@ internal sealed partial class PlayInterface : CanvasLayer
     private Mode _seenMode;
     private bool _isHalfDone;
 
-    public PlayInterface(PlayState play, Controls controls, Placer placer, DirectControl direct, IconStudio studio, Func<Vector2, float> height)
+    public PlayInterface(PlayState play, Controls controls, Placer placer, DirectControl direct, PeopleView people, IconStudio studio, Func<Vector2, float> height)
     {
         _play = play;
         _studio = studio;
+        _bars = new HealthBars(play, people);
         _top = new TopBar(play, _studio);
         _selection = new SelectionPanel(play, _studio);
         _commands = new CommandCard(play, _studio);
@@ -58,7 +60,7 @@ internal sealed partial class PlayInterface : CanvasLayer
     }
 
     public PlayInterface()
-        : this(null!, null!, null!, null!, null!, _ => 0)
+        : this(null!, null!, null!, null!, null!, null!, _ => 0)
     {
     }
 
@@ -71,7 +73,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         _studio.ProcessMode = ProcessModeEnum.Always;
         AddChild(_studio);
         yield return part;
-        foreach (var panel in (Control[])[_top, _notes, _selection, _commands, _words, _hand, _relation, _life, _knowledge])
+        foreach (var panel in (Control[])[_bars, _top, _notes, _selection, _commands, _words, _hand, _relation, _life, _knowledge])
         {
             AddChild(panel);
             yield return part;

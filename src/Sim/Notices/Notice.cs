@@ -108,6 +108,15 @@ public enum NoticeKind : byte
 
     /// <summary>That is over.</summary>
     ViewEnded,
+
+    /// <summary>It lasts as long as the soldiers of a neighbor fetch weapons to come here. The place is the number of the city.</summary>
+    SoldiersGather,
+
+    /// <summary>It lasts as long as they are on the way or here. The place is the number of the first one.</summary>
+    SoldiersCome,
+
+    /// <summary>The soldiers of a neighbor went home.</summary>
+    SoldiersLeft,
 }
 
 public enum Severity : byte

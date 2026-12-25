@@ -51,7 +51,7 @@ public static class MessengerWords
     /// answer later, but the player was there.
     /// </summary>
     internal static string? Talk(World world, Entity wrong) => world.All<Journey>().Select(item => item.Component)
-        .Where(journey => journey.Subject == wrong.Id && journey.Purpose is Purpose.Complain or Purpose.Warn)
+        .Where(journey => journey.Subject == wrong.Id && journey.Purpose is Purpose.Complain or Purpose.Warn or Purpose.Threaten)
         .Select(journey => journey switch
         {
             { Stage: Stage.Load or Stage.Go } => null,
@@ -77,7 +77,7 @@ public static class MessengerWords
         return journey.Purpose switch
         {
             _ when Grievances.IsSolved(world, journey) => texts["message.solved"],
-            Purpose.Complain or Purpose.Warn when Building(world, journey) is { } building =>
+            Purpose.Complain or Purpose.Warn or Purpose.Threaten when Building(world, journey) is { } building =>
                 texts[journey.Key, name, BuildingWords.NameInside(world, texts, building), Units(texts, journey.Price)],
             _ => texts[journey.Key, name, Units(texts, journey.Gives), Units(texts, journey.Price)],
         };

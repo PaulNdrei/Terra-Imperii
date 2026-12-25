@@ -39,7 +39,7 @@ def stand(part, z=0.0):
     for k in range(3):
         a = math.tau * k / 3 + math.pi / 2
         part.beam((math.cos(a) * 0.24, math.sin(a) * 0.24, 0), (math.cos(a) * 0.09, math.sin(a) * 0.09, z - 0.07), 0.035, 0.035, c.IRON, ends=False)
-    part.lathe(0, 0, z - 0.13, [(0.07, 0), (0.17, 0.06), (0.18, 0.13), (0.012, 0.09)], lambda ring, _side: c.BRONZE if ring < 2 else c.SOOT, sides=5, smooth=False, top=False)
+    part.lathe(0, 0, z - 0.13, [(0.07, 0), (0.17, 0.06), (0.18, 0.12)], lambda ring, _side: c.BRONZE if ring < 2 else c.SOOT, sides=6, smooth=False)
     return (0, 0, z)
 
 

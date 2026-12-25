@@ -26,12 +26,24 @@ internal sealed record BirdKind(float Length, float Span, float Chord, float Sli
     /// <summary>A thrush, a little larger than a real one, so that a player sees it.</summary>
     public static BirdKind Thrush => new(0.42f, 0.74f, 0.16f, 0)
     {
-        Back = new("80634b"), Belly = new("ecca9c"), Feathers = new("67503c"), Tip = new("3d3126"), Tail = new("5a4534"), Beak = new("e8a33c"), Legs = new("c98a4a"),
+        Back = new("80634b"),
+        Belly = new("ecca9c"),
+        Feathers = new("67503c"),
+        Tip = new("3d3126"),
+        Tail = new("5a4534"),
+        Beak = new("e8a33c"),
+        Legs = new("c98a4a"),
     };
 
     public static BirdKind Gull => new(0.78f, 1.75f, 0.25f, 1)
     {
-        Back = new("c3cad2"), Belly = new("ffffff"), Feathers = new("b4bcc6"), Tip = new("34383f"), Tail = new("ffffff"), Beak = new("f0b030"), Legs = new("e8a860"),
+        Back = new("c3cad2"),
+        Belly = new("ffffff"),
+        Feathers = new("b4bcc6"),
+        Tip = new("34383f"),
+        Tail = new("ffffff"),
+        Beak = new("f0b030"),
+        Legs = new("e8a860"),
     };
 
     // The parts of the body are shares of the length.

@@ -24,7 +24,7 @@ internal sealed partial class SmallBirds : Node3D
     private const float FearOfPerson = 8;
 
     // Half of the ground that one bird needs, from the beak to the tail.
-    private const float Room = 0.2f;
+    private const float Room = 0.26f;
 
     // How far they go from the middle of their place in the grass.
     private const float Wide = 2.2f;

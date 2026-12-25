@@ -1,8 +1,11 @@
 using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
+using Terra.Sim.Terrain;
 using Xunit;
 
 namespace Terra.Sim.Tests.Combat;
@@ -89,9 +92,9 @@ public sealed class RoomTests
         _arena.Duty(me, DutyKind.Attack, foe.Id, new([]));
         var at = World.Get<Position>(me);
         // The way home of the beaten one goes through the winner.
-        var hut = _arena.Town.Building(Terra.Sim.Buildings.BuildingType.Hut, 12, 28);
+        var hut = _arena.Town.Building(BuildingType.Hut, 12, 28);
         Ownership.Give(World, hut, _arena.Them);
-        World.Set(foe, new Terra.Sim.Homes.Resident(hut.Id));
+        World.Set(foe, new Resident(hut.Id));
         World.Set(foe, World.Get<Terra.Sim.Living.Needs>(foe) with { Health = 200 });
         Wounds.Hurt(World, foe, 20);
         World.Remove<Duty>(foe);
@@ -104,5 +107,36 @@ public sealed class RoomTests
         Assert.Equal(DutyKind.Defend, World.Get<Duty>(me).Kind);
         Assert.InRange(Aim.Apart(at, World.Get<Position>(me)), 0, 1_500);
         Assert.True(World.Get<Position>(foe).X < x - 3_000);
+    }
+
+    // The feet go from cell to cell, so each place of the enemy in his cell is another case.
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void Who_runs_home_passes_the_enemy_and_never_goes_back_and_forth(bool isAtRiver, bool isWar)
+    {
+        for (var i = 0; i < 36; i++)
+        {
+            var arena = new Arena(isWar, ground: (_, r) => isAtRiver && r < 30 ? Ground.River : Ground.Grass);
+            var world = arena.World;
+            var hut = arena.Town.Building(BuildingType.Hut, 40, 30);
+            Ownership.Give(world, hut, arena.Them);
+            var foe = arena.Person(50_000, 61_000, arena.Them, Good.Sword, Good.Shield);
+            var at = new Position(53_000 + (i % 6 * 330), 60_300 + (i / 6 * 330));
+            var me = arena.Puppet(at.X, at.Z, 0, Good.Sword, Good.Shield);
+            world.Set(foe, new Resident(hut.Id));
+            world.Set(foe, new Aggressor(0, world.Now));
+            Fear.Run(world, foe);
+            var least = int.MaxValue;
+            for (var tick = 0; tick < 90 && world.Get<Position>(foe).X < at.X + 2_500; tick++)
+            {
+                arena.Town.Run(1);
+                least = Math.Min(least, Aim.Apart(world.Get<Position>(foe), at));
+            }
+            Assert.True(world.Get<Position>(foe).X >= at.X + 2_500, $"The place {i} holds the runner at {world.Get<Position>(foe)}.");
+            // Between the enemy and the water there is no room for two.
+            Assert.True(isAtRiver || least >= 1_300, $"At the place {i}, only {least} mm were between them.");
+        }
     }
 }

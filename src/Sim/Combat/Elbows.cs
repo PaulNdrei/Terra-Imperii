@@ -18,6 +18,9 @@ public static class Elbows
     /// </summary>
     private const int Shields = 1_400;
 
+    /// <summary>In ticks. After this time nobody goes around any more, so nobody can stay between two enemies.</summary>
+    private const int LongestWayAround = 10 * World.TicksPerSecond;
+
     /// <summary>In millimetres from the middle of one body to the middle of the other one.</summary>
     public static int Room(World world, Entity person, Entity other)
     {
@@ -41,8 +44,7 @@ public static class Elbows
         foreach (var (other, _) in world.All<Hands>())
         {
             var at = world.Get<Position>(other);
-            if (other == person || !Reach.Near(to, at, Shields)
-                || !(Targets.IsEnemy(world, city, other) || Targets.IsEnemy(world, Ownership.Of(world, other), person)))
+            if (other == person || !Reach.Near(to, at, Shields) || !AreEnemies(world, city, person, other))
             {
                 continue;
             }
@@ -57,37 +59,29 @@ public static class Elbows
     }
 
     /// <summary>
-    /// The next place of somebody who runs. When an enemy stands in the way, the feet go around: a step to the side, and to
-    /// the other side when <paramref name="isFree"/> says no. In a narrow place, the way goes on straight.
+    /// The next place of somebody who runs. When an enemy stands in the way, the feet go around on the shorter side. The far
+    /// goal says which one, so nobody goes back and forth. With no room at that side, the way goes on straight.
     /// </summary>
-    internal static Position Past(World world, Entity person, Position from, Position to, Func<Position, bool> isFree)
+    internal static Position Past(World world, Entity person, Position from, Position to, Position goal, Func<Position, bool> isFree)
     {
-        if (Around(world, person, from, to) == to)
+        if (world.Now - world.Get<Flight>(person).Since > LongestWayAround || Around(world, person, from, to) == to)
         {
             return to;
         }
-        var step = Aim.Apart(from, to);
-        // The side that is nearer to the way comes first.
-        var near = Nearest(world, person, from);
-        var side = Aim.From(near, from).Side;
-        var first = side.Along(Aim.From(from, to)) >= 0 ? side : side.Back;
-        foreach (var way in (Aim[])[first, first.Back])
-        {
-            var next = Around(world, person, from, way.Ahead(from, step));
-            if (next != from && isFree(next))
-            {
-                return next;
-            }
-        }
-        return to;
+        var city = Ownership.Of(world, person);
+        var enemy = world.All<Hands>().Where(item => item.Entity != person && AreEnemies(world, city, person, item.Entity))
+            .Select(item => world.Get<Position>(item.Entity)).MinBy(at => Aim.Apart(at, from))!;
+        long x = from.X - enemy.X;
+        long z = from.Z - enemy.Z;
+        var side = Aim.From(enemy, from).Side;
+        var way = (x * (goal.Z - enemy.Z)) - (z * (goal.X - enemy.X)) >= 0 ? side : side.Back;
+        var next = Around(world, person, from, way.Ahead(from, Aim.Apart(from, to)));
+        return next != from && isFree(next) ? next : to;
     }
 
-    private static Position Nearest(World world, Entity person, Position from)
-    {
-        var city = Ownership.Of(world, person);
-        return world.All<Hands>().Where(item => item.Entity != person && Targets.IsEnemy(world, city, item.Entity))
-            .Select(item => world.Get<Position>(item.Entity)).MinBy(at => Aim.Apart(at, from)) ?? from;
-    }
+    // Who strikes in peace is an enemy only for the city of the other one.
+    private static bool AreEnemies(World world, int city, Entity person, Entity other) =>
+        Targets.IsEnemy(world, city, other) || Targets.IsEnemy(world, Ownership.Of(world, other), person);
 
     // Rounded to the outside. Else somebody who pushes would come nearer by a millimetre in each picture.
     private static int Out(long way, int least, int apart) => (int)(((way * least) + (Math.Sign(way) * (apart - 1))) / apart);

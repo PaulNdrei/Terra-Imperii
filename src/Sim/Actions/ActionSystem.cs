@@ -288,7 +288,8 @@ public sealed class ActionSystem(Ways ways) : ISystem
         if (world.Has<Flight>(person))
         {
             // Nobody runs through the enemy.
-            world.Set(person, Elbows.Past(world, person, from, world.Get<Position>(person), at => roads.Cost(world, Cell.Of(at)) > 0));
+            world.Set(person, Elbows.Past(
+                world, person, from, world.Get<Position>(person), goal.Center, at => roads.IsOpen(world, here, Cell.Of(at)) && Stride.HasRoom(world, roads, at)));
         }
         return true;
     }

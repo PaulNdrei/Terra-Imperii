@@ -18,7 +18,7 @@ internal sealed partial class SelectionPanel
     private const float NowWide = 366;
     private const float NowHigh = 118;
     private const float YearsWide = 100;
-    private const float MindWide = 280;
+    private const float MindWide = 294;
 
     // In metres. Who is nearer is almost there, and the number would only count down.
     private const int Near = 2;
@@ -69,7 +69,7 @@ internal sealed partial class SelectionPanel
             var now = PersonNow.Of(World, Texts, id);
 
             // The end of the walk is only for the line on the ground. Here it says that the person walks.
-            now = now with { At = now.At is null ? null : default(Position) };
+            now = now with { At = now.At is null ? null : new Position(0, 0) };
             if (now == shown)
             {
                 return;

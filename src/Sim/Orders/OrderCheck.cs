@@ -5,6 +5,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
@@ -43,7 +44,8 @@ internal static class OrderCheck
         Study study => Known(study.Piece) && study.Piece != Piece.None ? Refusal.None : Refusal.Malformed,
         ChooseEffort choose => Known(choose.Type) && Known(choose.Effort) ? Refusal.None : Refusal.Malformed,
         StartDuty duty => Duties.IsWell(duty) ? Refusal.None : Refusal.Malformed,
-        EndDuty or GiveIn or GoOut or CancelSite or EndAgreement or Demolish or AssignJob or LeaveJob or TakeControl or ReleaseControl or Remember => Refusal.None,
+        ProposeDeal { Gives: { } gives, Gets: { } gets } => IsDeal(gives, gets) ? Refusal.None : Refusal.Malformed,
+        EndDeal or EndDuty or GiveIn or GoOut or CancelSite or GoFirst or EndAgreement or Demolish or AssignJob or LeaveJob or TakeControl or ReleaseControl or Remember => Refusal.None,
         _ => Refusal.Malformed,
     };
 
@@ -99,6 +101,23 @@ internal static class OrderCheck
         var from = new Entity(errand.From);
         return !world.Has<Position>(from) ? Refusal.Gone : Storage.Held(world, from, errand.Good) > 0 ? Refusal.None : Refusal.NothingThere;
     }
+
+    private static bool IsDeal(DealParts gives, DealParts gets) =>
+        gives.Items.Concat(gets.Items).All(IsPart) && DealRules.IsWhole(gives, gets);
+
+    // A part has only the values of its kind. Else two equal parts could look different.
+    private static bool IsPart(DealPart? part) => part is { Load: { } load } && Known(part.Kind) && part.Kind switch
+    {
+        DealKind.Goods or DealKind.Tribute => IsLoad(load) && load.Amount == Market.Most(load.Good) && part is { Loads: > 0, Place: 0, Piece: Piece.None } && part.Loads <= DealPart.MostOf(part.Kind),
+        DealKind.Trade => IsLoad(load) && load.Amount <= Market.Most(load.Good) && part is { Loads: 1, Place: 0, Piece: Piece.None },
+        DealKind.Land => IsEmpty(load) && part is { Loads: 0, Place: > 0, Piece: Piece.None },
+        DealKind.Knowledge => IsEmpty(load) && part is { Loads: 0, Place: 0 } && Known(part.Piece) && part.Piece != Piece.None,
+        _ => IsEmpty(load) && part is { Loads: 0, Place: 0, Piece: Piece.None },
+    };
+
+    private static bool IsLoad(Load load) => load.Amount > 0 && IsGood(load.Good) && GoodKinds.Traded.Contains(load.Good);
+
+    private static bool IsEmpty(Load load) => load == Load.None;
 
     // Our own cart, with nobody else at the poles and with room for this good.
     private static bool FitsCart(World world, Entity person, Errand errand) =>

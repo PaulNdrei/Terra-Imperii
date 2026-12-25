@@ -23,11 +23,11 @@ public sealed partial class SaveTests
         "ActionSystem._territory", "ActionSystem.ways", "Blocks.*", "CombatSystem.ways", "CostMap.*", "DiplomacySystem._land", "DiplomacySystem.ways", "Eyes.*", "FightSystem.ways", "FlockSystem.ways", "FlowField.*",
         "GraveSystem._territory", "GraveSystem.ways", "HireSystem._woods", "HomeSystem._springs", "KnownBorders.*", "LandWatch._borders", "MapSystem.ways", "Mayor.*", "MayorSystem._borders", "MayorSystem._leaders", "MayorSystem._woods", "MigrationSystem.ways",
         "NoticeSystem._territory", "NoticeSystem._woods", "OrderSystem.ways", "Pastures.*", "PlanSystem._borders", "PlanSystem._pastures", "PlanSystem._springs", "PlanSystem._trees", "PlanSystem.ways",
-        "SightSystem._eyes",
+        "SightSystem._eyes", "SitePlanSystem.ways",
         "Springs._banks", "Springs._floors", "Springs._nearest", "Springs._seen", "Springs._wells", "Springs._world", "Springs.ways",
         "Territory.*",
         "TrailSystem.ways", "TransportSystem.ways", "TravellerSystem.ways", "TreeMap._seen", "TreeMap._trees", "TreeMap._world", "WaterSystem._canals", "WaterSystem._seen", "WaterSystem._world", "WaySystem.ways",
-        "Ways._blocks", "Ways._changes", "Ways._cleanedAt", "Ways._fields", "Ways._fresh", "Ways._map", "Ways._others", "Ways._pages", "Ways._seen", "Ways._spare", "Ways._told", "Ways._world", "Ways.travel",
+        "Ways._around", "Ways._blocks", "Ways._changes", "Ways._cleanedAt", "Ways._fields", "Ways._fresh", "Ways._map", "Ways._others", "Ways._pages", "Ways._seen", "Ways._spare", "Ways._told", "Ways._world", "Ways.travel",
         "Woods._borders", "Woods._known", "Woods._trees", "Woods.ways",
     ];
 

@@ -74,14 +74,17 @@ public sealed class CivilizationKindTests
     [Fact]
     public void A_neighbor_has_another_civilization_when_there_is_one()
     {
-        Assert.Equal(Civilization.Rome, CivilizationKinds.NeighborOf(Civilization.Rome, [Civilization.Rome], 5));
-        Assert.Equal(Civilization.Egypt, CivilizationKinds.NeighborOf(Civilization.Rome, Enum.GetValues<Civilization>(), 5));
+        Assert.Equal(Civilization.Rome, CivilizationKinds.NeighborOf([Civilization.Rome], [Civilization.Rome], 5));
+        Assert.Equal(Civilization.Egypt, CivilizationKinds.NeighborOf([Civilization.Rome], [Civilization.Rome, Civilization.Egypt], 5));
+
+        // The next one is again a people that this land has the least.
+        Assert.Equal(Civilization.Rome, CivilizationKinds.NeighborOf([Civilization.Rome, Civilization.Egypt, Civilization.Egypt], [Civilization.Rome, Civilization.Egypt], 5));
     }
 
     [Fact]
     public void The_people_of_a_neighbor_have_the_names_of_their_civilization()
     {
-        var world = NewGame.Create(GameChoices.Land(12) with { Neighbor = Civilization.Egypt }, []);
+        var world = NewGame.Create(GameChoices.Land(12) with { Neighbors = [Civilization.Egypt] }, []);
         foreach (var (person, citizen) in world.All<Citizen>())
         {
             var names = CivilizationKinds.Of(world.IsForeign(person.Id) ? Civilization.Egypt : Civilization.Rome).Names;

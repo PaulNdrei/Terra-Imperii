@@ -6,6 +6,7 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Terrain;
@@ -13,11 +14,12 @@ using SimLand = Terra.Sim.Terrain.Land;
 
 namespace Terra.Game.Play;
 
-/// <summary>What the robot does and asks about the other city.</summary>
+/// <summary>What the robot does and asks about the other cities. All questions are about the neighbor of the open page, or about the first one.</summary>
 internal sealed partial class Robot
 {
     // `messenger:Greet` (somebody waits with it), `coming:30` (a messenger walks, and is so many metres from our store), `trust:8` and `trust:-5` (at least so good or so bad), `wrongs:20`,
-    // `gift` (somebody can carry one), `closed:1` (their doors), `deals:1`, `trades:2` and `relation:1` (the page is open).
+    // `gift` (somebody can carry one), `closed:1` (their doors), `deals:1`, `can-send` (a messenger can take the new deal), `promises:1` (deals that go on), `peace`,
+    // `answered:TooLittle` (what they said to our last deal), `trades:2` and `relation:1` (the page is open), and `whose:2` (it is about the second neighbor).
     private bool? Neighbor(string[] parts, int number)
     {
         var world = play.World;
@@ -35,11 +37,16 @@ internal sealed partial class Robot
             "gift" => RelationWords.GiftObstacle(world, play.Texts, city) is null,
             "closed" => Relations.Of(world, city, Ownership.FirstCity).Stance == Stance.Closed == (number != 0),
             "deals" => RelationWords.Deals(world, play.Texts, city).Count == number,
+            "can-send" => DealWords.Obstacle(world, play.Texts, play.Draft) is null == (number != 0),
+            "promises" => DealWords.Rows(world, play.Texts, city).Count == number,
+            "peace" => DealRules.HavePeace(world, city, Ownership.FirstCity) == (number != 0),
+            "answered" => DealTalks.LastReply(world, city, Ownership.FirstCity) is { } reply && $"{reply.Why}" == parts[1],
             "trades" => world.All<Agreement>().Sum(item => item.Component.Done) >= number,
             // The selected person is so many metres from the middle of their city.
             "beside" => play.Selection.Items is [var only] && world.Get<Sim.Core.Position>(new(only)) is var at
                 && new Vector2(at.X / 1000f, at.Z / 1000f).DistanceTo(Abroad(["theirs", "0,14"])) < number,
             "foreign" => play.Selection.Items.Count(world.IsForeign) == number,
+            "whose" => play.IsRelationOpen && play.Neighbor == play.Neighbors[number - 1],
             "relation" => play.IsRelationOpen == (number != 0),
             // With fog: we know where they live, our news of the place are old, and what the screen has of them.
             "met" => NeighborNews.IsMet(play.Whole, city) == (number != 0),
@@ -58,7 +65,7 @@ internal sealed partial class Robot
         : parts[0] == "flock" ? parts[1] == "home" ? Sim.Herding.Flocks.IsHome(play.World, play.World.All<Sim.Herding.Flock>()[0].Entity) : play.World.All<Sim.Actions.Doing>().Any(item => item.Component.Act.Deed == Sim.Actions.Deed.Herd)
         : parts[0] != "life" ? null : number == 0 ? !play.IsLifeOpen : play.IsLifeOpen && $"{play.LifePage}" == parts[1];
 
-    // `knowledge:1` (the page is open), `piece:Bricks` (it shows this one), `study:Bricks` (the school teaches it next) and `knows:Mortar`.
+    // `knowledge:1` (the page is open), `piece:Bricks` (it shows this one), `study:Bricks` (the school teaches it next) and `knows:Mortar` or `knows:Mortar:0`.
     private bool? Knowledge(string[] parts, int number)
     {
         Piece Named() => Enum.Parse<Piece>(parts[1]);
@@ -68,7 +75,7 @@ internal sealed partial class Robot
             "knowledge" => play.IsKnowledgeOpen == (number != 0),
             "piece" => play.IsKnowledgeOpen && play.Piece == Named(),
             "study" => known?.Study == Named(),
-            "knows" => known?.Knows(Named()) == true,
+            "knows" => (known?.Knows(Named()) == true) == (number != 0),
             _ => null,
         };
     }
@@ -103,7 +110,7 @@ internal sealed partial class Robot
         }
         if (parts[0] == "their-person")
         {
-            var place = world.Get<Sim.Core.Position>(world.All<Citizen>().Select(item => item.Entity).First(person => world.IsOfNeighbor(person.Id) && CanClick(person)));
+            var place = world.Get<Sim.Core.Position>(world.All<Citizen>().Select(item => item.Entity).First(person => Ownership.Of(world, person) == play.Neighbor && CanClick(person)));
             return new(place.X / 1000f, place.Z / 1000f);
         }
         var middle = Ownership.Middle(world, play.Neighbor ?? throw new InvalidOperationException("No neighbor."));

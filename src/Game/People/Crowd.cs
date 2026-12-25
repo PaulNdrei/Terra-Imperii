@@ -200,6 +200,7 @@ public sealed partial class Crowd : Node3D
         MakeRoom();
         var sight = new Sight(camera, GetViewport());
         var floats = Width * 4;
+        TurnHeads((float)delta);
         var eye = new Vector3(camera.GlobalPosition.X, camera.GlobalPosition.Y, camera.GlobalPosition.Z);
         Parallel.For(0, _people.Count, i =>
         {
@@ -217,6 +218,9 @@ public sealed partial class Crowd : Node3D
             var look = person.View.Look;
             ReadOnlySpan<Color> colors = [look.Skin, look.Hair, look.Cloth, look.Trim];
             MemoryMarshal.Cast<Color, float>(colors).CopyTo(row[Rig.FloatsForBones..]);
+
+            // The shader reads no alpha of a color, so two of them say where the eyes look.
+            (row[Rig.FloatsForBones + 3], row[Rig.FloatsForBones + 7]) = (person.Neck.Eyes.X, person.Neck.Eyes.Y);
         });
         ShowOwnArms(floats);
         foreach (var person in _people)

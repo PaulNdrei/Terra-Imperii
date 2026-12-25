@@ -62,9 +62,11 @@ public sealed record Character(int Heat, int Greed, int Care)
     /// <summary>The key of the line about a trait, such as <c>character.Hot</c>.</summary>
     public static string Key(Trait trait) => $"character.{trait}";
 
-    internal static Character Create(ulong seed)
+    /// <param name="seed">The number of the land.</param>
+    /// <param name="at">The place of the city in the list of the neighbors. Each one has another character.</param>
+    internal static Character Create(ulong seed, int at = 0)
     {
-        var random = new SimRandom(seed ^ 0xC4A7_AC7E);
+        var random = new SimRandom(seed ^ 0xC4A7_AC7E ^ ((ulong)at << 40));
         return new(random.Next(101), random.Next(101), random.Next(101));
     }
 
@@ -94,7 +96,7 @@ public sealed record Character(int Heat, int Greed, int Care)
     {
         Purpose.Greet => Manner,
         Purpose.Complain or Purpose.Warn or Purpose.ComplainOfTrees or Purpose.WarnOfTrees or Purpose.ComplainOfViolence
-            or Purpose.Threaten or Purpose.ThreatenForHarm or Purpose.AskToShare => Temper,
+            or Purpose.Threaten or Purpose.ThreatenForHarm or Purpose.AskToShare or Purpose.ComplainOfDeal => Temper,
         Purpose.OfferTrade or Purpose.AskToDig => Desire,
         _ => Trait.None,
     };

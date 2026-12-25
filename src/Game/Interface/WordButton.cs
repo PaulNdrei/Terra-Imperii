@@ -26,7 +26,9 @@ internal sealed partial class WordButton : PanelContainer
         MouseDefaultCursorShape = isOff ? CursorShape.Arrow : CursorShape.PointingHand;
         AddChild(inside);
         Paint();
-        MouseEntered += () => Set(true, false);
+
+        // A page can make its buttons again just before the finger comes down. Then the button hears of the mouse only after that.
+        MouseEntered += () => Set(true, _isDown);
         MouseExited += () => Set(false, false);
     }
 

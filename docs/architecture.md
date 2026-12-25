@@ -41,6 +41,14 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 
 A dead person becomes an entity with a `Grave` and the same `Life`. `Graveyard` finds the place, `GraveSystem` invites the family, and `Game/Graves` draws it.
 
+## What a building costs
+
+`Sim/Costs/CostEstimates` says the work of a building before anybody begins it: to carry, to build and to cut the trees. The pointer, the menu and the sites ask it, and a mind of a computer city can ask it too. It changes nothing in the world. Goods that somebody already brings are not missing. `SitePlanSystem` keeps the plan of each new site before the first carrier leaves. `SiteWorkSystem` counts the true work of each site in ticks of the people, and the ready building keeps it as `SiteWork`, beside the plan. A cell of a road or a canal has no plan and forgets its work. `Play/Words/WorkWords` says the ticks as the time of two people. Coins (#353) are the same ticks in other words, so they need no second count.
+
+`bun run measure-rules --costs=20` plays 20 cities and compares the plan with the truth. Do it after a change of the walks, of the carriers or of the builders, and correct the constants of `CostEstimates`.
+
+`FirstSite` marks the one site that the player wants before all others. `SiteOrder.IsBefore` says which site gets its goods first. The task board, the estimate and the words of a site ask it.
+
 ## Carts, animals and boats
 
 `Sim/Transport/CarrierKinds.cs` has one row for each carrier, and `PeopleKind.Carriers` says who has it. The hand cart is the only row today. `Carrier` is the only component: it holds the load, the leader and the place of the poles. Nobody else keeps a copy, so nothing can get lost when the leader dies. An errand names its carrier in `By`, and the same `Haul`, `Take` and `Put` work with hands and with a cart. `Haulage` chooses between both. `Ways.For(Travel.Wheels)` is a second map of the same land, where steep ground, trees and houses are closed. `Hitch` moves the wheels behind the leader, and the screen uses it too for the person whom the player leads (`Puppet.Wheels`).
@@ -94,10 +102,24 @@ A bridge is a building with a `Deck` in its row of `BuildingKinds`, and with a `
 `Sim/Combat` has the rules of a fight. A player and the automatic fighter start the same three deeds, `Strike`, `Guard` and `Dodge`, with the same checks in `ActionRules`. So a new rule for the body goes there, and never into `FightSystem`. `CombatSystem` first finds all hits of the tick and then applies them, so nobody wins because of a lower number.
 
 - The orders are `StartDuty` and `EndDuty`. To give a job to a group, send one order for each person. A neighbor uses them too: `OrderSystem.Give(world, order, city: neighbor)`.
-- `Wars.Begin` starts a war. Only then do soldiers fight on their own against another city. `Raids` in `Sim/Diplomacy` calls it: a `Raid` goes through a plan, soldiers who gather and soldiers who march. `RaidSystem` leads them, and also the people of a neighbor who defend their own city.
+- `Wars.Begin` starts a war. Only then do soldiers fight on their own against another city. `Raids` in `Sim/Diplomacy` calls it: a `Raid` goes through a plan, soldiers who gather and soldiers who march. `RaidSystem` leads them, and also the people of a neighbor who defend their own city. A peace deal ends the raid and the war.
 - The times of each attack are in `AttackTimes`, in milliseconds. The animations use the same ones. It also has the distance at which each movement reaches a body.
 - `Play/Fights/FightPoses` turns the rules into one `FightPose` for each picture: the movement, how far it is, and where the body leans. It only reads the rules, so nothing on the screen can change a fight. A blow knows its target before it lands, so the weapon stops at the body or at the shield. `Game/Play/FightView` only shows that, with the sounds, the stones in the air and the people who fall.
 - `Play/Direct/FightHand` says what the hand of a led fighter can do now. `--duel` shows one movement between two people, for a picture of it.
+
+## The deals
+
+`Sim/Deals` has the deals between two cities. A `Deal` has two lists of `DealPart`. After a yes, each part becomes a `Promise`, and the deal ends when all promises are kept. `DealJudge` says what a neighbor thinks of a deal and what it wants in its place. The page asks it too, so the hint and the answer agree. `Proposals` has the wishes of the neighbor. An `OldWrong` keeps a grievance as it was before a peace settled it, until the price is paid.
+
+To add a kind of part:
+
+1. `DealKind` and its row in `DealKinds`: how often it comes and what a broken one costs.
+2. `DealRules.CanGive` and the beginning, the look and the end in `Promises`.
+3. Its value in `DealJudge`, for both sides.
+4. The words `deal.part.*` and `deal.help.*`, and its option in `Play/Diplomacy/DealWords`.
+5. A test for "agreed", "kept" and "broken" for both sides in `test/unit/Sim/Deals/PromiseTests.cs`, and its bytes in `Net/Messages/OrderFormat` when it has a new field.
+
+`Session.Rules` turns on the knowledge with `--knowledge=1`, so that a robot game can learn by a deal before a player can.
 
 ## Water
 
@@ -122,7 +144,7 @@ A viewer is the number of a city, or of a person on the way to another city. `Si
 - A building of others keeps its form, its site and its field from the last look. It has no goods, no fire and no people.
 - A stranger in sight has no `Resident` and no `Job` while nobody looks at the house. A reader of `Shown` must not expect that a target is there.
 - The trees, the paths and the zones of materials also stay as they were. We know a zone also when we dig there. A save keeps only the houses of others, and if each one was ready. So an opened game begins with the trees, the paths, the fields and the progress of the sites of now. A house from the story of a traveller also begins so.
-- `GameClock.Whole` has everything. A save reads it, and so do the page of the relation and its button, because the relation is no secret. They ask `Play/Diplomacy/NeighborNews` for the name, the place, the empty houses and the age of our news, and it tells no secret.
+- `GameClock.Whole` has everything. A save reads it, and so do the page of the relation, the page of the deals (`Interface/DealPage`) and their buttons, because the relation is no secret. They ask `Play/Diplomacy/NeighborNews` for the name, the place, the empty houses and the age of our news, and it tells no secret.
 - An order for a remembered building that is gone gets the answer `Gone`. No button gives such an order today. A future one, such as an attack, needs another answer there.
 
 **The shaders read one picture of the land:** `Play/Sight/SightPicture` paints how well each place is seen and known, before and after the last look, and `Game/Land/SightView` gives it to `World/air.gdshaderinc`. `air_at` lays the fog over each thing. Use `drawn(root)` for a plant or a rock, and `is_out_of_sight` for an animal.
@@ -230,6 +252,8 @@ What the parts do:
 
 - `Culture` is the component of the city, and `Building.Builders` says who built a building. Make each new building with `Culture.Plan`, so that it has the look and the size of the city.
 - Each city has its own `Culture`, also a neighbor. Ask for the one of a city, or with `Culture.OfThing` for the one of a person or a building. `Culture.PeopleOf` gives what the people of a city build, with their prices.
+- `Play/Cities/CityFlag.cs` holds the color, the form and the figure of the flag of each neighbor, and `Game/People/Livery.cs` the clothes. A sixth neighbor needs a new entry in both, and a higher `GameChoices.MostNeighbors`.
+- `Sim/Diplomacy/Rhythm.cs` says when a city may speak: all neighbors share the time of the player. `Replies.cs` alone answers the messengers at a computer city. `MayorAnswers.cs` answers only when a mayor leads the city of the player, in the rival games.
 - `Play/Setup/GameSetup.cs` offers each civilization with no gap on the page of a new game.
 - `Game/Shell/CityLook.cs` gives the definition to the screen when a scene begins.
 

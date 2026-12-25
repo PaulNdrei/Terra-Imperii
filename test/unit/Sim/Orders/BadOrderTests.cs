@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
@@ -20,6 +21,8 @@ public sealed class BadOrderTests
     private const int Person = 2;
     private const int Store = 3;
     private const int Far = 999_999;
+    private static readonly DealParts Wood = new([DealPart.Goods(Good.Wood, 1)]);
+    private static readonly DealParts Peace = new([DealPart.Peace]);
     private static readonly CellList Long = new(Enumerable.Range(0, 5_000).Select(i => new Cell(i % 60, i / 60)));
 
     public static TheoryData<string, Order> Bad() => new()
@@ -52,6 +55,8 @@ public sealed class BadOrderTests
         { "job for nobody", new AssignJob(Far, Store) },
         { "job for a store", new AssignJob(Store, Store) },
         { "site that is gone", new CancelSite(Far) },
+        { "first place for nothing", new GoFirst(Far, true) },
+        { "first place for a ready store", new GoFirst(Store, true) },
         { "demolition of nothing", new Demolish(Far) },
         { "unknown replacement", new Replace(Store, (BuildingType)200) },
         { "visit of nothing", new GoOut(Person, Far) },
@@ -102,6 +107,20 @@ public sealed class BadOrderTests
         { "gift of less than nothing", new SendGift(Far, Good.Wood, -3) },
         { "end of no agreement", new EndAgreement(Far) },
         { "end of a store", new EndAgreement(Store) },
+        { "deal with a city that is not there", new ProposeDeal(Far, Wood, Peace) },
+        { "deal with ourselves", new ProposeDeal(0, Wood, Peace) },
+        { "deal with no lists", new ProposeDeal(Far, null!, null!) },
+        { "empty deal", new ProposeDeal(Far, DealParts.None, DealParts.None) },
+        { "deal with no part", new ProposeDeal(Far, new([null!]), Peace) },
+        { "deal about an unknown thing", new ProposeDeal(Far, new([new((DealKind)77, Load.None)]), Peace) },
+        { "deal with an unknown good", new ProposeDeal(Far, new([new(DealKind.Goods, new((Good)200, 1), 1)]), Peace) },
+        { "deal with endless loads", new ProposeDeal(Far, new([DealPart.Goods(Good.Wood, int.MaxValue)]), Peace) },
+        { "deal with a load of less than nothing", new ProposeDeal(Far, new([new(DealKind.Trade, new(Good.Wood, -5), 1)]), Peace) },
+        { "deal about nothing twice", new ProposeDeal(Far, new([DealPart.Peace, DealPart.Peace]), DealParts.None) },
+        { "trade with one side", new ProposeDeal(Far, new([DealPart.Trade(new(Good.Wood, 1))]), DealParts.None) },
+        { "deal about the land of nobody", new ProposeDeal(Far, new([DealPart.Land(-3)]), Peace) },
+        { "lesson about an unknown piece", new ProposeDeal(Far, new([DealPart.Teach((Piece)200)]), Peace) },
+        { "end of no deal", new EndDeal(Far) },
         { "study of an unknown piece", new Study((Piece)200) },
         { "study of nothing", new Study(Piece.None) },
         { "lesson in a store", new Send(Person, new(ErrandKind.Learn, Store)) },

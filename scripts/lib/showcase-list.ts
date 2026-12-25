@@ -170,7 +170,42 @@ export const showcase: readonly Item[] = [
     name: "lands",
     // The page of a new game. The large map and its marks need a moment.
     options: ["--menu=1", "--time=16"],
-    steps: ["click menu.new", "wait 2", "click menu.place.athens", "wait 4"],
+    steps: [
+      "click menu.new",
+      "wait 2",
+      "click menu.setup.neighbors.next",
+      "click menu.setup.neighbors.next",
+      // In the fog, the map does not tell where the neighbors start.
+      "wheel -8",
+      "wait 0.3",
+      "click setup.more",
+      "wait 0.3",
+      "click menu.setup.sight.next",
+      "wheel 20",
+      "click menu.place.athens",
+      "wait 4",
+    ],
+    width: 1400,
+    quality: 72,
+    languages: ["en", "es"],
+  },
+  {
+    ...picture,
+    name: "neighbors",
+    // More than one year, so the towns met each other. A longer time would win the game and show another page.
+    options: ["--scene=town", "--citizens=60", "--neighbor=3", "--play-for=3600", "--time=16.5"],
+    steps: [
+      "wait 1",
+      "key N",
+      "wait 0.5",
+      "click part:SeeCity",
+      "wait 1.5",
+      // The houses go to the right, beside the page.
+      "hold A 0.45",
+      "wait 0.6",
+      "key N",
+      "wait 1",
+    ],
     width: 1400,
     quality: 72,
     languages: ["en", "es"],

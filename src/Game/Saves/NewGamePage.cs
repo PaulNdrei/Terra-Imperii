@@ -1,6 +1,7 @@
 using System.Globalization;
 using Godot;
 using Terra.Game.Interface;
+using Terra.Play.Cities;
 using Terra.Play.Civilizations;
 using Terra.Play.Maps;
 using Terra.Play.Maps.Drawing;
@@ -56,7 +57,7 @@ internal abstract partial class MenuLayer
         var other = Choice("menu.other-map", () => number.Text = $"{Other(MapOf(number.Text))}", Style.Name);
         var ofNumber = Style.Row(12, Middle(Style.Text(Texts["menu.map"], Style.Lead)), number, other);
         var help = Style.Sentence("", words, Style.Small, Style.SoftInk);
-        List<SetupRow> rows = [.. setup.Choices.Where(choice => choice.Part != SetupPart.Map).Select(choice => new SetupRow(setup, choice, Texts, words, high > RoomForHelp))];
+        List<SetupRow> rows = [.. setup.Choices.Where(choice => choice.Part != SetupPart.Map && (choice.Part != SetupPart.Neighbor || setup.HasNeighborRows)).Select(choice => new SetupRow(setup, choice, Texts, words, high > RoomForHelp))];
         SetupRow[] Rows(SetupPart part) => [.. rows.Where(row => setup.Choices.Single(choice => choice.Key == row.Key).Part == part)];
 
         // A button for more is there only when a part of the game has a choice for it.
@@ -108,11 +109,19 @@ internal abstract partial class MenuLayer
             }
             facts.Show(map.Facts, isKnown);
             map.Refresh();
-            foreach (var row in rows)
+            var isFull = map.Room is { } room && room < setup.NeighborCount;
+            foreach (var row in rows.Except(Rows(SetupPart.Neighbor)))
             {
-                var isAlone = row.Key == GameSetup.Neighbor && !map.HasRoom && Choices().Neighbor is not null;
-                var flag = row.Key != GameSetup.Neighbor ? map.Mine : new Color(Style.Neighbor, isAlone || Choices().Neighbor is null ? 0.3f : 1);
-                row.Refresh(flag, isAlone ? Texts["setup.neighbor.no-room"] : null);
+                row.Refresh(CityFlag.Ours(map.Mine.ToHtml(false)), !isFull || row.Key != GameSetup.Neighbors ? null
+                    : map.Room == 0 ? Texts["setup.neighbors.no-room"] : Texts["setup.neighbors.room", map.Room!.Value]);
+                row.ShowFlags(setup.NeighborCount, map.Room);
+            }
+
+            // The rows that nobody needs are away. They come and go below the number, so nothing moves under the mouse.
+            foreach (var (place, row) in Rows(SetupPart.Neighbor).Index())
+            {
+                row.Refresh(CityFlag.Of(place));
+                row.Show(place < setup.NeighborCount, map.Room is null || place < map.Room);
             }
         }
         map.Finished += Show;
@@ -137,7 +146,7 @@ internal abstract partial class MenuLayer
         }
 
         var lands = new ScrollPart(Style.Column(LandGap, [.. cards]));
-        choices = new ScrollPart(Style.Column(2, [.. Rows(SetupPart.City), new PartLine(), more, behind, help]));
+        choices = new ScrollPart(Style.Column(2, [.. Rows(SetupPart.City), .. Rows(SetupPart.Neighbor), new PartLine(), more, behind, help]));
         var parts = Style.Row(
             Style.Wide,
             Style.Column(Style.Near, lands, BackLink()),

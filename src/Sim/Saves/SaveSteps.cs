@@ -139,6 +139,18 @@ internal static class SaveSteps
             Add(saved, "Terra.Sim.Terrain.GameChoices", "Materials", "Plenty");
             Add(saved, "Terra.Sim.Diplomacy.Relation", "NextDig", 0L);
         },
+
+        // 26: a game can have several neighbors, so the people of the one neighbor became a list.
+        saved =>
+        {
+            const string Choices = "Terra.Sim.Terrain.GameChoices";
+            if (saved.Kinds.Any(kind => kind.Name == Choices))
+            {
+                saved.AddField(Choices, "Neighbors", choices => saved.MakeList(
+                    "Terra.Sim.Civilizations.PeopleList", "_items", choices["Neighbor"] is { } one ? [one] : []));
+                saved.DropField(Choices, "Neighbor");
+            }
+        },
     ];
 
     // Not each old save has the kind.

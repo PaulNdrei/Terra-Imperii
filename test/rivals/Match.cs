@@ -19,7 +19,7 @@ internal static class Match
     {
         var clock = new DecisionClock(first, second);
         ISystem[] systems = [.. GameRules.Systems(clock.Leader).Select(clock.Of)];
-        var world = NewGame.Create(GameChoices.Land(land) with { Neighbor = Civilization.Rome }, systems);
+        var world = NewGame.Create(GameChoices.Land(land) with { Neighbors = [Civilization.Rome] }, systems);
         var cities = Ownership.Cities(world);
         if (cities.Count < 2)
         {

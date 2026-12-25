@@ -19,6 +19,9 @@ internal enum Sign
     ShowWorkers,
     BuildAnother,
     CancelSite,
+
+    /// <summary>An arrow up to a line: this site before all others.</summary>
+    First,
     Replace,
     Demolish,
     KeepBuilding,
@@ -43,7 +46,7 @@ internal enum Sign
     Up,
     Down,
 
-    /// <summary>The flag on the houses of another city.</summary>
+    /// <summary>The flag on the seal of our city.</summary>
     Pennant,
     Trust,
     Fear,

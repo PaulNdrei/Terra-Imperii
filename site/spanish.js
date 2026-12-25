@@ -56,9 +56,14 @@ window.spanish = {
   "land.alt": "Unos ciervos comen al borde de un bosque, junto al río",
   "places.title": "Empieza en lugares de verdad",
   "places.text":
-    "Funda tu ciudad junto al Tíber, al pie de la Acrópolis o del Vesubio, en el golfo de Túnez o donde el Nilo llega al mar. O elige una tierra nueva que nadie conoce todavía. El mapa enseña dónde empezáis tú y tu vecino, y tú decides si alguien vive a tu lado.",
+    "Funda tu ciudad junto al Tíber, al pie de la Acrópolis o del Vesubio, en el golfo de Túnez o donde el Nilo llega al mar. O elige una tierra nueva que nadie conoce todavía. Con todo a la vista, el mapa enseña dónde empieza cada uno, y tú decides cuántos pueblos viven a tu lado.",
   "places.alt":
-    "La página de una partida nueva. A la izquierda hay seis tierras: una nueva, Lacio, Alejandría, Atenas, Cartago y Nápoles. Un mapa grande de Atenas enseña con banderas dónde empezáis tú y tu vecino. A la derecha eliges a tu vecino.",
+    "La página de una partida nueva. A la izquierda hay seis tierras: una nueva, Lacio, Alejandría, Atenas, Cartago y Nápoles. Un mapa grande de Atenas enseña con banderas dónde empezáis tú y tus tres vecinos. A la derecha eliges cuántos vecinos tienes, y cada uno tiene allí su bandera.",
+  "neighbors.title": "Todos se conocen",
+  "neighbors.text":
+    "Tus vecinos también comercian, discuten y se hacen amigos entre ellos. Cada pueblo tiene su bandera en los tejados, en el mapa y en su página, así que siempre sabes quién viene de visita.",
+  "neighbors.alt":
+    "Una página sobre un vecino. Una fila de banderas cambia entre tres pueblos. Debajo, unas banderas pequeñas dicen cómo se lleva este pueblo con los demás. Detrás de la página, sus casas llevan las mismas banderas.",
   "zones.title": "Elige dónde sacar la piedra",
   "zones.text":
     "Algunos lugares son ricos en piedra. El cercano es pequeño, y los mejores quedan a una larga caminata. Duran muchos años, pero no para siempre, y tu vecino también los mira.",
@@ -124,9 +129,9 @@ window.spanish = {
   "control.title": "Controles que ya conoces",
   "control.text":
     "Elige, da órdenes y usa atajos de teclado, como en los clásicos de estrategia. Cambia las teclas, el sonido y el tamaño de las letras. Acércate a un tejado y se abre.",
-  "neighbor.title": "Un vecino con ideas propias",
+  "neighbor.title": "Vecinos con ideas propias",
   "neighbor.text":
-    "Otro pueblo vive cerca de ti. Manda mensajeros, ofrece comercio y cuida sus fronteras. Si respondes bien, puede ser tu amigo.",
+    "Hasta cinco pueblos viven cerca de ti. Mandan mensajeros, ofrecen comercio y cuidan sus fronteras. Haz un trato sobre paz, tierra o bienes, y cumple tu palabra: no olvidan fácilmente un trato roto.",
   "peoples.title": "Muchos pueblos",
   "peoples.text":
     "Del antiguo Egipto a Malí y los aztecas: 3500 años de ciudades, antes de las armas de fuego. Cada pueblo vive, construye y trabaja a su manera.",

@@ -35,6 +35,18 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 
 `Sim/History` keeps the past of the first city, as two components of the land. `GoodsLog` counts each good that appears or goes away, at the place where it happens. `HistorySystem` takes a `Sample` in each quarter of a day. All its counts are totals since the start, so a chart takes the difference of two samples. `Play/History` makes the charts and the sentences, and `Game/History` draws them. A new value of the charts is a new field of `Sample`: it needs a step in `Sim/Saves/SaveSteps.cs`.
 
+## The story of a life
+
+`Sim/Lives/LifeBook` writes a line at the place where the event happens, such as `LifeSystem` for a birth. A line keeps names as `Named`, because the other person can be dead. `Play/Stories` makes the words at the moment of reading. `StoryNews` takes the news of a remembered person from the same lines, so the rules keep no list of news. A new event needs a value in `LifeEvent`, its words, and a line in the tests of both.
+
+A dead person becomes an entity with a `Grave` and the same `Life`. `Graveyard` finds the place, `GraveSystem` invites the family, and `Game/Graves` draws it.
+
+## Carts, animals and boats
+
+`Sim/Transport/CarrierKinds.cs` has one row for each carrier, and `PeopleKind.Carriers` says who has it. The hand cart is the only row today. `Carrier` is the only component: it holds the load, the leader and the place of the poles. Nobody else keeps a copy, so nothing can get lost when the leader dies. An errand names its carrier in `By`, and the same `Haul`, `Take` and `Put` work with hands and with a cart. `Haulage` chooses between both. `Ways.For(Travel.Wheels)` is a second map of the same land, where steep ground, trees and houses are closed. `Hitch` moves the wheels behind the leader, and the screen uses it too for the person whom the player leads (`Puppet.Wheels`).
+
+`Game/Transport` draws it: `CartMesh` is the form, `CartPose` puts both wheels on the ground, and `CartLoad` places the goods. The hands hold the poles at one place, and `CartMesh.Hand` and `POLE` in `art/people/moves/daily.py` have the same numbers.
+
 ## The growth of the city
 
 `Sim/Families/Growth` has the conditions of a new family and of a birth. The rules (`MigrationSystem`, `LifeSystem`) and the screen (`Play/Words/GrowthWords`) read the same ones. So a new condition goes there, with its words and its repair in `GrowthWords`, and its sign in `Game/Interface/GrowthSigns`. A `Traveller` is a person with no needs and with an `Owner` that is no city.
@@ -65,11 +77,27 @@ A bridge is a building with a `Deck` in its row of `BuildingKinds`, and with a `
 
 ## Combat
 
-`Sim/Combat` has the rules of a fight, and no screen shows them yet. A player and the automatic fighter start the same three deeds, `Strike`, `Guard` and `Dodge`, with the same checks in `ActionRules`. So a new rule for the body goes there, and never into `FightSystem`. `CombatSystem` first finds all hits of the tick and then applies them, so nobody wins because of a lower number.
+`Sim/Combat` has the rules of a fight. A player and the automatic fighter start the same three deeds, `Strike`, `Guard` and `Dodge`, with the same checks in `ActionRules`. So a new rule for the body goes there, and never into `FightSystem`. `CombatSystem` first finds all hits of the tick and then applies them, so nobody wins because of a lower number.
 
 - The orders are `StartDuty` and `EndDuty`. To give a job to a group, send one order for each person. A neighbor uses them too: `OrderSystem.Give(world, order, city: neighbor)`.
-- `Wars.Begin` starts a war. Only then do soldiers fight on their own against another city. Nothing in the game calls it yet.
-- The times of each attack are in `AttackTimes`, in milliseconds. The animations use the same ones.
+- `Wars.Begin` starts a war. Only then do soldiers fight on their own against another city. `Raids` in `Sim/Diplomacy` calls it: a `Raid` goes through a plan, soldiers who gather and soldiers who march. `RaidSystem` leads them, and also the people of a neighbor who defend their own city. A peace deal ends the raid and the war.
+- The times of each attack are in `AttackTimes`, in milliseconds. The animations use the same ones. It also has the distance at which each movement reaches a body.
+- `Play/Fights/FightPoses` turns the rules into one `FightPose` for each picture: the movement, how far it is, and where the body leans. It only reads the rules, so nothing on the screen can change a fight. A blow knows its target before it lands, so the weapon stops at the body or at the shield. `Game/Play/FightView` only shows that, with the sounds, the stones in the air and the people who fall.
+- `Play/Direct/FightHand` says what the hand of a led fighter can do now. `--duel` shows one movement between two people, for a picture of it.
+
+## The deals
+
+`Sim/Deals` has the deals between two cities. A `Deal` has two lists of `DealPart`. After a yes, each part becomes a `Promise`, and the deal ends when all promises are kept. `DealJudge` says what a neighbor thinks of a deal and what it wants in its place. The page asks it too, so the hint and the answer agree. `Proposals` has the wishes of the neighbor. An `OldWrong` keeps a grievance as it was before a peace settled it, until the price is paid.
+
+To add a kind of part:
+
+1. `DealKind` and its row in `DealKinds`: how often it comes and what a broken one costs.
+2. `DealRules.CanGive` and the beginning, the look and the end in `Promises`.
+3. Its value in `DealJudge`, for both sides.
+4. The words `deal.part.*` and `deal.help.*`, and its option in `Play/Diplomacy/DealWords`.
+5. A test for "agreed", "kept" and "broken" for both sides in `test/unit/Sim/Deals/PromiseTests.cs`, and its bytes in `Net/Messages/OrderFormat` when it has a new field.
+
+`Session.Rules` turns on the knowledge with `--knowledge=1`, so that a robot game can learn by a deal before a player can.
 
 ## Water
 
@@ -93,8 +121,8 @@ A viewer is the number of a city, or of a person on the way to another city. `Si
 - A stranger is in `Shown` only while somebody looks, and for two seconds more, while the picture gets pale (`Veil.Linger`).
 - A building of others keeps its form, its site and its field from the last look. It has no goods, no fire and no people.
 - A stranger in sight has no `Resident` and no `Job` while nobody looks at the house. A reader of `Shown` must not expect that a target is there.
-- The trees and the paths also stay as they were. A save keeps only the houses of others, and if each one was ready. So an opened game begins with the trees, the paths, the fields and the progress of the sites of now. A house from the story of a traveller also begins so.
-- `GameClock.Whole` has everything. A save reads it, and so do the page of the relation and its button, because the relation is no secret. They ask `Play/Diplomacy/NeighborNews` for the name, the place, the empty houses and the age of our news, and it tells no secret.
+- The trees, the paths and the zones of materials also stay as they were. We know a zone also when we dig there. A save keeps only the houses of others, and if each one was ready. So an opened game begins with the trees, the paths, the fields and the progress of the sites of now. A house from the story of a traveller also begins so.
+- `GameClock.Whole` has everything. A save reads it, and so do the page of the relation, the page of the deals (`Interface/DealPage`) and their buttons, because the relation is no secret. They ask `Play/Diplomacy/NeighborNews` for the name, the place, the empty houses and the age of our news, and it tells no secret.
 - An order for a remembered building that is gone gets the answer `Gone`. No button gives such an order today. A future one, such as an attack, needs another answer there.
 
 **The shaders read one picture of the land:** `Play/Sight/SightPicture` paints how well each place is seen and known, before and after the last look, and `Game/Land/SightView` gives it to `World/air.gdshaderinc`. `air_at` lays the fog over each thing. Use `drawn(root)` for a plant or a rock, and `is_out_of_sight` for an animal.
@@ -108,6 +136,20 @@ A viewer is the number of a city, or of a person on the way to another city. `Si
 - What happens at the door of the other city is true, because the messenger stands there. What the own city knows changes only when that person is home.
 
 A new game has a known map with fog of war, because the picture and the mind of the neighbor both follow the fog. A test and `bun run capture` have absolute vision without an option. `GameChoices.Land(12) with { Vision = new(IsMapKnown: true, HasFog: true) }` turns the fog on in a test, and `--vision=fog` in the game.
+
+## From one city to another
+
+A new city is a new scene. The node `Passage` (`Game/Curtains`) is outside of the scenes, with the curtain. The music is outside of them too. It does this:
+
+1. The curtain comes in. Another thread opens or makes the world, while the old city still lives. A bad save ends here, and the old city stays.
+2. The old city saves itself and goes away in pieces.
+3. `Main.Build` gives the new city as a list of `WorkStep`. `StepRun` (`Play/Loading`) does as many steps as fit into one picture. A step can wait for a task of another thread.
+4. The parts of the city wake one after another, so the graphics card prepares a few materials in each picture.
+5. The clock of the rules starts (`GameClock.Release`), and the curtain leaves.
+
+A robot, a capture, a measure and a video run the same list at once and have no curtain. So there is one way to build a city, and the rules never know about the curtain. `LoadingBar` remembers how long each part took the last times.
+
+"Continue" needs no new scene, because the city of the save already lives behind the start menu (`GameViewMenu`). Its clock stays held, so the rules never run there. The menu adds the panels and the controls with the same `GameView.AddPlay` as a normal game, in steps of a few milliseconds, and they sleep until the click. `CalmWalk` (`Play/Time`) lets people walk in the picture only: a copy of the rules says once where they go, so the picture and the rules meet again after the click. A save that is not behind the menu goes through the curtain.
 
 ## Play together
 
@@ -134,6 +176,26 @@ To add a choice:
 4. `src/Play/Maps/LandCharacter.cs` and `src/Play/Maps/WaterLook.cs`: a row with the colors of the place. Without one, it looks like the middle of Italy.
 5. `src/Sim/Water/Climate.cs`: the rain of the place. Without a row, it has enough rain. Then play some years with no player, because a dry land can starve a village.
 6. `bun run capture <file.png> --map=<name>`: look at it.
+
+## Add a material in the ground
+
+A zone is a `Deposit` in `src/Sim/Deposits`: its good, what is left and its heart. The land knows the zone and the richness of each corner (`Land.ZoneAt`, `Land.RichnessAt`). `Digging` answers all questions about a place: how fast, how much, and where next. `DigRights` says which zones a city can use, and `DigTalks` what a neighbor asks. Both know only the quarries of others that somebody saw.
+
+1. `Sim/Deposits/MaterialKinds.cs`: one row with the good, the ground that shows it, where nature puts it, and the sizes of its zones.
+2. A building with a recipe of the deed `Dig` for this good ("Add a building"). Then the shining ground, the texts of the plan and the panel, and the end of a zone work.
+3. A ground with another look: `Ground` in `Sim/Terrain`, and its color in `Game/Land/terrain.gdshaderinc` \*.
+4. Its sign on the drawn map: `Material` and `MaterialOf` in `Play/Maps/Drawing/MaterialZone.cs`, and its form in `LandHand.cs`. Then `bun run maps --pictures`.
+5. The mayor and the talks look only for stone today. Search for `Good.Stone` in `MayorSystem.cs`, `DigTalks.cs` and `Messages.cs` \*.
+6. Some texts name only the quarry and its stone \*: `stone.*`, `state.dug-out`, `notice.LittleLeftToDig` and `notice.NothingLeftToDig`.
+
+A real place can name its famous zones in its recipe (`art/maps/AGENTS.md`).
+
+## Add a carrier
+
+1. `Sim/Transport/CarrierKinds.cs`: the name, at the end, and its row. A new ground, such as water, is a new `Travel` with its costs in `Sim/Paths/CostMap.cs`. A new puller, such as an ox, needs its rules in `TransportSystem`: today a person pulls everything, and nothing eats \*.
+2. The list of each people that has it, in `Sim/Civilizations/Peoples`.
+3. `Play/Words/en.json` and `es.json`: `cart.<Name>`.
+4. `Game/Transport`: its form and its bed \*. `CartsView` draws each carrier as a hand cart today \*.
 
 ## Add a good
 
@@ -209,11 +271,9 @@ A piece that is not in the book of a people comes to it only by trade. Then it h
 
 **A learned building** is a `Design`: a type and the people whose building it is. Ask `BuildingWords.Name` for its name and `Culture.Plan` for the building. The city keeps its own building of the same type, and the learned one is on the third page of the menu. An order has the people in `Builders`. The own people and null mean the same: the own way.
 
-Tests need the feature on: `new SmallTown(hasKnowledge: true)`.
-
 ## Add a wish of the people
 
-`Play/Wishes` finds what comes after the goals. A wish changes nothing in the world, so it is not a rule, and the save keeps only its key in the header.
+`Play/Wishes` finds what comes after the goals. A goal that the city must learn first waits, so the wishes also come then. A wish changes nothing in the world, so it is not a rule, and the save keeps only its key in the header.
 
 1. `Play/Wishes/PeopleWishes.cs`: a row in `Kinds` (the building, the reason of the mood that it gives, and how many homes must ask), its line in `Has` and in `Helps`. The search asks `Placement.Check`, so a people never wishes for a building that it does not know.
 2. `Play/Words/en.json` and `es.json`: `wish.<building>`, `.words` and `.thanks`. `PeopleWishTests` names a missing one.

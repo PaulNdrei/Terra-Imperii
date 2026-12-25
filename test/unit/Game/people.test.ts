@@ -64,6 +64,7 @@ const chosenByCrowd = [
   "BriskWalkTool",
   "BriskCarryShoulder",
   "BriskCarryArms",
+  "BriskPull",
 ];
 
 test("each move of the game has its animation", () => {
@@ -89,11 +90,11 @@ test("each kind of person has each of its own animations", () => {
     .filter((clip) => clip.who !== undefined)
     .map((clip) => `${clip.kind} ${clip.who}`);
   const wanted = manners.flatMap(([walk, rest]) => [
-    ...["Walk", "WalkTool", "CarryShoulder", "CarryArms"].flatMap((kind) => [
+    ...["Walk", "WalkTool", "CarryShoulder", "CarryArms", "Pull"].flatMap((kind) => [
       `${kind} ${walk}`,
       `Brisk${kind} ${walk}`,
     ]),
-    ...["Idle", "IdleFold", "Talk", "Sit", "IdleTool", "HoldArms", "HoldShoulder", "Run"].map(
+    ...["Idle", "IdleFold", "Talk", "Sit", "IdleTool", "HoldArms", "HoldShoulder", "HoldPoles", "Run"].map(
       (kind) => `${kind} ${rest}`,
     ),
   ]);

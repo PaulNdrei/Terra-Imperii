@@ -26,7 +26,7 @@ public sealed partial class Crowd : Node3D
 
     // A person this tall in pixels, or taller, gets the level.
     private static readonly float[] Pixels = [105, 34, 24];
-    private readonly PeopleModels _models = new();
+    private readonly PeopleModels _models;
     private readonly Dictionary<int, Person> _byId = [];
     private readonly List<Person> _people = [];
     private readonly Dictionary<Clothes, BodyBatches> _bodies = [];
@@ -46,7 +46,18 @@ public sealed partial class Crowd : Node3D
     private readonly Dictionary<(Move, bool HasStone), (Vector3 Edge, Vector3 Cut)> _hits = [];
     private double _passed;
     private double _step;
+    private double _lastTick;
     private long _tick;
+
+    public Crowd()
+        : this(new PeopleModels())
+    {
+    }
+
+    /// <summary>A second crowd shares the models of the first one. To read them takes long.</summary>
+    internal Crowd(PeopleModels models) => _models = models;
+
+    internal PeopleModels Models => _models;
 
     /// <summary>The seconds of play between two ticks of the rules.</summary>
     public float TickSeconds { get; set; } = 0.1f;
@@ -129,7 +140,9 @@ public sealed partial class Crowd : Node3D
 
         // The part of the frame after the tick counts for the next one, or people would walk in jerks. It is never longer
         // than a frame. It is below zero when the frame of this tick is not counted yet.
-        _passed = _tick == 1 ? 0 : Math.Clamp(_passed - TickSeconds, -_step, _step) * 0.95;
+        // The tick that ended can have another length than the new one, when each picture is a tick.
+        _passed = _tick == 1 ? 0 : Math.Clamp(_passed - _lastTick, -_step, _step) * 0.95;
+        _lastTick = TickSeconds;
         foreach (var view in people)
         {
             if (_byId.TryGetValue(view.Id, out var person))
@@ -154,6 +167,9 @@ public sealed partial class Crowd : Node3D
             }
         }
     }
+
+    /// <summary>Where the last picture shows this person, or null.</summary>
+    public Godot.Vector3? PlaceOf(int person) => _byId.TryGetValue(person, out var shown) ? new(shown.Place.X, shown.Place.Y, shown.Place.Z) : null;
 
     /// <summary>The shadows of the clouds of the land. Without it, no cloud covers the people.</summary>
     public void UseClouds(Texture2D noise)
@@ -317,7 +333,7 @@ public sealed partial class Crowd : Node3D
             if (person.Pixels > SmallestTool || isAtEyes)
             {
                 AddTool(person, seen, seenTurn);
-                _gear.AddLeft(person, seen, seenTurn, person.Scale * Grown(person, SmallestTool));
+                _gear.AddLeft(person, isAtEyes ? seen + Vector3.Transform(Gear.ShieldBeforeEyes(person) * person.Scale, seenTurn) : seen, seenTurn, person.Scale * Grown(person, SmallestTool));
             }
             if (person.Pixels > SmallestLoad)
             {
@@ -344,7 +360,8 @@ public sealed partial class Crowd : Node3D
         {
             var joint = person.Joints[Bones.Tool];
             var way = turn * joint.Turn;
-            tools.Add(person, place + Vector3.Transform(joint.Place * person.Scale, turn), tool == Tool.Bucket ? Hanging(way) : way, size);
+            var grip = joint.Place - Vector3.Transform(Vector3.UnitY * view.Slip, joint.Turn);
+            tools.Add(person, place + Vector3.Transform(grip * person.Scale, turn), tool == Tool.Bucket ? Hanging(way) : way, size);
         }
     }
 

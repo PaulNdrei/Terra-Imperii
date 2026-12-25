@@ -4,14 +4,17 @@ using Terra.Game.People;
 using Terra.Game.Play;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
+using Terra.Play.Goods;
 using Terra.Play.Keys;
 using Terra.Play.Selections;
+using Terra.Play.Stories;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Lives;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 using Tree = Terra.Sim.Terrain.Tree;
@@ -23,6 +26,7 @@ internal sealed partial class SelectionPanel : MarblePlate
 {
     private const float Wide = 292;
     private const int MostFaces = 21;
+    private const int FirstPeople = 12;
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
@@ -46,6 +50,21 @@ internal sealed partial class SelectionPanel : MarblePlate
 
     private Sim.Core.World World => _play.World;
 
+    /// <summary>
+    /// Builds the panel of a group one time while the game loads, and removes it. So its photos and its letters are there
+    /// before the player selects the first people, and the game does not stop then.
+    /// </summary>
+    public void Prepare()
+    {
+        // A selection of its own, so the one of the player stays empty.
+        var first = new Selection();
+        first.Box(World, World.Ours<Citizen>().Take(FirstPeople).Select(item => item.Entity.Id), false);
+        var group = Many(first);
+        AddChild(group);
+        ResetSize();
+        group.Free();
+    }
+
     /// <summary>Builds the panel again only for another selection. Else it only changes the words.</summary>
     public void Refresh()
     {
@@ -64,7 +83,7 @@ internal sealed partial class SelectionPanel : MarblePlate
             _shape = shape;
             _live.Clear();
             Style.Clear(this);
-            AddChild(items.Count == 1 ? One(items[0]) : Many(items));
+            AddChild(items.Count == 1 ? One(items[0]) : Many(_play.Selection));
         }
         foreach (var update in _live)
         {
@@ -76,6 +95,7 @@ internal sealed partial class SelectionPanel : MarblePlate
 
     private Control One(int id) => Kind.Of(World, id) switch
     {
+        { Thing: Thing.Grave } => GraveOf(id),
         { IsForeign: true } kind => Foreign(id, kind),
         { IsPerson: true } => Person(id),
         { IsBuilt: true } kind => Building(id, kind),
@@ -83,9 +103,17 @@ internal sealed partial class SelectionPanel : MarblePlate
             _studio.Of(World.Get<Pile>(new(id)).Good),
             () => World.TryGet<Pile>(new(id), out var pile) ? TopBar.Capital(Texts[$"units.{pile.Good}", pile.Amount]) : "",
             () => Texts["pile"]),
-        { Thing: Thing.Tree } => Card(_studio.Of(Good.Wood), () => Texts["tree"], () => World.TryGet<Tree>(new(id), out var tree) ? Texts["tree.gives", Texts["units.Wood", Timber.Logs(tree)]] : ""),
+        { Thing: Thing.Cart } => Cart(id),
+        { Thing: Thing.Tree } => TreeCard(id),
         _ => Card(_studio.Of(Good.Stone), () => Texts["stone"], () => Texts["stone.gives"]),
     };
+
+    private HBoxContainer TreeCard(int id)
+    {
+        var gives = new GoodTable(_studio, Wide, sign => new(TopBar.Capital(sign?.Name ?? "")));
+        _live.Add(() => gives.Set(World.TryGet<Tree>(new(id), out var tree) && GoodLines.Of(Texts, "goods.gives", new(Good.Wood, Timber.Logs(tree))) is { } line ? [line] : []));
+        return Card(_studio.Of(Good.Wood), () => Texts["tree"], () => "", gives);
+    }
 
     private HBoxContainer Card(Texture2D picture, Func<string> title, Func<string> text, params Control[] more) =>
         Card(picture, title, text, Wide, more);
@@ -93,7 +121,9 @@ internal sealed partial class SelectionPanel : MarblePlate
     private HBoxContainer Card(Texture2D picture, Func<string> title, Func<string> text, float width, params Control[] more)
     {
         // An Egyptian child has a long title, with the name of the father. It gets a second line, and not a wider panel.
-        var words = Style.Column(3, Live(Style.Paragraph("", width, Style.Part, Style.TerracottaDark, true), title), Live(Style.Paragraph("", width, Style.Body), text));
+        var state = Live(Style.Paragraph("", width, Style.Body), text);
+        _live.Add(() => state.Visible = state.Text.Length > 0);
+        var words = Style.Column(3, Live(Style.Paragraph("", width, Style.Part, Style.TerracottaDark, true), title), state);
         foreach (var part in more)
         {
             words.AddChild(part);
@@ -105,6 +135,11 @@ internal sealed partial class SelectionPanel : MarblePlate
     {
         var entity = new Entity(id);
         List<Control> parts = [];
+        var isHome = kind.Thing == Thing.Building && HomeWords.IsHome(World, id);
+        if (!isHome && GoodLines.Inside(World, Texts, entity).Count > 0)
+        {
+            parts.Add(Goods(entity));
+        }
         if (kind.Thing != Thing.Building)
         {
             var bar = new SkillLine();
@@ -114,9 +149,11 @@ internal sealed partial class SelectionPanel : MarblePlate
         }
         else
         {
-            if (BuildingWords.Recipe(World, Texts, World.Get<Building>(entity).Kind) is { } recipe)
+            var place = World.Get<Building>(entity);
+            if (DigWords.Ground(World, Texts, place) is not null)
             {
-                parts.Add(Style.Text(recipe, Style.Body, Style.SoftInk));
+                parts.Add(Until(Style.Text("", Style.Body, Style.SoftInk), () => DigWords.Ground(World, Texts, place)));
+                parts.Add(Until(Style.Paragraph("", Wide, Style.Body), () => DigWords.Left(World, Texts, place)));
             }
             if (World.Get<Building>(entity).Kind.Jobs is var jobs and > 0)
             {
@@ -126,13 +163,9 @@ internal sealed partial class SelectionPanel : MarblePlate
                 parts.Add(Style.Row(8, Style.Text(Texts["effort.title"], Style.Small, Style.SoftInk), effort));
             }
         }
-        if (kind.Thing == Thing.Building && HomeWords.IsHome(World, id))
+        if (isHome)
         {
             parts.Add(Home(entity));
-        }
-        else if (!BuildingKinds.IsOpen(kind.Type))
-        {
-            parts.Add(Stock(entity));
         }
         if (World.TryGet<Field>(entity, out var field))
         {
@@ -144,7 +177,7 @@ internal sealed partial class SelectionPanel : MarblePlate
         return Card(
             _studio.Of(building),
             () => BuildingWords.Name(World, Texts, building),
-            () => World.Has<Building>(entity) ? BuildingWords.State(World, Texts, id) : "",
+            () => World.Has<Building>(entity) ? BuildingWords.StateBesideGoods(World, Texts, id) : "",
             [.. parts]);
     }
 
@@ -176,42 +209,28 @@ internal sealed partial class SelectionPanel : MarblePlate
         return row;
     }
 
-    private HBoxContainer Stock(Entity building)
+    // What it needs, makes and keeps. The tip of a sign has its name, and the recipe of a workshop.
+    private GoodTable Goods(Entity building)
     {
-        var row = Style.Row(9);
-        var before = "";
-        _live.Add(() =>
+        var kind = World.Get<Building>(building).Kind;
+        var isReady = Storage.IsReady(World, building);
+        var table = new GoodTable(_studio, Wide, sign => new(sign is null ? Texts["goods.makes"] : TopBar.Capital(sign.Name), sign?.More ?? "")
         {
-            var isSite = World.Has<Site>(building);
-            var held = World.TryGet<Stock>(building, out var stock) ? stock.Held : Amounts.Empty;
-            var now = $"{held}|{isSite}";
-            if (now == before)
-            {
-                return;
-            }
-            before = now;
-            Style.Clear(row);
-            foreach (var good in GoodKinds.All)
-            {
-                var limit = World.Has<Building>(building) ? Storage.Limit(World, building, good) : 0;
-                if (held[good] == 0 && (limit == 0 || !isSite))
-                {
-                    continue;
-                }
-                row.AddChild(Style.Row(2, TopBar.Picture(_studio.Of(good), 24), Style.Text(isSite ? $"{held[good]}/{limit}" : $"{held[good]}", Style.Body)));
-            }
+            Goods = new(isReady && GoodLines.Recipe(World, Texts, kind) is { } recipe ? [recipe] : []),
         });
-        return row;
+        _live.Add(() => table.Set(GoodLines.Inside(World, Texts, building)));
+        return table;
     }
 
-    private VBoxContainer Many(IReadOnlyList<int> items)
+    private VBoxContainer Many(Selection selection)
     {
-        var types = _play.Selection.Types(World);
+        var items = selection.Items;
+        var types = selection.Types(World);
         var row = Style.Row(6);
         foreach (var kind in types)
         {
             var count = items.Count(id => Kind.Of(World, id) == kind);
-            var isActive = _play.Selection.Focus is not { } focus || focus == kind;
+            var isActive = selection.Focus is not { } focus || focus == kind;
             row.AddChild(Style.Text(NameOf(kind, count), Style.Name, isActive ? Style.TerracottaDark : new Color(Style.SoftInk, 0.55f), true));
         }
         var faces = Style.Quiet(new GridContainer { Columns = 7 });
@@ -241,12 +260,17 @@ internal sealed partial class SelectionPanel : MarblePlate
         var kind = Kind.Of(World, id);
         var picture = kind.IsPerson
             ? Portrait(id)
-            : kind.IsBuilt ? _studio.Of(World.Get<Building>(new(id))) : _studio.Of(Good.Wood);
+            : kind.IsBuilt ? _studio.Of(World.Get<Building>(new(id)))
+            : World.TryGet<Grave>(new(id), out var grave) ? _studio.Of(grave) : _studio.Of(Good.Wood);
         return new SlotButton(size, "", () => _play.Selection.Click(id, Input.IsKeyPressed(Key.Shift)), picture)
         {
             Tip = () => Kind.Of(World, id).IsPerson
                 ? new(PersonWords.Name(World, Texts, id), kin.Length > 0 ? kin : PersonWords.Doing(World, Texts, id), PersonWords.Job(World, Texts, id))
-                : World.TryGet<Building>(new(id), out var building) ? new(BuildingWords.Name(World, Texts, building), BuildingWords.State(World, Texts, id))
+                : World.TryGet<Grave>(new(id), out var stone) ? new(StoryWords.NameOn(World, Texts, id), StoryWords.Years(Texts, stone))
+                : World.TryGet<Building>(new(id), out var building) ? new(BuildingWords.Name(World, Texts, building), BuildingWords.StateBesideGoods(World, Texts, id))
+                {
+                    Goods = new(HomeWords.IsHome(World, id) ? [] : GoodLines.Inside(World, Texts, new(id))),
+                }
                 : new(BuildingWords.Name(World, Texts, kind.Type, kind.Builders), ""),
         };
     }
@@ -255,6 +279,14 @@ internal sealed partial class SelectionPanel : MarblePlate
     {
         var citizen = World.Get<Citizen>(new(id));
         return _studio.Of(id, Looks.Of(World, id, citizen.Sex == Sex.Male, Body.Age(citizen, World.Now), Looks.IsWarm(World, id)));
+    }
+
+    // The line goes away when it has nothing to say any more, such as at the end of the stone.
+    private Label Until(Label label, Func<string?> text)
+    {
+        Live(label, () => text() ?? "");
+        _live.Add(() => label.Visible = label.Text.Length > 0);
+        return label;
     }
 
     private Label Live(Label label, Func<string> text)

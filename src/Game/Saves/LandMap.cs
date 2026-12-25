@@ -1,5 +1,7 @@
 using Godot;
+using Terra.Game.Curtains;
 using Terra.Game.Interface;
+using Terra.Game.Shell;
 using Terra.Play.Maps;
 using Terra.Play.Maps.Drawing;
 using Terra.Play.Setup;
@@ -18,9 +20,6 @@ internal sealed partial class LandMap : PanelContainer
     // The pixels of a mark, for a large screen, and its side on the page.
     private const int MarkPixels = 192;
     private const float MarkSide = 44;
-
-    // The part of the sheet that the first people see.
-    private const float KnownPart = 0.08f;
 
     // A player who types a number does not want a land for each digit.
     private const double Patience = 0.3;
@@ -154,7 +153,8 @@ internal sealed partial class LandMap : PanelContainer
         CoverUnknown();
     }
 
-    private static ShaderMaterial Cover()
+    /// <summary>The material of a sheet that can have empty paper.</summary>
+    public static ShaderMaterial Cover()
     {
         var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Saves/unknown_land.gdshader") };
         material.SetShaderParameter("rim", (float)LandDrawing.Rim);
@@ -166,8 +166,14 @@ internal sealed partial class LandMap : PanelContainer
     private void CoverUnknown()
     {
         var land = _shown is { } shown ? _lands.GetValueOrDefault(shown.Land) : null;
-        _cover.SetShaderParameter("paper", new Color(LandDrawing.PaperOf(_shown?.Style ?? Hand)));
-        _cover.SetShaderParameter("known", _wish().Vision.IsMapKnown ? new Vector3(0, 0, -1) : land is null ? Vector3.Zero : new Vector3((float)land.Mine.East, (float)land.Mine.South, KnownPart));
+        CoverUnknown(_cover, KnownPaper.Of(_wish().Vision, land?.Mine), _shown?.Style ?? Hand);
+    }
+
+    /// <summary>Lays empty paper over the land that the player may not see.</summary>
+    public static void CoverUnknown(ShaderMaterial cover, KnownPaper known, MapStyle style)
+    {
+        cover.SetShaderParameter("paper", new Color(LandDrawing.PaperOf(style)));
+        cover.SetShaderParameter("known", new Vector3((float)known.Middle.East, (float)known.Middle.South, (float)known.Radius));
     }
 
     // The new sheet comes over the old one. A quick player waits for the end of the last change, so nothing jumps.
@@ -188,6 +194,7 @@ internal sealed partial class LandMap : PanelContainer
         // The marks stay when only the style is another one.
         _marks.Modulate = _shown?.Land == key.Land ? _marks.Modulate : Colors.Transparent;
         (_picture.Texture, _picture.Modulate, _shown) = (texture, Colors.Transparent, key);
+        LandSheet.Keep(key.Land.Place, key.Land.Number, key.Style, texture);
         CoverUnknown();
         _marks.QueueRedraw();
     }
@@ -201,7 +208,7 @@ internal sealed partial class LandMap : PanelContainer
         _isOpening = true;
         try
         {
-            var image = await Task.Run(() => Opened(RealPlaces.MapOf(place, style)));
+            var image = await Closing.Work(() => Opened(RealPlaces.MapOf(place, style)));
             if (IsInstanceValid(this) && IsInsideTree())
             {
                 _sheets[(new(place, 0), style)] = TextureOf(image) is { } large ? new(large, null) : null;
@@ -222,10 +229,10 @@ internal sealed partial class LandMap : PanelContainer
         Sheets? sheets = null;
         try
         {
-            land ??= await Task.Run(() => LandPreview.Of(wish));
+            land ??= await Closing.Work(() => LandPreview.Of(wish));
             if (wish.Place.Length == 0)
             {
-                var (large, small) = await Task.Run(() => (Smooth(ImageOf(land.Drawing.Large(style))), Smooth(ImageOf(land.Drawing.Small(style)))));
+                var (large, small) = await Closing.Work(() => (Smooth(ImageOf(land.Drawing.Large(style))), Smooth(ImageOf(land.Drawing.Small(style)))));
                 sheets = new(ImageTexture.CreateFromImage(large), ImageTexture.CreateFromImage(small));
             }
         }
@@ -326,7 +333,7 @@ internal sealed partial class LandMap : PanelContainer
 
     private async Task DrawMark(Color color, MapStyle style)
     {
-        var image = await Task.Run(() => Smooth(ImageOf(CityMark.Draw(MarkPixels, color.ToHtml(false), style))));
+        var image = await Closing.Work(() => Smooth(ImageOf(CityMark.Draw(MarkPixels, color.ToHtml(false), style))));
         if (IsInstanceValid(this) && IsInsideTree())
         {
             _markPictures[(color, style)] = TextureOf(image);

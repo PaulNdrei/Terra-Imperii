@@ -56,6 +56,16 @@ public enum RelationCause : byte
 
     /// <summary>Fear: they saw us fight.</summary>
     Threat,
+
+    /// <summary>Fear: the last fight between the cities. As long as it is fresh, nobody wants another one.</summary>
+    War,
+
+    // Trust once more: what became of a deal. See Terra.Sim.Deals.
+    KeptDeal,
+    BrokenDeal,
+
+    /// <summary>We broke a deal with another city, and they heard of it.</summary>
+    HeardOfBrokenDeal,
 }
 
 /// <summary>One reason, in tenths of a point, so that it fades slowly.</summary>
@@ -106,11 +116,12 @@ public enum Stance : byte
 /// <param name="NextPresent">A warm friend brings the next present after this tick.</param>
 /// <param name="Ignored">The visits in a row that nobody answered.</param>
 /// <param name="Topic">What the last visitor talked about. The next one talks about something else.</param>
+/// <param name="NextDig">The city asks for no place to dig before this tick.</param>
 /// <param name="Talks">All answers. The player learns the character of the city from them.</param>
 public sealed record Relation(
     int From, int To, RelationReasons Reasons, Stance Stance = Stance.Open, long Since = 0, long LastMessage = -1, long NextOffer = 0,
     long NextAsk = 0, int Excuses = 0, int Unanswered = 0, int Talks = 0, int Ignored = 0,
-    long NextPresent = 0, Topic Topic = Topic.None)
+    long NextPresent = 0, Topic Topic = Topic.None, long NextDig = 0)
 {
     /// <summary>From here on, they help when our food is short.</summary>
     public const int Friend = 30;
@@ -184,7 +195,7 @@ public static class Relations
         });
 
     private static bool IsBadWord(RelationCause cause) =>
-        cause is RelationCause.EmptyApology or RelationCause.Insult or RelationCause.RefusedToTalk or RelationCause.BrokenPromise;
+        cause is RelationCause.EmptyApology or RelationCause.Insult or RelationCause.RefusedToTalk or RelationCause.BrokenPromise or RelationCause.BrokenDeal;
 
     /// <summary>A fact has its value as long as it is true.</summary>
     internal static Relation With(Relation relation, RelationReason reason)
@@ -209,7 +220,7 @@ public static class Relations
         var fading = reason.Cause switch
         {
             RelationCause.Helped or RelationCause.RefusedHelp => SlowFading,
-            RelationCause.Visits or RelationCause.KeptAgreement => HabitFading,
+            RelationCause.Visits or RelationCause.KeptAgreement or RelationCause.KeptDeal => HabitFading,
             _ => Fading,
         };
         return Math.Sign(reason.Tenths) * Math.Max(1, Math.Abs(reason.Tenths) / fading);

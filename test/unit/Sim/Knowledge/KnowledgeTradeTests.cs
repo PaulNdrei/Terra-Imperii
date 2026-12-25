@@ -17,7 +17,7 @@ public sealed class KnowledgeTradeTests
     // Two cities with stores that a test can fill again, and an agreement between them.
     private static (SmallTown Town, int City) Partners()
     {
-        var (town, city, _, _) = Neighbors.Two([(Good.Stone, 80), (Good.Bread, 80)], [(Good.Wood, 80), (Good.Bread, 80)], true);
+        var (town, city, _, _) = Neighbors.Two([(Good.Stone, 80), (Good.Bread, 80)], [(Good.Wood, 80), (Good.Bread, 80)]);
         town.Meet(city);
         town.World.Set(town.World.Create(), new Agreement(city, 0, new(Good.Wood, 1), new(Good.Stone, 1), 1, true, 0, 0, 0));
         return (town, city);

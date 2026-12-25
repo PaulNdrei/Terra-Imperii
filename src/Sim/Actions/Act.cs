@@ -15,6 +15,10 @@ public enum Deed : byte
     Take,
     Put,
 
+    /// <summary>Takes the poles of a cart. From then on, a walk pulls it, and a take or a put moves its load.</summary>
+    TakePoles,
+    LetGo,
+
     // The movements of combat. The place of the act gives the direction.
     Strike,
 
@@ -46,6 +50,9 @@ public enum Deed : byte
 
     /// <summary>Practices with weapons in a training ground.</summary>
     Train,
+
+    /// <summary>Stands before a grave.</summary>
+    Mourn,
 
     // What the body needs. They come after the work: the order is part of the rules.
     Eat,
@@ -94,6 +101,10 @@ public sealed record Act(Deed Deed, int Target = 0, Good Good = Good.None, int A
 
     /// <summary>From the entrance to a place inside.</summary>
     public static Act Enter(Entity building) => new(Deed.Enter, building.Id);
+
+    public static Act TakePoles(Entity cart) => new(Deed.TakePoles, cart.Id);
+
+    public static Act LetGo() => new(Deed.LetGo);
 
     public static Act Take(Entity from, Good good, int amount) => new(Deed.Take, from.Id, good, amount);
 

@@ -1,12 +1,14 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Land;
+using Terra.Game.Transport;
 using Terra.Play.Selections;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Lives;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using SimWorld = Terra.Sim.Core.World;
@@ -18,7 +20,7 @@ namespace Terra.Game.Play;
 internal readonly record struct Aim(int Target, Vector3 Ground, int Below = 0);
 
 /// <summary>Finds the thing below a pixel. It uses the shapes of the picture, because the rules have no height.</summary>
-internal sealed class Pointer(SimWorld world, LandView land, CityView city, PeopleView people)
+internal sealed class Pointer(SimWorld world, LandView land, CityView city, PeopleView people, CartsView carts)
 {
     private const float Farthest = 2_500;
 
@@ -48,6 +50,15 @@ internal sealed class Pointer(SimWorld world, LandView land, CityView city, Peop
         foreach (var (entity, pile) in world.All<Pile>())
         {
             See(entity.Id, Ball(from, way, PlaceOf(entity) + (Vector3.Up * 0.3f), 0.7f + (0.02f * pile.Amount)));
+        }
+        foreach (var (entity, _) in world.All<Grave>().Where(item => item.Component.IsLaid && world.Has<Position>(item.Entity)))
+        {
+            See(entity.Id, Ball(from, way, PlaceOf(entity) + (Vector3.Up * 0.45f), 0.65f));
+        }
+        foreach (var (id, place) in carts.Places)
+        {
+            // The bed with the goods, and the poles.
+            See(id, Mathf.Min(Ball(from, way, place * new Vector3(0, 0.7f, 0), 0.85f), Ball(from, way, place * new Vector3(0, 0.75f, 1.2f), 0.5f)));
         }
         foreach (var figure in people.Figures.Where(figure => figure.Shown >= 1))
         {

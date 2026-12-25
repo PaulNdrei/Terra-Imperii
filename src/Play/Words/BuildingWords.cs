@@ -2,6 +2,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
@@ -74,6 +75,13 @@ public static class BuildingWords
             : EffortWords.WhyEmpty(world, texts, entity) ?? Waits(world, texts, entity);
     }
 
+    /// <summary>The state for a panel that shows the goods as signs, so the words do not repeat them.</summary>
+    public static string StateBesideGoods(World world, Texts texts, int id) =>
+        world.Has<Site>(new(id)) ? Site(world, texts, new(id), true)
+        : State(world, texts, id) is var words && world.TryGet<Flock>(new(id), out var flock) && words == Sheep(world, texts, new(id), flock)
+            ? texts[$"{SheepKey(world, new(id))}.beside"]
+        : words;
+
     /// <summary>What a site or a workplace waits for, for a person who wants to work there.</summary>
     public static string Waits(World world, Texts texts, Entity entity)
     {
@@ -86,6 +94,10 @@ public static class BuildingWords
         {
             return Farm(world, texts, field);
         }
+        if (!Digging.HasLeft(world, building))
+        {
+            return texts["state.dug-out"];
+        }
         if (EffortWords.Enough(world, building.Type) is { } enough)
         {
             return texts[HireSystem.Workers(world, entity).Count > 0 ? "state.enough.carry" : "state.enough", texts[$"good.{enough}"]];
@@ -94,7 +106,7 @@ public static class BuildingWords
         {
             return flock.Fleece < Flocks.FullFleece && Flocks.HasNoGrass(world, entity) ? texts["state.sheep-no-grass"]
                 : flock.Fleece < Flocks.FullFleece && Flocks.IsThirsty(world, flock) ? texts["state.sheep-dry"]
-                : texts[Flocks.IsHome(world, entity) ? "state.sheep-home" : "state.sheep-out", texts["units.Wool", Flocks.Wool(flock)]];
+                : Sheep(world, texts, entity, flock);
         }
         if (building.Kind.Recipe is not { } recipe)
         {
@@ -136,6 +148,10 @@ public static class BuildingWords
     /// <summary>The same as a sentence. A canal takes only work.</summary>
     public static string Costs(Texts texts, Amounts cost) => cost.Total == 0 ? texts["price.work"] : texts["price", Price(texts, cost)];
 
+    /// <summary>What a building makes, or null when it makes nothing: the ground under a quarry can be empty.</summary>
+    public static string? Recipe(World world, Texts texts, Building building) =>
+        Digging.HasLeft(world, building) ? Recipe(world, texts, building.Kind) : null;
+
     /// <summary>What a workshop makes from what, or null when it makes nothing.</summary>
     public static string? Recipe(World world, Texts texts, BuildingKind kind)
     {
@@ -151,7 +167,12 @@ public static class BuildingWords
         return recipe.In.Total == 0 ? texts["recipe.free", made] : texts["recipe", Price(texts, recipe.In), made];
     }
 
-    private static string Site(World world, Texts texts, Entity site)
+    private static string Sheep(World world, Texts texts, Entity fold, Flock flock) =>
+        texts[SheepKey(world, fold), texts["units.Wool", Flocks.Wool(flock)]];
+
+    private static string SheepKey(World world, Entity fold) => Flocks.IsHome(world, fold) ? "state.sheep-home" : "state.sheep-out";
+
+    private static string Site(World world, Texts texts, Entity site, bool isBesideGoods = false)
     {
         if (!Construction.IsClear(world, site))
         {
@@ -164,7 +185,7 @@ public static class BuildingWords
         if (StillNeeds(world, texts, site).Length > 0)
         {
             var (key, goods) = SiteWords.Waits(world, texts, site);
-            return texts[$"state.{key}", goods];
+            return isBesideGoods ? texts[$"state.{key}.beside"] : texts[$"state.{key}", goods];
         }
         return texts["state.site", Construction.Progress(world, site) / 10];
     }

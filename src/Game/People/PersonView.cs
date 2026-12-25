@@ -37,6 +37,12 @@ public enum Move : byte
     /// <summary>Pushes the beam of a mill, at the height of the chest.</summary>
     Grind,
 
+    /// <summary>Walks between the two poles of a cart, with a hand at each one.</summary>
+    Pull,
+
+    /// <summary>Stands between the poles.</summary>
+    HoldPoles,
+
     // --- Combat. The crowd takes the arms of a sword, a spear or a bow from the things in the hands.
 
     /// <summary>The stance: ready to fight. Most movements of combat begin and end in it.</summary>
@@ -156,6 +162,7 @@ public enum Load : byte
 /// <param name="Tool">In the right hand.</param>
 /// <param name="Load">In the arms or on the shoulder.</param>
 /// <param name="Left">In the left hand.</param>
+/// <param name="Slip">The metres that the tool goes back through the hand, along its shaft.</param>
 /// <param name="Shown">Below 1, a stranger comes into sight or goes out of it.</param>
 public readonly record struct PersonView(
     int Id,
@@ -167,6 +174,7 @@ public readonly record struct PersonView(
     Tool Tool = Tool.None,
     Load Load = Load.None,
     LeftHand Left = LeftHand.None,
+    float Slip = 0,
     float Shown = 1)
 {
     /// <summary>The hands work at one place before the body.</summary>

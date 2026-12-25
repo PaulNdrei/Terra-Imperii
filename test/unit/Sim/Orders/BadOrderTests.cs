@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
@@ -20,6 +21,8 @@ public sealed class BadOrderTests
     private const int Person = 2;
     private const int Store = 3;
     private const int Far = 999_999;
+    private static readonly DealParts Wood = new([DealPart.Goods(Good.Wood, 1)]);
+    private static readonly DealParts Peace = new([DealPart.Peace]);
     private static readonly CellList Long = new(Enumerable.Range(0, 5_000).Select(i => new Cell(i % 60, i / 60)));
 
     public static TheoryData<string, Order> Bad() => new()
@@ -48,6 +51,7 @@ public sealed class BadOrderTests
         { "bridge far outside", new PlaceBridge(BuildingType.Footbridge, new(int.MaxValue, int.MinValue), 1) },
         { "bridge that is a house", new PlaceBridge(BuildingType.Hut, new(20, 20), 0) },
         { "bridge with no length", new PlaceBuilding(BuildingType.Footbridge, 20, 20, 0) },
+        { "peace with nobody", new GiveIn(Far) },
         { "job for nobody", new AssignJob(Far, Store) },
         { "job for a store", new AssignJob(Store, Store) },
         { "site that is gone", new CancelSite(Far) },
@@ -73,6 +77,11 @@ public sealed class BadOrderTests
         { "wool of a store", new Perform(Person, new(Deed.Shear, Store)) },
         { "errand to sleep in a store", new Send(Person, new(ErrandKind.Sleep, Store)) },
         { "meal of an unknown good", new Perform(Person, new(Deed.Eat, 0, (Good)200, 1)) },
+        { "haul with a store in place of a cart", new Send(Person, new(ErrandKind.Haul, Store, Store, Good.Wood, 1, Store)) },
+        { "haul with a cart that is gone", new Send(Person, new(ErrandKind.Haul, Store, Store, Good.Wood, 1, Far)) },
+        { "walk home of no cart", new Send(Person, new(ErrandKind.Park, Store)) },
+        { "poles of a store", new Perform(Person, Act.TakePoles(new(Store))) },
+        { "end with a cart that nobody leads", new Perform(Person, Act.LetGo()) },
         { "action with no action", new Perform(Person, null!) },
         { "unknown action", new Perform(Person, new((Deed)99)) },
         { "walk to a place and to nothing", new Perform(Person, new(Deed.Walk, Far, Place: new Position(5_000, 5_000))) },
@@ -96,17 +105,34 @@ public sealed class BadOrderTests
         { "gift of less than nothing", new SendGift(Far, Good.Wood, -3) },
         { "end of no agreement", new EndAgreement(Far) },
         { "end of a store", new EndAgreement(Store) },
+        { "deal with a city that is not there", new ProposeDeal(Far, Wood, Peace) },
+        { "deal with ourselves", new ProposeDeal(0, Wood, Peace) },
+        { "deal with no lists", new ProposeDeal(Far, null!, null!) },
+        { "empty deal", new ProposeDeal(Far, DealParts.None, DealParts.None) },
+        { "deal with no part", new ProposeDeal(Far, new([null!]), Peace) },
+        { "deal about an unknown thing", new ProposeDeal(Far, new([new((DealKind)77, Load.None)]), Peace) },
+        { "deal with an unknown good", new ProposeDeal(Far, new([new(DealKind.Goods, new((Good)200, 1), 1)]), Peace) },
+        { "deal with endless loads", new ProposeDeal(Far, new([DealPart.Goods(Good.Wood, int.MaxValue)]), Peace) },
+        { "deal with a load of less than nothing", new ProposeDeal(Far, new([new(DealKind.Trade, new(Good.Wood, -5), 1)]), Peace) },
+        { "deal about nothing twice", new ProposeDeal(Far, new([DealPart.Peace, DealPart.Peace]), DealParts.None) },
+        { "trade with one side", new ProposeDeal(Far, new([DealPart.Trade(new(Good.Wood, 1))]), DealParts.None) },
+        { "deal about the land of nobody", new ProposeDeal(Far, new([DealPart.Land(-3)]), Peace) },
+        { "lesson about an unknown piece", new ProposeDeal(Far, new([DealPart.Teach((Piece)200)]), Peace) },
+        { "end of no deal", new EndDeal(Far) },
         { "study of an unknown piece", new Study((Piece)200) },
         { "study of nothing", new Study(Piece.None) },
-        { "study in a city without the rules", new Study(Piece.Bricks) },
+        { "lesson in a store", new Send(Person, new(ErrandKind.Learn, Store)) },
+        { "house that nobody knows how to build", new PlaceBuilding(BuildingType.BrickHouse, 20, 20, 0) },
         { "more of an unknown work", new ChooseEffort((BuildingType)200, Effort.More) },
         { "more work in a house", new ChooseEffort(BuildingType.Hut, Effort.More) },
         { "more work in a market where nobody works", new ChooseEffort(BuildingType.Market, Effort.More) },
         { "unknown wish for a work", new ChooseEffort(BuildingType.WoodCamp, (Effort)77) },
-        { "lesson in a store", new Send(Person, new(ErrandKind.Learn, Store)) },
-        { "school in a city without the rules", new PlaceBuilding(BuildingType.School, 20, 20, 0) },
         { "building of another people", new PlaceBuilding(BuildingType.Mill, 20, 20, 0) },
         { "replacement of another people", new Replace(Store, BuildingType.Bakery) },
+        { "mark on nobody", new Remember(Far, true) },
+        { "mark on a store", new Remember(Store, true) },
+        { "visit to a store", new Send(Person, new(ErrandKind.Mourn, Store)) },
+        { "goodbye to a store", new Perform(Person, new(Deed.Mourn, Store)) },
         { "job of a soldier with no route", new StartDuty(Person, DutyKind.Defend, 0, null!) },
         { "unknown job of a soldier", new StartDuty(Person, (DutyKind)77, 0, new([new Cell(1, 1)])) },
         { "defence of two places", new StartDuty(Person, DutyKind.Defend, 0, new([new Cell(1, 1), new Cell(2, 2)])) },

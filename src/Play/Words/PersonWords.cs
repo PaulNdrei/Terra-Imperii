@@ -1,6 +1,7 @@
 using Terra.Play.Cities;
 using Terra.Play.Civilizations;
 using Terra.Play.Diplomacy;
+using Terra.Play.Fights;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
@@ -11,6 +12,7 @@ using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Pastimes;
+using Terra.Sim.Transport;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Words;
@@ -52,9 +54,14 @@ public static class PersonWords
 
     public static string Hands(World world, Texts texts, int person)
     {
+        if (Carriers.Led(world, new(person)) != null)
+        {
+            return texts["hands.cart"];
+        }
         var hands = world.Get<Hands>(new(person));
         var load = hands.Load == Good.None ? "" : texts[$"units.{hands.Load}", hands.Amount];
-        var tool = hands.HasShield ? texts["units.Shield", 1] : hands.HasTool ? texts[$"tool.{ToolOf(world, person)?.ToString() ?? "any"}"] : "";
+        var tool = hands.HasShield ? texts["units.Shield", 1]
+            : hands.HasTool ? texts[$"tool.{ToolOf(world, person)?.ToString() ?? "any"}"] : "";
         return (load, tool) switch
         {
             ("", "") => texts["hands.empty"],
@@ -88,6 +95,10 @@ public static class PersonWords
         {
             return MessengerWords.Doing(texts, journey);
         }
+        if (FightWords.Doing(world, texts, person) is { } fight)
+        {
+            return fight;
+        }
         if (world.TryGet<Stay>(entity, out var stay))
         {
             return texts[stay.Until == 0 ? "doing.sent" : "doing.stay"];
@@ -113,13 +124,19 @@ public static class PersonWords
         }
         if (errand.Kind == ErrandKind.Haul)
         {
-            return Haul(world, texts, person, errand);
+            var haul = Haul(world, texts, person, errand);
+            return errand.By == 0 ? haul : texts["doing.with-cart", haul];
+        }
+        if (errand.Kind == ErrandKind.Park)
+        {
+            return texts["goes.Park"];
         }
         if (errand.Kind >= ErrandKind.Eat)
         {
             return texts[isOnTheWay || act.Deed == Deed.Take ? $"goes.{errand.Kind}" : $"does.{errand.Kind}"];
         }
-        if (act.Deed == Deed.Take || (isOnTheWay && act.Target != errand.To))
+        // Nobody needs a tool to say goodbye, and the walk goes to a place beside the grave.
+        if (errand.Kind != ErrandKind.Mourn && (act.Deed == Deed.Take || (isOnTheWay && act.Target != errand.To)))
         {
             return texts["doing.fetch-tool"];
         }
@@ -157,7 +174,9 @@ public static class PersonWords
 
     private static string Haul(World world, Texts texts, int person, Errand errand)
     {
-        var held = world.Get<Hands>(new(person)).Holds(errand.Good);
+        // A full cart that still stands on the road is not on the way yet.
+        var isLoading = errand.By != 0 && (errand.From != 0 || Carriers.Led(world, new(person)) == null);
+        var held = isLoading ? 0 : Carriers.Holds(world, new(person), errand.Good);
         if (held == 0)
         {
             return texts["doing.fetch", texts[$"good.{errand.Good}"]];

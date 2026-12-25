@@ -1,5 +1,5 @@
 # options: --menu=1 --civilizations=all --size=1280x720 --quality=low
-# The player chooses the people, the neighbor, what they see and a real place, and the world follows each one. The next page remembers them.
+# The player chooses the people, the neighbor, what they see, a real place and the materials, and the world follows each one. The next page remembers them.
 # `land-number.txt` chooses the number of a new land.
 click menu.new
 wait 1
@@ -8,23 +8,30 @@ expect option:people=Egypt
 click menu.setup.neighbor.next
 expect option:neighbor=Rome
 click setup.more
+wait 0.5
+click menu.setup.materials.next
+click menu.setup.materials.next
+expect option:materials=scarce
 expect option:map=known
 expect option:sight=fog
 click menu.setup.map.next
 # The facts would tell what the paper hides.
 expect says:land.unknown
+# With these letters, the last row is below the edge of the list.
+wheel -6
+wait 0.5
 click menu.setup.sight.next
 expect option:sight=all
 click menu.place.alexandria
 expect chosen:alexandria
 expect option:people=Egypt
-wait 0.5
 click menu.begin
 reload
 expect menu:0
 expect place:alexandria
 expect civilization:Egypt
 expect others:Rome
+expect materials:Scarce
 expect met:0
 key Esc
 click menu.to-start
@@ -34,5 +41,6 @@ wait 1
 expect chosen:alexandria
 expect option:people=Egypt
 expect option:neighbor=Rome
+expect option:materials=scarce
 expect option:map=explore
 expect option:sight=all

@@ -7,7 +7,7 @@ import zlib
 import bpy
 from mathutils import Matrix, Vector
 
-from . import bake
+from . import bake, lamps
 from .mesh import Part
 from .settle import settle
 
@@ -21,7 +21,9 @@ class Model:
         self.body = Part(self.rng)
         self.roof = Part(self.rng)
         self.interior = Part(self.rng, inside=True)
-        self.flame = Part(self.rng, inside=True)  # only a fire that can go out
+        self.flame = Part(self.rng, inside=True)  # each flame of a fire, because each fire can go out
+        self.body.flame = self.interior.flame = self.flame
+        self.porch = Part(self.rng)  # the lamp at the door. `finish` puts it with the small things that nobody sees from far away
         self.stages = [Part(self.rng) for _ in range(3)]
         self.markers = {}
         self.pieces = {}  # a road has these in place of the parts of a building
@@ -43,14 +45,39 @@ class Model:
         for i, place in enumerate(places, 1):
             self.marker(f"Bed{i}", *place)
 
+    def drawn(self):
+        return [self.body, self.interior]
+
+    def lamps(self):
+        return [lamp for part in self.drawn() for lamp in part.lamps]
+
+    def lights(self):
+        """The names, the places and the directions of the flames that the game lights.
+
+        A `YardFire` burns outside or under the open sky, so it lights the ground around it. A `Fire` lights its room.
+        """
+        over, up, fires = bake.tree_of([self.body, self.roof]), Vector((0, 0, 1)), []
+        for fire, in_room in (fire for part in self.drawn() for fire in part.fires):
+            if all((fire - other).length > 0.9 for other, _ in fires):  # two flames of one fire
+                fires.append((fire, in_room and over.ray_cast(fire + up * 0.7, up)[0] is not None))
+        kinds = {
+            "Fire": [(fire, up) for fire, in_room in fires if in_room],
+            "YardFire": [(fire, up) for fire, in_room in fires if not in_room],
+            "Lamp": self.porch.lamps,
+            "RoomLamp": self.lamps(),
+        }
+        return {f"{name}{i}": light for name, lights in kinds.items() for i, light in enumerate(lights, 1)}
+
     def mirror(self):
         """Changes left and right of everything that is drawn so far."""
-        for part in [self.body, self.roof, self.interior, self.flame, *self.stages]:
+        for part in [self.body, self.roof, self.interior, self.flame, self.porch, *self.stages]:
             for face in part.faces:
                 face.points = [Vector((-p.x, p.y, p.z)) for p in reversed(face.points)]
                 face.normals = [Vector((-n.x, n.y, n.z)) for n in reversed(face.normals)]
                 face.colors = face.colors[::-1]
             part.windows = [(Vector((-p.x, p.y, p.z)), Vector((-n.x, n.y, n.z)), w, h) for p, n, w, h in part.windows]
+            part.fires = [(Vector((-p.x, p.y, p.z)), in_room) for p, in_room in part.fires]
+            part.lamps = [(Vector((-p.x, p.y, p.z)), Vector((-n.x, n.y, n.z))) for p, n in part.lamps]
         self.markers = {name: (-x, y, z, -turn) for name, (x, y, z, turn) in self.markers.items()}
 
     def finish(self):
@@ -59,6 +86,10 @@ class Model:
             settle(piece)
             tree = bake.tree_of([piece], loop)
             bake.paint(piece, tree, tree, ground=-0.4, loop=loop)
+        if not self.pieces:
+            lamps.at_door(self)
+            lamps.in_room(self)
+            self.interior.faces += self.porch.faces
         settle(self.body, self.roof, self.interior, self.flame)
         everything = bake.tree_of([self.body, self.roof, self.interior])
         open_top = bake.tree_of([self.body, self.interior])
@@ -133,6 +164,11 @@ def export(model, file, sources=""):
         empty = bpy.data.objects.new(f"Window{i}", None)
         turn = Matrix.Rotation(math.atan2(out.x, -out.y), 4, "Z")
         empty.matrix_world = Matrix.Translation(place) @ turn @ Matrix.Diagonal((wide, 1, high, 1))
+        bpy.context.scene.collection.objects.link(empty)
+    for name, (place, way) in model.lights().items():
+        empty = bpy.data.objects.new(name, None)
+        # The front of a marker (-y, and +Z in Godot) looks away from the wall.
+        empty.matrix_world = Matrix.Translation(place) @ Vector((0, -1, 0)).rotation_difference(way).to_matrix().to_4x4()
         bpy.context.scene.collection.objects.link(empty)
     for name, (x, y, z, turn) in model.markers.items():
         empty = bpy.data.objects.new(name, None)

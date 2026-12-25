@@ -2,7 +2,9 @@ using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Forests;
@@ -10,10 +12,12 @@ using Terra.Sim.Goods;
 using Terra.Sim.Herding;
 using Terra.Sim.History;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Actions;
@@ -41,7 +45,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
             var goesOn = act.Deed switch
             {
                 Deed.Walk => Walk(world, person, act),
-                Deed.Stride => Stride.Go(world, ways, person, act.Place!, world.Has<Controlled>(person)),
+                Deed.Stride => Stride.Go(world, Carriers.WaysOf(world, ways, person), person, act.Place!, world.Has<Controlled>(person)),
                 Deed.Enter => Enter(world, person, act),
                 _ when doing.Until > 0 => world.Now < doing.Until || Finish(world, person, act),
                 _ => Labor(world, person, act),
@@ -82,6 +86,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
             var ticks = (int)(world.Now - doing.Since);
             world.Set(person, world.Get<Skills>(person).After(skill, ticks));
             Discovery.Practice(world, person, skill, ticks);
+            LifeBook.Worked(world, person, skill, doing.Act);
         }
     }
 
@@ -93,7 +98,6 @@ public sealed class ActionSystem(Ways ways) : ISystem
             return false;
         }
         var target = new Entity(act.Target);
-        var hands = world.Get<Hands>(person);
         switch (act.Deed)
         {
             case Deed.Take:
@@ -103,13 +107,27 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 {
                     Piles.Take(world, target, taken);
                 }
+                else if (world.TryGet<Carrier>(target, out var source))
+                {
+                    world.Set(target, source.With(act.Good, -taken));
+                }
                 else
                 {
                     Storage.Change(world, target, act.Good, -taken);
                 }
                 var isWorkplace = world.TryGet<Building>(target, out var place) && place.Kind.NeedsTool;
-                hands = hands.With(act.Good, taken);
-                world.Set(person, act.Good == Good.Tool && isWorkplace ? hands with { ToolHome = target.Id } : hands);
+                Carriers.Change(world, person, act.Good, taken);
+                if (act.Good == Good.Tool && isWorkplace && Carriers.Led(world, person) == null)
+                {
+                    world.Set(person, world.Get<Hands>(person) with { ToolHome = target.Id });
+                }
+                break;
+            case Deed.TakePoles:
+                world.Set(target, world.Get<Carrier>(target) with { Leader = person.Id });
+                world.Set(person, world.Get<Carrier>(target).Poles);
+                break;
+            case Deed.LetGo:
+                Carriers.Release(world, person);
                 break;
             case Deed.Put:
                 var put = ActionRules.Units(world, person, act);
@@ -121,10 +139,17 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 }
                 else
                 {
-                    Storage.Change(world, target, act.Good, put);
+                    if (world.TryGet<Carrier>(target, out var into))
+                    {
+                        world.Set(target, into.With(act.Good, put));
+                    }
+                    else
+                    {
+                        Storage.Change(world, target, act.Good, put);
+                    }
                     GoodsLog.Put(world, Ownership.Of(world, person), target, act.Good, put);
                 }
-                world.Set(person, hands.With(act.Good, -put));
+                Carriers.Change(world, person, act.Good, -put);
                 break;
             case Deed.Sow:
                 world.Set(target, world.Get<Plot>(target).Sow(world.Now));
@@ -133,12 +158,15 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 var plot = world.Get<Plot>(target);
                 var crop = plot.Crop(world);
                 world.Set(target, plot.Clear());
-                world.Set(person, hands.With(crop, 1));
+                world.Set(person, world.Get<Hands>(person).With(crop, 1));
                 GoodsLog.Make(world, Ownership.Of(world, person), crop, 1);
                 break;
             case Deed.Learn or Deed.Train:
                 // One lesson or one drill, and then the person looks for other work.
                 world.Remove<Errand>(person);
+                break;
+            case Deed.Mourn:
+                Graves.Leave(world, person, act.Target);
                 break;
             case Deed.Sleep when world.Has<Controlled>(person) && world.Get<Needs>(person).Sleep < Needs.Full:
                 // The player lies down once and not for each turn. A step ends it.
@@ -195,6 +223,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
         world.Remove<WorkDone>(target);
         var recipe = world.Get<Building>(target).Kind.Recipe!;
         var made = act.Deed == Deed.Shear ? Flocks.Shear(world, target) : Gains.Batch(world, Ownership.Of(world, target), recipe);
+        made = act.Deed == Deed.Dig ? Digging.Take(world, world.Get<Building>(target), made) : made;
         world.Set(target, new Stock(world.Get<Stock>(target).Held.Minus(recipe.In).With(recipe.Out, made)));
         GoodsLog.Use(world, Ownership.Of(world, target), recipe.In);
         GoodsLog.Make(world, Ownership.Of(world, target), recipe.Out, made);
@@ -234,28 +263,62 @@ public sealed class ActionSystem(Ways ways) : ISystem
         {
             return false;
         }
+        // An order can end the work with the cart in this tick. The feet go where no wheels can go, so the hands let go first.
+        if (Carriers.Led(world, person) is { } old && !Carriers.MayLead(world, person, old))
+        {
+            Carriers.Release(world, person);
+        }
+        var led = Carriers.Led(world, person);
+        var roads = Carriers.WaysOf(world, ways, person);
         var goal = act.Target == 0 ? Cell.Of(act.Place!) : Reach.Goal(world, target);
         var here = Cell.Of(from);
-        if (!ways.CanReach(world, here, goal))
+        if (!roads.CanReach(world, here, goal))
         {
             return false;
         }
-        var cost = Math.Max(CostMap.Flat / 2, ways.Cost(world, here) is 0 ? CostMap.Flat : ways.Cost(world, here));
+        var cost = Math.Max(CostMap.Flat / 2, roads.Cost(world, here) is 0 ? CostMap.Flat : roads.Cost(world, here));
         if (here == goal)
         {
-            var end = act.Target == 0 ? act.Place! : isBuilding || goal != Cell.Of(world.Get<Position>(target)) ? Reach.Spot(goal, person) : world.Get<Position>(target);
-            return !Step(world, person, end, cost);
+            var end = act.Target == 0 ? act.Place! : isBuilding || goal != Cell.Of(world.Get<Position>(target)) ? Spot(goal, person, led) : world.Get<Position>(target);
+            return !Pull(world, roads, person, led, end, cost);
         }
-        var next = ways.Next(world, person, here, goal);
-        Step(world, person, ways.Cost(world, next) == 0 ? next.Center : ways.IsAlongFloor(world, here, next) ? Reach.Lane(here, next, person) : Reach.Spot(next, person), cost);
+        var next = roads.Next(world, person, here, goal);
+        var spot = roads.Cost(world, next) == 0 || led != null ? next.Center
+            : roads.IsAlongFloor(world, here, next) ? Reach.Lane(here, next, person)
+            : Reach.Spot(next, person);
+        Pull(world, roads, person, led, spot, cost);
+        if (world.Has<Flight>(person))
+        {
+            // Nobody runs through the enemy.
+            world.Set(person, Elbows.Past(
+                world, person, from, world.Get<Position>(person), goal.Center, at => roads.IsOpen(world, here, Cell.Of(at)) && Stride.HasRoom(world, roads, at)));
+        }
         return true;
     }
+
+    // A cart needs the middle of a cell, because beside it can be a wall.
+    private static Position Spot(Cell cell, Entity person, Entity? led) => led == null ? Reach.Spot(cell, person) : cell.Center;
+
+    private static bool Pull(World world, Ways roads, Entity person, Entity? led, Position to, int cost)
+    {
+        if (led is { } cart && Turn(world, roads, person, cart, to, cost) is { } side)
+        {
+            world.Set(person, side);
+            return false;
+        }
+        return Step(world, person, to, cost);
+    }
+
+    // Somebody who turns back with a cart first goes around it. It stays apart, because its question about the ground is
+    // new memory, and most walkers have no cart.
+    private static Position? Turn(World world, Ways roads, Entity person, Entity cart, Position to, int cost) =>
+        Hitch.Around(world.Get<Position>(cart), world.Get<Position>(person), to, Carriers.Pace(world, person, cost), world.Get<Carrier>(cart).Kind.Pole, at => roads.Cost(world, Cell.Of(at)) > 0);
 
     /// <summary>One step in a straight line. It is true at the end of the line.</summary>
     private static bool Step(World world, Entity person, Position to, int cost)
     {
         var from = world.Get<Position>(person);
-        var pace = Body.Pace(world.Get<Citizen>(person), world.Get<Hands>(person), world.Now) * CostMap.Flat / cost;
+        var pace = Carriers.Pace(world, person, cost);
         long dx = to.X - from.X;
         long dz = to.Z - from.Z;
         var length = WholeMath.Root((dx * dx) + (dz * dz));

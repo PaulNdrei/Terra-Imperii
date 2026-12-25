@@ -1,5 +1,6 @@
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Notices;
@@ -73,14 +74,23 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
             return;
         }
         SendCarriers(world, city, other);
+        // Soldiers are the answer now, and nobody talks.
+        if (Raids.Of(world, city, other) != null)
+        {
+            return;
+        }
         var isOnTheWay = Ownership.All<Journey>(world, city).Any(item => item.Component.Choices.Count > 0);
         var relation = Relations.Of(world, city, other);
         if (!isOnTheWay && (relation.LastMessage < 0 || world.Now - relation.LastMessage >= Day / 2)
-            && Messages.Next(world, city, other, relation) is { } journey && Envoys.Send(world, city, journey))
+            && Messages.Next(world, city, other, relation, _land.Borders) is { } journey && Envoys.Send(world, city, journey))
         {
             for (var i = 1; i < Messages.Helpers && journey.Purpose == Purpose.BringGift; i++)
             {
                 Envoys.Send(world, city, journey);
+            }
+            if (journey.Purpose == Purpose.Propose)
+            {
+                Proposals.Remember(world, city, other);
             }
             Relations.Change(world, city, other, known => known with
             {

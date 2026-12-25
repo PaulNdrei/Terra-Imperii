@@ -39,6 +39,9 @@ class Part:
         self.inside = inside
         self.piece = None  # the number of the piece that is drawn now
         self.windows = []  # the middle, the direction to the outside, the width and the height of each
+        self.fires = []  # the middle of the flames of each fire, and whether it burns in a room
+        self.lamps = []  # the foot of the flame of each lamp, and the direction away from its wall
+        self.flame = None  # the part for the flames of the fires in this part
 
     @property
     def triangles(self):
@@ -59,6 +62,28 @@ class Part:
     def along(self, a, b, z=0.0):
         """The frame of a wall from a to b: x goes along it, -y looks out of the building."""
         return self.placed(a[0], a[1], z, turn=math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])))
+
+    @contextmanager
+    def burning(self, x, y, z):
+        """Draws flames into the part that the game hides while the fire is out. x, y, z is the middle of the light."""
+        self.fires.append((self.frame @ Vector((x, y, z)), self.inside))
+        with self.glowing() as fire:
+            yield fire
+
+    @contextmanager
+    def glowing(self):
+        """Draws coal or hot iron: it is a part of a fire, but it needs no light of its own."""
+        fire = self.flame or self
+        before, fire.frame = fire.frame, self.frame
+        yield fire
+        fire.frame = before
+
+    def light(self, x, y, z, way=(0, 0, 1)):
+        """The foot of the small flame of a lamp. The game draws it in the evening.
+
+        `way` looks away from the wall behind the lamp, so that nobody sees the flame through this wall.
+        """
+        self.lamps.append((self.frame @ Vector((x, y, z)), (self.frame.to_3x3() @ Vector(way)).normalized()))
 
     @contextmanager
     def indoors(self):

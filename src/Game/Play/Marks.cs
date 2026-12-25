@@ -1,6 +1,8 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Land;
+using Terra.Game.Transport;
+using Terra.Play.Fights;
 using Terra.Play.Orders;
 using Terra.Play.Selections;
 using Terra.Sim.Buildings;
@@ -24,20 +26,24 @@ internal sealed partial class Marks : Node3D
     public static readonly Color Refused = new("e2593a");
     private static readonly Color Helper = new(0.72f, 0.88f, 1f, 0.6f);
 
+    // The colors of the copies of a mesh are linear light. Without this, the red is a pale brown.
+    private static readonly Color Foe = new Color(0.95f, 0.25f, 0.16f, 0.95f).SrgbToLinear();
+
     private const float Lift = 0.13f;
     private const float AnswerSeconds = 0.9f;
 
     private readonly PlayState _play;
     private readonly LandView _land;
     private readonly PeopleView _people;
+    private readonly CartsView _carts;
     private readonly ShaderMaterial _ring = new() { Shader = GD.Load<Shader>("res://Play/mark.gdshader") };
     private readonly ShaderMaterial _band = new() { Shader = GD.Load<Shader>("res://Play/mark.gdshader") };
     private readonly MultiMesh _rings = new() { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = Quad(), InstanceCount = 512 };
     private readonly Dictionary<int, MeshInstance3D> _outlines = [];
 
-    public Marks(PlayState play, LandView land, PeopleView people)
+    public Marks(PlayState play, LandView land, PeopleView people, CartsView carts)
     {
-        (_play, _land, _people) = (play, land, people);
+        (_play, _land, _people, _carts) = (play, land, people, carts);
         _band.SetShaderParameter("is_band", true);
         AddChild(new MultiMeshInstance3D
         {
@@ -67,11 +73,18 @@ internal sealed partial class Marks : Node3D
         }
         var active = _play.Selection.Active(world).ToHashSet();
         var workplaces = active.Where(id => Kind.Of(world, id).Thing == Thing.Building).ToHashSet();
+        var isWar = Foes.AreThere(world);
+        var targets = isWar ? active.Select(id => Foes.TargetOf(world, id)).ToHashSet() : [];
         var eye = GetViewport().GetCamera3D().GlobalPosition;
         foreach (var figure in _people.Figures)
         {
             var radius = Mathf.Max(0.55f, eye.DistanceTo(figure.Place) * 0.0085f);
-            if (_play.Selection.Has(figure.Id))
+            if (isWar && Foes.IsFoe(world, figure.Id))
+            {
+                // The rule of the ring is the same as for our people. A bright one is the target of the selection.
+                Ring(figure.Place, radius * (targets.Contains(figure.Id) ? 1.25f : 1), targets.Contains(figure.Id) || figure.Id == Hover ? Foe : Foe with { A = 0.7f });
+            }
+            else if (_play.Selection.Has(figure.Id))
             {
                 Ring(figure.Place, radius, active.Contains(figure.Id) ? Selected : Selected with { A = 0.35f });
             }
@@ -84,10 +97,18 @@ internal sealed partial class Marks : Node3D
                 Ring(figure.Place, radius, Helper);
             }
         }
+        foreach (var (id, place) in _carts.Places)
+        {
+            // The place of the picture: the rules move a cart only ten times in a second.
+            if (id == Hover || _play.Selection.Has(id))
+            {
+                Ring(place.Origin, 1.25f, _play.Selection.Has(id) ? Selected : Hovered);
+            }
+        }
         foreach (var id in _play.Selection.Items.Append(Hover).Where(id => id != 0).Distinct())
         {
             var kind = Kind.Of(world, id);
-            if (kind.Thing is Thing.Tree or Thing.Pile or Thing.Stone || kind is { IsBuilt: true, Type: BuildingType.Road or BuildingType.Canal })
+            if (kind.Thing is Thing.Tree or Thing.Pile or Thing.Stone or Thing.Grave || kind is { IsBuilt: true, Type: BuildingType.Road or BuildingType.Canal })
             {
                 var at = world.Get<Position>(new(id));
                 Ring(new(at.X / 1000f, 0, at.Z / 1000f), 1.25f, _play.Selection.Has(id) ? Selected : Hovered);
@@ -123,7 +144,7 @@ internal sealed partial class Marks : Node3D
     // A ring that closes around the place and goes away.
     private void Close(Answer answer, string text, Vector2 place)
     {
-        var color = answer switch { Answer.No => Refused, Answer.Go => Fits, _ => new Color("ffd36b") };
+        var color = answer switch { Answer.No => Refused, Answer.Go => Fits, Answer.Fight => Refused, _ => new Color("ffd36b") };
         var at = new Vector3(place.X, 0, place.Y);
         var size = Mathf.Max(1.5f, GetViewport().GetCamera3D().GlobalPosition.DistanceTo(at with { Y = _land.HeightAt(at.X, at.Z) }) * 0.022f);
         var ring = new MeshInstance3D { Mesh = _rings.Mesh, MaterialOverride = _ring, Transform = OnGround(at, size) };

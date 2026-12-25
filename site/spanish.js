@@ -19,7 +19,10 @@ window.spanish = {
   "showcase.title": "Lo que ya puedes hacer",
   "person.title": "Cada persona es alguien",
   "person.text":
-    "Haz clic en cualquiera y síguelo. Cada habitante tiene nombre, edad, cara, cuerpo y un oficio que mejora con la práctica.",
+    "Recuerda a cualquiera, desde el primer invierno hasta el último. Cada habitante tiene nombre, cara y oficio, y su propia historia: el nacimiento, el trabajo, la boda, los hijos.",
+  "grave.title": "Nadie cae en el olvido",
+  "grave.text":
+    "Cuando una vida termina, la familia va hasta la tumba y se despide. La lápida se queda para siempre, y sigue contando quién vivió allí contigo.",
   "body.title": "Vive como uno más",
   "body.text":
     "Elige a alguien, baja del cielo y mira el pueblo con sus ojos. Pasea por tus calles, lleva un tronco al almacén y crúzate con tus vecinos.",
@@ -37,7 +40,7 @@ window.spanish = {
     "Un mercado con cuatro toldos de rayas. La gente está junto a las mesas con pan, jarras y telas, y otros van y vienen.",
   "carry.title": "Alguien lleva cada piedra",
   "carry.text":
-    "Nada aparece por arte de magia. Si un muro necesita diez piedras, alguien camina con diez piedras, y después alguien levanta el muro.",
+    "Nada aparece por arte de magia. Si un muro necesita diez piedras, alguien trae diez piedras, en brazos o con un carro, y después alguien levanta el muro.",
   "carry.alt": "Varias personas llevan troncos y piedras a una obra y levantan los muros",
   "day.title": "Días, noches y estaciones",
   "day.text":
@@ -56,6 +59,11 @@ window.spanish = {
     "Funda tu ciudad junto al Tíber, al pie de la Acrópolis o del Vesubio, en el golfo de Túnez o donde el Nilo llega al mar. O elige una tierra nueva que nadie conoce todavía. El mapa enseña dónde empezáis tú y tu vecino, y tú decides si alguien vive a tu lado.",
   "places.alt":
     "La página de una partida nueva. A la izquierda hay seis tierras: una nueva, Lacio, Alejandría, Atenas, Cartago y Nápoles. Un mapa grande de Atenas enseña con banderas dónde empezáis tú y tu vecino. A la derecha eliges a tu vecino.",
+  "zones.title": "Elige dónde sacar la piedra",
+  "zones.text":
+    "Algunos lugares son ricos en piedra. El cercano es pequeño, y los mejores quedan a una larga caminata. Duran muchos años, pero no para siempre, y tu vecino también los mira.",
+  "zones.alt":
+    "Una cantera antes de construirla, sobre un campo de roca que brilla en verde en el centro y en amarillo en el borde. Una placa dice lo rico que es el suelo y cuántas piedras tiene.",
   "canal.title": "Lleva el río hasta tu campo",
   "canal.text":
     "Cada tierra tiene su propia lluvia, y algunos años son secos. Arrastra una línea desde el río hasta tu campo, y tu gente cava el canal. La tierra seca se vuelve verde a su lado.",
@@ -71,6 +79,11 @@ window.spanish = {
     "Un mensajero llega a pie desde el pueblo vecino y tú eliges la respuesta. Hazte su amigo, comercia o manda regalos. Pero no olvidan una casa en sus tierras.",
   "visitor.alt":
     "Una mujer de azul llega al almacén y espera en la puerta. Se abre una página con sus palabras y tres respuestas: darles la bienvenida, regalar un tronco o echarlos.",
+  "defend.title": "Defiende tu casa",
+  "defend.text":
+    "Cuando una disputa acaba en pelea, antes te avisa un mensajero. Llama a tu gente y dirígela, o toma tú la espada. También puedes ceder, y los soldados se van a casa.",
+  "defend.alt":
+    "Dos personas luchan con espadas y escudos junto al pueblo. Una ataca y la otra levanta el escudo.",
   "flock.title": "De la oveja a la capa",
   "flock.text":
     "Un pastor lleva el rebaño a la hierba fresca y lo trae a casa antes de la noche. En primavera las ovejas dan su lana, y con ella se teje ropa de abrigo. En invierno ves quién lleva ya una capa.",
@@ -90,8 +103,15 @@ window.spanish = {
     "Una página cuenta cómo cambian tu gente, su comida, su trabajo y su ánimo. Una frase sobre cada gráfico dice lo que significa, y así ves un problema cuando aún hay tiempo.",
   "life.alt":
     "La página sobre la vida de la ciudad, con gráficos de la comida, el pan, el grano y la madera, y una frase sobre cada uno.",
+  "knowledge.title": "Tu gente aprende",
+  "knowledge.text":
+    "Los panaderos descubren un horno mejor mientras trabajan, un pueblo amigo comparte lo que sabe y una escuela enseña lo que tú deseas. Así llegan la casa de ladrillo, el mercado y el templo.",
+  "knowledge.alt":
+    "La página de los conocimientos, con cuatro familias: tierra, piedra, manos y gente. El ladrillo cocido tiene una estrella, y la página dice qué permite construir y cómo aprenderlo.",
   "person.alt":
     "El juego con un habitante elegido. El panel muestra su nombre, su edad, su trabajo, lo que lleva en las manos y su ánimo.",
+  "grave.alt":
+    "Filas de tumbas en la hierba, fuera del pueblo. El panel de una muestra el nombre, la edad y la historia de esa vida.",
   "different.title": "Un juego de estrategia que te deja respirar",
   "calm.title": "Calma",
   "calm.text":
@@ -101,12 +121,13 @@ window.spanish = {
     "Elige, da órdenes y usa atajos de teclado, como en los clásicos de estrategia. Cambia las teclas, el sonido y el tamaño de las letras. Acércate a un tejado y se abre.",
   "neighbor.title": "Un vecino con ideas propias",
   "neighbor.text":
-    "Otro pueblo vive cerca de ti. Manda mensajeros, ofrece comercio y cuida sus fronteras. Si respondes bien, puede ser tu amigo.",
+    "Otro pueblo vive cerca de ti. Manda mensajeros, ofrece comercio y cuida sus fronteras. Haz un trato sobre paz, tierra o bienes, y cumple tu palabra: no olvidan fácilmente un trato roto.",
   "peoples.title": "Muchos pueblos",
   "peoples.text":
     "Del antiguo Egipto a Malí y los aztecas: 3500 años de ciudades, antes de las armas de fuego. Cada pueblo vive, construye y trabaja a su manera.",
   "war.title": "La guerra es una herramienta",
-  "war.text": "Primero se habla y se comercia. Si eso falla, puede haber guerra, pero nunca es la meta.",
+  "war.text":
+    "Primero se habla y se comercia. Si te niegas a todo, pueden venir soldados. Quien responde nunca necesita luchar.",
   "saves.title": "Ciudades guardadas",
   "saves.text": "Cierra el juego y vuelve a la misma ciudad.",
   "year.title": "El mismo pueblo, con otra luz",

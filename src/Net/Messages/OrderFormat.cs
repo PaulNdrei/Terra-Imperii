@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
@@ -20,6 +21,9 @@ internal static class OrderFormat
 {
     /// <summary>More cells than a road across the whole map.</summary>
     public const int MostCells = 1_000;
+
+    /// <summary>More parts than the rules accept.</summary>
+    private const int MostParts = 20;
 
     public static void Write(ByteWriter to, Order order)
     {
@@ -52,7 +56,7 @@ internal static class OrderFormat
                 Start(to, 8, leave.Person);
                 break;
             case Send { Errand: var errand } send:
-                Start(to, 9, send.Person, (int)errand.Kind, errand.To, errand.From, (int)errand.Good, errand.Amount);
+                Start(to, 9, send.Person, (int)errand.Kind, errand.To, errand.From, (int)errand.Good, errand.Amount, errand.By);
                 break;
             case Perform { Act: var act } perform:
                 Start(to, act.Place is null ? 10 : 11, perform.Person, (int)act.Deed, act.Target, (int)act.Good, act.Amount);
@@ -100,6 +104,20 @@ internal static class OrderFormat
             case GoOut visit:
                 Start(to, 23, visit.Person, visit.Building);
                 break;
+            case Remember remember:
+                Start(to, 24, remember.Person, remember.IsOn ? 1 : 0);
+                break;
+            case GiveIn give:
+                Start(to, 25, give.City);
+                break;
+            case ProposeDeal deal:
+                Start(to, 26, deal.City);
+                Parts(to, deal.Gives);
+                Parts(to, deal.Gets);
+                break;
+            case EndDeal end:
+                Start(to, 27, end.Deal);
+                break;
             default:
                 throw new NotSupportedException($"The order {order.GetType().Name} has no format.");
         }
@@ -118,7 +136,7 @@ internal static class OrderFormat
             6 => new Replace(from.Int(), Known<BuildingType>(from), People(from)),
             7 => new AssignJob(from.Int(), from.Int()),
             8 => new LeaveJob(from.Int()),
-            9 => new Send(from.Int(), new(Known<ErrandKind>(from), from.Int(), from.Int(), Known<Good>(from), from.Int())),
+            9 => new Send(from.Int(), new(Known<ErrandKind>(from), from.Int(), from.Int(), Known<Good>(from), from.Int(), from.Int())),
             10 => new Perform(from.Int(), Act(from)),
             11 => new Perform(from.Int(), Act(from) with { Place = new Position(from.Int(), from.Int()) }),
             12 => new TakeControl(from.Int()),
@@ -133,11 +151,28 @@ internal static class OrderFormat
             21 => new PlaceCanal(Cells(from)),
             22 => new PlaceBridge(Known<BuildingType>(from), new(from.Int(), from.Int()), from.Int()),
             23 => new GoOut(from.Int(), from.Int()),
+            24 => new Remember(from.Int(), from.Count(1) == 1),
+            25 => new GiveIn(from.Int()),
+            26 => Deal(from.Int(), from),
+            27 => new EndDeal(from.Int()),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }
 
     private static Act Act(ByteReader from) => new(Known<Deed>(from), from.Int(), Known<Good>(from), from.Int());
+
+    private static ProposeDeal Deal(int city, ByteReader from) => new(city, Parts(from), Parts(from));
+
+    private static void Parts(ByteWriter to, DealParts parts) => to.List(parts.Items, part =>
+    {
+        foreach (var number in (int[])[(int)part.Kind, (int)part.Load.Good, part.Load.Amount, part.Loads, part.Place, (int)part.Piece])
+        {
+            to.Number(number);
+        }
+    });
+
+    private static DealParts Parts(ByteReader from) => new(from.List(MostParts, () =>
+        new DealPart(Known<DealKind>(from), new(Known<Good>(from), from.Int()), from.Int(), from.Int(), Known<Piece>(from))));
 
     // The number 0 is for the own way of the city.
     private static int Number(Civilization? people) => people is { } known ? (int)known + 1 : 0;

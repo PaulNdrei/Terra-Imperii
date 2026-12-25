@@ -14,6 +14,9 @@ public static class NewGame
     /// <summary>The names of the maps of real places, for <see cref="GameChoices.Place"/>.</summary>
     public static IReadOnlyList<string> Maps => RealMap.Names;
 
+    /// <summary>The length of one side of a land in millimetres. The name of a real place, or nothing for a new land.</summary>
+    public static int SideOf(string place) => (place.Length == 0 ? LandDraft.Side : RealMap.Load(place).Columns) * Land.CellSize;
+
     /// <summary>The name of the real place that this land shows, or null. A game from before the choices does not know it.</summary>
     public static string? MapOf(Land land) => RealMap.NameOf(land);
 
@@ -28,11 +31,11 @@ public static class NewGame
         var world = new World(seed, systems);
         if (place is not null)
         {
-            LandGenerator.Fill(world, place);
+            LandGenerator.Fill(world, place, choices.Materials);
         }
         else
         {
-            LandGenerator.Fill(world, seed);
+            LandGenerator.Fill(world, seed, choices.Materials);
         }
         world.Set(world.All<Land>()[0].Entity, choices);
         world.Set(world.All<Land>()[0].Entity, Climate.For(place is null ? null : choices.Place, seed));

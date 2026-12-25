@@ -1,3 +1,5 @@
+<img src="site/media/mark.png" alt="An old gold coin with a temple and a wreath of laurel" width="128" align="right" />
+
 # Terra Imperii
 
 **Build a calm Roman city where every citizen is a real person.** Terra Imperii is a free city builder for Windows and Linux, with the controls of a classic strategy game.
@@ -6,7 +8,7 @@
 
 ![The town at sunset, beside the sea](site/media/hero.webp)
 
-Each person has a name, an age, a body and a trade. Someone carries each log and each stone by hand. People live in families, and they get hungry, cold and tired. You can become anyone in the town and work with your own hands. The town goes through the day, the night and the seasons, and nobody rushes you.
+Each person has a name, an age, a body and a trade. Someone carries each log and each stone, by hand or with a cart. People live in families, and they get hungry, cold and tired. You can become anyone in the town and work with your own hands. The town goes through the day, the night and the seasons, and nobody rushes you.
 
 | ![One citizen is selected, and a panel shows who he is](site/media/citizen-en.webp) |    ![A baker works in a bakery with an open roof](site/media/bakery.webp)    |
 | :---------------------------------------------------------------------------------: | :--------------------------------------------------------------------------: |
@@ -16,7 +18,7 @@ Each person has a name, an age, a body and a trade. Someone carries each log and
 
 ![The town in winter, with snow on the roofs](site/media/winter.webp)
 
-A new city has a neighbor with its own character. It sends messengers, trades with you and guards its borders.
+A new city has a neighbor with its own character. It sends messengers, makes deals with you and guards its borders. When you refuse each talk, its soldiers can come, and you defend the city with orders or in the body of one of your people. Your people learn from their work, from trade and in a school, and what they know opens new buildings.
 
 The game is young. Later come other peoples, from old Egypt to Mali and the Aztecs, between 2000 BC and AD 1500. The game updates itself, so it arrives on its own.
 

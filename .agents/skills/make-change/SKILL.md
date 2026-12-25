@@ -89,7 +89,7 @@ Many agents work at the same time. Your change is ready only when it works toget
    - **When the change is a movement,** give a short video in place of a picture. It becomes a moving picture of 6 seconds.
    - **Say why there are none** when nothing looks different.
    - **Save the best ones for the person too:** `bun run save-progress <file> <what it shows>`. Do the same with each new song.
-   - **Check the motion too.** A single picture does not show a flicker or a jump. Run `bun run motion <trip>` with the trips that fit the change, and open the strips that it writes. Fix what the change caused, and create an issue for the rest.
+   - **Check the motion too.** A single picture does not show a flicker or a jump. Run `bun run motion <trip>` with the trips that fit the change, and open the strips that it writes. Fix what the change caused. For the rest, `create-issue` says what earns an issue.
    - **Look at a moving thing in 10 pictures in a row:** an animation, a fade or water. The trips cannot judge these, because their world stands still.
 10. **Turn on auto-merge** with a merge commit. Run `gh pr merge <n> --auto --merge`. Update a branch that is behind `main` once before that. Never bypass the merge ruleset. A cloud session uses another command: read "Cloud machine" in `docs/setup.md`.
 11. **Watch the PR until it merges or closes.** Do not end your work while the PR is open and has a problem that you can fix. A conflict or a red check is your problem. Follow "Join the work of others", and repeat until the PR merges.

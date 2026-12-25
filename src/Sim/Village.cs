@@ -6,6 +6,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Terrain;
 using Terra.Sim.Water;
@@ -21,9 +22,10 @@ public static class Village
     private const int FieldCells = 40;
     private const int Farthest = 20;
 
-    // For all peoples. A good that nobody of them can use stays away.
+    // For all peoples. A good that nobody of them can use stays away. The stone pays for a well and for the way from the
+    // grain to the bread, also on a land where nobody finds a place for a quarry. A temple must wait for the first quarry.
     private static readonly Amounts Supplies = Amounts.Of(
-        (Good.Wood, 40), (Good.Stone, 60), (Good.Grain, 24), (Good.Flour, 6), (Good.Bread, 60), (Good.Tool, 14));
+        (Good.Wood, 24), (Good.Stone, 24), (Good.Grain, 24), (Good.Bread, 60), (Good.Tool, 14));
 
     internal static void Settle(World world, ulong seed, int city = Ownership.FirstCity)
     {
@@ -73,6 +75,7 @@ public static class Village
         world.Set(person, new Citizen(sex, born, Value(sex == Sex.Male ? 56 : 46), Value(50), Value(sex == Sex.Male ? 48 : 53)));
         world.Set(person, Hands.Empty);
         world.Set(person, Skills.None);
+        LifeBook.Came(world, person);
         world.Set(person, Needs.Fresh with { Food = 600 + random.Next(400), Water = 600 + random.Next(400) });
         return person;
     }

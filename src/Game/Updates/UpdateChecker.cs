@@ -48,11 +48,15 @@ public sealed partial class UpdateChecker : Node
         {
             GD.Print("TASKBAR a pin opens the launcher");
         }
-        _ = Task.Run(() =>
+        _ = Task.Run(() => RepairPins(install));
+    }
+
+    private static void RepairPins(string install)
+    {
+        if (OperatingSystem.IsWindows() && TaskBar.RepairPins(install, TaskBar.PinFolder) > 0)
         {
-            TaskBar.RepairPins(install, TaskBar.PinFolder);
-            TaskBar.Repair(install, StartShortcut.File);
-        });
+            GD.Print("TASKBAR repaired");
+        }
     }
 
     // A crash in the first seconds never reaches this line, so the launcher sees a bad start.
@@ -94,10 +98,16 @@ public sealed partial class UpdateChecker : Node
 
     private static void RepairShortcut(string root)
     {
-        if (OperatingSystem.IsWindows() && StartShortcut.Repair(root, StartShortcut.File))
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        if (StartShortcut.Repair(root, StartShortcut.File))
         {
             GD.Print("SHORTCUT repaired");
         }
+        // With the id of the window, the game and a pin from the Start menu are one button.
+        TaskBar.Repair(root, StartShortcut.File);
     }
 
     private static async Task CheckOnce(string root, CancellationToken closing)

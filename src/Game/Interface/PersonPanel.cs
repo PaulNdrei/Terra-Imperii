@@ -16,9 +16,9 @@ namespace Terra.Game.Interface;
 internal sealed partial class SelectionPanel
 {
     private const float NowWide = 366;
-    private const float NowHigh = 132;
+    private const float NowHigh = 118;
     private const float YearsWide = 100;
-    private const float MindWide = 270;
+    private const float MindWide = 280;
 
     // In metres. Who is nearer is almost there, and the number would only count down.
     private const int Near = 2;
@@ -126,19 +126,18 @@ internal sealed partial class SelectionPanel
         : World.Has<Terra.Sim.Transport.Carrier>(new(thing)) ? _studio.OfCart()
         : null;
 
-    private GridContainer Bars(int id)
+    // One line, in the order of the danger: food, water, sleep and warmth.
+    private HBoxContainer Bars(int id)
     {
-        var grid = Style.Quiet(new GridContainer { Columns = 2 });
-        grid.AddThemeConstantOverride("h_separation", 14);
-        grid.AddThemeConstantOverride("v_separation", 6);
+        var row = Style.Row(Style.Near);
         foreach (var (first, sign) in NeedWords.Bars(World, id).Zip((Sign[])[Sign.Food, Sign.Water, Sign.Sleep, Sign.Warmth]))
         {
             var bar = new NeedLine(sign);
             NeedBar Now() => NeedWords.Bars(World, id).FirstOrDefault(need => need.Name == first.Name) ?? first;
             _mind.Add(() => bar.Set(Now().Share, Now().Level));
-            grid.AddChild(TipLayer.For(bar, () => new($"{Texts[first.Title]}: {Now().Share * 100:F0} %", sign == Sign.Warmth ? $"{Texts[Now().Help]} {NeedWords.Clothes(World, Texts, id)}".TrimEnd() : Texts[Now().Help])));
+            row.AddChild(TipLayer.For(bar, () => new($"{Texts[first.Title]}: {Now().Share * 100:F0} %", sign == Sign.Warmth ? $"{Texts[Now().Help]} {NeedWords.Clothes(World, Texts, id)}".TrimEnd() : Texts[Now().Help])));
         }
-        return grid;
+        return row;
     }
 
     private Label Health(int id)

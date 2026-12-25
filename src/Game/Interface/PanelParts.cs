@@ -100,7 +100,7 @@ internal sealed partial class HandSlot : Control
 /// <summary>The sign of a need with its bar. The color says if it is good, low or bad.</summary>
 internal sealed partial class NeedLine : Control
 {
-    private const float Wide = 108;
+    private const float Wide = 64;
     private const float High = 18;
     private readonly Glyph _sign;
     private float _share;

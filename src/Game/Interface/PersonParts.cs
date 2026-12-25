@@ -14,11 +14,14 @@ namespace Terra.Game.Interface;
 internal sealed partial class SelectionPanel
 {
     private const float LoadWide = 122;
-    private const float WorkWide = 158;
-    private const float KinWide = 62;
+    private const float WorkWide = 152;
+    private const float KinWide = 60;
     private const float NoHomeWide = 82;
-    private const float PartHigh = 82;
+    private const float PartHigh = 79;
     private const int Slot = 42;
+
+    // From 0 to 1000. A little help once is no skill.
+    private const int SomeSkill = 50;
     private const int MostRelatives = 4;
 
     // Two places, also when one is empty: the load and the tool.
@@ -83,7 +86,7 @@ internal sealed partial class SelectionPanel
                 });
             }
         });
-        var skill = Live(Style.Text("", Style.Small, Style.SoftInk), () => PersonWords.BestSkill(World, id) is { } best ? $"{Texts[$"skill.{best.Skill}"]} {best.Level / 10} %" : "");
+        var skill = Live(Style.Text("", Style.Small, Style.SoftInk), () => PersonWords.BestSkill(World, id) is { Level: >= SomeSkill } best ? $"{Texts[$"skill.{best.Skill}"]} {best.Level / 10} %" : "");
         var chosen = Live(Style.Text(Texts["work.chosen"], Style.Small, Style.SoftInk), () => World.TryGet<Job>(entity, out var job) && job.ByOrder ? Texts["work.chosen"] : "");
         _live.Add(() => (skill.Visible, chosen.Visible) = (skill.Text.Length > 0, chosen.Text.Length > 0));
         var words = Style.Column(0, Live(Style.Paragraph("", WorkWide, Style.Body), () => World.Has<Citizen>(entity) ? PersonWords.Job(World, Texts, id) : ""), skill, chosen);

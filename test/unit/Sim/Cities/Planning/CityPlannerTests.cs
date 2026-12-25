@@ -345,6 +345,23 @@ public sealed class CityPlannerTests
         Assert.Empty(Decide(town, With([], houses: 1, sites: 3)).OfType<Replace>());
     }
 
+    // Wood has no recipe, so its maker is a camp with a tree that its people reach. An empty camp brings nothing.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_city_saves_wood_only_while_a_camp_has_trees(bool hasTree)
+    {
+        var town = Town((Good.Wood, 11), (Good.Stone, 4));
+        town.Building(BuildingType.WoodCamp, 40, 60);
+        if (hasTree)
+        {
+            town.Tree(40, 70);
+        }
+        var orders = Decide(town, Plans(new Wish(BuildingType.Store, 50) { PeopleForOne = 1 }, Beds)).OfType<PlaceBuilding>().Select(order => order.Type);
+        Assert.Equal(hasTree ? [] : [BuildingType.Hut], orders);
+        Assert.Equal(hasTree, town.World.TryGet<CityPlan>(town.World.All<Land>()[0].Entity, out var plan) && plan.IsSaving && plan.Goal == BuildingType.Store);
+    }
+
     private static SmallTown Learned(SmallTown town)
     {
         KnowledgeSystem.Begin(town.World);

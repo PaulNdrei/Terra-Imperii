@@ -24,6 +24,28 @@ internal static class WishTypes
     public static IEnumerable<BuildingType> Workplaces(PeopleKind people, Good good) =>
         people.Makers(good).Where(type => type is not (BuildingType.Farm or BuildingType.WoodCamp));
 
+    /// <summary>The workplaces of the goods that a building costs, and of the goods that those workplaces cost.</summary>
+    /// <param name="people">Who builds it.</param>
+    /// <param name="wanted">The building.</param>
+    /// <param name="isShort">Only these goods of the building count. Without it, all do.</param>
+    public static IReadOnlyList<BuildingType> ForCost(PeopleKind people, BuildingType wanted, Func<Good, bool>? isShort = null)
+    {
+        List<BuildingType> found = [];
+        void Follow(BuildingType building, Func<Good, bool>? counts)
+        {
+            foreach (var type in GoodKinds.All.Where(good => people.Of(building).Cost[good] > 0 && counts?.Invoke(good) != false).SelectMany(good => Workplaces(people, good)))
+            {
+                if (type != wanted && !found.Contains(type))
+                {
+                    found.Add(type);
+                    Follow(type, null);
+                }
+            }
+        }
+        Follow(wanted, isShort);
+        return found;
+    }
+
     /// <summary>The simplest home comes first.</summary>
     public static IEnumerable<BuildingType> Homes(PeopleKind people) =>
         people.Buildings.Where(type => HomeKinds.Of(type) != null).OrderBy(type => HomeKinds.Of(type)!.Comfort);

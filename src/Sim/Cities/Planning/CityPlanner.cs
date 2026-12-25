@@ -212,7 +212,7 @@ internal sealed class CityPlanner
         var usual = _plans.Wishes.Where(wish => wish.From == 0).SelectMany(wish => WishTypes.Of(_people, wish)).ToArray();
         foreach (var (_, wanted, points) in all.ToArray())
         {
-            foreach (var type in GoodKinds.All.Where(good => _people.Of(wanted).Cost[good] is > 0 and var cost && Supply.Spare(_world, _city, good) < cost).SelectMany(good => WishTypes.Workplaces(_people, good)))
+            foreach (var type in WishTypes.ForCost(_people, wanted, good => Supply.Spare(_world, _city, good) < _people.Of(wanted).Cost[good]))
             {
                 if (!usual.Contains(type) && Knows(type) && !plan.NoPlace.Contains(type) && all.All(item => item.Type != type)
                     && _prospect.Buildings.All(item => item.Building.Type != type))
@@ -236,7 +236,7 @@ internal sealed class CityPlanner
             return;
         }
         var piece = _plans.Wishes.OrderByDescending(wish => wish.Points + TasteOf(wish))
-            .SelectMany(wish => WishTypes.Of(_people, wish)).Where(_people.Builds)
+            .SelectMany(wish => WishTypes.Of(_people, wish)).SelectMany(type => WishTypes.ForCost(_people, type).Prepend(type)).Where(_people.Builds)
             .Select(type => KnowledgeRules.Lacks(_world, new(type), _city)?.Piece).FirstOrDefault(piece => piece is not null)
             ?? KnowledgeRules.Near(_world, known).Where(row => row.Kind.Realm == Interest && Books.Helps(Culture.Of(_world, _city), row.Piece))
                 .OrderBy(row => row.Lessons).ThenBy(row => row.Piece).FirstOrDefault()?.Piece;
@@ -282,7 +282,8 @@ internal sealed class CityPlanner
     // The goods are here, or somebody here makes them.
     private bool CanSaveFor(BuildingType type) => GoodKinds.All.All(good => _people.Of(type).Cost[good] is var cost
         && (cost == 0 || Supply.Spare(_world, _city, good) >= cost
-            || (_people.Maker(good) is { } maker && _prospect.Buildings.Any(item => item.Building.Type == maker))));
+            || (good == Good.Wood ? _prospect.Camps.Any() : _people.Makers(good) is { Count: > 0 } makers
+                && makers.All(type => _prospect.Buildings.Any(item => item.Building.Type == type)))));
 
     // A site that waits for goods which the city does not have stops everything else.
     private bool CanPay(BuildingType type, Amounts kept)

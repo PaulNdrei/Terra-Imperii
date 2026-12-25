@@ -16,6 +16,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
+using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
 using Terra.Sim.Water;
 using SimLand = Terra.Sim.Terrain.Land;
@@ -332,6 +333,10 @@ internal sealed partial class Robot
         "first-person" => direct.IsFirstPerson,
         "hands" => play.World.TryGet<Hands>(new(direct.Person), out var hands) && hands.Holds(Enum.Parse<Good>(parts[1])) is var held && (number == 0 ? held == 0 : held >= number),
         "offer" => direct.Pick >= 0 && direct.Hand.Choices[direct.Pick].Act is var act && (act is { Deed: Deed.Put, Target: 0 } ? "Drop" : $"{act.Deed}") == parts[1] && (parts.Length < 3 || $"{act.Good}" == parts[2]),
+        "why" => direct.Hand.Why.Length > 0,
+        "swims" => SwimRules.IsInDeepWater(play.World, play.World.Get<Position>(new(direct.Person))) == (number != 0),
+        "wet" => play.World.Has<Wet>(new(direct.Person)),
+        "carries" => play.World.Ours<Hands>().Any(item => item.Component.Holds(Enum.Parse<Good>(parts[1])) > 0 && CanClick(item.Entity)),
         "busy" => direct.Progress is not null == (number != 0),
         // The work of the hands is so far, in hundredths.
         "work" => direct.Progress is { } part && part * 100 >= number,

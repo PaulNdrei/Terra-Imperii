@@ -35,6 +35,9 @@ internal sealed partial class SmallBirds : Node3D
     // The shadow of a small body begins at its feet with this, in metres.
     private const float ToSun = 0.09f;
 
+    // From farther away, nobody sees the shadow of a bird.
+    private const float ShadowReach = 70;
+
     private static readonly BirdKind Kind = BirdKind.Thrush;
 
     private readonly Surroundings _around;
@@ -98,6 +101,7 @@ internal sealed partial class SmallBirds : Node3D
                 Live(_flocks[i], _flocks[i].Birds[j], step, (i * Birds) + j);
             }
         }
+        _birds.EndShadows();
     }
 
     private void Move(Flock flock, float step)
@@ -147,7 +151,16 @@ internal sealed partial class SmallBirds : Node3D
     }
 
     // People cut the tree, or they build in the grass. That can also happen while the birds fly to it.
-    private bool IsGone(Flock flock) => flock.Tree is { } tree ? !_known.Contains(tree.Id) : _around.Town.Covers(Surroundings.Flat(flock.Middle));
+    private bool IsGone(Flock flock)
+    {
+        if (flock.Tree is { } tree)
+        {
+            return !_known.Contains(tree.Id);
+        }
+        var middle = Surroundings.Flat(flock.Middle);
+        return _around.Town.Covers(middle + new Vector2(Wide, Wide)) || _around.Town.Covers(middle + new Vector2(-Wide, Wide))
+            || _around.Town.Covers(middle + new Vector2(Wide, -Wide)) || _around.Town.Covers(middle + new Vector2(-Wide, -Wide));
+    }
 
     // For pictures, they come soon but stay some seconds.
     private float Rest() => _around.Hurry ? _around.Any(14, 22) : _around.Any(45, 160);
@@ -185,7 +198,7 @@ internal sealed partial class SmallBirds : Node3D
         var past = place - _around.Eye;
         place += past.Normalized() * Mathf.Max(3 - past.Length(), 0) * (1 - pose.Fold);
         var beat = (time * Beats) + (index * 1.9f);
-        _birds.Set(index, place, Way(heading, pose.Pitch), flock.Shown, new(beat, pose.Beat, pose.Fold, pose.Flare), -pose.Roll);
+        _birds.Set(index, place, Way(heading, pose.Pitch), flock.Shown, new(beat, pose.Beat, pose.Fold, pose.Flare), -pose.Roll, HasShadow(place));
     }
 
     private void Stand(Flock flock, Bird bird, float step, int index)
@@ -204,8 +217,10 @@ internal sealed partial class SmallBirds : Node3D
             bird.Seat = new(hopper.At.X, _around.Land.FloorAt(hopper.At.X, hopper.At.Y), hopper.At.Y);
         }
         var place = bird.Seat + new Vector3(0, Kind.Stands + (hopper.Lift * 0.07f), 0);
-        _birds.Set(index, place, Way(hopper.Heading, hopper.Lift * 0.15f), flock.Shown, new(0, 0, 1, -hopper.Peck));
+        _birds.Set(index, place, Way(hopper.Heading, hopper.Lift * 0.15f), flock.Shown, new(0, 0, 1, -hopper.Peck), hasShadow: HasShadow(place));
     }
+
+    private bool HasShadow(Vector3 place) => place.DistanceSquaredTo(_around.Eye) < ShadowReach * ShadowReach;
 
     // What stands in the grass of a flock, with its birds and the places where the last ones land. A bird does not mind
     // its own place, because it always goes away from it.
@@ -252,10 +267,11 @@ internal sealed partial class SmallBirds : Node3D
     private BirdFlight Start(Flock flock, Bird bird) => new(
         ToNumerics(bird.Seat), ToNumerics(bird.Next), flock.Side * _around.Any(7, 15), flock.High + _around.Any(6.5f, 9), Speed * _around.Any(0.92f, 1.08f), _around.Any(0, Mathf.Tau));
 
-    // Finds a new place and a seat there for each bird. It is false when there is none.
+    // Finds a new place and a seat there for each bird. It is false when there is none, and then the flock keeps its place.
     private bool Settle(Flock flock, Vector2 middle, float near, float far)
     {
         var isDark = _around.Day.Night > 0.3f;
+        var before = (flock.Tree, flock.Middle, flock.Solid);
         if (!isDark && _around.Any(0, 1) < (_around.Hurry ? 0.8f : flock.Tree is null && flock.IsThere ? 0.25f : 0.6f) && _around.Find(middle, near, far, 12, IsMeadow) is { } meadow)
         {
             (flock.Tree, flock.Middle) = (null, _around.OnGround(meadow));
@@ -267,6 +283,7 @@ internal sealed partial class SmallBirds : Node3D
         }
         if (Tree(middle, near, far) is not { } tree)
         {
+            (flock.Tree, flock.Middle, flock.Solid) = before;
             return false;
         }
         (flock.Tree, flock.Solid) = (tree, []);

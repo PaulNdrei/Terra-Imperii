@@ -284,6 +284,8 @@ What the parts do:
 - **`Cost`** has the materials. The people must make each good of it, or `PeopleTests` fails.
 - A home has `Home` with its beds and its comfort. A temple and a market have `Reach`, in metres.
 
+**One role gathers or makes one good.** A clay pit is no `Role.Stone`, because the city counts its stone there. It needs a role of its own. Only a farm can have another crop, and then it does not count for the food.
+
 **A second building for an old role** needs steps 1 to 4 and no change in `src/Sim` outside of the tables. `test/unit/Goods` adds a farm, a store and a home in this way, and a city lives with them. A road and a canal are different: their orders name no building, so the city makes the simplest one \*.
 
 To see all places, search for `BuildingType.Bakery`, and for a new role also for `Role.Kitchen`.
@@ -332,7 +334,7 @@ A piece that is not in the book of a people comes to it only by trade. Then it h
 A computer city builds only what its table asks for. `CityPlannerTests` fails when a people has a building with no wish.
 
 - **A building:** one row in `Sim/Cities/Planning/PlanTable.cs`, such as `new(Role.Temple, 48) { From = 30 }`. The number is its points. `From` is the number of people, and `PeopleForOne` gives a larger city more of them.
-- **A better building for an old role** needs no row. The city takes the best one that it knows and can pay.
+- **A better building for an old role** needs no row. When the city wants a new building for the role, it takes the best one that it knows and can pay. It replaces only its homes: a simple temple stays \*.
 - **A good:** one row such as `new(Good.Clothes, 22) { From = 55 }`. The city then builds each workplace from the first step on, so the steps need no rows.
 - **A good that only a building costs** needs no row. The city builds its workplaces when it wants that building. A good for each day, such as oil, does need a row.
 - **A home** needs no row. The city takes the home with the highest `Stage` that it knows and can spare the goods for.

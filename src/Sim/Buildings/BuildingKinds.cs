@@ -286,7 +286,11 @@ public static class BuildingKinds
     public static Role RoleOf(BuildingType type) => Shared(type).Role;
 
     /// <summary>The simplest building of the role in the shared table.</summary>
-    internal static BuildingType Simplest(Role role) => Enum.GetValues<BuildingType>().Where(type => RoleOf(type) == role).MinBy(type => Shared(type).Stage);
+    internal static BuildingType Simplest(Role role) => First[(int)role];
+
+    // The search for a canal asks at each cell, so each answer is made once.
+    private static readonly BuildingType[] First = [.. Enum.GetValues<Role>()
+        .Select(role => Enum.GetValues<BuildingType>().Where(type => RoleOf(type) == role).MinBy(type => Shared(type).Stage))];
 
     /// <summary>
     /// The row that a people can take or change. Only their tables read it: a price or a job always belongs to a people.

@@ -28,7 +28,7 @@ public sealed partial class OneDoorTests
     [
         ("Cities/MayorAnswers.cs", "Grievances.BuildingOf(world, wrong) : null) is { } building", "The host answers about the own building."),
         ("Cities/MayorAnswers.cs", "world.Has<Building>(building) && !Ownership.All", "The host answers about the own building."),
-        ("Cities/MayorAnswers.cs", "world.Get<Building>(building).Type", "The host answers about the own building."),
+        ("Cities/MayorAnswers.cs", "world.Get<Building>(building).Role", "The host answers about the own building."),
         ("Cities/Surveyor.cs", "Placement.Check(world, place, city) == Refusal.None", "A player also hears why an order fails."),
         ("Cities/Surveyor.cs", "Farms.Check(world, place, farm.Field, city)", "A player also hears why an order fails."),
         ("Cities/Surveyor.cs", "Canals.Check(world, way, city) == Refusal.None", "A player also hears why an order fails."),

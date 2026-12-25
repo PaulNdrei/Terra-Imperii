@@ -123,13 +123,19 @@ public static class GrowthWords
                     return (texts["growth.advice.home-site"], null, site, []);
                 }
                 // A family that fills a hut alone needs a larger home, and not one more hut.
-                var largest = people.All(Role.Home).DefaultIfEmpty(people.First(Role.Home)).MaxBy(type => people.Of(type).Home!.Beds);
                 var isLarge = isBirth && world.TryGet<Resident>(new(need.Person), out var home) && IsAlone(world, need.Person, home.Home);
-                var isLargest = isLarge && world.Get<Building>(new(world.Get<Resident>(new(need.Person)).Home)).Kind.Home!.Beds >= people.Of(largest).Home!.Beds;
-                return isLargest ? ("", null, need.Person, [])
-                    : isLarge ? (texts["growth.advice.large-home"], largest, need.Person, [])
+                return isLarge ? Larger(world, world.Get<Building>(new(world.Get<Resident>(new(need.Person)).Home))) is { } larger
+                        ? (texts[$"growth.advice.large-home.{larger}"], larger, need.Person, []) : ("", null, need.Person, [])
                     : (texts["notice.help.Hut"], people.First(Role.Home), need.Person, []);
         }
+    }
+
+    // The simplest home with more beds. One that the city can build now comes before one that it must learn.
+    private static BuildingType? Larger(World world, Building home)
+    {
+        var people = Culture.PeopleOf(world);
+        return people.All(Role.Home).Where(type => people.Of(type).Home!.Beds > home.Kind.Home!.Beds)
+            .OrderBy(type => KnowledgeRules.Check(world, type, Ownership.FirstCity) == Refusal.NotKnown).Select(type => (BuildingType?)type).FirstOrDefault();
     }
 
     private static bool IsAlone(World world, int person, int home) =>

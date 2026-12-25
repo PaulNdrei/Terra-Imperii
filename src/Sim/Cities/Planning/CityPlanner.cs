@@ -209,7 +209,7 @@ internal sealed class CityPlanner
         {
             foreach (var simplest in WishTypes.Of(_people, wish))
             {
-                var has = _prospect.Buildings.Count(item => item.Building.Role == BuildingKinds.RoleOf(simplest) && !IsLow(item.Building)) - (wish.Want == Want.Wood ? Empty.Count : 0);
+                var has = _prospect.Buildings.Count(item => _people.Alike(simplest).Contains(item.Building.Type) && !IsLow(item.Building)) - (wish.Want == Want.Wood ? Empty.Count : 0);
                 if (!IsMissing(wish, has) || Best(simplest, plan) is not { } type
                     || (luck.Next(100) < _plans.Forgets && !(wish.Want == Want.Wood && has == 0)))
                 {
@@ -240,7 +240,7 @@ internal sealed class CityPlanner
         {
             foreach (var type in WishTypes.ForCost(_people, wanted, good => Spare(good) < _people.Of(wanted).Cost[good]))
             {
-                if (!usual.Contains(type) && Knows(type) && !plan.NoPlace.Contains(type) && all.All(item => BuildingKinds.RoleOf(item.Type) != BuildingKinds.RoleOf(type)) && !HasAny(type))
+                if (!usual.Contains(type) && Knows(type) && !plan.NoPlace.Contains(type) && !all.Any(item => _people.Alike(type).Contains(item.Type)) && !HasAny(type))
                 {
                     all.Add((Want.Building, type, points + 1));
                 }
@@ -302,8 +302,8 @@ internal sealed class CityPlanner
         return open.Length == 0 ? null : open.Where((type, i) => i == 0 || (_people.Of(type).Home != null ? CanSpare(type) : CanSaveFor(type))).Last();
     }
 
-    /// <summary>The city has a building of the same role, or its site.</summary>
-    private bool HasAny(BuildingType type) => _prospect.Buildings.Any(item => item.Building.Role == BuildingKinds.RoleOf(type));
+    /// <summary>The city has a building for the same work, or its site.</summary>
+    private bool HasAny(BuildingType type) => _prospect.Buildings.Any(item => _people.Alike(type).Contains(item.Building.Type));
 
     private List<Entity> Empty => _empty ??= [.. _prospect.Buildings
         .Where(item => item.Building.Role == Role.Wood && Storage.IsReady(_world, item.Entity) && !_prospect.Camps.Contains(item))
@@ -315,7 +315,7 @@ internal sealed class CityPlanner
     private bool CanSaveFor(BuildingType type) => GoodKinds.All.All(good => _people.Of(type).Cost[good] is var cost
         && (cost == 0 || Spare(good) >= cost
             || (good == Good.Wood ? _prospect.Camps.Any() : _people.Makers(good) is { Count: > 0 } makers
-                && makers.All(type => _prospect.Buildings.Any(item => item.Building.Role == BuildingKinds.RoleOf(type) && Digging.HasLeft(_world, item.Building))))));
+                && makers.All(type => _prospect.Buildings.Any(item => _people.Alike(type).Contains(item.Building.Type) && Digging.HasLeft(_world, item.Building))))));
 
     // The zone below has few years left, so the city needs the next place soon. It is false for all that does not dig.
     private bool IsLow(Building building) => Digging.Under(_world, building) is (_, { IsLow: true });

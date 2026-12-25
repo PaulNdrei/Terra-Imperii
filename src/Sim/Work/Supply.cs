@@ -51,7 +51,7 @@ public static class Supply
     };
 
     /// <summary>It is a step between the field and the meal of these people.</summary>
-    public static bool MakesFood(World world, int city, BuildingType type) => Culture.PeopleOf(world, city).FoodChain.Contains(BuildingKinds.RoleOf(type));
+    public static bool MakesFood(World world, int city, BuildingType type) => Culture.PeopleOf(world, city).MakesFood(type);
 
     /// <summary>The city can use more work in this workplace. A field sleeps in winter, but ripe grain still waits there.</summary>
     public static bool IsNeeded(World world, Entity workplace)

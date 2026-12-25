@@ -81,7 +81,7 @@ public static class AchievementKinds
         new(Achievement.Master, Branch.Crafts, world => new(BestLevel(world) / 10, MasterLevel / 10)),
         new(Achievement.BrickHomes, Branch.Crafts, world => new(BrickHomes(world), 5)) { Building = BuildingType.BrickHouse },
         new(Achievement.CityOfBrick, Branch.Crafts, world =>
-            new(BrickHomes(world), Math.Max(SmallestCityOfBrick, OtherHomes(world) + BrickHomes(world)))) { Names = [Role.Home], Building = BuildingType.BrickHouse },
+            new(BrickHomes(world), Math.Max(SmallestCityOfBrick, SimplerHomes(world) + BrickHomes(world)))) { Names = [Role.Home], Building = BuildingType.BrickHouse },
     ];
 
     /// <summary>The achievements of a branch that this city can get, the easy ones first.</summary>
@@ -114,9 +114,9 @@ public static class AchievementKinds
     private static int Count(World world, Func<Building, bool> isWanted) =>
         Ours<Building>(world).Count(item => isWanted(item.Component) && Storage.IsReady(world, item.Entity));
 
-    // Each other home counts until it is gone. An order to demolish it is not enough, because the player can take that back.
-    private static int OtherHomes(World world) =>
-        Ours<Building>(world).Count(item => item.Component is { Role: Role.Home, Type: not BuildingType.BrickHouse } && !world.Has<Site>(item.Entity));
+    // Each simpler home counts until it is gone. An order to demolish it is not enough, because the player can take that back.
+    private static int SimplerHomes(World world) =>
+        Ours<Building>(world).Count(item => item.Component is { Role: Role.Home, Kind.Stage: var stage } && stage < BuildingKinds.Shared(BuildingType.BrickHouse).Stage && !world.Has<Site>(item.Entity));
 
     // A lesson and a drill are no crafts.
     private static Role[] Crafts(PeopleKind people) =>

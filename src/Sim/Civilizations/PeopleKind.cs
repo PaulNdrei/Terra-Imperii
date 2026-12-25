@@ -80,6 +80,12 @@ public sealed class PeopleKind
     /// </summary>
     public IReadOnlyList<Role> FoodChain { get; private set; }
 
+    // The buildings that do the work of the food chain. A vineyard is a farm too, and it feeds nobody.
+    private readonly HashSet<BuildingType> _food = [];
+
+    /// <summary>It does a step between the field and the meal.</summary>
+    public bool MakesFood(BuildingType type) => _food.Contains(type);
+
     /// <summary>The table of the peoples says it once, because the row of a good names the peoples who grow it.</summary>
     internal void Grow(Good crop)
     {
@@ -135,8 +141,13 @@ public sealed class PeopleKind
     private static bool Makes(BuildingKind kind, Good good) => kind.Recipe?.Out == good || kind.Gathers == good;
 
     // The best food that these people make from the field on. Bread is no help when nobody grows its grain.
-    private List<Role> BestChain() => GoodKinds.Foods.Select(food => Chain(food).Select(BuildingKinds.RoleOf).Distinct().ToList())
-        .FirstOrDefault(chain => chain.Contains(Role.Farm)) ?? [];
+    private List<Role> BestChain()
+    {
+        var chain = GoodKinds.Foods.Select(Chain).FirstOrDefault(chain => chain.Any(type => BuildingKinds.RoleOf(type) == Role.Farm)) ?? [];
+        _food.Clear();
+        _food.UnionWith(chain.SelectMany(Alike));
+        return [.. chain.Select(BuildingKinds.RoleOf).Distinct()];
+    }
 
     private List<BuildingType> Chain(Good good)
     {

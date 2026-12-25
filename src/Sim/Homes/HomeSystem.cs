@@ -15,9 +15,6 @@ public sealed class HomeSystem(Ways ways) : ISystem
     private const int Interval = 100;
     private const int LookAround = 600;
 
-    /// <summary>A temple or a market serves the homes in this distance, in metres.</summary>
-    public const int ServiceMetres = 100;
-
     private readonly Springs _springs = new(ways);
 
     public void Tick(World world)

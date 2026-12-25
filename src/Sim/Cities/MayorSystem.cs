@@ -181,7 +181,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                     && Farms.Suggest(world, place, FieldCells, city: city, asKnown: true) is { Count: >= LeastField } field && field.All(IsFree)
                     && Farms.Check(world, place, field, city, true) == Refusal.None)
                 {
-                    if (Found(place, new PlaceFarm(place.Column, place.Row, place.Turn, field)))
+                    if (Found(place, new PlaceFarm(place.Column, place.Row, place.Turn, field, place.Type)))
                     {
                         return true;
                     }

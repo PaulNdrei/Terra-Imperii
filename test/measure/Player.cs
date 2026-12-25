@@ -118,7 +118,7 @@ internal sealed class Player(bool isGood)
             return false;
         }
         OrderSystem.Give(world, type == BuildingType.Farm
-            ? new PlaceFarm(place.Column, place.Row, place.Turn, Farms.Suggest(world, place, FieldCells))
+            ? new PlaceFarm(place.Column, place.Row, place.Turn, Farms.Suggest(world, place, FieldCells), place.Type)
             : new PlaceBuilding(type, place.Column, place.Row, place.Turn));
         return type != BuildingType.Farm || Farms.Suggest(world, place, FieldCells).Count >= LeastField;
     }

@@ -27,6 +27,7 @@ internal sealed partial class StoneGuide : Node3D
     private readonly WayArrow _arrow = new();
     private readonly Label _words = Style.Text("", Style.Body);
     private readonly SlotButton _go;
+    private HashSet<Cell> _shining = [];
     private Node3D? _ground;
     private bool _wasOn;
 
@@ -70,9 +71,12 @@ internal sealed partial class StoneGuide : Node3D
         _words.Text = _play.Texts[_play.Ground.IsLooking ? "stone.looking" : Vision.Of(_play.World).IsMapKnown ? "stone.none" : "stone.unknown"];
         if (place is not null)
         {
-            var way = new Vector2(place.Middle.X / 1000f, place.Middle.Z / 1000f) - _play.Camera.Target;
-            _arrow.Visible = way.Length() >= 25;
-            _words.Text = way.Length() < 25 ? _play.Texts["stone.here"] : _play.Texts["stone.far", Mathf.RoundToInt(way.Length() / 10) * 10];
+            var middle = _play.Camera.Target;
+            var way = new Vector2(place.Middle.X / 1000f, place.Middle.Z / 1000f) - middle;
+            // Another zone can be nearer to the city than the one that the player looks at.
+            var isHere = way.Length() < 25 || _shining.Contains(Cell.Of(new((int)(middle.X * 1000), (int)(middle.Y * 1000))));
+            _arrow.Visible = !isHere;
+            _words.Text = isHere ? _play.Texts["stone.here"] : _play.Texts["stone.far", Mathf.RoundToInt(way.Length() / 10) * 10];
             var right = GetViewport().GetCamera3D().GlobalBasis.X;
             _arrow.Turn = way.Angle() - new Vector2(right.X, right.Z).Angle();
         }
@@ -87,6 +91,7 @@ internal sealed partial class StoneGuide : Node3D
         _ground = new Node3D();
         AddChild(_ground);
         var cells = _play.Ground.Shining();
+        _shining = [.. cells.Select(cell => cell.Cell)];
         for (var i = 0; i < Bands.Length; i++)
         {
             var (least, color, weight) = Bands[i];

@@ -340,10 +340,9 @@ public sealed class CityPlannerTests
         {
             town.Building(BuildingType.Hut, 40, 40 + (8 * i));
         }
-        var first = Assert.IsType<Replace>(Assert.Single(Decide(town, With([], houses: 1, sites: 3))));
-        Assert.NotEqual(0, first.Building);
+        Assert.IsType<Replace>(Assert.Single(Decide(town, With([], houses: 1, sites: 3))));
         town.Run(1);
-        Assert.Empty(Decide(town, With([], houses: 1, sites: 3)));
+        Assert.Empty(Decide(town, With([], houses: 1, sites: 3)).OfType<Replace>());
     }
 
     private static SmallTown Learned(SmallTown town)

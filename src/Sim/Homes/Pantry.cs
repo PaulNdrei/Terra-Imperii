@@ -20,6 +20,9 @@ public static class Pantry
     /// <summary>In winter, a home without wood calls louder than the oldest site: a wall can wait, and a cold child cannot.</summary>
     private const int ColdHome = 3_000;
 
+    /// <summary>From this number on, <see cref="Hurry"/> means that somebody is hungry or cold soon.</summary>
+    internal const int Hungry = 600;
+
     /// <summary>The most units that a home keeps: food for one day, and wood from autumn to the end of winter.</summary>
     internal static int Limit(Household household, Good good, long now) => GoodKinds.Of(good).Home switch
     {
@@ -53,7 +56,7 @@ public static class Pantry
         {
             meals += held[food];
         }
-        return meals < household.People ? 600 : 0;
+        return meals < household.People ? Hungry : 0;
     }
 
     /// <summary>The own home, if it has room for these goods.</summary>

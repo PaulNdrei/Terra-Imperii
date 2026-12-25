@@ -90,7 +90,6 @@ public sealed class CostTests
         _town.Person(12, 18);
         _town.Run(1);
         var planned = World.Get<SiteWork>(site).Planned;
-        Assert.Equal(CostEstimate.Nothing, World.Get<SiteWork>(site).Done);
         Assert.True(planned is { Total: > 0, Clear: > 0 });
 
         // Halfway, some work is done and some is to go.

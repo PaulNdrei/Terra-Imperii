@@ -63,7 +63,7 @@ public static class CostEstimates
     {
         var ground = plan.Cells().Concat(cells ?? []).ToHashSet();
         var trees = world.All<Tree>().Where(item => ground.Contains(Cell.Of(world.Get<Position>(item.Entity)))).Select(item => item.Component);
-        return new Search(world, ways, city, int.MaxValue).Of(plan.Entrance, plan.Kind.Cost, plan.Kind.Work, trees);
+        return new Search(world, ways, city, default).Of(plan.Entrance, plan.Kind.Cost, plan.Kind.Work, trees);
     }
 
     /// <summary>The work that a site still needs.</summary>
@@ -73,15 +73,15 @@ public static class CostEstimates
         var done = world.TryGet<WorkDone>(site, out var work) ? work.Amount : 0;
         var trees = world.All<Felling>().Where(item => item.Component.Site == site.Id && world.Has<Tree>(item.Entity)).Select(item => world.Get<Tree>(item.Entity));
         var missing = building.Kind.Cost.Minus(world.Get<Stock>(site).Held);
-        return new Search(world, ways, Ownership.Of(world, site), site.Id).Of(building.Entrance, missing, building.Kind.Work - done, trees);
+        return new Search(world, ways, Ownership.Of(world, site), site).Of(building.Entrance, missing, building.Kind.Work - done, trees);
     }
 
     /// <summary>One question about one city.</summary>
     /// <param name="world">The world.</param>
     /// <param name="ways">The ways of the people.</param>
     /// <param name="city">The city that builds.</param>
-    /// <param name="before">The sites with a lower number are older, so they get their goods first.</param>
-    private sealed class Search(World world, Ways ways, int city, int before)
+    /// <param name="site">The site, or <c>default</c> for a plan.</param>
+    private sealed class Search(World world, Ways ways, int city, Entity site)
     {
         public CostEstimate Of(Cell entrance, Amounts goods, int work, IEnumerable<Tree> trees)
         {
@@ -172,7 +172,7 @@ public static class CostEstimates
         // Older sites take their goods first, and before the winter the homes take their logs too.
         private int Promised(Good good)
         {
-            var units = Ownership.All<Site>(world, city).Sum(item => item.Entity.Id < before ? Math.Max(0, Storage.Room(world, item.Entity, good)) : 0);
+            var units = Ownership.All<Site>(world, city).Sum(item => SiteOrder.IsBefore(world, item.Entity, site) ? Math.Max(0, Storage.Room(world, item.Entity, good)) : 0);
             return units + (GoodKinds.Of(good).Home == HomeUse.Winter ? Pantry.WinterWishes(world, city) : 0);
         }
 

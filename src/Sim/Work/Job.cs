@@ -33,6 +33,9 @@ public enum ErrandKind : byte
     /// <summary>Bring an empty cart home. The target is its building.</summary>
     Park,
 
+    /// <summary>Go to a grave and stand there for a moment.</summary>
+    Mourn,
+
     // For the body, and not for the work.
 
     /// <summary>Take food at one place and eat it.</summary>

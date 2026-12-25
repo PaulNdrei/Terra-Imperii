@@ -217,7 +217,7 @@ public sealed class MayorSightTests
             town.Building(BuildingType.Store, 14, 50);
             town.Building(BuildingType.Store, 88, 50, 0, (Good.Wood, 60), (Good.Tool, 9), (Good.Bread, 60)).For(town, city);
             town.Building(BuildingType.Well, 94, 50).For(town, city);
-            town.Building(BuildingType.Farm, 78, 40).For(town, city);
+            town.Farm(78, 40, 40).For(town, city);
             for (var i = 0; i < 3; i++)
             {
                 var person = town.Settler(88 + i, 58).For(town, city);

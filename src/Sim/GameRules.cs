@@ -10,6 +10,7 @@ using Terra.Sim.Herding;
 using Terra.Sim.History;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
@@ -38,7 +39,7 @@ public static class GameRules
         [
             new MapSystem(ways), .. hasKnowledge ? [new KnowledgeSystem()] : Array.Empty<ISystem>(), new HardTimesSystem(), new MayorSystem(ways, leaders), new DiplomacySystem(ways), new RelationDiary(),
             new OrderSystem(ways), new WaterSystem(), new HireSystem(ways),
-            new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new TravellerSystem(ways), new HomeSystem(ways), new MoodSystem(), new NoticeSystem(ways),
+            new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new TravellerSystem(ways), new HomeSystem(ways), new MoodSystem(), new NoticeSystem(ways), new GraveSystem(ways),
             new FightSystem(ways), new PlanSystem(ways), new ActionSystem(ways), new CombatSystem(ways), new TransportSystem(ways), new FlockSystem(ways), new ForestSystem(),
             new AchievementSystem(), new HistorySystem(), new SightSystem(), new TrailSystem(ways),
             new WaySystem(ways),

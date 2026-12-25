@@ -111,6 +111,9 @@ The rules exist, but no screen offers them yet. [A]
 - The stalls show the bread, grain, flour, tools and water that the city has. It is only a picture: no good leaves a store. The cloth and the pots are always there. [A]
 - A very unhappy family leaves the city after a day and a half. It stays if the mood becomes bearable before that. The game always shows the reasons. [A]
 - New families come only to a city with free beds, food, a good mood and about two logs for each home. So hunger and cold have a price. [A]
+- Each person has the story of a life in a few lines: the birth, the work, the wedding, the children and the losses. Each line comes from a real event. A person keeps ten lines at most, so a save stays small. The first people have no birth in their story, because nobody saw it. [A]
+- The player can choose to remember a person. Then calm news tells what happens to this person and to the family. The news never blinks and has no sound of its own. [A]
+- A death says the name and what the person did. The family walks to a grave outside the houses. The first visitor lays the stone, and the grave stays for ever. Nobody can build on it. Each people has its own form of a grave. [A]
 - The sign of the people shows these four conditions, and each one with its repair. The page of the city adds the conditions of a birth. No text says that all is well while no family can come. [A]
 - When two beds stay free for a season and nobody comes, a traveller stops at the store, says what is missing, and goes on. The next one comes two seasons later at the earliest. Nobody can command or hurt a traveller. [A]
 - Slavery exists as a historical social status. It brings unrest and the risk of revolt, and a society can end it. [A]
@@ -261,6 +264,8 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - The mayor plans: it gives points to each wish, looks some days ahead, and saves its goods for the wish on top. Its homes stand in rows near the wells, and roads grow where people walk. [A]
 - A game chooses the skill of its neighbor: easy, normal, hard or very hard. The skill says only how well it plans: how often it thinks, how far it looks ahead, how much it forgets and how much it builds at once. No skill gets goods for free, knows a secret or attacks more. Normal is the first choice. [A, from the wish of the person for a good intelligence]
 - The character also changes what a neighbor builds first. A proud one wants its temple early, an open one its market, a greedy one its stores and its quarry, and a careful one its fields. It is a surprise, and the player can choose the clearest trait behind "More". [A]
+- On thin soil, the mayor plants more fields: he counts the people that the soil feeds. He stops at two times the usual farms, because more fields take too many hands. [A] (#287)
+- A neighbor never starts where the land around it cannot feed a small town. A land with no such place has no neighbor. [A] (#287)
 - A mark on the ground under the pointer, and a band in the panel, show whose a thing is. No flag is as large as a house. A few banners hang where a real city had them, also in our own city. [P] The mark has the color of that city, and red is only for an enemy. The pennants of today go away. [A] (#360)
 - The screen counts only our city. A click on a thing of another city shows a panel with no orders. [A]
 - The neighbor wears blue and green, and each of its buildings has a blue pennant. [A]
@@ -369,7 +374,9 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - Agents compose the music as code and render it with software. Each civilization has its own style and instruments. [P]
 - The world, the buildings and the units have sound. Horns or trumpets of the civilization announce events. [P]
 - The pieces come in a changing order, never the same one two times in a row, with some minutes of silence between them. [P] (#310)
-- The music goes down under an announcement and comes back. [P] (#310) An announcement in the tempo of the music is a wish for later. [P] (#365)
+- All pieces play once before one comes again. The silence is 10 to 20 seconds, and two to three minutes after each second piece. The evening piece prefers the evening, and the morning piece the morning. [A]
+- The theme opens the start menu. A load or a new city of the same people does not begin the music again. A silence ends when the player goes to the start menu or turns the music on. [A]
+- The music goes down under an announcement and comes back. [P] (#310) Under a fanfare it is almost silent, and under a horn about half as loud. A softer call lowers it less. [A] An announcement in the tempo of the music is a wish for later. [P] (#365)
 - The pieces should be longer, and there should be more of them. [P] (#364)
 
 ## Multiplayer
@@ -390,7 +397,7 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 
 - The player can save, export and import each game. [P]
 - Before version 1, a new version of the game does not need to open older saves. Nobody plays yet. [P] It still says so in plain words and never breaks. [A]
-- A city from before the neighbor stays without one. The player built it with no borders in mind, and a new neighbor could stand on its fields. A new game has a neighbor. [A]
+- A city from before the neighbor stays without one. The player built it with no borders in mind, and a new neighbor could stand on its fields. A new game has a neighbor, when the land has a good place for one. [A]
 - Achievements exist inside a game (by branch: power, war, welfare and others) and for the whole profile. Both can be exported. [P]
 - Today there are three branches: welfare, families and crafts. A new branch comes with its part of the game, so the page never shows an empty branch. [A]
 - Each achievement is a count with a goal that stays possible for ever, so a mistake never closes a branch. The page always says what is missing, and no text asks the player to hurry. [A]

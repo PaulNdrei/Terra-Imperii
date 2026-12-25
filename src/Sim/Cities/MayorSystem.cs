@@ -60,7 +60,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
         }
     }
 
-    // The first two versions. New ones are measured against them, so what they do never changes.
+    // The first three versions. New ones are measured against them, so what they do never changes.
     private sealed class Town(World world, int city, Mayor mayor, Cell middle, Territory territory, Woods woods)
     {
         private readonly IReadOnlyList<(Entity Entity, Building Building)> _buildings = Ownership.All<Building>(world, city);
@@ -76,13 +76,16 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
             var beds = _buildings.Sum(item => HomeKinds.Of(item.Building.Type)?.Beds ?? 0);
             var isCold = Clock.SeasonOf(world.Now) != Season.Spring && Supply.Spare(world, city, Good.Wood) < Supply.Usual(world, city, Good.Wood) * mayor.LittleWood / 100;
             var isBusy = _buildings.Any(item => !Storage.IsReady(world, item.Entity));
+            // Water makes a dry field feed more people, so it comes before another field. The old rows do not know this.
+            var countsSoil = mayor.SoilPerPerson > 0;
             // Each step is true when it gave an order. A city without wood dies, so a camp never waits for another site.
             _ = ((live == 0 || (isCold && live < 1 + (people / mayor.PeoplePerCamp)) || (!isBusy && live < 2 && Market.Sells(world, city, Good.Wood))) && Camp())
                 || isBusy
                 || (empty.Building != null && Order(new Demolish(empty.Entity.Id)))
                 || (Has(BuildingType.Well) == 0 && Build(BuildingType.Well, 4))
-                || (Has(BuildingType.Farm) < 1 + (people / mayor.PeoplePerFarm) + (Market.Sells(world, city, [.. GoodKinds.Foods]) ? 1 : 0) && Farm())
-                || (mayor.DigsCanals && _surveyor.Canal(IsFree) is { } canal && Order(new PlaceCanal(canal)))
+                || (countsSoil && mayor.DigsCanals && Canal())
+                || (NeedsFarm(people) && Farm())
+                || (!countsSoil && mayor.DigsCanals && Canal())
                 || (Has(BuildingType.Quarry) == 0 && Quarry())
                 || Kitchen(people)
                 || (Has(BuildingType.Store) < 1 + (people / mayor.PeoplePerStore) && Build(BuildingType.Store, 8))
@@ -134,6 +137,16 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
             }
             return false;
         }
+
+        private bool NeedsFarm(int people)
+        {
+            var more = Market.Sells(world, city, [.. GoodKinds.Foods]) ? 1 : 0;
+            var usual = 1 + (people / mayor.PeoplePerFarm) + more;
+            return Has(BuildingType.Farm) < usual || (mayor.SoilPerPerson > 0 && Has(BuildingType.Farm) < Soil.MostFarms * usual
+                && _buildings.Sum(item => Soil.Feeds(world, mayor, item.Entity)) <= people + (more * mayor.PeoplePerFarm));
+        }
+
+        private bool Canal() => _surveyor.Canal(IsFree) is { } canal && Order(new PlaceCanal(canal));
 
         private bool Farm()
         {

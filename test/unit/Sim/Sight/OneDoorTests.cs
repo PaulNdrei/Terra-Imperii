@@ -12,7 +12,7 @@ public sealed partial class OneDoorTests
     // What the computer cities decide, feel and send.
     private static readonly string[] Mind =
     [
-        "Cities/MayorAnswers.cs", "Cities/MayorSystem.cs", "Cities/Surveyor.cs", "Cities/Planning/CityPlanner.cs", "Cities/Planning/Paving.cs", "Cities/Planning/Places.cs", "Cities/Planning/Prospect.cs",
+        "Cities/MayorAnswers.cs", "Cities/MayorSystem.cs", "Cities/Soil.cs", "Cities/Surveyor.cs", "Cities/Planning/CityPlanner.cs", "Cities/Planning/Paving.cs", "Cities/Planning/Places.cs", "Cities/Planning/Prospect.cs",
         "Diplomacy/Amends.cs", "Diplomacy/DiplomacySystem.cs", "Diplomacy/Grievance.cs", "Diplomacy/JourneySteps.cs", "Diplomacy/LandWatch.cs",
         "Diplomacy/Market.cs", "Diplomacy/Messages.cs", "Diplomacy/Outcomes.cs", "Diplomacy/Scouts.cs", "Diplomacy/Topics.cs", "Diplomacy/War.cs",
     ];
@@ -31,6 +31,7 @@ public sealed partial class OneDoorTests
         ("Cities/Surveyor.cs", "CanalRoute.ToDryFields(world, city, isFree).FirstOrDefault(IsPossible)", "The order failed, so the mayor heard of the thing."),
         ("Cities/Planning/Paving.cs", "BuildingType.Road, cell.C, cell.R, 0, city), city) == Refusal.None", "A player also hears why an order fails."),
         ("Cities/Planning/Prospect.cs", "Pantry.FoodDays(world, Ahead - People, city)", "It is the own food. The first number is the people who will come."),
+        ("Cities/Soil.cs", "world.TryGet<Field>(farm, out var field)", "The mayor counts the soil of the own farms."),
         ("Diplomacy/Amends.cs", "Grievances.BuildingOf(world, item.Grievance) != null", "It is for the page of the player, who knows the own buildings."),
         ("Diplomacy/Grievance.cs", "Ownership.All<Building>(world, wrong.Offender)", "It is the truth itself. Each caller has its own line here."),
         ("Diplomacy/Grievance.cs", "isAtHome ? Believes(world, wrong) : BuildingOf(world, wrong)", "At our door, the messenger hears the truth."),

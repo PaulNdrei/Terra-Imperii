@@ -55,6 +55,13 @@ public sealed class Mayor(string name)
 
     /// <summary>It digs a canal to a field that is too dry.</summary>
     public bool DigsCanals { get; init; }
+
+    /// <summary>
+    /// The soil that feeds one person: the sum of the fertility of the cells, each with its usual water. A field that feeds
+    /// fewer people than <see cref="PeoplePerFarm"/> counts only for those. Good soil never counts for more, because the
+    /// farmers have no time for more. With 0, the mayor counts the farms and does not look at their soil.
+    /// </summary>
+    public int SoilPerPerson { get; init; }
 }
 
 /// <summary>All versions of the intelligence. The old ones stay, so that a new one can play against them.</summary>
@@ -65,7 +72,8 @@ public static class Mayors
     [
         new("mayor-1"),
         new("mayor-2") { DigsCanals = true },
-        new("mayor-3-easy")
+        new("mayor-3") { DigsCanals = true, SoilPerPerson = 130 },
+        new("mayor-4-easy")
         {
             Interval = 1_800,
             MostBeds = 70,
@@ -73,7 +81,7 @@ public static class Mayors
             SpareBeds = 4,
             Plans = new() { Wishes = PlanTable.Simple, Forgets = 50, BetterHomesFrom = 4 },
         },
-        new("mayor-3-normal")
+        new("mayor-4-normal")
         {
             Interval = 1_200,
             MostBeds = 70,
@@ -81,7 +89,7 @@ public static class Mayors
             SpareBeds = 5,
             Plans = new() { Wishes = PlanTable.Simple, DaysAhead = 1, Forgets = 38, RoadFrom = 500, BetterHomesFrom = 3 },
         },
-        new("mayor-3-hard")
+        new("mayor-4-hard")
         {
             Interval = 550,
             MostBeds = 70,
@@ -89,7 +97,7 @@ public static class Mayors
             SpareBeds = 6,
             Plans = new() { Wishes = PlanTable.Usual, DaysAhead = 2, Forgets = 12, RoadFrom = 350, BetterHomesFrom = 2 },
         },
-        new("mayor-3-very-hard")
+        new("mayor-4-very-hard")
         {
             Interval = 100,
             MostBeds = 70,

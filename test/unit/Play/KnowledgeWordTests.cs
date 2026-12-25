@@ -218,6 +218,47 @@ public sealed class KnowledgeWordTests
     [Fact]
     public void The_goal_of_the_school_waits_for_the_wood_of_the_first_winter()
     {
+        var school = BuildTheGoalsBeforeTheSchool();
+        var goals = new GoalList();
+        goals.Update(_town.World);
+        Assert.Equal((-1, false), (goals.Current, goals.IsOver));
+        _town.WaitUntil(Calendar.TicksPerDay);
+        AddFamily();
+        goals.Update(_town.World);
+        Assert.True(Goals.IsWood(_town.World, goals.Current));
+        _town.Building(BuildingType.Store, 50, 50, 0, (Good.Wood, 9));
+        goals.Update(_town.World);
+        Assert.Equal(school, goals.Current);
+    }
+
+    // In the winter it is too late for the goal of the wood, but a city that is cold needs its logs more than a school.
+    [Fact]
+    public void The_goal_of_the_school_waits_while_the_first_winter_has_no_wood()
+    {
+        var (goals, school) = InFirstWinter();
+        goals.Update(_town.World);
+        Assert.Equal((-1, false), (goals.Current, goals.IsOver));
+
+        // With enough wood it comes, and it stays when the homes burn that wood.
+        var store = _town.Building(BuildingType.Store, 50, 50, 0, (Good.Wood, 9));
+        goals.Update(_town.World);
+        Assert.Equal(school, goals.Current);
+        _town.World.Set(store, new Stock(default));
+        goals.Update(_town.World);
+        Assert.Equal(school, goals.Current);
+    }
+
+    [Fact]
+    public void The_goal_of_the_school_comes_after_the_first_winter_also_without_wood()
+    {
+        var (goals, school) = InFirstWinter();
+        _town.WaitUntil(Calendar.TicksPerYear);
+        goals.Update(_town.World);
+        Assert.Equal(school, goals.Current);
+    }
+
+    private int BuildTheGoalsBeforeTheSchool()
+    {
         _town.Run(1);
         var steps = Goals.Steps(_town.World);
         var school = steps.ToList().FindIndex(step => step.Name == "School");
@@ -228,16 +269,19 @@ public sealed class KnowledgeWordTests
                 _town.Building(steps[i].Types[0], 5 + (i * 7), 20 + (copy * 8));
             }
         }
-        var goals = new GoalList();
-        goals.Update(_town.World);
-        Assert.Equal((-1, false), (goals.Current, goals.IsOver));
-        _town.WaitUntil(Calendar.TicksPerDay);
+        return school;
+    }
+
+    private void AddFamily() =>
         _town.World.Set(_town.World.All<Building>().First(item => item.Component.Type == BuildingType.Hut).Entity, new Sim.Homes.Household(2, false, 10, false, false));
-        goals.Update(_town.World);
-        Assert.True(Goals.IsWood(_town.World, goals.Current));
-        _town.Building(BuildingType.Store, 50, 50, 0, (Good.Wood, 9));
-        goals.Update(_town.World);
-        Assert.Equal(school, goals.Current);
+
+    // Each goal before the wood is done, and one home needs logs.
+    private (GoalList Goals, int School) InFirstWinter()
+    {
+        var school = BuildTheGoalsBeforeTheSchool();
+        _town.WaitUntil(3 * Calendar.TicksPerDay);
+        AddFamily();
+        return (new(), school);
     }
 
     [Fact]

@@ -220,6 +220,10 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
         if (RelationWords.IsOnThePage(notice))
         {
             IsRelationOpen = true;
+            if (RelationWords.IsAboutDeals(notice))
+            {
+                OpenDeals();
+            }
             return;
         }
         // The grave of a dead person is nothing to see before the family laid the stone.

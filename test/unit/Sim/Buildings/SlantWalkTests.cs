@@ -2,6 +2,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Work;
 using Terra.Sim.Core;
+using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Xunit;
 
@@ -10,6 +11,33 @@ namespace Terra.Sim.Tests.Buildings;
 // Many people around slanted walls. Each of these once left somebody at a wall until the thirst came.
 public sealed partial class SlantTests
 {
+    // The cells at the wall are closed for the search. The player can lead somebody there, and never from there onto a cliff.
+    [Fact]
+    public void Nobody_steps_from_a_slanted_wall_onto_a_cliff()
+    {
+        var hut = At(BuildingType.Hut, new(61_000, 61_000), 45);
+        var edge = hut.Bounds.Column + hut.Bounds.Columns;
+        var town = new SmallTown(height: (c, _) => 5_000 + (Math.Max(0, c - edge) * 6_000));
+        Found(town, hut);
+        var ways = new Ways();
+        var isTested = false;
+        foreach (var cell in hut.Cells().Where(cell => cell.C == edge - 1))
+        {
+            var cliff = cell with { C = edge };
+            Assert.Equal((0, 0), (ways.Cost(town.World, cell), ways.Cost(town.World, cliff)));
+            Assert.False(ways.IsOpenToWalls(town.World, cell, cliff, false), $"{cell}");
+            Assert.True(ways.IsOpenToWalls(town.World, cell, cell, false));
+            isTested = true;
+        }
+        Assert.True(isTested);
+
+        // Somebody at the wall is a goal for a soldier, and somebody on the cliff is none.
+        var at = Cell.Of(hut.Walls.Out(-hut.Walls.HalfWide - 300, 0));
+        Assert.False(ways.CanReach(town.World, new(10, 10), at));
+        Assert.True(ways.CanComeTo(town.World, new(10, 10), at));
+        Assert.False(ways.CanComeTo(town.World, new(10, 10), new(edge + 3, 30)));
+    }
+
     // Each person has an own place in a cell, and some of these places are too near to a wall that leans only a little.
     [Fact]
     public void Everybody_comes_around_a_slanted_building()

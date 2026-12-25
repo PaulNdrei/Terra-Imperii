@@ -31,10 +31,20 @@ public sealed partial class Ways
     {
         Refresh(world);
         var (here, there) = (_map.Index(from), _map.Index(to));
-        return (_map.IsSoft(here) || _map.IsSoft(there)) && (_map.IsSoft(here) || _map[here] > 0) && (_map.IsSoft(there) || _map[there] > 0)
-            ? true
-            : IsOpen(world, from, to, swims);
+        if (_map.IsSoft(here))
+        {
+            // Everybody can leave closed ground, but this cell is no closed ground: from here, a cliff stays closed.
+            return _map.IsSoft(there) || _map[there] > 0 || (swims && _map.IsDeep(there));
+        }
+        return (_map.IsSoft(there) && _map[here] > 0) || IsOpen(world, from, to, swims);
     }
+
+    /// <summary>
+    /// The same as <see cref="CanReach"/>, also for somebody who stands in a cell that a slanted wall cuts. The walk ends
+    /// beside that cell.
+    /// </summary>
+    internal bool CanComeTo(World world, Cell from, Cell goal) =>
+        CanReach(world, from, goal) || (EndOf(goal) is var end && end != goal && CanReach(world, from, end));
 
     /// <summary>The place is in a slanted building, and the other one is not.</summary>
     internal bool IsBehindWall(World world, Position from, Position at)

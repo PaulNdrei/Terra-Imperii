@@ -48,7 +48,7 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         {
             var city = Ownership.Of(world, workplace);
             var wanted = _wild.TryGetValue(city, out var known) ? known : _wild[city] = WildNeeds.Of(world, city);
-            return foraging.ForCamp(world, person, workplace, wanted, id => ledger.Claims(id) > 0) is { } source ? Promise(new(ErrandKind.Gather, source.Id)) : null;
+            return foraging.ForCamp(world, person, workplace, wanted, id => ledger.Claims(id) > 0) is { } source ? Gather(city, source) : null;
         }
         if (building.Role == Role.Training)
         {
@@ -153,6 +153,13 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
             }
         }
         return plot == 0 ? null : Promise(new(kind, plot));
+    }
+
+    // This basket fills a part of the shelf, so the next person asks again.
+    private Errand Gather(int city, Entity source)
+    {
+        _wild.Remove(city);
+        return Promise(new(ErrandKind.Gather, source.Id));
     }
 
     private Errand Promise(Errand errand)

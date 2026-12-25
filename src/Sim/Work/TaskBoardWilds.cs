@@ -38,7 +38,7 @@ internal sealed partial class TaskBoard
         {
             return;
         }
-        foreach (var good in WildKinds.Goods.Where(good => GoodKinds.Of(good).Meal != null && _stores.Exists(place => _ledger.Room(place, good) > 0)))
+        foreach (var good in WildNeeds.Of(_world, _city).Where(good => GoodKinds.Of(good).Meal != null))
         {
             Gather(good, door, Foraging.Farthest, 0);
         }

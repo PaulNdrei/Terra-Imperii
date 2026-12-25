@@ -37,7 +37,7 @@ internal static class WildStage
         private readonly Land _land = Placement.TheLand(world);
         private readonly FixedNoise _noise = new(seed);
         private readonly Terrain.Generation.Reach _reach = new(Placement.TheLand(world));
-        private readonly HashSet<Cell> _taken = [];
+        private readonly Dictionary<Cell, bool> _taken = [];
         private readonly Dictionary<(int, int), int> _trees = [];
         private readonly List<(Position At, WildType Type)> _groups = [];
 
@@ -98,7 +98,7 @@ internal static class WildStage
             {
                 for (var c = -around; c <= around; c++)
                 {
-                    _taken.Add(new(cell.C + c, cell.R + r));
+                    _taken[new(cell.C + c, cell.R + r)] = true;
                 }
             }
         }
@@ -194,7 +194,7 @@ internal static class WildStage
         private bool Fits(WildType type, Position at)
         {
             var cell = Cell.Of(at);
-            if (!IsInside(at) || _taken.Contains(cell) || cell.C >= _land.Columns || cell.R >= _land.Rows || !_reach.At(cell.C, cell.R))
+            if (!IsInside(at) || _taken.ContainsKey(cell) || cell.C >= _land.Columns || cell.R >= _land.Rows || !_reach.At(cell.C, cell.R))
             {
                 return false;
             }

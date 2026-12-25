@@ -31,7 +31,6 @@ public sealed partial class LandView : Node3D
     public LandView(SimWorld world)
     {
         _world = world;
-        Watch = new(() => Light());
         _relief = new Relief(world.All<SimLand>()[0].Component);
         _floors = new FloorMap(world, _relief.Land);
         _trees = PlantedTrees.OfWorld(world);
@@ -39,6 +38,7 @@ public sealed partial class LandView : Node3D
         _kinds = new GroundKinds(_relief, look);
         _textures = new LandTextures(_relief, _kinds, look);
         _ditches = new DitchHoles(_relief);
+        Watch = new(() => Light(), new(_relief.HeightAt, -Relief.Border, _relief.MapSize + Relief.Border));
     }
 
     /// <summary>The strength of the winter now, from 0 to 1. Some trees lose their leaves with it.</summary>

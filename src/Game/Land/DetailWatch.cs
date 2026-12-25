@@ -11,10 +11,11 @@ namespace Terra.Game.Land;
 /// than one call of Godot for each group.
 /// </summary>
 /// <param name="light">The direction from the ground to the sun or the moon, and the distance from the camera that has shadows.</param>
-internal sealed partial class DetailWatch(Func<(Vector3 To, float Reach)> light) : Node
+/// <param name="ground">No shadow goes on below it.</param>
+internal sealed partial class DetailWatch(Func<(Vector3 To, float Reach)> light, LowGround ground) : Node
 {
-    // No ground is lower than this many metres below the sea. A shadow on a lower place would be under the ground.
-    private const float Deepest = 5;
+    // A corner of the picture is this much farther away than its middle.
+    private const float Corner = 1.35f;
 
     private static readonly StringName Clock = "change_clock";
     private static readonly StringName NearLook = "near_look";
@@ -23,7 +24,7 @@ internal sealed partial class DetailWatch(Func<(Vector3 To, float Reach)> light)
     private float _reach;
 
     public DetailWatch()
-        : this(() => (Vector3.Up, 0))
+        : this(() => (Vector3.Up, 0), null!)
     {
     }
 
@@ -74,10 +75,11 @@ internal sealed partial class DetailWatch(Func<(Vector3 To, float Reach)> light)
     private ViewSpace SpaceOf(Camera3D camera)
     {
         var (toLight, dark) = light();
-        var ahead = -camera.GlobalBasis.Z;
+        var (ahead, eye) = (-camera.GlobalBasis.Z, camera.GlobalPosition);
+        var low = ground.Near(eye.X, eye.Z, dark * Corner);
         return new(
             [.. camera.GetFrustum().Select(plane => Side(plane.Normal, plane.D))],
-            [Side(ahead, ahead.Dot(camera.GlobalPosition) + dark), Side(Vector3.Down, Deepest)],
+            [Side(ahead, ahead.Dot(eye) + dark), Side(Vector3.Down, -low)],
             new(toLight.X, toLight.Y, toLight.Z));
     }
 

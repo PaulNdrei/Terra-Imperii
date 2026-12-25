@@ -28,7 +28,7 @@ internal static class Match
     {
         var clock = new DecisionClock(first, second);
         var robot = first == null ? new Player(true) : null;
-        ISystem[] systems = [.. GameRules.Systems(KnowledgeRules.IsOn, clock.Leader).Select(clock.Of)];
+        ISystem[] systems = [.. GameRules.Systems(clock.Leader).Select(clock.Of)];
         var world = NewGame.Create(choices with { Number = land, Neighbor = choices.People }, systems);
         var cities = Ownership.Cities(world);
         if (cities.Count < 2)

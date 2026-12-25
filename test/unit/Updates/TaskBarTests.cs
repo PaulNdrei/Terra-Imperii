@@ -64,6 +64,8 @@ public sealed partial class TaskBarTests : IDisposable
             Assert.Equal($"\"{Launcher}\"", TaskBar.ReadWindow(window, TaskBar.CommandKey));
             Assert.Equal($"{Launcher},0", TaskBar.ReadWindow(window, TaskBar.IconKey));
             Assert.Equal("Terra Imperii", TaskBar.ReadWindow(window, TaskBar.NameKey));
+            TaskBar.Forget(window);
+            Assert.Null(TaskBar.ReadWindow(window, TaskBar.CommandKey));
         }
         finally
         {
@@ -81,6 +83,26 @@ public sealed partial class TaskBarTests : IDisposable
         Assert.Equal($"{Launcher},0", Read(pin, "IconLocation"), ignoreCase: true);
         Assert.Equal(TaskBar.Id, TaskBar.ReadFile(pin, TaskBar.IdKey));
         Assert.Equal(0, TaskBar.RepairPins(_root, Path.GetDirectoryName(pin)!));
+    }
+
+    [Fact]
+    public void A_pin_keeps_an_icon_that_the_player_chose()
+    {
+        PutLauncher();
+        var pin = PutPin("Terra Imperii.lnk", Game("0.56.0"));
+        var link = Open(pin);
+        link.GetType().InvokeMember("IconLocation", BindingFlags.SetProperty, null, link, [@"C:\pictures\mine.ico,0"]);
+        link.GetType().InvokeMember("Save", BindingFlags.InvokeMethod, null, link, null);
+        Assert.Equal(1, TaskBar.RepairPins(_root, Path.GetDirectoryName(pin)!));
+        Assert.Equal(@"C:\pictures\mine.ico,0", Read(pin, "IconLocation"));
+    }
+
+    [Fact]
+    public void A_window_that_windows_does_not_know_never_stops_the_game()
+    {
+        PutLauncher();
+        Assert.False(TaskBar.Guide(0x7ffffff0, _root));
+        TaskBar.Forget(0x7ffffff0);
     }
 
     [Fact]

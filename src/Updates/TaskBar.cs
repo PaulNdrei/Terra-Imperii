@@ -53,10 +53,24 @@ public static partial class TaskBar
             Write(OfWindow(window), (CommandKey, $"\"{launcher}\""), (IconKey, $"{launcher},0"), (NameKey, Name), (IdKey, Id));
             return true;
         }
-        catch (Exception error) when (error is COMException or InvalidOperationException)
+        catch (Exception)
         {
-            // A pin must never stop the game.
+            // Windows can refuse this in many ways. A pin must never stop the game or its updates.
             return false;
+        }
+    }
+
+    /// <summary>Windows asks each program to take its words back before the window closes.</summary>
+    [SupportedOSPlatform("windows")]
+    public static void Forget(nint window)
+    {
+        try
+        {
+            Write(OfWindow(window), (CommandKey, null), (IconKey, null), (NameKey, null), (IdKey, null));
+        }
+        catch (Exception)
+        {
+            // The game closes. Nothing depends on it.
         }
     }
 
@@ -94,7 +108,12 @@ public static partial class TaskBar
                 var ours = link.Target;
                 if (ShellLink.IsInVersions(target, root) || ShellLink.IsInVersions(target, Path.GetDirectoryName(ours)!))
                 {
-                    link.Icon = $"{launcher},0";
+                    // The icon of the old program, but never one that the player chose.
+                    if (link.Icon is not { Length: > 0 } icon || icon.StartsWith(',')
+                        || ShellLink.IsInVersions(icon, root) || ShellLink.IsInVersions(icon, Path.GetDirectoryName(ours)!))
+                    {
+                        link.Icon = $"{launcher},0";
+                    }
                     link.Folder = root;
                     link.Save();
                 }
@@ -148,13 +167,13 @@ public static partial class TaskBar
         }
     }
 
-    private static void Write(IPropertyStore store, params ReadOnlySpan<(int Id, string Text)> properties)
+    private static void Write(IPropertyStore store, params ReadOnlySpan<(int Id, string? Text)> properties)
     {
         try
         {
             foreach (var (id, text) in properties)
             {
-                var value = new PropertyValue { Type = TextType, Text = Marshal.StringToCoTaskMemUni(text) };
+                var value = text is null ? default : new PropertyValue { Type = TextType, Text = Marshal.StringToCoTaskMemUni(text) };
                 try
                 {
                     store.SetValue(new PropertyKey(id), value);

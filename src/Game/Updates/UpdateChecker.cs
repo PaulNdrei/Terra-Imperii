@@ -36,6 +36,8 @@ public sealed partial class UpdateChecker : Node
         _ = Task.Run(() => CheckForever(root, _versions, _closing.Token));
     }
 
+    private static nint Window => (nint)DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle);
+
     // An old pin starts the game with no launcher, so its folder can tell the install too.
     private static void GuideTaskBar()
     {
@@ -44,7 +46,7 @@ public sealed partial class UpdateChecker : Node
         {
             return;
         }
-        if (TaskBar.Guide((nint)DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle), install))
+        if (TaskBar.Guide(Window, install))
         {
             GD.Print("TASKBAR a pin opens the launcher");
         }
@@ -76,6 +78,10 @@ public sealed partial class UpdateChecker : Node
         if (!Session.IsChanging)
         {
             _versions?.MarkHealthy(Hud.Version);
+            if (OperatingSystem.IsWindows() && Window != 0)
+            {
+                TaskBar.Forget(Window);
+            }
         }
         _closing.Cancel();
     }

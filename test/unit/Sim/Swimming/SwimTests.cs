@@ -89,7 +89,8 @@ public sealed class SwimTests
     [Fact]
     public void In_winter_the_way_around_must_be_much_longer()
     {
-        var town = WithRiver();
+        // The way around is about 700 metres.
+        var town = new SmallTown(200, (c, r) => c is >= 30 and <= 33 && r is < 178 or > 182 ? Ground.River : Ground.Grass);
         town.WaitUntil((3 * Settlers.Day) + 100);
         Assert.False(Crosses(town, town.Settler(20, 90), 90));
     }
@@ -246,5 +247,24 @@ public sealed class SwimTests
             loaded.Tick();
         }
         Assert.Equal(town.World.StateHash(), loaded.StateHash());
+    }
+
+    [Theory]
+    [InlineData(1_000, true)]
+    [InlineData(600, false)]
+    public void In_winter_only_a_warm_person_chooses_the_water(int warmth, bool swims)
+    {
+        // The way around is about 700 metres.
+        var town = new SmallTown(200, (c, r) => c is >= 30 and <= 33 && r is < 178 or > 182 ? Ground.River : Ground.Grass);
+        town.WaitUntil((3 * Settlers.Day) + 100);
+        var person = town.Settler(24, 6, needs: Needs.Fresh with { Warmth = warmth });
+        town.Order(new Perform(person.Id, Act.WalkTo(SmallTown.At(40, 6))));
+        var swam = false;
+        for (var i = 0; i < 400; i++)
+        {
+            town.Run(1);
+            swam |= IsIn(town, person);
+        }
+        Assert.Equal(swims, swam);
     }
 }

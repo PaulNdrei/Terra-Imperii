@@ -105,4 +105,60 @@ public sealed class WetTests
         Assert.InRange(town.Until(() => WetOf(town, person) is null, 2_400), 1, 1_400);
         Assert.True(town.IsIn(person, home.Id));
     }
+
+    [Fact]
+    public void Clothes_dry_much_slower_in_winter()
+    {
+        long Left(bool isWinter)
+        {
+            var town = WithWater();
+            town.WaitUntil(isWinter ? Winter + 100 : 100);
+            return WetOf(town, Swimmer(town))!.Until - town.World.Now;
+        }
+        Assert.InRange(Left(true), Left(false) * 3 / 2, Left(false) * 5 / 2);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void In_winter_a_soaked_person_goes_to_the_fire_before_the_cold_is_dangerous(bool isSoaked)
+    {
+        var town = WithWater();
+        var home = town.Building(BuildingType.Hut, 30, 30, 0, (Good.Wood, 5));
+        town.WaitUntil(Winter + 100);
+        var person = town.Settler(30, 36, needs: Needs.Fresh with { Warmth = 650 });
+        town.World.Set(person, new Resident(home.Id));
+        if (isSoaked)
+        {
+            town.World.Set(person, new Wet(town.World.Now + 2_400, true));
+        }
+        var goes = false;
+        for (var i = 0; i < 300; i++)
+        {
+            town.Run(1);
+            goes |= town.World.TryGet<Terra.Sim.Work.Errand>(person, out var errand) && errand.Kind == Terra.Sim.Work.ErrandKind.Warm;
+        }
+        Assert.Equal(isSoaked, goes);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_canal_wets_the_legs_but_a_road_over_it_does_not(bool hasRoad)
+    {
+        var town = new SmallTown(64, (c, _) => c < 4 ? Ground.River : Ground.Grass);
+        for (var c = 4; c <= 12; c++)
+        {
+            town.Building(BuildingType.Canal, c, 30);
+        }
+        if (hasRoad)
+        {
+            town.Building(BuildingType.Road, 10, 30);
+        }
+        town.Run(50);
+        var person = town.Puppet(10, 27);
+        town.Do(person, Act.StrideTo(SmallTown.At(10, 33)));
+        Assert.Equal(new Cell(10, 33), Cell.Of(town.World.Get<Position>(person)));
+        Assert.Equal(hasRoad ? null : false, WetOf(town, person)?.IsWhole);
+    }
 }

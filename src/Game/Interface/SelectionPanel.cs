@@ -191,12 +191,15 @@ internal sealed partial class SelectionPanel : MarblePlate
         return row;
     }
 
-    // What it needs, makes and keeps. The tip of a sign has its name, and the recipe of the workshop.
+    // What it needs, makes and keeps. The tip of a sign has its name, and the recipe of a workshop.
     private GoodTable Goods(Entity building)
     {
         var kind = World.Get<Building>(building).Kind;
         var isReady = Storage.IsReady(World, building);
-        var table = new GoodTable(_studio, Wide, sign => new(sign is null ? Texts["goods.makes"] : TopBar.Capital(sign.Name))
+
+        // A site says there how much the city lacks, or what is on the way.
+        string More() => World.Has<Site>(building) ? BuildingWords.State(World, Texts, building.Id) : "";
+        var table = new GoodTable(_studio, Wide, sign => new(sign is null ? Texts["goods.makes"] : TopBar.Capital(sign.Name), More())
         {
             Goods = new(isReady && GoodLines.Recipe(World, Texts, kind) is { } recipe ? [recipe] : []),
         });

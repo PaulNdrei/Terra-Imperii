@@ -51,7 +51,7 @@ internal abstract partial class MenuLayer
 
         var name = Style.Text("", high > RoomForHelp ? Style.Page : Style.Head, Style.Ink, true);
         var about = Style.Sentence("", words, Style.Lead);
-        about.CustomMinimumSize = new(words, 2 * AboutLine);
+        var size = Style.Text("", Style.Body);
         var facts = new LandFacts(Texts, words);
         var other = Choice("menu.other-map", () => number.Text = $"{Other(MapOf(number.Text))}", Style.Name);
         var ofNumber = Style.Row(12, Middle(Style.Text(Texts["menu.map"], Style.Lead)), number, other);
@@ -86,6 +86,9 @@ internal abstract partial class MenuLayer
             cards.ForEach(card => card.IsChosen = card.Place == setup[GameSetup.Place]);
             name.Text = Texts[$"place.{setup[GameSetup.Place]}"];
             Style.Say(about, Texts[$"place.{setup[GameSetup.Place]}.help"], words);
+            // The number of a new land needs its own room below, so its sentence is short.
+            about.CustomMinimumSize = new(about.CustomMinimumSize.X, (isNew ? 1 : 2) * AboutLine);
+            size.Text = LandSize.Of(setup[GameSetup.Place]).Say(Texts);
             Style.Say(help, Texts[isNew ? "menu.new.help" : "place.sources"], words);
             ofNumber.Visible = isNew;
 
@@ -139,7 +142,7 @@ internal abstract partial class MenuLayer
             Style.Wide,
             Style.Column(Style.Near, lands, BackLink()),
             map,
-            Style.Column(Style.Near, name, about, facts, ofNumber, choices, begin));
+            Style.Column(Style.Near, name, Style.Column(2, about, size), facts, ofNumber, choices, begin));
         parts.CustomMinimumSize = new(0, high);
         map.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
         Page(Texts[NewWords.Title], parts);

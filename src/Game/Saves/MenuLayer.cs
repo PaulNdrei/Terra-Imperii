@@ -60,6 +60,8 @@ internal abstract partial class MenuLayer : CanvasLayer
         _all.AddChild(Style.Quiet(_middle));
         _all.Resized += Fit;
         _middle.MinimumSizeChanged += Fit;
+        Picture.ScreenSwitched += ShowSwitch;
+        TreeExiting += () => Picture.ScreenSwitched -= ShowSwitch;
         var place = Style.Quiet(new CenterContainer());
         place.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
         (place.OffsetTop, place.OffsetBottom) = (-106, -66);

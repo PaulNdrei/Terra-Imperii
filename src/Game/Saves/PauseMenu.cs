@@ -105,7 +105,7 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
     // reads it.
     public override void _Input(InputEvent @event)
     {
-        if (IsOpen && _deaf > 0 && @event is (InputEventKey { Pressed: true } or InputEventMouseButton { Pressed: true }))
+        if (IsOpen && _deaf > 0 && !(@event is InputEventKey key && Keyboard.IsScreen(key)) && @event is (InputEventKey { Pressed: true } or InputEventMouseButton { Pressed: true }))
         {
             GetViewport().SetInputAsHandled();
             return;

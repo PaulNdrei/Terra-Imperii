@@ -54,6 +54,7 @@ internal sealed partial class Passage : Node
     public override void _Ready()
     {
         _current = this;
+        Shell.Picture.Open();
         ProcessMode = ProcessModeEnum.Always;
         GetTree().AutoAcceptQuit = false;
         if (Film.Of() is { } film)

@@ -23,3 +23,5 @@ click menu.new
 wait 1
 expect option:neighbors=3
 expect option:neighbor3=Egypt
+# The map must be ready first. A game that ends while another thread draws the land can crash.
+wait 6

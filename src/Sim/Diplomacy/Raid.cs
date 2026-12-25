@@ -68,13 +68,15 @@ public static class Raids
     /// <summary>
     /// The city has weapons and people, and is not afraid. Only the player meets soldiers, and only those of one neighbor at a
     /// time. A fight of a short time ago gives peace from all of them, so more neighbors do not mean more wars.
+    /// A city with no people left has no opinion, and nothing fades in its memory, so it does not count.
     /// </summary>
     internal static bool CanThreaten(World world, int city, int other)
     {
         var relation = Relations.Of(world, city, other);
         return other == Ownership.FirstCity && relation.Stance == Stance.Closed && relation.Fear < Dares && !IsAny(world, other)
             && !world.All<Journey>().Any(item => item.Component.Host == other && Journey.IsThreat(item.Component.Purpose))
-            && !world.All<Relation>().Any(item => item.Component.To == other && item.Component.Reasons.Items.Any(reason => reason.Cause == RelationCause.War && reason.Points >= Tired))
+            && !world.All<Relation>().Any(item => item.Component.To == other && Ownership.HasPeople(world, item.Component.From)
+                && item.Component.Reasons.Items.Any(reason => reason.Cause == RelationCause.War && reason.Points >= Tired))
             && Adults(world, city).Count() >= LeastAdults && HasArms(world, city);
     }
 

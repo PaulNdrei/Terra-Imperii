@@ -68,6 +68,7 @@ public sealed partial class OneDoorTests
         ("Diplomacy/Outcomes.cs", "NoticeKind.TradeMissed, Severity.Warning, Ownership.Middle(world, journey.Host)", "The place of a notice for the host."),
         ("Diplomacy/Rhythm.cs", "Ownership.HasPeople(world, each) && Outlook.Knows(world, each, other)", "An empty city sends nobody, so it takes no turn from the others."),
         ("Diplomacy/Rhythm.cs", "Ownership.HasPeople(world, other)).OrderBy(", "Travellers tell on the road that nobody lives there any more. Else a messenger waits at an empty door."),
+        ("Diplomacy/Raid.cs", "Ownership.HasPeople(world, item.Component.From)", "It protects the player from a second army, and a city with no people protects nobody."),
         ("Diplomacy/Raid.cs", "if (Grievances.BuildingOf(world, wrong) is { } building)", "The host gives in, and takes down the own building."),
         ("Diplomacy/Raid.cs", "Ownership.All<Duty>(world, raid.City)", "The city of the raid looks at its own soldiers."),
         ("Diplomacy/Raid.cs", "NoticeKind.SoldiersLeft, Severity.Info, Ownership.Middle(world, raid.City)", "The place of a notice for the host."),

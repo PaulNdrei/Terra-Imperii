@@ -74,6 +74,9 @@ internal sealed partial class Curtain : CanvasLayer
     /// <summary>How much of the loading is done, from 0 to 1.</summary>
     public float Share { get; set; }
 
+    /// <summary>The cloth is on its way.</summary>
+    public bool IsMoving => _way != _goal;
+
     public override void _Ready()
     {
         // Over all menus and panels.
@@ -156,7 +159,7 @@ internal sealed partial class Curtain : CanvasLayer
         var place = LandSheet.PlaceOf(world);
         _wanted = new(kind.Palette!.Band);
         _name.Text = start.IsMenu ? "Terra Imperii" : kind.Cities!.Of(start.Header.City);
-        _place.Text = place.Length > 0 ? Language.Texts[$"place.{place}"] : "";
+        _place.Text = start.IsMenu ? "" : place.Length > 0 ? Language.Texts[$"place.{place}"] : GameChoices.Of(world) is { } choices ? Language.Texts["saves.land", choices.Number] : "";
         var land = world.All<SimLand>()[0].Component;
         float OnSheet(int place, int cells) => (float)(LandDrawing.Rim + ((double)place / (cells * SimLand.CellSize) * (1 - (2 * LandDrawing.Rim))));
 

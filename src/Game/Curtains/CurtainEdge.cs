@@ -15,6 +15,8 @@ internal sealed partial class CurtainEdge : Control
     /// <summary>The shadow reaches this far beside the cloth.</summary>
     public const float Shadow = 90;
 
+    // The inner line stays outside of the screen when the cloth covers it.
+    private const float Line = Wide - 4;
     private const float Unit = 4;
     private const float Turn = 7 * Unit;
 
@@ -42,7 +44,7 @@ internal sealed partial class CurtainEdge : Control
         var bronze = Style.BronzeLight;
         DrawRect(new Rect2(Mathf.Min(X(0), X(5)), 0, 5, Size.Y), Style.Bronze);
         DrawLine(new(X(5), 0), new(X(5), Size.Y), new Color(bronze, 0.9f), 1.5f, true);
-        DrawLine(new(X(Wide), 0), new(X(Wide), Size.Y), new Color(bronze, 0.8f), 1.5f, true);
+        DrawLine(new(X(Line), 0), new(X(Line), Size.Y), new Color(bronze, 0.8f), 1.5f, true);
 
         // Whole turns only, so the pattern begins and ends in the same way.
         var count = Mathf.Max(1, Mathf.RoundToInt(Size.Y / Turn));

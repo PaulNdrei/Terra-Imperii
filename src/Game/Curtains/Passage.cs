@@ -19,8 +19,12 @@ namespace Terra.Game.Curtains;
 /// </summary>
 internal sealed partial class Passage : Node
 {
-    // The work of one picture, in seconds. One step more can come over it.
-    private const double Turn = 0.010;
+    // The work of one picture, in seconds. One step more can come over it. While the cloth moves, each picture counts more.
+    private const double Turn = 0.022;
+    private const double TurnInWay = 0.008;
+
+    // So many parts of a city wake in one picture, when the pictures before were fast.
+    private const int MostAtOnce = 5;
 
     // After the build, the first pictures of the city make the shaders ready below the curtain.
     private const int LeastPictures = 8;
@@ -240,6 +244,7 @@ internal sealed partial class Passage : Node
         (main.Visible, main.ProcessMode) = (true, ProcessModeEnum.Inherit);
         GetViewport().Disable3D = false;
         await Picture();
+        var (group, inGroup, from) = (1, 0, Now);
         foreach (var (part, isShown, mode) in parts.Where(part => IsInstanceValid(part.Node)))
         {
             part.ProcessMode = mode;
@@ -247,9 +252,14 @@ internal sealed partial class Passage : Node
             {
                 ((Node3D)part).Visible = true;
             }
-            var from = Now;
+            if (++inGroup < group)
+            {
+                continue;
+            }
             await Picture();
-            Film.Step(new(LoadingBar.Picture, What: part.GetType().Name), Now - from);
+            var seconds = Now - from;
+            Film.Step(new(LoadingBar.Picture, What: part.GetType().Name), seconds);
+            (group, inGroup, from) = (seconds < Calm ? Math.Min(group + 1, MostAtOnce) : 1, 0, Now);
         }
 
         // Now the first pictures with all, until they are as fast as in the game.
@@ -301,7 +311,7 @@ internal sealed partial class Passage : Node
             Enter(step.Part);
             Film.Step(step, seconds);
         };
-        for (var from = Now; !run.Go(Turn); from = Now)
+        for (var from = Now; !run.Go(_curtain.IsMoving ? TurnInWay : Turn); from = Now)
         {
             // Another thread can need the engine, which answers only in this thread.
             while (run.IsWaiting && Now - from < Turn)

@@ -1,4 +1,5 @@
 using Terra.Game.Animals;
+using Terra.Game.Audio;
 using Terra.Game.Buildings;
 using Terra.Game.Goods;
 using Terra.Game.Life;
@@ -13,7 +14,7 @@ using SimWorld = Terra.Sim.Core.World;
 namespace Terra.Game.Curtains;
 
 /// <summary>
-/// Reads the models that a city needs, on other threads. Each kind keeps its models for the whole program, so only the first
+/// Reads the models and the sounds that a city needs, on other threads. Each kind keeps its models for the whole program, so only the first
 /// city waits for them. Nobody else may ask for a model before the task ends.
 /// </summary>
 internal static class ModelShelf
@@ -23,6 +24,7 @@ internal static class ModelShelf
         (BuildingType, Civilization)[] buildings = [.. world.All<Building>().Select(item => item.Component).Where(building => !building.Kind.Open && building.Kind.Deck == null).Select(building => (building.Type, building.Builders)).Distinct()];
         Clothes[] clothes = [.. world.All<Culture>().Select(item => CivilizationKinds.Filled(item.Component.Civilization).Clothes!.Value).Append(CityLook.Kind.Clothes!.Value).Distinct()];
         return Task.WhenAll(
+            Task.Run(() => Sounds.Read([.. WorkSounds.Places.Values, Sound.River, Sound.Sea, Sound.WindInTrees, Sound.Crickets, Sound.WinterWind])),
             Task.Run(() =>
             {
                 foreach (var name in HerdKind.Deer.Models.Concat(HerdKind.Rabbits.Models).Concat(FlockView.Kinds).Distinct())

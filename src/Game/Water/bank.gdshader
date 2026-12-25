@@ -30,7 +30,7 @@ void vertex() {
 }
 
 // The color of the ground beside the canal, as `Land/terrain.gdshaderinc` paints it.
-vec3 meadow_at(vec4 small) {
+vec3 meadow_at(float far) {
 	vec4 middle = texture(noise_map, place.xz / 47.0);
 	vec4 wide = texture(noise_map, place.xz / 11.0);
 	float brush = (middle.r - 0.5) * 1.1 + (wide.g - 0.5) * 0.45;
@@ -38,8 +38,12 @@ vec3 meadow_at(vec4 small) {
 	vec4 ground = texture(ground_map, map_place(bent));
 	vec4 kind = texture(kind_map, map_place(bent));
 	vec3 color = grass_color(ground.a + brush * 0.24, smoothstep(0.12, 0.88, kind.g + brush * 0.6), middle.b);
-	color *= 1.0 - smoothstep(0.36, 0.74, wide.g * 0.35 + wide.r * 0.25 + middle.a * 0.4) * 0.08;
-	return thirsty(color, place.xz, middle.g, 1.0);
+	float tufts = smoothstep(0.36, 0.74, wide.g * 0.35 + wide.r * 0.25 + middle.a * 0.4);
+	color *= 1.0 - tufts * mix(0.12, 0.06, smoothstep(0.2, 0.7, ground.a + brush * 0.24));
+	color *= mix(vec3(0.95, 0.96, 0.96), vec3(1.07, 1.05, 0.98), smoothstep(0.32, 0.68, middle.g * 0.6 + texture(noise_map, place.zx / 830.0 + 0.4).b * 0.4));
+	color = thirsty(color, place.xz, middle.g, 1.0);
+	color *= mix(1.0, 0.68 + kind.b * 0.58 - kind.b * kind.b * 0.10, 0.6 + 0.4 * smoothstep(60.0, 400.0, far));
+	return color * (0.955 + 0.09 * smoothstep(0.36, 0.64, wide.g * 0.5 + middle.r * 0.5));
 }
 
 void fragment() {
@@ -52,7 +56,7 @@ void fragment() {
 	vec3 color = mix(EARTH, DARK, smoothstep(0.3, 0.8, tiny.g * 0.6 + small.b * 0.4) * 0.6);
 	color = mix(color, MUD, (1.0 - smoothstep(-0.02, 0.14, UV.y + (small.g - 0.5) * 0.12)) * mix(0.25, 1.0, wet) * dug);
 	// Grass comes down from the ground to the water, in some places more and in others less. New earth is bare.
-	vec3 grass = is_photo ? mix(meadow_color, lush_color, 0.5) : meadow_at(small);
+	vec3 grass = is_photo ? mix(meadow_color, lush_color, 0.5) : meadow_at(length(VERTEX));
 	vec3 fresh = mix(grass, in_low_sun(season_grass(lush_color, small.b), 1.0), 0.35 * wet * (1.0 - smoothstep(0.95, 1.20, UV.x)));
 	float low = mix(0.98, 0.76, wet) + (tiny.r - 0.5) * 0.34 + (small.r - 0.5) * 0.30;
 	color = mix(color, fresh, smoothstep(low, low + 0.16, UV.x) * mix(smoothstep(1.2, 1.35, UV.x), 1.0, dug));
@@ -74,6 +78,8 @@ void fragment() {
 }
 
 void light() {
-	float sun = mix(soft_light(NORMAL, LIGHT), dot(NORMAL, LIGHT) * 1.55 - 0.20, 0.6);
+	// The same light as on the ground beside it: see `Land/terrain.gdshaderinc`.
+	float low = is_photo ? 0.0 : 1.0 - smoothstep(0.12, 0.50, sun_way.y);
+	float sun = mix(soft_light(NORMAL, LIGHT), dot(NORMAL, LIGHT) * 1.55 - 0.20 * (1.0 - low), 0.75) * (1.0 + low * 0.8);
 	DIFFUSE_LIGHT += max(sun, 0.0) * ATTENUATION * cloud * LIGHT_COLOR / PI;
 }

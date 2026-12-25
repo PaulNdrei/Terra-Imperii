@@ -40,6 +40,8 @@ public sealed class DogMind(PetBody body, PetKindRow kind, Random random) : PetM
     /// <summary>The person that it goes with, or 0.</summary>
     public int Friend => _friend;
 
+    protected override int Leader => _friend;
+
     private static bool IsNight(double hour) => hour is < 6.5 or > 20;
 
     protected override void Start(PetScene scene)
@@ -142,7 +144,7 @@ public sealed class DogMind(PetBody body, PetKindRow kind, Random random) : PetM
     private void Join(PetScene scene, PetPerson friend)
     {
         Leave();
-        if (!GoTo(scene, friend.Flat))
+        if (!GoTo(scene, scene.IsFree(friend.Flat) ? friend.Flat : Edge(scene, friend.Flat)))
         {
             IsLost = Vector2.Distance(Body.Flat, friend.Flat) > Beside * 3;
             return;
@@ -151,6 +153,21 @@ public sealed class DogMind(PetBody body, PetKindRow kind, Random random) : PetM
 
         // It stops before the feet of the friend.
         Shorten(Beside);
+    }
+
+    // Who works in a field has the dog at its edge, on the side where the dog comes from.
+    private Vector2 Edge(PetScene scene, Vector2 friend)
+    {
+        var far = Vector2.Distance(friend, Body.Flat);
+        for (var at = Crumb; at < far; at += Crumb)
+        {
+            var place = Vector2.Lerp(friend, Body.Flat, at / far);
+            if (scene.IsFree(place))
+            {
+                return place;
+            }
+        }
+        return Body.Flat;
     }
 
     // The way of the friend becomes the way of the dog, without the last steps.

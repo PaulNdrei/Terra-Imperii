@@ -7,12 +7,16 @@ public abstract class PetMind(PetBody body, PetKindRow kind, Random random)
 {
     private const float MostToHand = 4; // seconds
 
+    private readonly GiveWay _aside = new(body, kind);
     private PetHouse? _in;
     private Perch? _on;
     private double _answers;
     private Vector2 _friend;
     private float _comes;
     private bool _goesToHand;
+
+    /// <summary>The person that it goes with, or 0.</summary>
+    protected virtual int Leader => 0;
 
     protected PetBody Body => body;
 
@@ -71,7 +75,8 @@ public abstract class PetMind(PetBody body, PetKindRow kind, Random random)
             return;
         }
         Think(scene, seconds);
-        body.Live(Wish, Pace, seconds);
+        _aside.Look(scene, Leader, seconds);
+        body.Live(Wish, _aside.IsBusy ? Math.Max(Pace, kind.Walk) : Pace, seconds);
     }
 
     /// <summary>Somebody at this place strokes it for some seconds, and it answers.</summary>

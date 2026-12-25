@@ -6,7 +6,7 @@ namespace Terra.Play.Pets;
 public static class PetWay
 {
     private const float Cell = 0.5f;
-    private const int MostCells = 24_000;
+    private const int MostCells = 6_000;
 
     private static readonly (int X, int Z)[] Sides = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)];
 
@@ -21,6 +21,11 @@ public static class PetWay
             return [to];
         }
         var (start, goal) = (CellOf(from), CellOf(to));
+        if (!Sides.Any(side => isFree(Middle((goal.X + side.X, goal.Z + side.Z)))))
+        {
+            // In the middle of a field or a house. The search would go over all the land before it knows that.
+            return null;
+        }
         var (before, cost) = (new Dictionary<(int, int), (int, int)>(), new Dictionary<(int, int), float> { [start] = 0 });
         var open = new PriorityQueue<(int X, int Z), float>();
         open.Enqueue(start, 0);

@@ -31,6 +31,7 @@ internal sealed partial class PetsView(GameClock clock, LandView land, CityView 
     private const float FadeSeconds = 0.5f;
     private const float NearSeconds = 0.4f;
     private const float StrangersWithin = 14;
+    private const float PeopleWithin = 5;
     private const float MostLook = 1.0f; // radians
 
     private readonly Dictionary<PetKind, Slots> _slots = [];
@@ -179,7 +180,8 @@ internal sealed partial class PetsView(GameClock clock, LandView land, CityView 
         [.. pet.Pet.Owners.Where(owner => _figures.ContainsKey(owner.Id)).Select(owner => SeenBy(_figures[owner.Id], pet.Pet.Home))],
         [.. _strangers.Where(person => Flat.Distance(person.Flat, pet.Body.Flat) < StrangersWithin)],
         _ground.IsFree,
-        at => land.FloorAt(at.X, at.Y));
+        at => land.FloorAt(at.X, at.Y),
+        pet.Slot < 0 ? null : [.. _figures.Values.Where(figure => figure.Place.DistanceSquaredTo(pet.Place) < PeopleWithin * PeopleWithin).Select(figure => SeenBy(figure, pet.Pet.Home))]);
 
     private PetPerson SeenBy(PersonView figure, int home)
     {

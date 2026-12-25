@@ -1,3 +1,4 @@
+using Terra.Game.Curtains;
 using Godot;
 using Terra.Play.Civilizations;
 using static Terra.Game.People.ModelReader;
@@ -21,7 +22,7 @@ internal sealed class PeopleModels
     private readonly Dictionary<Manner, ClipSet> _ways;
 
     /// <summary>The models are the same in each city, so the program reads them once, on another thread.</summary>
-    public static Task<PeopleModels> Load() => _known ??= Task.Run(() => new PeopleModels());
+    public static Task<PeopleModels> Load() => _known ??= Passage.HasCurtain ? Task.Run(() => new PeopleModels()) : Task.FromResult(new PeopleModels());
 
     public PeopleModels()
     {

@@ -64,7 +64,7 @@ public sealed partial class Main : Node3D
             var veil = Veil.Of(start.World);
             return (Whole: start, Start: start with { World = veil?.First ?? start.World }, Veil: veil);
         });
-        foreach (var step in Passage.HasCurtain ? ShaderShelf.Fill() : [])
+        foreach (var step in ShaderShelf.Fill())
         {
             yield return step;
         }

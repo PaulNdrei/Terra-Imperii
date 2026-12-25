@@ -7,6 +7,9 @@ namespace Terra.Game.Curtains;
 /// Keeps all shaders of the game for the whole life of the program. The engine makes a shader ready when somebody loads it,
 /// and that stops the picture for a moment. So they come one by one below the first curtain, while another thread opens the
 /// first city. The next cities find them here.
+/// <para>
+/// Also with no curtain: another thread that loads a shader waits for the main thread, which waits for that thread.
+/// </para>
 /// </summary>
 internal static class ShaderShelf
 {

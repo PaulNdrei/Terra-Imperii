@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Sim.Core;
 using Terra.Sim.Paths;
+using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
 using SimLand = Terra.Sim.Terrain.Land;
 
@@ -32,6 +33,21 @@ internal sealed partial class Robot
             }
         }
         throw new InvalidOperationException("There is no deep water with two banks near the village.");
+    }
+
+    private bool IsTrueOfWater(string fact, int number) => fact == "wet"
+        ? play.World.Has<Wet>(new(direct.Person))
+        : SwimRules.IsInDeepWater(play.World, play.World.Get<Position>(new(direct.Person))) == (number != 0);
+
+    // The pictures of a script, while its next steps go on.
+    private async Task Film(string name, int count, float seconds)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+            GetViewport().GetTexture().GetImage().SavePng($"{name}{i:D2}.png");
+            await Seconds(seconds);
+        }
     }
 
     private static IEnumerable<Cell> Around(Cell middle) =>

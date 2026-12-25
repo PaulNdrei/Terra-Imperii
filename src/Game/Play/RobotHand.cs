@@ -90,4 +90,9 @@ internal sealed partial class Robot
         (move.Position, move.GlobalPosition) = (pixel, pixel);
         Input.ParseInputEvent(move);
     }
+
+    // `carrier:Grain`: of the people with this good in the hands, the one who is nearest to the middle of the view.
+    private Entity Carrier(string good) => play.World.Ours<Hands>()
+        .Where(item => item.Component.Holds(Enum.Parse<Good>(good)) > 0 && CanClick(item.Entity)).Select(item => item.Entity)
+        .MinBy(person => At(person.Id).DistanceTo(play.Camera.Target));
 }

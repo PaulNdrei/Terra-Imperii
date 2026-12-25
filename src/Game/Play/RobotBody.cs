@@ -17,7 +17,6 @@ using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
-using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
 using Terra.Sim.Water;
 using SimLand = Terra.Sim.Terrain.Land;
@@ -145,16 +144,6 @@ internal sealed partial class Robot
         {
             Input.ParseInputEvent(new InputEventMouseMotion { Position = _mouse, GlobalPosition = _mouse, Relative = pixels / parts, ScreenRelative = pixels / parts });
             await Frames(1);
-        }
-    }
-
-    private async Task Film(string name, int count, float seconds)
-    {
-        for (var i = 0; i < count; i++)
-        {
-            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-            GetViewport().GetTexture().GetImage().SavePng($"{name}{i:D2}.png");
-            await Seconds(seconds);
         }
     }
 
@@ -361,8 +350,7 @@ internal sealed partial class Robot
         "hands" => play.World.TryGet<Hands>(new(direct.Person), out var hands) && hands.Holds(Enum.Parse<Good>(parts[1])) is var held && (number == 0 ? held == 0 : held >= number),
         "offer" => direct.Pick >= 0 && direct.Hand.Choices[direct.Pick].Act is var act && (act is { Deed: Deed.Put, Target: 0 } ? "Drop" : $"{act.Deed}") == parts[1] && (parts.Length < 3 || $"{act.Good}" == parts[2]),
         "why" => direct.Hand.Why.Length > 0,
-        "swims" => SwimRules.IsInDeepWater(play.World, play.World.Get<Position>(new(direct.Person))) == (number != 0),
-        "wet" => play.World.Has<Wet>(new(direct.Person)),
+        "swims" or "wet" => IsTrueOfWater(parts[0], number),
         "carries" => play.World.Ours<Hands>().Any(item => item.Component.Holds(Enum.Parse<Good>(parts[1])) > 0 && CanClick(item.Entity)),
         "busy" => direct.Progress is not null == (number != 0),
         // The work of the hands is so far, in hundredths.
@@ -370,11 +358,6 @@ internal sealed partial class Robot
         "falls" => play.World.All<Falling>().Any(),
         _ => null,
     };
-
-    // `carrier:Grain`: of the people with this good in the hands, the one who is nearest to the middle of the view.
-    private Entity Carrier(string good) => play.World.Ours<Hands>()
-        .Where(item => item.Component.Holds(Enum.Parse<Good>(good)) > 0 && CanClick(item.Entity)).Select(item => item.Entity)
-        .MinBy(person => At(person.Id).DistanceTo(play.Camera.Target));
 
     private IEnumerable<Entity> Parents() => play.World.Ours<Citizen>().Select(item => item.Entity)
         .Where(entity => FamilyWords.Of(play.World, entity.Id).Any(relative => relative.Kin is "Son" or "Daughter") && CanClick(entity));

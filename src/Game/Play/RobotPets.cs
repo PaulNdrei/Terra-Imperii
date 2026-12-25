@@ -9,13 +9,14 @@ namespace Terra.Game.Play;
 internal sealed partial class Robot
 {
     // `pet`, `pet:Cat`, `pet:high` for one on a wall, `pet:friend` for a dog with its person, `pet:open` for one that is not
-    // in its home, or `pet:Wash` for what it does. Several words after each other must all be true.
+    // in its home, `pet:home` for one at its fire, or `pet:Wash` for what it does. Several words after each other must all be true.
     private LivingPet? PetOf(string[] parts) => play.Pets.All.FirstOrDefault(pet => parts.Skip(1).All(word => word switch
     {
         "high" => pet.Mind.IsHigh,
         "friend" => (pet.Mind as DogMind)?.Friend > 0,
         "goes" => pet.Body.Goes,
         "open" => !pet.Mind.IsInside,
+        "home" => pet.Mind.IsInside,
         _ => $"{pet.Pet.Kind}" == word || $"{pet.Body.Habit.Act}" == word,
     }));
 

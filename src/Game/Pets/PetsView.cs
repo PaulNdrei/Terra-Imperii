@@ -132,7 +132,7 @@ internal sealed partial class PetsView(GameClock clock, LandView land, CityView 
     private void Live(LivingPet pet, float step, float delta)
     {
         var goes = pet.IsGone || pet.IsLost || !pet.Pet.Owners.Any(owner => _figures.ContainsKey(owner.Id));
-        var house = pet.Pet.Home == 0 ? null : _houses.Of(pet.Pet.Home, _ground, PetKinds.Of(pet.Pet.Kind).IsCat);
+        var house = pet.Pet.Home == 0 ? null : _houses.Of(pet.Pet.Home, _pets.Values.Count(other => other.Pet.Home == pet.Pet.Home && other.Pet.Id > pet.Pet.Id), _ground, PetKinds.Of(pet.Pet.Kind).IsCat);
         if (pet.IsNew && pet.Pet.Home != 0 && house is null && city.Views.TryGetValue(pet.Pet.Home, out var view) && view.IsReady)
         {
             // The ways of its home come in a moment.

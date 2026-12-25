@@ -2,7 +2,6 @@ using System.Diagnostics.CodeAnalysis;
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Land;
-using Terra.Game.Play;
 using Terra.Play.Pets;
 using Flat = System.Numerics.Vector2;
 using Spot = Terra.Play.Pets.Spot;
@@ -18,14 +17,13 @@ internal sealed class PetHouses(CityView city, LandView land)
 {
     // Metres. A pet keeps this much air to the things around a house.
     private const float Air = 0.25f;
-    private const float FromFire = 0.85f;
 
     // A cat also lies on the walls of the houses beside its own.
     private const float Beside = 26;
     private const int Houses = 4;
 
     private readonly Dictionary<string, Task<Ways>> _ways = [];
-    private readonly Dictionary<int, PetHouse> _known = [];
+    private readonly Dictionary<(int Id, int Number, bool Climbs), PetHouse> _known = [];
     private long _revision = -1;
 
     /// <summary>Something of the building is at this place.</summary>
@@ -40,14 +38,18 @@ internal sealed class PetHouses(CityView city, LandView land)
     }
 
     /// <summary>The home of a pet, or null while it is not ready.</summary>
-    public PetHouse? Of(int id, PetGround ground, bool climbs)
+    /// <param name="id">The building.</param>
+    /// <param name="number">The number of the pet in this home, from 0. Each one has its own place at the fire.</param>
+    /// <param name="ground">The land around it.</param>
+    /// <param name="climbs">It also needs the walls and the roofs.</param>
+    public PetHouse? Of(int id, int number, PetGround ground, bool climbs)
     {
         if (_revision != ground.Revision)
         {
             _revision = ground.Revision;
             _known.Clear();
         }
-        if (_known.TryGetValue(id, out var known))
+        if (_known.TryGetValue((id, number, climbs), out var known))
         {
             return known;
         }
@@ -58,7 +60,7 @@ internal sealed class PetHouses(CityView city, LandView land)
         var entrance = view.Building.Entrance.Center;
         var outside = On(new(entrance.X / 1000f, entrance.Z / 1000f));
         var turned = view.Transform;
-        List<Spot> way = [.. ways.In.Select(place => World(turned, place))];
+        List<Spot> way = [.. ways.In[number % ways.In.Count].Select(place => World(turned, place))];
         List<Perch> perches = [];
         if (climbs)
         {
@@ -73,7 +75,7 @@ internal sealed class PetHouses(CityView city, LandView land)
                 perches.AddRange(its.Up.Select(perch => World(near.Transform, perch, wall)).Where(perch => ground.IsFree(perch.Start.Flat)));
             }
         }
-        return _known[id] = new(id, outside, way, perches);
+        return _known[(id, number, climbs)] = new(id, outside, way, perches);
     }
 
     private bool IsReady(BuildingView view, [NotNullWhen(true)] out Ways? ways)
@@ -84,9 +86,8 @@ internal sealed class PetHouses(CityView city, LandView land)
         {
             // Only this thread reads the triangles.
             Vector3[] body = FacesOf(model, "Body"), inside = FacesOf(model, "Interior"), roof = FacesOf(model, "Roof");
-            var door = model.Places["Door"].Origin;
-            var fire = model.Places.TryGet("Smoke", out var smoke) ? smoke.Value.Origin : door;
-            _ways[model.Name] = task = Task.Run(() => new Ways(WayIn([.. body, .. inside], door, fire), new ClimbMap([.. body.Select(Of)], [.. roof.Select(Of)]).Perches));
+            var places = model.Places;
+            _ways[model.Name] = task = Task.Run(() => new Ways(FirePlaces.Ways([.. body, .. inside], places), new ClimbMap([.. body.Select(Of)], [.. roof.Select(Of)]).Perches));
         }
         if (task.IsCompletedSuccessfully)
         {
@@ -96,16 +97,6 @@ internal sealed class PetHouses(CityView city, LandView land)
     }
 
     private static Vector3[] FacesOf(BuildingModel model, string part) => [.. (model.Part(part)?.GetFaces() ?? []).Select(corner => model.Fit * corner)];
-
-    // To a free place beside the fire. A house with no fire has its place behind the door.
-    private static List<Plain> WayIn(Vector3[] corners, Vector3 door, Vector3 fire)
-    {
-        var rooms = new Indoors(corners, door);
-        var (start, middle) = (new Vector2(door.X, door.Z), new Vector2(fire.X, fire.Z));
-        var goal = Enumerable.Range(0, 12).Select(i => middle + (Vector2.Right.Rotated(i * Mathf.Tau / 12) * FromFire))
-            .Where(rooms.IsFree).OrderBy(place => place.DistanceTo(start)).Cast<Vector2?>().FirstOrDefault() ?? start;
-        return [new(start.X, rooms.Floor(start), start.Y), .. rooms.Route(start, goal).Select(place => new Plain(place.X, rooms.Floor(place), place.Y))];
-    }
 
     private static Spot World(Transform3D site, Plain place) => new(Of(site * new Vector3(place.X, place.Y, place.Z)), true);
 
@@ -120,5 +111,5 @@ internal sealed class PetHouses(CityView city, LandView land)
 
     private static Plain Of(Vector3 v) => new(v.X, v.Y, v.Z);
 
-    private sealed record Ways(IReadOnlyList<Plain> In, IReadOnlyList<Perch> Up);
+    private sealed record Ways(IReadOnlyList<IReadOnlyList<Plain>> In, IReadOnlyList<Perch> Up);
 }

@@ -116,16 +116,6 @@ internal static class GoodMeshes
         }
     }
 
-    /// <summary>An open sack with white flour, for the button of the flour.</summary>
-    public static void OpenSack(Sculpt sculpt)
-    {
-        var cloth = new Color("a97c45");
-        sculpt.Lump(new(0, 0.24f, 0), new(0.31f, 0.3f, 0.27f), 1, 0.05f, 3, (point, normal) =>
-            (cloth.Darkened(0.3f).Lerp(cloth, Mathf.Clamp(point.Y * 2.2f, 0, 1)), normal, 0));
-        sculpt.Tube(new(0, 0.3f, 0), new(0, 0.5f, 0), 0.27f, 0.36f, 14, cloth.Darkened(0.12f), cloth.Lightened(0.12f));
-        sculpt.Lump(new(0, 0.47f, 0), new(0.3f, 0.17f, 0.3f), 2, 0.05f, 3, (_, normal) => (new Color("ffffff"), normal, 0));
-    }
-
     public static void Tool(Sculpt sculpt) =>
         // It lies flat, so that the next one can lie on it.
         Tools.Axe(sculpt, new Transform3D(new Basis(Vector3.Right, Mathf.Pi / 2) * new Basis(Vector3.Back, Mathf.Pi / 2), new(0.33f, 0.028f, -0.12f)));

@@ -12,14 +12,14 @@ namespace Terra.Sim.Buildings;
 /// <param name="Most">The building takes no more. A number over its room means "as much as fits".</param>
 public sealed record Shelves(Amounts Own, Amounts Least, Amounts Most)
 {
-    internal static Shelves None { get; } = new(Amounts.Empty, Amounts.Empty, Amounts.Empty);
+    public static Shelves None { get; } = new(Amounts.Empty, Amounts.Empty, Amounts.Empty);
 
-    internal bool Has(Good good) => Own[good] > 0;
+    public bool Has(Good good) => Own[good] > 0;
 
-    internal Shelves With(Good good, int least, int most) =>
+    public Shelves With(Good good, int least, int most) =>
         new(Own.With(good, 1 - Own[good]), Least.With(good, least - Least[good]), Most.With(good, most - Most[good]));
 
-    internal Shelves Without(Good good) => new(Own.With(good, -Own[good]), Least.With(good, -Least[good]), Most.With(good, -Most[good]));
+    public Shelves Without(Good good) => new(Own.With(good, -Own[good]), Least.With(good, -Least[good]), Most.With(good, -Most[good]));
 }
 
 /// <summary>The two numbers of one good in one place. Every place has them: a store, a workshop, a site and a home.</summary>
@@ -47,18 +47,24 @@ public static class ShelfRules
     /// <summary>The largest number in an order. It means "as much as fits", also when the store gets more room later.</summary>
     public const int AsMuchAsFits = 1_000;
 
-    public static Shelf Of(World world, Entity place, Good good)
+    public static Shelf Of(World world, Entity place, Good good) =>
+        Of(world, place, good, world.TryGet<Shelves>(place, out var own) ? own : null);
+
+    /// <summary>The same as if the place had these numbers of the player. The screen asks for an order that still waits.</summary>
+    public static Shelf Of(World world, Entity place, Good good, Shelves? own)
     {
-        var (room, most) = (Storage.Capacity(world, place, good), Storage.Limit(world, place, good));
-        var isOwn = Own(world, place, good) is not null;
+        var room = Storage.Capacity(world, place, good);
         if (world.TryGet<Household>(place, out var household))
         {
-            return new(Pantry.Least(household, good, world.Now), most, room, false);
+            return new(Pantry.Least(household, good, world.Now), room, room, false);
         }
-        var least = world.Has<Site>(place) ? most
-            : Storage.IsStore(world, place) ? (isOwn ? Least(world, place, good) : Supply.Part(world, place, good))
-            : Storage.IsMade(world, place, good) ? 0
-            : Least(world, place, good);
+        var isOwn = own is not null && own.Has(good);
+        var need = Need(world, place, good);
+        var most = isOwn ? Math.Min(room, Math.Max(own!.Most[good], need)) : room;
+        var least = !world.Has<Site>(place) && Storage.IsMade(world, place, good) ? 0
+            : isOwn ? Math.Max(own!.Least[good], need)
+            : Storage.IsStore(world, place) ? Supply.Part(world, place, good)
+            : most;
         return new(Math.Min(least, most), most, room, isOwn);
     }
 
@@ -70,19 +76,14 @@ public static class ShelfRules
         good != Good.None && world.TryGet<Building>(place, out var building) && Storage.IsReady(world, place) && Storage.Capacity(world, place, good) > 0
             && (building.Kind.ShelfLimit > 0 || building.Kind.Recipe?.In[good] > 0 || Storage.IsMade(world, place, good));
 
-    /// <summary>The numbers of the player for this good, or null.</summary>
-    internal static (int Least, int Most)? Own(World world, Entity place, Good good) =>
-        world.TryGet<Shelves>(place, out var own) && own.Has(good) ? (own.Least[good], own.Most[good]) : null;
+    /// <summary>The player fixed the numbers of this good here.</summary>
+    internal static bool IsOwn(World world, Entity place, Good good) => world.TryGet<Shelves>(place, out var own) && own.Has(good);
 
-    /// <summary>The least that is certain with no look at the city: a number of the player, or the whole room of a workshop.</summary>
-    internal static int Least(World world, Entity place, Good good)
-    {
-        // A workshop always gets what one piece of work needs. Else a small number would stop it for ever.
-        var need = world.Get<Building>(place).Kind.Recipe?.In[good] ?? 0;
-        return Own(world, place, good) is { } own ? Math.Min(Math.Max(own.Least, need), Storage.Limit(world, place, good))
-            : Storage.IsStore(world, place) ? 0
-            : Storage.Limit(world, place, good);
-    }
+    /// <summary>The least that the player fixed, or zero.</summary>
+    internal static int OwnLeast(World world, Entity place, Good good) => IsOwn(world, place, good) ? Of(world, place, good).Least : 0;
+
+    // A workshop always gets what one piece of work needs. Else a small number would stop it for ever.
+    private static int Need(World world, Entity place, Good good) => world.Get<Building>(place).Kind.Recipe?.In[good] ?? 0;
 
     internal static Refusal Choose(World world, Entity place, Good good, (int Least, int Most)? numbers, bool isForAll)
     {

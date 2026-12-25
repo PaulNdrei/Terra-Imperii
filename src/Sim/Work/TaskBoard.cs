@@ -240,7 +240,7 @@ internal sealed class TaskBoard
             }
         }
         // The length of the delivery hardly counts: else a far site loses against each small chore, for ever.
-        offer.Base = (best / 10) - (offer.IsForStore ? OwnShelf + (LowShelf * Room(offer) / Math.Max(1, ShelfRules.Least(_world, offer.To, offer.Good)))
+        offer.Base = (best / 10) - (offer.IsForStore ? OwnShelf + (LowShelf * Room(offer) / Math.Max(1, ShelfRules.OwnLeast(_world, offer.To, offer.Good)))
             : NeedFirst + Patience(offer.To) + Hurry(offer));
         return best != int.MaxValue;
     }
@@ -276,10 +276,10 @@ internal sealed class TaskBoard
     // How much nearer a store seems for goods with no owner, because it has less than its least.
     private int Call(Entity store, Good good)
     {
-        var isOwn = ShelfRules.Own(_world, store, good) is not null;
+        var isOwn = ShelfRules.IsOwn(_world, store, good);
         if (!_parts.TryGetValue((store.Id, good), out var least))
         {
-            _parts[(store.Id, good)] = least = isOwn ? ShelfRules.Least(_world, store, good) : Supply.Part(_world, store, good);
+            _parts[(store.Id, good)] = least = ShelfRules.Of(_world, store, good).Least;
         }
         var lack = least - _world.Get<Stock>(store).Held[good] - _ledger.Coming(store, good);
         return lack <= 0 ? 0 : isOwn ? OwnShelfFar : LowShelf * lack / least;
@@ -287,12 +287,12 @@ internal sealed class TaskBoard
 
     // A store asks only for its least, so two stores never fill each other to the top.
     private int Room(Offer offer) => offer.IsForStore
-        ? Math.Min(_ledger.Room(offer.To, offer.Good), ShelfRules.Least(_world, offer.To, offer.Good) - _world.Get<Stock>(offer.To).Held[offer.Good] - _ledger.Coming(offer.To, offer.Good))
+        ? Math.Min(_ledger.Room(offer.To, offer.Good), ShelfRules.OwnLeast(_world, offer.To, offer.Good) - _world.Get<Stock>(offer.To).Held[offer.Good] - _ledger.Coming(offer.To, offer.Good))
         : _ledger.Room(offer.To, offer.Good);
 
     // A store gives to another store only what is over the least that the player fixed. A home, a site and a workshop can take all.
     private int Available(Offer offer, Entity from) => _ledger.Available(from, offer.Good)
-        - (offer.IsForStore && _world.Has<Shelves>(from) && Storage.IsStore(_world, from) ? ShelfRules.Least(_world, from, offer.Good) : offer.Keeps);
+        - (offer.IsForStore && Storage.IsStore(_world, from) ? ShelfRules.OwnLeast(_world, from, offer.Good) : offer.Keeps);
 
     // The wish of the player waits for a hungry or a cold home.
     private int Hurry(Offer offer)

@@ -93,16 +93,24 @@ public static class Supply
             : Math.Max(own, Wished(world, city, good));
     }
 
+    /// <summary>The player wants less wood in all stores than the homes burn in a winter, so the city works for the homes only.</summary>
+    public static bool IsOnlyForHomes(World world, int city) =>
+        Asked(world, city, Good.Wood) is { Stores: > 0, Free: 0 } asked && asked.Own < ForHomes(world, city, Good.Wood);
+
     /// <summary>The part of the goal that a store with the numbers of the city keeps. It is zero for goods with no goal, such as bread.</summary>
     public static int Part(World world, Entity store, Good good)
     {
-        if (good is not (Good.Wood or Good.Stone) || !Storage.IsStore(world, store) || ShelfRules.Own(world, store, good) is not null)
+        if (good is not (Good.Wood or Good.Stone) || !Storage.IsStore(world, store))
         {
             return 0;
         }
         var city = Ownership.Of(world, store);
         var (own, _, free) = Asked(world, city, good);
-        return Math.Min(Storage.Limit(world, store, good), Math.Max(0, Wished(world, city, good) - own + free - 1) / free);
+        if (ShelfRules.IsOwn(world, store, good))
+        {
+            (own, free) = (own - ShelfRules.OwnLeast(world, store, good), free + 1);
+        }
+        return Math.Min(Storage.Capacity(world, store, good), Math.Max(0, Wished(world, city, good) - own + free - 1) / free);
     }
 
     // What the player asked for in all stores, the number of the stores, and those with the numbers of the city.
@@ -116,13 +124,13 @@ public static class Supply
                 continue;
             }
             stores++;
-            if (ShelfRules.Own(world, store, good) is null)
+            if (!ShelfRules.IsOwn(world, store, good))
             {
                 free++;
             }
             else
             {
-                own += ShelfRules.Least(world, store, good);
+                own += ShelfRules.OwnLeast(world, store, good);
             }
         }
         return (own, stores, free);

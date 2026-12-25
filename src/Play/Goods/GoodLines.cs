@@ -149,12 +149,24 @@ public static class GoodLines
         Add("goods.needs", GoodKinds.All.Where(IsNeeded));
         Add("goods.makes", GoodKinds.All.Where(good => !IsNeeded(good) && IsMade(good)), recipe is { Out: Good.None } ? texts["goods.lessons"] : "");
         Add("goods.keeps", GoodKinds.All.Where(good => !IsNeeded(good) && !IsMade(good) && (held[good] > 0 || Limit(good) > 0)));
-        if (world.TryGet<Flock>(building, out var flock) && Flocks.Wool(flock) is var wool and > 0)
+        if (Spring(world, texts, building) is { } spring)
         {
-            lines.Add(new(texts["goods.spring"], [Of(texts, Good.Wool, wool)]));
+            lines.Add(spring);
         }
         return lines;
     }
+
+    /// <summary>What a workplace says beside the bars of its goods: the lessons of a school, and the wool that still grows.</summary>
+    public static IReadOnlyList<GoodLine> BesideShelves(World world, Texts texts, Entity building)
+    {
+        var lessons = world.TryGet<Building>(building, out var place) && place.Kind.Recipe is { Out: Good.None }
+            ? new GoodLine(texts["goods.makes"], []) { Words = texts["goods.lessons"] }
+            : null;
+        return [.. new[] { lessons, Spring(world, texts, building) }.OfType<GoodLine>()];
+    }
+
+    private static GoodLine? Spring(World world, Texts texts, Entity building) =>
+        world.TryGet<Flock>(building, out var flock) && Flocks.Wool(flock) is var wool and > 0 ? new(texts["goods.spring"], [Of(texts, Good.Wool, wool)]) : null;
 
     /// <summary>The pantry and the wood of a home. What these numbers mean stays in words, such as "Food for 3 days".</summary>
     public static (GoodLine Food, GoodLine Wood) Home(World world, Texts texts, Entity home)

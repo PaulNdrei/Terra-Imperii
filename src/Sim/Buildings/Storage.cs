@@ -31,15 +31,8 @@ public static class Storage
     }
 
     /// <summary>The most units of the good that the building or the site takes. The player can set it lower than the room.</summary>
-    public static int Limit(World world, Entity entity, Good good)
-    {
-        var room = Capacity(world, entity, good);
-        if (ShelfRules.Own(world, entity, good) is not { } own)
-        {
-            return room;
-        }
-        return Math.Min(room, Math.Max(own.Most, world.Get<Building>(entity).Kind.Recipe?.In[good] ?? 0));
-    }
+    public static int Limit(World world, Entity entity, Good good) =>
+        ShelfRules.IsOwn(world, entity, good) ? ShelfRules.Of(world, entity, good).Most : Capacity(world, entity, good);
 
     /// <summary>The units of the good that fit, whatever the player wants.</summary>
     public static int Capacity(World world, Entity entity, Good good)
@@ -101,11 +94,11 @@ public static class Storage
         {
             return kind.Cost[good] > 0;
         }
-        var isOwn = ShelfRules.Own(world, entity, good) is not null;
+        var isOwn = ShelfRules.IsOwn(world, entity, good);
         return kind.ShelfLimit > 0
-            ? isOwn && world.Get<Stock>(entity).Held[good] < ShelfRules.Least(world, entity, good)
+            ? isOwn && world.Get<Stock>(entity).Held[good] < ShelfRules.OwnLeast(world, entity, good)
             : !IsOutput(kind, good) && Limit(world, entity, good) > 0
-                && (!isOwn || world.Get<Stock>(entity).Held[good] < ShelfRules.Least(world, entity, good))
+                && (!isOwn || world.Get<Stock>(entity).Held[good] < ShelfRules.OwnLeast(world, entity, good))
                 && (kind.Recipe?.Deed != Deed.Teach || Schools.MayTake(world, entity, good));
     }
 

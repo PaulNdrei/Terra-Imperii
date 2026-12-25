@@ -212,12 +212,16 @@ The rules exist, but no screen offers them yet. [A]
 
 ## Money
 
-The person wants to explore this part. [P] The coins come with #353, #354 and #355, and reach the player only when #357 turns them on.
+The person wants to explore this part. [P] The coins come with #408, #353, #354 and #355, and reach the player only when #357 turns them on.
 
 - People are paid for work and pay for goods. A family shares its money. They can work at any hour. [P]
-- The player has a budget and taxes, and the taxes pay for the work. Taxes can make people less happy. [P]
+- The player has a budget and taxes, and the taxes pay for the work. The player sets the taxes, and they can make people less happy. [P] The tax is a percent of the savings, each evening. [A] (#354)
+- To carry goods to a site and to build there are two paid jobs. A building costs goods and coins, and each summary shows both. [P] The game says "about" before the click, and the true cost at the end. Before coins exist, it shows time. An empty chest never stops a site: all earn less. [A] (#408)
+- People buy in shops, and never in a public store. Public stores feed the sites and the shops. What lies in a home is private. [P] The city has one chest: no coins move between a store and a shop, and a shop has no purse of its own. [A]
+- A home with no shop near gets plain food and winter wood from the city for nothing, but no comforts. A small stall is the answer. [A] (#353)
+- New coins come only when the city has more families than ever before, never for a building. [A]
 - A city must not work only because its buildings stand. The player manages it, calmly and step by step. [P]
-- The city begins with a common store. Coins come with the first market, and only together with taxes and something nice to buy. [A]
+- The city begins with a common store. Coins come when the first market has a seller and bread, and only together with taxes and something nice to buy. [A]
 - The person thought of pay for each log. We chose pay for time, so that slow people do not get poor. The screen says about what one unit costs. [A]
 - People choose between the store and the forest by distance, need and wealth. A family with no money can hunt, gather or cut its own wood. [P] Below that, the city gives bread and winter wood. An empty purse kills nobody. [A]
 - Nobody owns a business: all belong to the player. Carriers do not pay for what they carry, for now. [P]

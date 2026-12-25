@@ -212,12 +212,16 @@ The rules exist, but no screen offers them yet. [A]
 
 ## Money
 
-The person wants to explore this part. [P] The coins come with #353, #354 and #355, and reach the player only when #357 turns them on.
+The person wants to explore this part. [P] The coins come with #408, #353, #354 and #355, and reach the player only when #357 turns them on.
 
 - People are paid for work and pay for goods. A family shares its money. They can work at any hour. [P]
-- The player has a budget and taxes, and the taxes pay for the work. Taxes can make people less happy. [P]
+- The player has a budget and taxes, and the taxes pay for the work. The player sets the taxes, and they can make people less happy. [P] The tax is a percent of the savings, each evening. [A] (#354)
+- To carry goods to a site and to build there are two paid jobs. A building costs goods and coins, and each summary shows both. [P] The game says "about" before the click, and the true cost at the end. Before coins exist, it shows time. An empty chest never stops a site: all earn less. [A] (#408)
+- People buy in shops, and never in a public store. Public stores feed the sites and the shops. What lies in a home is private. [P] The city has one chest: no coins move between a store and a shop, and a shop has no purse of its own. [A]
+- A home with no shop near gets plain food and winter wood from the city for nothing, but no comforts. A small stall is the answer. [A] (#353)
+- New coins come only when the city has more families than ever before, never for a building. [A]
 - A city must not work only because its buildings stand. The player manages it, calmly and step by step. [P]
-- The city begins with a common store. Coins come with the first market, and only together with taxes and something nice to buy. [A]
+- The city begins with a common store. Coins come when the first market has a seller and bread, and only together with taxes and something nice to buy. [A]
 - The person thought of pay for each log. We chose pay for time, so that slow people do not get poor. The screen says about what one unit costs. [A]
 - People choose between the store and the forest by distance, need and wealth. A family with no money can hunt, gather or cut its own wood. [P] Below that, the city gives bread and winter wood. An empty purse kills nobody. [A]
 - Nobody owns a business: all belong to the player. Carriers do not pay for what they carry, for now. [P]
@@ -254,6 +258,8 @@ The person wants to explore this part. [P] The coins come with #353, #354 and #3
 - Sometimes a neighbor has a bad harvest, or a storm takes its wood. It asks for help, and remembers for years who helped and who refused. A city with empty stores has a good excuse. The player's own city has no such bad luck yet. [A]
 - Nobody takes or works in another city. A guest may drink at a well. [A]
 - The neighbor has a mayor who gives the orders of a player. The town stops growing at about 70 people, because it wants to live well and not to win. [A]
+- On thin soil, the mayor plants more fields: he counts the people that the soil feeds. He stops at two times the usual farms, because more fields take too many hands. [A] (#287)
+- A neighbor never starts where the land around it cannot feed a small town. A land with no such place has no neighbor. [A] (#287)
 - A mark on the ground under the pointer, and a band in the panel, show whose a thing is. No flag is as large as a house. A few banners hang where a real city had them, also in our own city. [P] The mark has the color of that city, and red is only for an enemy. The pennants of today go away. [A] (#360)
 - The screen counts only our city. A click on a thing of another city shows a panel with no orders. [A]
 - The neighbor wears blue and green, and each of its buildings has a blue pennant. [A]
@@ -383,7 +389,7 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 
 - The player can save, export and import each game. [P]
 - Before version 1, a new version of the game does not need to open older saves. Nobody plays yet. [P] It still says so in plain words and never breaks. [A]
-- A city from before the neighbor stays without one. The player built it with no borders in mind, and a new neighbor could stand on its fields. A new game has a neighbor. [A]
+- A city from before the neighbor stays without one. The player built it with no borders in mind, and a new neighbor could stand on its fields. A new game has a neighbor, when the land has a good place for one. [A]
 - Achievements exist inside a game (by branch: power, war, welfare and others) and for the whole profile. Both can be exported. [P]
 - Today there are three branches: welfare, families and crafts. A new branch comes with its part of the game, so the page never shows an empty branch. [A]
 - Each achievement is a count with a goal that stays possible for ever, so a mistake never closes a branch. The page always says what is missing, and no text asks the player to hurry. [A]
@@ -400,7 +406,7 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - The benchmark is never a merge requirement, because work can run on a cloud machine. [P]
 - The `optimize-game` skill uses the benchmark on a real computer to improve speed. It changes no feature and no rule of play. [P]
 - The speed test is on the page of the picture settings, because there the player wants to know if the game runs well. [P]
-- The game opens in full screen. [P] (#312)
+- The game opens in full screen. [P] F11 or Alt+Enter changes to a window and back, everywhere, and the game keeps the choice. The player cannot change these two keys. [A] (#312)
 - A panel opens at once. Its pictures can come later, with a gray sign in their place. [P] (#301)
 - The page has few settings in plain words: one quality, full screen or window, and a limit of pictures in a second. The high quality is the full picture and the default. When a computer stays under 27 FPS, the game takes the next lower one until it closes, and says so. After two such starts in a row, the lower one stays. A choice of the player always wins. [A]
 - The player can start the speed test during a game. The city is saved first, and it comes back at the same moment. [A]
@@ -431,8 +437,8 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - After two crashes in a row, the launcher opens the version before. [A]
 - The button for a check on request does not exist yet.
 - The game does not start with Windows. [A, approved by the person]
-- The installer in the terminal shows moving drawings of the ancient world, a loading bar, and what it does now. [P] The bar never invents progress. [A] (#311)
-- The game has one mark in a classical style, also in the Windows search and on the web page. [P] It is an old coin with a temple. [A] (#320)
+- The installer in the terminal shows moving drawings of the ancient world, a loading bar, and what it does now. [P] The bar never invents progress. [A] All drawings move on one slow common beat of 200 ms, because other movement makes a person dizzy. [P] (#311)
+- The game has one mark in a classical style, also in the Windows search and on the web page. [P] It is an old gold coin with a temple and a wreath on terracotta. Below 64 pixels it is a simpler drawing with three columns. [A] (#320)
 - The web page says what the game is, and it is a showcase of the large features. Each change that is worth an announcement, or that changes something on the page, updates it. Small changes stay out. [P]
 - Windows can show a blue SmartScreen warning. The person accepts it. The README explains it. [P]
 

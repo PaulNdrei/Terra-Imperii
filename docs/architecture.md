@@ -59,7 +59,7 @@ A tree has five details (`Game/Land/TreeMeshes.cs`), and `ForestView` has their 
 
 ## The paths in the grass
 
-`Sim/Trails` remembers where people walk, as a component of the land. Once in a second, `TrailSystem` adds a little to the cell of each walker with an aim, or to the worn cell beside it, so that many equal ways become one path. The squares heal in turns. No rule reads it, so a path never makes a walk faster: each change of the speed would repair the ways of everybody. `Play/Trails` makes one picture of the whole map, and `Game/Land/TrailView` gives it to the shaders. `worn_at` in `common.gdshaderinc` is the wear of a place. With fog, `Veil` keeps the paths as they were at the last look.
+`Sim/Trails` remembers where people walk, as a component of the land. Once in a second, `TrailSystem` adds a little to the cell of each walker with an aim, or to the worn cell beside it, so that many equal ways become one path. The squares heal in turns. A path never makes a walk faster: each change of the speed would repair the ways of everybody. Only the computer cities read it, for the places of their buildings and roads. `Play/Trails` makes one picture of the whole map, and `Game/Land/TrailView` gives it to the shaders. `worn_at` in `common.gdshaderinc` is the wear of a place. With fog, `Veil` keeps the paths as they were at the last look.
 
 `Sim/Herding` knows only the place of a flock and its wool. `Play/Herding` makes twelve sheep from it: they follow the trail of the shepherd, go through the gate one after another, and keep out of walls, fields and water. No rule reads them and no save has them. `Game/Life/FlockView` draws them. `Pen` has the plan of `art/buildings/sheepfold.py` in numbers: change them together.
 

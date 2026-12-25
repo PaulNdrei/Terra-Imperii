@@ -131,6 +131,11 @@ internal sealed class CityPlanner
         CityPlan? saving = null;
         foreach (var (want, type, _) in wishes)
         {
+            // A wish that waits for goods that nobody makes here must not lock the goods of the others. A trade can still bring them.
+            if (plan.NoPlace.Contains(type) || !CanSaveFor(type))
+            {
+                continue;
+            }
             var isLooking = false;
             var canPay = CanPay(type, kept);
             if (canPay && Begin(want, type, out isLooking))
@@ -150,7 +155,7 @@ internal sealed class CityPlanner
             plan = Without(plan, type);
             saving = saving == null ? null : saving with { NoPlace = plan.NoPlace, NoPlaceUntil = plan.NoPlaceUntil };
         }
-        isDone = saving != null || wishes.Count > 0;
+        isDone = saving != null;
         return saving ?? plan with { Goal = default, Since = -1 };
     }
 
@@ -181,7 +186,7 @@ internal sealed class CityPlanner
         var luck = Luck(0);
         foreach (var wish in _plans.Wishes)
         {
-            foreach (var type in Types(wish))
+            foreach (var type in Types(wish, plan))
             {
                 var has = wish.Want == Want.Wood ? _prospect.Buildings.Count(item => item.Building.Type == type) - Empty.Count
                     : _prospect.Buildings.Count(item => item.Building.Type == type);
@@ -204,7 +209,7 @@ internal sealed class CityPlanner
     // The wishes for everybody, such as the quarry, have their own points.
     private void AddMakers(List<(Want Want, BuildingType Type, int Points)> all, CityPlan plan)
     {
-        var usual = _plans.Wishes.Where(wish => wish.From == 0).SelectMany(Types).ToArray();
+        var usual = _plans.Wishes.Where(wish => wish.From == 0).SelectMany(wish => WishTypes.Of(_people, wish)).ToArray();
         foreach (var (_, wanted, points) in all.ToArray())
         {
             foreach (var type in GoodKinds.All.Where(good => _people.Of(wanted).Cost[good] is > 0 and var cost && Supply.Spare(_world, _city, good) < cost).SelectMany(good => WishTypes.Workplaces(_people, good)))
@@ -263,8 +268,8 @@ internal sealed class CityPlanner
     }
 
     // Of all homes, the city wants the best one that it knows and can spare the goods for.
-    private IEnumerable<BuildingType> Types(Wish wish) => wish.Want != Want.Beds ? WishTypes.Of(_people, wish)
-        : Homes.Where(Knows).Where((type, i) => i == 0 || CanSpare(type)).TakeLast(1);
+    private IEnumerable<BuildingType> Types(Wish wish, CityPlan plan) => wish.Want != Want.Beds ? WishTypes.Of(_people, wish)
+        : Homes.Where(type => Knows(type) && !plan.NoPlace.Contains(type)).Where((type, i) => i == 0 || CanSpare(type)).TakeLast(1);
 
     private IEnumerable<BuildingType> Homes => WishTypes.Homes(_people);
 
@@ -273,6 +278,11 @@ internal sealed class CityPlanner
         .Select(item => item.Entity)];
 
     private List<Entity>? _empty;
+
+    // The goods are here, or somebody here makes them.
+    private bool CanSaveFor(BuildingType type) => GoodKinds.All.All(good => _people.Of(type).Cost[good] is var cost
+        && (cost == 0 || Supply.Spare(_world, _city, good) >= cost
+            || (_people.Maker(good) is { } maker && _prospect.Buildings.Any(item => item.Building.Type == maker))));
 
     // A site that waits for goods which the city does not have stops everything else.
     private bool CanPay(BuildingType type, Amounts kept)
@@ -294,7 +304,7 @@ internal sealed class CityPlanner
     }
 
     // The goods for one of each building that the city will still want. Without a quarry, its stones never come back.
-    private Amounts Later => _later ??= _plans.Wishes.Where(wish => wish.Want != Want.Beds).SelectMany(Types).Distinct()
+    private Amounts Later => _later ??= _plans.Wishes.Where(wish => wish.Want != Want.Beds).SelectMany(wish => WishTypes.Of(_people, wish)).Distinct()
         .Where(type => Knows(type) && _prospect.Buildings.All(item => item.Building.Type != type))
         .Aggregate(Amounts.Empty, (all, type) => GoodKinds.All.Aggregate(all, (sum, good) => sum.With(good, sum[good] + _people.Of(type).Cost[good])));
 
@@ -306,9 +316,13 @@ internal sealed class CityPlanner
             ? null
             : Paving.Find(_world, _city, _prospect.Buildings, _ways, _plans.RoadFrom);
 
-    // The people of the old home need another bed until the new one is ready.
+    // The people of the old home need another bed until the new one is ready. So the city changes one home at a time.
     private Replace? BetterHome()
     {
+        if (_prospect.Buildings.Any(item => HomeKinds.Of(item.Building.Type) != null && (_world.Has<Demolition>(item.Entity) || !Storage.IsReady(_world, item.Entity))))
+        {
+            return null;
+        }
         foreach (var better in Homes.Skip(1).Reverse().Where(type => Knows(type) && CanSpare(type)))
         {
             var old = _prospect.Buildings.FirstOrDefault(item => HomeKinds.Of(item.Building.Type) is { } home && home.Comfort < HomeKinds.Of(better)!.Comfort

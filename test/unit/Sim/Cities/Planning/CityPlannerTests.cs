@@ -79,6 +79,9 @@ public sealed class CityPlannerTests
     public void A_city_saves_its_stone_for_the_wish_on_top()
     {
         var town = Town((Good.Wood, 60), (Good.Stone, 20));
+        // Without a quarry, nobody would ever bring the rest.
+        Assert.Equal(BuildingType.Store, Placed(town, Plans(Shelves, Temple)).Type);
+        town.Building(BuildingType.Quarry, 60, 20);
         Assert.Empty(Decide(town, Plans(Shelves, Temple)));
         Assert.Equal(BuildingType.Temple, town.World.All<CityPlan>()[0].Component.Goal);
         // The hut needs only wood, and there is enough for both.
@@ -90,6 +93,7 @@ public sealed class CityPlannerTests
     public void A_little_more_need_does_not_change_the_plan_but_a_large_one_does()
     {
         var town = Town((Good.Wood, 60), (Good.Stone, 2));
+        town.Building(BuildingType.Quarry, 60, 20);
         Decide(town, Plans(Temple));
         Decide(town, Plans(Temple, new(BuildingType.Store, 95) { PeopleForOne = 1 }));
         Assert.Equal(BuildingType.Temple, town.World.All<CityPlan>()[0].Component.Goal);
@@ -326,6 +330,20 @@ public sealed class CityPlannerTests
         var rich = Town((Good.Wood, 60), (Good.Clothes, 4));
         Culture.Settle(rich.World, builders);
         Assert.Equal(BuildingType.Temple, Placed(rich, Plans(Temple, Beds)).Type);
+    }
+
+    [Fact]
+    public void A_city_changes_one_home_at_a_time()
+    {
+        var town = Town((Good.Wood, 200), (Good.Stone, 200));
+        for (var i = 0; i < 4; i++)
+        {
+            town.Building(BuildingType.Hut, 40, 40 + (8 * i));
+        }
+        var first = Assert.IsType<Replace>(Assert.Single(Decide(town, With([], houses: 1, sites: 3))));
+        Assert.NotEqual(0, first.Building);
+        town.Run(1);
+        Assert.Empty(Decide(town, With([], houses: 1, sites: 3)));
     }
 
     private static SmallTown Learned(SmallTown town)

@@ -5,6 +5,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Notices;
 using Terra.Sim.Tests.Cities;
 using Xunit;
 
@@ -67,6 +68,16 @@ public sealed class KnowledgeTradeTests
         KnowledgeSystem.Begin(town.World);
         Assert.Equal((0, 0), (KnowledgeRules.Of(town.World)!.Pieces.Items.Count, KnowledgeRules.Of(town.World, city)!.Pieces.Items.Count));
         Assert.Equal(Refusal.NotKnown, KnowledgeRules.Check(town.World, BuildingType.Temple, city));
+    }
+
+    [Fact]
+    public void The_school_of_a_neighbor_looks_at_its_own_bread_and_not_at_ours()
+    {
+        var (town, city, _, _) = Neighbors.Two([], [(Good.Bread, 80)]);
+        town.World.Set(town.World.Create(), new Notice(NoticeKind.LittleFood, Severity.Warning, SmallTown.At(14, 50), 0, 0, 0, 0));
+        Assert.Equal((true, false), (Schools.IsShort(town.World, Good.Bread, Ownership.FirstCity), Schools.IsShort(town.World, Good.Bread, city)));
+        (town, city, _, _) = Neighbors.Two([(Good.Bread, 80)], []);
+        Assert.Equal((false, true), (Schools.IsShort(town.World, Good.Bread, Ownership.FirstCity), Schools.IsShort(town.World, Good.Bread, city)));
     }
 
     [Fact]

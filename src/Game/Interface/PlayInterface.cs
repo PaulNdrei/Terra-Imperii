@@ -2,12 +2,14 @@ using Godot;
 using Terra.Game.Audio;
 using Terra.Game.Buildings;
 using Terra.Game.History;
+using Terra.Game.Knowledge;
 using Terra.Game.People;
 using Terra.Game.Play;
 using Terra.Game.Shell;
 using Terra.Play.Diplomacy;
 using Terra.Play.Loading;
 using Terra.Play.Panels;
+using Terra.Sim.Knowledge;
 
 namespace Terra.Game.Interface;
 
@@ -28,7 +30,9 @@ internal sealed partial class PlayInterface : CanvasLayer
     private readonly HandPrompt _hand;
     private readonly RelationPage _relation;
     private readonly LifePanel _life;
+    private readonly KnowledgePanel _knowledge;
     private int _visitor;
+    private int? _known;
     private bool _wasPageOpen;
     private double _sinceLook = 1;
     private int _seenSelection = -1;
@@ -47,6 +51,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         _hand = new HandPrompt(play, direct);
         _relation = new RelationPage(play, _studio);
         _life = new LifePanel(play);
+        _knowledge = new KnowledgePanel(play);
     }
 
     public PlayInterface()
@@ -61,7 +66,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         Visible = Arguments.HasPanels;
         AddChild(_studio);
         yield return part;
-        foreach (var panel in (Control[])[_top, _notes, _selection, _commands, _words, _hand, _relation, _life])
+        foreach (var panel in (Control[])[_top, _notes, _selection, _commands, _words, _hand, _relation, _life, _knowledge])
         {
             AddChild(panel);
             yield return part;
@@ -93,6 +98,17 @@ internal sealed partial class PlayInterface : CanvasLayer
         _visitor = now;
     }
 
+    // The same horn when the city learned something. A loaded city does not tell its old news again.
+    private void Celebrate()
+    {
+        var now = KnowledgeRules.Of(_play.World)?.Pieces.Items.Count(item => item.IsKnown);
+        if (now > _known)
+        {
+            Sounds.Play(CityLook.GoodNews);
+        }
+        _known = now;
+    }
+
     public override void _Process(double delta)
     {
         // A click shows its panel at once. The numbers can wait a little.
@@ -114,6 +130,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         // A new selection closes the page of the city, so the pages come first.
         _relation.Refresh();
         _life.Refresh();
+        _knowledge.Refresh();
         _selection.Refresh();
         if (!_isHalfDone)
         {
@@ -126,13 +143,15 @@ internal sealed partial class PlayInterface : CanvasLayer
     {
         _isHalfDone = false;
         var (width, height) = _top.GetViewportRect().Size;
-        MarblePlate? page = _relation.IsOpen ? _relation : _life.IsOpen ? _life : null;
+        var page = ((MarblePlate[])[_relation, _life, _knowledge]).FirstOrDefault(page => page.IsOpen);
+        _words.Cover = page;
         var pageEnd = page is null ? 0 : page.Position.X + (page.Size.X * page.Scale.X);
         _commands.Room = width - (page is not null ? pageEnd : _selection.IsOpen ? _selection.Position.X + _selection.Size.X : 0);
         _commands.Refresh();
         _notes.Refresh(pageEnd);
         _wasPageOpen = _play.IsPageOpen;
         Greet();
+        Celebrate();
 
         var pageFoot = page is null ? 0 : page.Position.Y + (page.Size.Y * page.Scale.Y);
         Hud.PageEnd = pageFoot > height - MessageRoom ? pageEnd : 0;

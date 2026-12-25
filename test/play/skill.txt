@@ -17,3 +17,5 @@ reload
 click menu.new
 wait 1
 expect option:skill=Hard
+# The map must be ready first. A game that ends while another thread draws the land can crash.
+wait 6

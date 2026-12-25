@@ -6,6 +6,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
@@ -34,6 +35,7 @@ public sealed class DamageTests
         new AnswerMessenger(6, Choice.Accept), new SendGift(2, Good.Bread, 7), new EndAgreement(4), new Study(Piece.Arch),
         new StartDuty(4, DutyKind.Patrol, 0, new([new(1, 2), new(3, 4)])), new EndDuty(4), new GiveIn(7), new GoOut(4, 5),
         new ChooseEffort(BuildingType.Quarry, Effort.More),
+        new ProposeDeal(2, new([DealPart.Goods(Good.Wood, 3), DealPart.Land(70)]), new([DealPart.Peace, DealPart.Teach(Piece.Bricks)])), new EndDeal(9),
         new Remember(4, true), new Remember(4, false),
         new GoFirst(5, true), new GoFirst(5, false),
     ];
@@ -163,9 +165,12 @@ public sealed class DamageTests
         T Kind<T>()
             where T : struct, Enum => random.GetItems(Enum.GetValues<T>(), 1)[0];
         CellList Cells() => new(Enumerable.Range(0, random.Next(6)).Select(_ => new Cell(Number(), Number())));
+        DealParts Parts() => new(Enumerable.Range(0, random.Next(4)).Select(_ => random.Next(2) == 0
+            ? DealPart.Goods(random.Next(2) == 0 ? Good.Wood : Good.Water, random.Next(4))
+            : new DealPart(Kind<DealKind>(), Load.None, 0, random.Next(3_000), Kind<Piece>())));
         for (var i = 0; i < 3_000; i++)
         {
-            guest.Clock!.Give(random.Next(15) switch
+            guest.Clock!.Give(random.Next(16) switch
             {
                 0 => new PlaceBuilding(Kind<BuildingType>(), Number(), Number(), random.Next(5)),
                 1 => new PlaceFarm(Number(), Number(), random.Next(5), Cells()),
@@ -181,6 +186,7 @@ public sealed class DamageTests
                 11 => new EndDuty(random.Next(3_000)),
                 12 => new ChooseEffort(Kind<BuildingType>(), Kind<Effort>()),
                 13 => new GiveIn(random.Next(3_000)),
+                14 => new ProposeDeal(random.Next(4), Parts(), Parts()),
                 _ => new Perform(random.Next(3_000), new(Kind<Deed>(), Number(), Kind<Good>(), Number(), random.Next(2) == 0 ? null : new Position(Number(), Number()))),
             });
             if (i % 20 == 0)

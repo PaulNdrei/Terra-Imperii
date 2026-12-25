@@ -1,8 +1,6 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
-using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
-using Terra.Sim.Orders;
 
 namespace Terra.Sim.Work;
 
@@ -23,13 +21,8 @@ public static class Efforts
     public static Effort Of(World world, int city, BuildingType type) =>
         Ownership.All<WorkChoice>(world, city).FirstOrDefault(item => item.Component.Type == type).Component?.Effort ?? Effort.Normal;
 
-    internal static Refusal Choose(World world, int city, BuildingType type, Effort effort)
+    internal static void Choose(World world, int city, BuildingType type, Effort effort)
     {
-        // The same building can have jobs in one people and none in another.
-        if (Culture.PeopleOf(world, city).Of(type).Jobs == 0)
-        {
-            return Refusal.Malformed;
-        }
         foreach (var (entity, choice) in Ownership.All<WorkChoice>(world, city))
         {
             if (choice.Type == type)
@@ -43,6 +36,5 @@ public static class Efforts
             world.Set(entity, new WorkChoice(type, effort));
             Ownership.Give(world, entity, city);
         }
-        return Refusal.None;
     }
 }

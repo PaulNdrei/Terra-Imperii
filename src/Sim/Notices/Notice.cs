@@ -109,6 +109,23 @@ public enum NoticeKind : byte
     /// <summary>It lasts like a problem: quarries with nothing in the ground any more. The count is their number.</summary>
     NothingLeftToDig,
 
+    /// <summary>We and a neighbor agreed on a deal.</summary>
+    DealAgreed,
+
+    /// <summary>Both sides did all that a deal says.</summary>
+    DealDone,
+
+    /// <summary>Our messenger is home with a no. The page says what the neighbor wants.</summary>
+    DealRefused,
+
+    /// <summary>What an accepted deal needs is not there any more, so it did not begin.</summary>
+    DealLapsed,
+
+    /// <summary>One part of a deal cannot happen any more, and it is nobody's fault.</summary>
+    PartLapsed,
+    WeBrokeADeal,
+    TheyBrokeADeal,
+
     /// <summary>A neighbor and our city see now what the other one sees.</summary>
     ViewShared,
 

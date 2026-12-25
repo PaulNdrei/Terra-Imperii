@@ -1,5 +1,6 @@
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Notices;
@@ -86,6 +87,10 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
             for (var i = 1; i < Messages.Helpers && journey.Purpose == Purpose.BringGift; i++)
             {
                 Envoys.Send(world, city, journey);
+            }
+            if (journey.Purpose == Purpose.Propose)
+            {
+                Proposals.Remember(world, city, other);
             }
             Relations.Change(world, city, other, known => known with
             {

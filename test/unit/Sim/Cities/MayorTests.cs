@@ -2,6 +2,7 @@ using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
@@ -264,5 +265,26 @@ public sealed class MayorTests
         MayorAnswers.Give(world, Ownership.FirstCity);
         var order = Assert.IsType<AnswerMessenger>(Assert.Single(world.All<PendingOrder>()).Component.Order);
         Assert.Equal(answer, order.Choice);
+    }
+
+    // The first answer of a deal is yes, and a mayor must not say yes to each price.
+    [Theory]
+    [InlineData(1, Choice.Accept)]
+    [InlineData(12, Choice.Refuse)]
+    public void A_mayor_counts_a_deal_before_the_answer(int loads, Choice answer)
+    {
+        var world = Play(_ => null, 0, [(Good.Bread, 60), (Good.Wood, 60)], before =>
+        {
+            var city = Ownership.Cities(before)[1];
+            var deal = before.Create();
+            before.Set(deal, new Deal(city, Ownership.FirstCity, new([DealPart.Goods(Good.Bread, 1)]), new([DealPart.Goods(Good.Wood, loads)]), DealState.Offered, 0));
+            before.Set(Ownership.All<Terra.Sim.Citizens.Citizen>(before, city)[0].Entity,
+                new Journey(Ownership.FirstCity, Purpose.Propose, deal.Id, Stage.Wait, 0, Load.None, Load.None));
+        });
+        Ownership.All<Building>(world, Ownership.Cities(world)[1]).Select(item => item.Entity).Where(world.Has<Stock>).ToList()
+            .ForEach(store => world.Set(store, new Stock(Amounts.Of((Good.Bread, 60)))));
+        MayorAnswers.Give(world, Ownership.FirstCity);
+        Assert.Equal(answer, Assert.Single(world.All<Journey>()).Component.Answer);
+        Assert.Equal(answer == Choice.Refuse, Assert.Single(world.All<DealReply>()).Component.Why != Objection.None);
     }
 }

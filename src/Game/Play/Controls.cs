@@ -74,7 +74,7 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
                 Order();
                 break;
             case { ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown, Pressed: true, CtrlPressed: true } when play.Mode == Mode.Placing:
-                placer.Rotate(click.ButtonIndex == MouseButton.WheelUp ? 1 : -1);
+                placer.Turn(click.ButtonIndex == MouseButton.WheelUp ? 1 : -1);
                 GetViewport().SetInputAsHandled();
                 break;
         }

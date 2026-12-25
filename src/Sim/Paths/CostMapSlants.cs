@@ -19,7 +19,7 @@ internal sealed partial class CostMap
     private readonly Dictionary<int, Building[]> _walls = [];
 
     // The closed cells of a slanted building whose ground is good. Only its true walls stop a body there.
-    private readonly HashSet<int> _soft = [];
+    private readonly Dictionary<int, bool> _soft = [];
 
     // The cells that a person passes on the straight step between a slanted entrance and its door, with that door.
     private readonly Dictionary<int, int> _sills = [];
@@ -29,7 +29,7 @@ internal sealed partial class CostMap
     /// <summary>The buildings whose slanted walls can be near to a place in this cell.</summary>
     public ReadOnlySpan<Building> Walls(int cell) => _walls.Count > 0 && _walls.TryGetValue(cell, out var near) ? near : [];
 
-    public bool IsSoft(int cell) => _soft.Count > 0 && _soft.Contains(cell);
+    public bool IsSoft(int cell) => _soft.Count > 0 && _soft.ContainsKey(cell);
 
     /// <summary>The open cell that is nearest to a closed one, or the cell itself when there is none.</summary>
     public int NearestOpen(int cell) => Nearest(cell, At(cell).Center);
@@ -82,7 +82,7 @@ internal sealed partial class CostMap
                 }
                 if (next[index] > 0)
                 {
-                    _soft.Add(index);
+                    _soft[index] = true;
                 }
                 next[index] = 0;
                 if (_travel != Travel.Feet)

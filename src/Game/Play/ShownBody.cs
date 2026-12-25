@@ -31,4 +31,10 @@ internal sealed class ShownBody
     public (int Age, bool? IsWarm) Seen { get; set; }
 
     public float Progress { get; set; }
+
+    /// <summary>The body swims now.</summary>
+    public bool Swims { get; set; }
+
+    /// <summary>The height of the wet part of the clothes, and how wet it is: see <see cref="PersonView.WetTo"/>.</summary>
+    public (float To, float Share) Wet { get; set; }
 }

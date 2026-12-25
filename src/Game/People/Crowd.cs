@@ -211,6 +211,9 @@ public sealed partial class Crowd : Node3D
             var look = person.View.Look;
             ReadOnlySpan<Color> colors = [look.Skin, look.Hair, look.Cloth, look.Trim];
             MemoryMarshal.Cast<Color, float>(colors).CopyTo(row[Rig.FloatsForBones..]);
+
+            // Nobody is made of glass, so the last numbers of the clothes say how wet they are.
+            (row[Rig.FloatsForBones + 11], row[Rig.FloatsForBones + 15]) = (person.View.WetTo, person.View.Wetness);
         });
         ShowOwnArms(floats);
         foreach (var person in _people)

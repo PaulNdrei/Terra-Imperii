@@ -95,6 +95,14 @@ public enum Move : byte
 
     /// <summary>Bends over a table, points at a thing and thinks about it.</summary>
     Browse,
+
+    // --- In deep water. The feet are `Swimmers.Surface` below the surface.
+
+    /// <summary>Swims with the head over the water. A tool lies on the back.</summary>
+    Swim,
+
+    /// <summary>Stays at one place in deep water.</summary>
+    Tread,
 }
 
 /// <summary>What the right hand holds.</summary>
@@ -163,6 +171,8 @@ public enum Load : byte
 /// <param name="Load">In the arms or on the shoulder.</param>
 /// <param name="Left">In the left hand.</param>
 /// <param name="Shown">Below 1, a stranger comes into sight or goes out of it.</param>
+/// <param name="WetTo">The clothes are wet up to this height, in metres of the model.</param>
+/// <param name="Wetness">How wet they are, from 0 to 1.</param>
 public readonly record struct PersonView(
     int Id,
     Vector3 Place,
@@ -173,7 +183,9 @@ public readonly record struct PersonView(
     Tool Tool = Tool.None,
     Load Load = Load.None,
     LeftHand Left = LeftHand.None,
-    float Shown = 1)
+    float Shown = 1,
+    float WetTo = 0,
+    float Wetness = 0)
 {
     /// <summary>The hands work at one place before the body.</summary>
     public bool IsAtWork => Move is Move.Chop or Move.DigStone or Move.Hammer or Move.Hoe or Move.Sow

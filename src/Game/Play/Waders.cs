@@ -6,7 +6,7 @@ using Terra.Game.People;
 namespace Terra.Game.Play;
 
 /// <summary>
-/// The waves around the legs of each person in the water, and some drops at each step. It takes the people of the picture,
+/// The waves around the legs of each person in the water, some drops at each step, and the drops that fall from wet clothes. It takes the people of the picture,
 /// so it is the same for a family, a messenger and the body that the player leads.
 /// </summary>
 internal sealed partial class Waders : Node3D
@@ -15,6 +15,7 @@ internal sealed partial class Waders : Node3D
     private const float FirstDepth = 0.02f;
     private const float FullDepth = 0.14f;
     private const float Legs = 0.17f;
+    private const float Chest = 0.27f;
 
     // Farther away, the waves are smaller than some pixels.
     private const float Reach = 130;
@@ -24,6 +25,7 @@ internal sealed partial class Waders : Node3D
     private readonly LandView _land;
     private readonly WaterRings _rings = new(16);
     private readonly Splashes _splashes = new(96);
+    private readonly Drips _drips = new();
     private readonly Dictionary<int, float> _paces = [];
 
     public Waders(LandView land)
@@ -31,6 +33,7 @@ internal sealed partial class Waders : Node3D
         _land = land;
         AddChild(_rings);
         AddChild(_splashes);
+        AddChild(_drips);
     }
 
     public Waders()
@@ -56,14 +59,17 @@ internal sealed partial class Waders : Node3D
             if (strength <= 0)
             {
                 _paces.Remove(person.Id);
+                _drips.From(person, eye, seconds);
                 continue;
             }
-            var wanted = person.Move is Move.Walk or Move.Run ? 1 : 0;
+            var isAfloat = person.Move is Move.Swim or Move.Tread;
+            var wanted = person.Move is Move.Walk or Move.Run or Move.Swim ? 1 : 0;
             var pace = _paces[person.Id] = Mathf.MoveToward(_paces.GetValueOrDefault(person.Id, wanted), wanted, seconds * 1.6f);
             var tall = person.Look.Height / 1.7f;
-            _rings.Put(count++, place with { Y = surface }, new(-Mathf.Sin(person.Turn), -Mathf.Cos(person.Turn)), Legs * (0.4f + (tall * 0.6f)) * 1.25f, strength, pace, person.Id);
+            _rings.Put(count++, place with { Y = surface }, new(-Mathf.Sin(person.Turn), -Mathf.Cos(person.Turn)), (isAfloat ? Chest : Legs) * (0.4f + (tall * 0.6f)) * 1.25f, strength, pace, person.Id);
         }
         _rings.Send(count);
+        _drips.Fall(seconds);
     }
 
     /// <summary>A foot of a person meets the ground.</summary>

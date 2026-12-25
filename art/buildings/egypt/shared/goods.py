@@ -97,7 +97,7 @@ def quern(part, x, y, z, turn=0.0):
 # --- fire ----------------------------------------------------------------------------------------------
 
 
-def oven(part, x, y, z, size=0.9, turn=0.0, fire=None, flame=None):
+def oven(part, x, y, z, size=0.9, turn=0.0, fire=None):
     """A round oven of clay. It is open at the top and has a hole for the fire at -y."""
     s = size
     with part.placed(x, y, z, turn=turn):
@@ -106,13 +106,14 @@ def oven(part, x, y, z, size=0.9, turn=0.0, fire=None, flame=None):
         part.box(0, -0.45 * s, 0, 0.42 * s, 0.22 * s, 0.36 * s, e.MUD_DARK, bevel=0.03)
         part.box(0, -0.53 * s, 0.03, 0.26 * s, 0.1 * s, 0.25 * s, e.SOOT, bevel=0.0)
     if fire:
-        flames(flame or part, x, y, z + 0.72 * s, 0.34 * s)
+        flames(part, x, y, z + 0.72 * s, 0.34 * s)
 
 
 def flames(part, x, y, z, size):
-    for i, (h, w, shade) in enumerate(((1.6, 0.6, e.EMBER), (1.1, 0.45, e.YELLOW), (1.2, 0.42, e.EMBER))):
-        a = i * 2.1
-        part.lathe(x + math.cos(a) * size * 0.3, y + math.sin(a) * size * 0.3, z, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], shade, sides=5, smooth=False)
+    with part.burning(x, y, z + size * 0.6) as fire:
+        for i, (h, w, shade) in enumerate(((1.6, 0.6, e.EMBER), (1.1, 0.45, e.YELLOW), (1.2, 0.42, e.EMBER))):
+            a = i * 2.1
+            fire.lathe(x + math.cos(a) * size * 0.3, y + math.sin(a) * size * 0.3, z, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], shade, sides=5, smooth=False)
 
 
 # --- furniture -----------------------------------------------------------------------------------------

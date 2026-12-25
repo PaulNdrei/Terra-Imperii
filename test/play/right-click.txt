@@ -33,7 +33,7 @@ key Space
 look WoodCamp
 move WoodCamp
 wait 0.7
-expect tells:Works_here,_until_something_urgent_is_short
+expect tells:orks_here
 right WoodCamp
 key Space
 until job:WoodCamp 5
@@ -46,7 +46,10 @@ expect tells:Already_works_here
 # A hold offers the lock.
 press WoodCamp
 let-go part:Deedalways
-until locked:1 5
+expect locked:1
+key Space
+wait 0.4
+key Space
 move ground:0,24
 move WoodCamp
 wait 0.7

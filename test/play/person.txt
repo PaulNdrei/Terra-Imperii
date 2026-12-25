@@ -26,6 +26,7 @@ pause off
 back
 
 # The workplace leads to its own panel, and a face there leads back.
+catch worker 240
 click part:Workplace
 expect is:Building
 expect near:selected:8

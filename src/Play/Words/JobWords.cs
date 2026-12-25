@@ -32,7 +32,12 @@ public static class JobWords
         {
             return JobHold.None;
         }
-        var isFixed = waiting.OfType<FixJob>().LastOrDefault(order => order.Person == person)?.IsFixed ?? job.IsFixed;
+        var isFixed = waiting.Aggregate(job.IsFixed, (now, order) => order switch
+        {
+            FixJob fix when fix.Person == person => fix.IsFixed,
+            AssignJob { IsFixed: true } assign when assign.Person == person && assign.Workplace == job.Workplace => true,
+            _ => now,
+        });
         return isFixed ? JobHold.Fixed : job.ByOrder ? JobHold.Yours : JobHold.Alone;
     }
 

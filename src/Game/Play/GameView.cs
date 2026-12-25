@@ -18,6 +18,7 @@ using Terra.Game.People;
 using Terra.Game.Saves;
 using Terra.Game.Shell;
 using Terra.Game.Transport;
+using Terra.Game.World;
 using Terra.Play.Achievements;
 using Terra.Play.Cities;
 using Terra.Play.Orders;

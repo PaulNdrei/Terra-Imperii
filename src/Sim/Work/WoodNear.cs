@@ -25,14 +25,19 @@ public readonly record struct WoodSupply(int Logs, int Close, int Soon, int Year
     /// <summary>A cut tree is back after about so many years, so such a wood gives as much as it loses.</summary>
     public const int ComesBack = 5;
 
+    /// <summary>A good wood has so many years of it near the camp.</summary>
+    public const int CloseYears = 3;
+
     /// <summary>For how many years it lasts, in tenths.</summary>
     public int Tenths => (int)Math.Min(1_000, (Logs + Soon) * 10L / Yearly);
 
     /// <summary>The wood comes back as fast as people cut it.</summary>
     public bool IsLasting => Logs + Soon >= Yearly * ComesBack;
 
-    /// <summary>The same, and only with short walks.</summary>
-    public bool IsGood => Close >= Yearly * ComesBack;
+    /// <summary>The same, and most of it with short walks.</summary>
+    public bool IsGood => IsLasting && Close >= Yearly * CloseYears;
+
+    public bool IsEmpty => Logs + Soon == 0;
 }
 
 /// <summary>Counts the wood around a camp or around the plan of one.</summary>
@@ -72,7 +77,7 @@ public sealed class WoodNear(Ways ways)
         var knowsAll = Vision.Of(world).IsMapKnown;
         foreach (var (tree, cell) in _trees.Read(world))
         {
-            if ((knowsAll || !Sights.IsUnknown(world, city, cell)) && WayTo(cell) is { } way)
+            if (Woods.MayReach(cell, door) && (knowsAll || !Sights.IsUnknown(world, city, cell)) && WayTo(cell) is { } way)
             {
                 var logs = Part(cell, Timber.Logs(world.Get<Tree>(tree)));
                 (now, close) = (now + logs, close + (way <= Close ? logs : 0));
@@ -127,15 +132,15 @@ public sealed class WoodNear(Ways ways)
         }
     }
 
-    // A year of the city itself is better than the usual one. A city with much wood stops its camps for a while, so the
-    // number never gets very small.
+    // A year of the city itself is better than the usual one. A city with much wood stops its camps for a while, and a new camp
+    // did not work for the whole year. So the number never gets very small.
     public static int Yearly(World world, int city)
     {
         var year = city == Ownership.FirstCity && CityHistory.Of(world)?.Samples.Items is { Count: > 0 } samples
             ? samples.LastOrDefault(sample => sample.At <= world.Now - Calendar.TicksPerYear) : null;
         var camps = Ownership.All<Building>(world, city).Count(item => item.Component.Role == Role.Wood && Buildings.Storage.IsReady(world, item.Entity));
         return year is null || camps == 0 ? UsualYear
-            : Math.Clamp((GoodsLog.Of(world).Made[Good.Wood] - year.Goods.Made[Good.Wood]) / camps, UsualYear / 2, UsualYear * 3);
+            : Math.Clamp((GoodsLog.Of(world).Made[Good.Wood] - year.Goods.Made[Good.Wood]) / camps, UsualYear * 2 / 3, UsualYear * 3);
     }
 
     private static int Apart(Cell a, Cell b) => 10 * Math.Max(Math.Abs(a.C - b.C), Math.Abs(a.R - b.R));

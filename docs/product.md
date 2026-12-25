@@ -175,7 +175,7 @@ A job has a target. The target is a place or another entity. [P]
 - The stump stays for one year. Then a young tree grows there, when another tree is not farther than 40 m. It is a tree again after three years more. So a wood comes back from its edges, and never takes the open land of a city. A new house takes the young trees out of its yard. [A]
 - Nothing grows again under a building, a road or a field, or where the crown would go through a roof. [A]
 - The plan of a camp shows which ground is good. The game warns when the trees near a camp become few. There is no hard border around a camp, because people walk. [P] (#337)
-- Green ground has a forest that grows back as fast as one camp cuts it. Yellow ground has enough trees, but many are a long walk away. The trees that this camp would cut shine, and one line says for how many years the wood lasts. The message comes when less than a year of wood is left. [A]
+- Green ground has a forest that grows back as fast as one camp cuts it. Yellow ground has enough trees, but many are a long walk away. The trees that this camp would cut shine, and one line says for how many years the wood lasts. The message comes when about a year of wood is left. [A]
 - Without an axe, a person hits the tree with a stone. [A]
 
 ## Materials in the ground

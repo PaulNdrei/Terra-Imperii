@@ -30,7 +30,7 @@ public sealed record LandWord(string Text, bool IsGood)
 
     private static LandWord OfWood(Texts texts, WoodSupply wood) => wood switch
     {
-        { Tenths: 0 } => new(texts["land.wood-none"], false),
+        { IsEmpty: true } => new(texts["land.wood-none"], false),
         { IsGood: true } => new(texts["land.wood-good"], true),
         { IsLasting: true } => new(texts["land.wood-far"], false),
         { Tenths: < 10 } => new(texts["land.wood-least"], false),

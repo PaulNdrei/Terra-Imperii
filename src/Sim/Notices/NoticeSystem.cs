@@ -68,7 +68,8 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         {
             if (known.Remove(next.Kind, out var old))
             {
-                world.Set(old.Entity, next with { Since = old.Notice.Since });
+                // The screen shows this one only in its first minutes, and another camp is news.
+                world.Set(old.Entity, next with { Since = next.Kind == NoticeKind.FewTrees && next.Place != old.Notice.Place ? next.Since : old.Notice.Since });
             }
             else
             {

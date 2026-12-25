@@ -86,6 +86,13 @@ public sealed class WoodNearTests
         }
         town.Run(100);
         Assert.Equal((Severity.Info, camp.Id, 24), (Few()!.Severity, Few()!.Place, Few()!.Count));
+
+        // The other camp has even less, so it is news: else the screen keeps quiet, because it told the first one already.
+        var (since, other) = (Few()!.Since, town.Building(BuildingType.WoodCamp, 80, 80));
+        town.Tree(85, 85);
+        town.Run(200);
+        Assert.Equal(other.Id, Few()!.Place);
+        Assert.True(Few()!.Since > since);
         foreach (var (tree, _) in town.World.All<Tree>().ToArray())
         {
             town.World.Destroy(tree);

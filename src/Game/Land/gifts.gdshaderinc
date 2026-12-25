@@ -33,6 +33,9 @@ vec3 with_gifts(vec3 color, vec2 place, float open) {
 	float rim = max(in_fair * (1.0 - smoothstep(wide * 0.6, wide * 1.4, fair)) * 0.6, in_good * (1.0 - smoothstep(wide * 0.8, wide * 1.8, good)));
 	float lines = smoothstep(0.42, 0.5, abs(fract((place.x + place.y) / 1.4 - TIME * 0.12) - 0.5));
 	lines = mix(lines, 0.16, smoothstep(0.35, 0.9, wide / 1.4));
-	float weight = in_fair * mix(0.24, 0.40, in_good) + in_fair * lines * mix(0.20, 0.16, in_good) + rim * 0.40;
+	float weight = in_fair * mix(0.30, 0.42, in_good) + in_fair * lines * mix(0.18, 0.14, in_good) + rim * 0.25;
+	// Ground that gives nothing loses its color, or plain green grass would look like the best place.
+	vec3 dull = vec3(dot(color, vec3(0.35, 0.5, 0.15))) * vec3(0.92, 0.90, 0.86);
+	color = mix(color, dull, 0.55 * gift_place.w * open);
 	return mix(color, mix(gift_fair.rgb, gift_good.rgb, in_good), min(weight, 0.9) * gift_place.w * open);
 }

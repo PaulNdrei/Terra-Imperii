@@ -79,7 +79,11 @@ internal sealed partial class GiftView(SimWorld world, WoodAnswers wood) : Node
         {
             _work = null;
             // The colors of the last wish must be gone before the next ones come.
-            if (_strength <= 0 || _made == _wish)
+            if (wish != LandWish.None && wish != _wish)
+            {
+                // The player already holds another building, so nobody needs this picture.
+            }
+            else if (_strength <= 0 || _made == _wish)
             {
                 Take(done.GetAwaiter().GetResult());
             }

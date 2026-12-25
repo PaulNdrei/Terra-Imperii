@@ -32,7 +32,7 @@ internal static class RuleNotices
     private const int Kept = Calendar.TicksPerDay;
 
     /// <summary>A well so near is a help for a home, in millimetres.</summary>
-    private const int WellReach = 60_000;
+    internal const int WellReach = 60_000;
 
     /// <summary>The problems that go on.</summary>
     public static IEnumerable<Notice> Problems(World world, Texts texts)

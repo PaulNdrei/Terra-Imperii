@@ -28,6 +28,7 @@ public sealed class LandWordTests
 
     [Theory]
     [InlineData(0, "No trees near: nothing to cut here", false)]
+    [InlineData(1, "Very few trees: wood for less than a year", false)]
     [InlineData(10, "Very few trees: wood for less than a year", false)]
     [InlineData(43, "Few trees: wood for about 2 years", false)]
     [InlineData(120, "Good forest: it grows back as fast as you cut it", true)]
@@ -81,7 +82,7 @@ public sealed class LandWordTests
 
     [Theory]
     [InlineData(14, "1 home is far from water. Build a well near them")]
-    [InlineData(150, "1 home is far from water. There is no water below them. Put the next homes near blue ground")]
+    [InlineData(150, "1 home is far from water. No well finds water near them. Build the next homes nearer to water")]
     public void Nobody_advises_a_well_where_it_finds_nothing(int column, string words)
     {
         // Deserts have hidden water too, so the test looks for a row with none.

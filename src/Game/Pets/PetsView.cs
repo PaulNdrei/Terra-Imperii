@@ -1,7 +1,9 @@
 using Godot;
 using Terra.Game.Animals;
+using Terra.Game.Audio;
 using Terra.Game.Buildings;
 using Terra.Game.Land;
+using Terra.Game.Life;
 using Terra.Game.People;
 using Terra.Game.Play;
 using Terra.Play.Cities;
@@ -46,8 +48,8 @@ internal sealed partial class PetsView(GameClock clock, LandView land, CityView 
     /// <summary>All pets that live, also those without a body in the picture.</summary>
     public IEnumerable<LivingPet> All => _pets.Values.Where(pet => !pet.IsNew);
 
-    /// <summary>A dog barks at this place, or a cat purrs.</summary>
-    public event Action<PetKind, Act, Vector3>? Spoke;
+    /// <summary>A dog barks at this place. The wild animals hear it.</summary>
+    public event Action<Vector3>? Barked;
 
     public LivingPet? Find(int id) => _pets.GetValueOrDefault(id);
 
@@ -150,12 +152,24 @@ internal sealed partial class PetsView(GameClock clock, LandView land, CityView 
         pet.Shown = Mathf.MoveToward(pet.Shown, goes ? 0 : 1, delta / FadeSeconds);
         var before = pet.Body.Habit.Act;
         pet.Mind.Live(SceneOf(pet, house), step);
-        var act = pet.Body.Habit.Act;
-        if (act != before && act is Act.Bark or Act.Greet)
+        if (pet.Body.Habit.Act != before)
         {
-            Spoke?.Invoke(pet.Pet.Kind, act, pet.Place);
+            Speak(pet);
         }
         pet.IsLost |= pet.Mind.IsLost;
+    }
+
+    private void Speak(LivingPet pet)
+    {
+        if (pet.Body.Habit.Act == Act.Bark)
+        {
+            Surroundings.PlayAt(Sound.Bark, pet.Place);
+            Barked?.Invoke(pet.Place);
+        }
+        else if (pet.Body.Habit.Act == Act.Greet && PetKinds.Of(pet.Pet.Kind).IsCat)
+        {
+            Surroundings.PlayAt(Sound.Purr, pet.Place);
+        }
     }
 
     private PetScene SceneOf(LivingPet pet, PetHouse? house) => new(

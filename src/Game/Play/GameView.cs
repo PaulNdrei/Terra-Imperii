@@ -53,6 +53,8 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
     private GoodsView _goods = null!;
     private PeopleView _people = null!;
     private CartsView _carts = null!;
+    private const float FarBark = 22; // metres
+
     private PetsView _pets = null!;
     private Waders _waders = null!;
     private PlayState _play = null!;
@@ -117,6 +119,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         _roads.Covered += life.LeaveTo;
         _canals.Covered += life.LeaveTo;
         life.Watch(_people.Figures);
+        _pets.Barked += place => life.Frighten(place, FarBark);
         AddChild(new FallsView(_clock, land, life, paints));
         (_lamps, _finished) = (new(world, _city, light), new(world, land));
         AddPlay(paints, crowd);

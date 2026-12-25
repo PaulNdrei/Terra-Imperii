@@ -1,4 +1,6 @@
 using Godot;
+using Terra.Game.Audio;
+using Terra.Game.Life;
 using Terra.Game.Pets;
 using Terra.Play.Direct;
 using Terra.Play.Pets;
@@ -51,6 +53,10 @@ internal sealed partial class DirectControl
         {
             pet.Mind.Answer(new(Place.X, Place.Y), StrokeSeconds);
             _stroked = new(pet);
+            if (PetKinds.Of(pet.Pet.Kind).IsCat)
+            {
+                Surroundings.PlayAt(Sound.Meow, pet.Place);
+            }
             (_rest, _wanted) = (Rest, "");
             var way = new Vector2(pet.Place.X, pet.Place.Z) - Place;
 

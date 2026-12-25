@@ -79,6 +79,18 @@ public sealed class LandWordTests
         Assert.Equal(0, Shade(150, 150));
     }
 
+    [Theory]
+    [InlineData(14, "1 home is far from water. Build a well near them")]
+    [InlineData(150, "1 home is far from water. There is no water below them. Put the next homes near blue ground")]
+    public void Nobody_advises_a_well_where_it_finds_nothing(int column, string words)
+    {
+        // Deserts have hidden water too, so the test looks for a row with none.
+        var town = new SmallTown(200, ground: (c, _) => c < 6 ? Ground.River : Ground.Grass, climate: new(20, 10, 15, 30, 0, 3));
+        var at = Enumerable.Range(20, 160).Select(row => SmallTown.At(column, row)).First(at => GroundWater.IsAround(town.World, at, 60_000) == column < 100);
+        town.World.Set(town.World.Create(), new RuleNotice(NoticeKind.WaterFar, Severity.Warning, at, 0, 1, 0, 0));
+        Assert.Equal(words, Assert.Single(CityWords.AllNotices(town.World, English), notice => notice.Key == "notice.WaterFar").Text);
+    }
+
     [Fact]
     public void The_early_notice_names_the_camp_and_is_short()
     {

@@ -19,6 +19,7 @@ using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
+using Terra.Sim.Water;
 
 namespace Terra.Play.Words;
 
@@ -29,6 +30,9 @@ internal static class RuleNotices
     private const int GoodNews = 120 * World.TicksPerSecond;
     private const int SadNews = 300 * World.TicksPerSecond;
     private const int Kept = Calendar.TicksPerDay;
+
+    /// <summary>A well so near is a help for a home, in millimetres.</summary>
+    private const int WellReach = 60_000;
 
     /// <summary>The problems that go on.</summary>
     public static IEnumerable<Notice> Problems(World world, Texts texts)
@@ -113,6 +117,11 @@ internal static class RuleNotices
             NoticeKind.Learned or NoticeKind.NewIdea or NoticeKind.Forgotten or NoticeKind.KnowledgeFades => KnowledgeWords.Say(world, texts, notice),
             _ => texts[notice.Key, notice.Count],
         };
+        // A well near these homes would find nothing, so the way out is another place for the homes.
+        if (notice.Kind == NoticeKind.WaterFar && help is not null && !GroundWater.IsAround(world, notice.At, WellReach))
+        {
+            (help, text) = (null, $"{text}. {texts["notice.help.no-water"]}");
+        }
         return new(
             help is null ? text : $"{text}. {texts[$"notice.help.{help}"]}",
             (notice.Kind == NoticeKind.SoldiersCome ? null : neighbor) ?? Person(world, notice) ?? notice.Place, help, notice.Severity, notice.At, notice.Key);

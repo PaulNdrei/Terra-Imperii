@@ -276,6 +276,7 @@ enum Terra.Sim.Core.Refusal
   Malformed
   MessengerOnTheWay
   NeedsStone
+  NoGroundWater
   NoJobs
   NoRoom
   NoWayIn
@@ -948,6 +949,7 @@ enum Terra.Sim.Notices.NoticeKind
   FamilyCame
   FamilyLeft
   FewClothes
+  FewTrees
   Forgotten
   Freezing
   GiftCame

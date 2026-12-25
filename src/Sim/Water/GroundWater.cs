@@ -123,6 +123,28 @@ public sealed class GroundWater
         return found >= least;
     }
 
+    /// <summary>Somebody can dig a well here or in a short walk, also a deep one. The reach is in millimetres.</summary>
+    public static bool IsAround(World world, Position middle, int reach)
+    {
+        if (Of(world) is not { } water)
+        {
+            return true;
+        }
+        const int step = 6_000;
+        for (var z = -reach; z <= reach; z += step)
+        {
+            for (var x = -reach; x <= reach; x += step)
+            {
+                var at = new Position(middle.X + x, middle.Z + z);
+                if (Apart(at, middle) <= reach && water.IsOpen(at) && water.At(at) != WaterBelow.None)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private bool IsOpen(Position at) => _land.StepCost(Cell.Of(at).C, Cell.Of(at).R) > 0 && _land.GroundAt(at.X, at.Z) == Ground.Grass;
 
     private int PointsAt(Position at)

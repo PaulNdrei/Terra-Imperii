@@ -219,7 +219,8 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
                 if (figure.Id == puppet.Person)
                 {
                     (_feet, _tall) = (figure.Place, figure.Look.Height);
-                    _afloat = Mathf.MoveToward(_afloat, figure.Move is People.Move.Swim or People.Move.Tread ? 1 : 0, (float)delta / SecondsToFloat);
+                    // The camera behind the body stays high: so near the water, it would have no room to go back.
+                    _afloat = Mathf.MoveToward(_afloat, _camera.IsFirstPerson && figure.Move is (People.Move.Swim or People.Move.Tread) ? 1 : 0, (float)delta / SecondsToFloat);
                     LookAtTheWork(figure, (float)delta);
                     break;
                 }

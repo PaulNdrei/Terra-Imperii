@@ -17,6 +17,9 @@ internal sealed partial class Waders : Node3D
     private const float Legs = 0.17f;
     private const float Chest = 0.27f;
 
+    // Full waves would hide the back of a swimmer.
+    private const float Foam = 0.55f;
+
     // Farther away, the waves are smaller than some pixels.
     private const float Reach = 130;
     private const float DropsReach = 45;
@@ -71,7 +74,7 @@ internal sealed partial class Waders : Node3D
             var wanted = person.Move is Move.Walk or Move.Run or Move.Swim ? 1 : 0;
             var pace = _paces[person.Id] = Mathf.MoveToward(_paces.GetValueOrDefault(person.Id, wanted), wanted, seconds * 1.6f);
             var tall = person.Look.Height / 1.7f;
-            _rings.Put(count++, place with { Y = surface }, new(-Mathf.Sin(person.Turn), -Mathf.Cos(person.Turn)), (isAfloat ? Chest : Legs) * (0.4f + (tall * 0.6f)) * 1.25f, strength, pace, person.Id);
+            _rings.Put(count++, place with { Y = surface }, new(-Mathf.Sin(person.Turn), -Mathf.Cos(person.Turn)), (isAfloat ? Chest : Legs) * (0.4f + (tall * 0.6f)) * 1.25f, isAfloat ? strength * Foam : strength, pace, person.Id);
         }
         _rings.Send(count);
         _drips.Fall(seconds);

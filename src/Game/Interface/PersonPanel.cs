@@ -15,7 +15,7 @@ namespace Terra.Game.Interface;
 /// </summary>
 internal sealed partial class SelectionPanel
 {
-    private const float NowWide = 366;
+    private const float NowWide = 350;
     private const float NowHigh = 118;
     private const float YearsWide = 100;
     private const float MindWide = 294;

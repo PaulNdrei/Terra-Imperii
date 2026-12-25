@@ -135,7 +135,8 @@ public static class PersonWords
         {
             return texts[isOnTheWay || act.Deed == Deed.Take ? $"goes.{errand.Kind}" : $"does.{errand.Kind}"];
         }
-        if (act.Deed == Deed.Take || (isOnTheWay && act.Target != errand.To))
+        // Nobody needs a tool to say goodbye, and the walk goes to a place beside the grave.
+        if (errand.Kind != ErrandKind.Mourn && (act.Deed == Deed.Take || (isOnTheWay && act.Target != errand.To)))
         {
             return texts["doing.fetch-tool"];
         }

@@ -120,6 +120,9 @@ A job has a target. The target is a place or another entity. [P]
 - The stalls show the bread, grain, flour, tools and water that the city has. It is only a picture: no good leaves a store. The cloth and the pots are always there. [A]
 - A very unhappy family leaves the city after a day and a half. It stays if the mood becomes bearable before that. The game always shows the reasons. [A]
 - New families come only to a city with free beds, food, a good mood and about two logs for each home. So hunger and cold have a price. [A]
+- Each person has the story of a life in a few lines: the birth, the work, the wedding, the children and the losses. Each line comes from a real event. A person keeps ten lines at most, so a save stays small. The first people have no birth in their story, because nobody saw it. [A]
+- The player can choose to remember a person. Then calm news tells what happens to this person and to the family. The news never blinks and has no sound of its own. [A]
+- A death says the name and what the person did. The family walks to a grave outside the houses. The first visitor lays the stone, and the grave stays for ever. Nobody can build on it. Each people has its own form of a grave. [A]
 - The sign of the people shows these four conditions, and each one with its repair. The page of the city adds the conditions of a birth. No text says that all is well while no family can come. [A]
 - When two beds stay free for a season and nobody comes, a traveller stops at the store, says what is missing, and goes on. The next one comes two seasons later at the earliest. Nobody can command or hurt a traveller. [A]
 - Slavery exists as a historical social status. It brings unrest and the risk of revolt, and a society can end it. [A]
@@ -377,7 +380,9 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - Agents compose the music as code and render it with software. Each civilization has its own style and instruments. [P]
 - The world, the buildings and the units have sound. Horns or trumpets of the civilization announce events. [P]
 - The pieces come in a changing order, never the same one two times in a row, with some minutes of silence between them. [P] (#310)
-- The music goes down under an announcement and comes back. [P] (#310) An announcement in the tempo of the music is a wish for later. [P] (#365)
+- All pieces play once before one comes again. The silence is 10 to 20 seconds, and two to three minutes after each second piece. The evening piece prefers the evening, and the morning piece the morning. [A]
+- The theme opens the start menu. A load or a new city of the same people does not begin the music again. A silence ends when the player goes to the start menu or turns the music on. [A]
+- The music goes down under an announcement and comes back. [P] (#310) Under a fanfare it is almost silent, and under a horn about half as loud. A softer call lowers it less. [A] An announcement in the tempo of the music is a wish for later. [P] (#365)
 - The pieces should be longer, and there should be more of them. [P] (#364)
 
 ## Multiplayer

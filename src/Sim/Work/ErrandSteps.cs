@@ -6,6 +6,7 @@ using Terra.Sim.Farming;
 using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
+using Terra.Sim.Lives;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
@@ -35,6 +36,10 @@ internal static class ErrandSteps
         if (!world.Has<Position>(target))
         {
             return null;
+        }
+        if (errand.Kind == ErrandKind.Mourn)
+        {
+            return Graves.Next(world, ways, person, target);
         }
         if (errand.Kind == ErrandKind.Chop && !world.Has<Tree>(target))
         {
@@ -160,6 +165,7 @@ internal static class ErrandSteps
         ErrandKind.Demolish => Deed.Demolish,
         ErrandKind.Learn => Deed.Learn,
         ErrandKind.Train => Deed.Train,
+        ErrandKind.Mourn => Deed.Mourn,
         ErrandKind.Herd => Deed.Herd,
         _ => world.TryGet<Building>(new(errand.To), out var building) ? building.Kind.Recipe?.Deed ?? Deed.Dig : Deed.Dig,
     };

@@ -34,6 +34,7 @@ public sealed class DamageTests
         new AnswerMessenger(6, Choice.Accept), new SendGift(2, Good.Bread, 7), new EndAgreement(4), new Study(Piece.Arch),
         new StartDuty(4, DutyKind.Patrol, 0, new([new(1, 2), new(3, 4)])), new EndDuty(4), new GiveIn(7), new GoOut(4, 5),
         new ChooseEffort(BuildingType.Quarry, Effort.More),
+        new Remember(4, true), new Remember(4, false),
     ];
 
     private static readonly Message[] Messages =

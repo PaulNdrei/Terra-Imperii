@@ -107,6 +107,9 @@ public sealed record EndDuty(int Person) : Order;
 /// <summary>Gives the soldiers of another city what they came for: the building goes away, or the stores pay. They go home.</summary>
 public sealed record GiveIn(int City) : Order;
 
+/// <summary>Marks a person, so that the player gets news of this life and of the family. Or it takes the mark away.</summary>
+public sealed record Remember(int Person, bool IsOn) : Order;
+
 /// <summary>An order that waits for its tick. It is a component of its own entity.</summary>
 /// <param name="Tick">The tick.</param>
 /// <param name="Order">The order.</param>

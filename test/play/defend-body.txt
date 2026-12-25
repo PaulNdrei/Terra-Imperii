@@ -5,7 +5,7 @@ speed 20
 until raid:Gather 60
 speed 5
 recruit 3
-key G
+key Z
 until armed:3 90
 until raid:March 200
 until foes:2 120

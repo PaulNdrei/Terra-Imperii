@@ -36,6 +36,9 @@ public enum Command
 
     /// <summary>The people become soldiers and hold their place.</summary>
     Hold,
+
+    /// <summary>Marks the people, so that the player gets news of them. For people with the mark, it takes the mark away.</summary>
+    Remember,
 }
 
 public static class Commands
@@ -49,9 +52,10 @@ public static class Commands
         Command.GiveWork => 'R',
         Command.ShowWorkers => 'R',
         Command.Center => 'F',
+        Command.Remember => 'G',
         Command.TakeControl or Command.ChangeEffort => 'T',
         Command.LeaveJob or Command.CancelSite or Command.Demolish or Command.KeepBuilding => 'X',
-        Command.Hold => 'G',
+        Command.Hold => 'Z',
         Command.PutDown or Command.Replace => 'C',
         _ => 'V',
     };
@@ -70,7 +74,8 @@ public static class Commands
 
     private static Command[] Of(Kind kind) => kind.IsForeign ? [Command.Center] : kind.Thing switch
     {
-        Thing.Adult => [Command.GiveWork, Command.TakeControl, Command.Attack, Command.Hold, Command.LeaveJob, Command.PutDown, Command.Center],
+        Thing.Adult => [Command.GiveWork, Command.TakeControl, Command.Attack, Command.Hold, Command.LeaveJob, Command.PutDown, Command.Remember, Command.Center],
+        Thing.Child => [Command.Remember, Command.Center],
         Thing.Site => [Command.BuildAnother, Command.CancelSite, Command.Center],
         Thing.Demolition => [Command.KeepBuilding, Command.Center],
         Thing.Building when BuildingKinds.IsOpen(kind.Type) => [Command.BuildAnother, Command.Demolish, Command.Center],

@@ -24,6 +24,7 @@ internal enum Sign
     ChangeEffort,
     Center,
     TakeControl,
+    Remember,
     Warning,
     Done,
 

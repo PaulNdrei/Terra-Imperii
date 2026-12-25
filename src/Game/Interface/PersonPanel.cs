@@ -60,7 +60,7 @@ internal sealed partial class SelectionPanel
 
         // The people of a test have no needs, so they have no mood and no home.
         return NeedWords.Bars(World, id).Count == 0 ? card
-            : Style.Row(12, Style.Column(8, card, Relatives(id)), new PartLine(true), Style.Column(7, Bars(id), Health(id), Mood(id)));
+            : Style.Row(12, Style.Column(8, card, Relatives(id), Story(id)), new PartLine(true), Style.Column(7, Bars(id), Health(id), Mood(id)));
     }
 
     private GridContainer Bars(int id)

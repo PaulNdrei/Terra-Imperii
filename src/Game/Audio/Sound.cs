@@ -1,3 +1,5 @@
+using Terra.Play.Hearing;
+
 namespace Terra.Game.Audio;
 
 /// <summary>
@@ -5,10 +7,11 @@ namespace Terra.Game.Audio;
 /// sound with variations. `Reach` is the distance in meters at which nobody hears it.
 /// The horn is not in this list, because each people has its own: `CityLook` makes it from the name in the definition.
 /// `IsSmall` is for a sound that comes from everybody all the time: only a few of them play, so the work stays clear.
+/// `Dip` is for a call for the player: the music goes down by so many decibels while it sounds.
 /// </summary>
-public sealed record Sound(string Name, string Bus = AudioBuses.Sounds, float Reach = 160, bool Loop = false, bool IsSmall = false)
+public sealed record Sound(string Name, string Bus = AudioBuses.Sounds, float Reach = 160, bool Loop = false, bool IsSmall = false, float Dip = 0)
 {
-    public static readonly Sound Achievement = new("achievement");
+    public static readonly Sound Achievement = new("achievement", Dip: MusicDip.Fanfare);
     public static readonly Sound BuildingPlaced = new("building-placed");
     public static readonly Sound BuildingReady = new("building-ready", Reach: 300);
 

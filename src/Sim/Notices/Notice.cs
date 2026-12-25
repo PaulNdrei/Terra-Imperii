@@ -54,8 +54,13 @@ public enum NoticeKind : byte
 
     // These are news. They stay for one day, and the count is the number of people.
     Birth,
+
+    /// <summary>Two people married. The place is the number of the woman.</summary>
+    Wedding,
     FamilyCame,
     FamilyLeft,
+
+    // The place of a death is the number of the grave.
     DiedOfAge,
     DiedOfHunger,
     DiedOfThirst,

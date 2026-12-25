@@ -9,7 +9,7 @@ internal enum SignShape : byte
     Building,
     Good,
 
-    /// <summary>A piece of a road or of a canal.</summary>
+    /// <summary>A piece of a road or of a canal, or a grave.</summary>
     Ground,
 }
 

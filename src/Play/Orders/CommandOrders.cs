@@ -4,6 +4,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Lives;
 using Terra.Sim.Orders;
 using Terra.Sim.Work;
 
@@ -12,8 +13,13 @@ namespace Terra.Play.Orders;
 /// <summary>The orders of a button that needs no more clicks.</summary>
 public static class CommandOrders
 {
+    /// <summary>All of them have the mark, so the button takes it away.</summary>
+    public static bool IsRemembered(World world, IReadOnlyList<int> selected) =>
+        selected.Count > 0 && selected.All(id => world.Has<Remembered>(new(id)) || !Kind.Of(world, id).IsPerson);
+
     public static IReadOnlyList<Order> Of(World world, Command command, IReadOnlyList<int> selected) => command switch
     {
+        Command.Remember => [.. selected.Where(id => Kind.Of(world, id).IsPerson).Select(id => new Remember(id, !IsRemembered(world, selected)))],
         Command.LeaveJob =>
         [
             .. selected.Where(id => world.Has<Duty>(new(id))).Select(id => new EndDuty(id)),

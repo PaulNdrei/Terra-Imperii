@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Terra.Game.Curtains;
 using Terra.Game.Camera;
 using Terra.Game.Interface;
 using Terra.Game.Land;
@@ -71,6 +72,10 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
     {
         try
         {
+            while (Passage.IsBusy)
+            {
+                await Frames(1);
+            }
             await Frames(20);
             GetViewport().Disable3D = _isSteady;
             if (_isNext && _steps.TryPeek(out var first) && first == "reload")
@@ -228,6 +233,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "steady" => _jumps == 0,
             "clear" => _heads == 0,
             "led" => !_isPulled,
+            "see-through" => _ghosts > 0 && _solids == 0 ? true : throw new InvalidOperationException($"The held building was see-through in {_ghosts} pictures and solid in {_solids}."),
             _ when (Followed(parts, number) ?? InBody(parts, number) ?? IsCart(parts, number) ?? Life(parts, number) ?? Story(parts, number) ?? Plate(parts, number) ?? Knowledge(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
             _ => IsSaveTrue(parts[0], parts[^1], number) ?? throw new FormatException($"The robot cannot ask \"{what}\"."),
         };

@@ -12,6 +12,10 @@ internal sealed class LandTextures
     private readonly Relief _relief;
     private readonly Vector2[] _flow;
 
+    // They are the same for each land.
+    private static readonly Lazy<ImageTexture> Soft = new(PaintNoise);
+    private static readonly Lazy<ImageTexture> Small = new(PaintRipples);
+
     private readonly LandCharacter _look;
 
     public LandTextures(Relief relief, GroundKinds kinds, LandCharacter look)
@@ -20,8 +24,7 @@ internal sealed class LandTextures
         Ground = PaintGround(kinds);
         Kinds = Picture(Image.Format.Rgba8, Mix(kinds.Bare, kinds.High, kinds.Light, kinds.Gravel), relief.Size);
         (Shape, Flow) = PaintWater();
-        Noise = PaintNoise();
-        Ripples = PaintRipples();
+        (Noise, Ripples) = (Soft.Value, Small.Value);
         FordBed = PaintFords();
     }
 

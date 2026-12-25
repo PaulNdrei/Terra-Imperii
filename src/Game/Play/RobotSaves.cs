@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Curtains;
 using Terra.Game.Achievements;
 using Terra.Game.Audio;
 using Terra.Game.Benchmark;
@@ -80,6 +81,8 @@ internal sealed partial class Robot
         "players" => (play.Party?.Players.Count ?? 0) == number,
         "cities" => Of<StoneButton>().Count(button => button.Key == "together.join-row" && !button.Disabled) >= number,
         "waiting-for" => (play.Party?.WaitingFor.Count ?? 0) == number,
+        "passages" => Passage.Count == number,
+        "curtains" => Passage.Curtains == number,
         "skipped" => Session.Folder.HidesNewer == (number > 0),
         "key-of" => play.Texts.KeyOf(KeyActions.Named(key.Split('=')[0])!) == key.Split('=')[1],
         "letters" => Letters.Choice.ToString() == key,

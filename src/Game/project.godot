@@ -9,8 +9,11 @@ run/main_scene="res://Shell/Main.tscn"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Terra Imperii"
-boot_splash/bg_color=Color(0.13, 0.10, 0.08, 1)
+boot_splash/bg_color=Color(0.706, 0.318, 0.184, 1)
 boot_splash/show_image=false
+
+[autoload]
+Passage="*res://Curtains/Passage.cs"
 
 [display]
 window/size/viewport_width=1600

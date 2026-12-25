@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Terra.Game.Buildings;
 using Terra.Game.Camera;
 using Terra.Game.Interface;
 using Terra.Play.Cities;
@@ -32,6 +33,8 @@ internal sealed partial class Robot
     private int _watched;
     private int _jumps;
     private int _heads;
+    private int _ghosts;
+    private int _solids;
     private CameraView _way;
     private bool _isPulled;
 
@@ -45,6 +48,7 @@ internal sealed partial class Robot
         _frames.Add((now - _lastFrame) / 1000.0);
         _lastFrame = now;
         Watch(delta);
+        WatchHeld();
         WatchFollowed();
     }
 
@@ -73,8 +77,10 @@ internal sealed partial class Robot
                 // From now on, `expect steady` says that the camera behind the body never jumped, and `expect clear` that no
                 // head filled the picture.
                 // `expect led` says that the camera of a menu stayed on its way.
+                // `expect see-through` says that a building in the hand had this look in each picture.
                 (_jumps, _heads, _way, _isPulled) = (0, 0, play.Camera.Shown, false);
                 (_beside, _walked) = (0, 0);
+                (_ghosts, _solids) = (0, 0);
                 return true;
             default:
                 return false;
@@ -99,6 +105,19 @@ internal sealed partial class Robot
         {
             _heads++;
             GD.Print($"ROBOT   a head filled the picture. The camera is {_distance:F2} m from the eyes.");
+        }
+    }
+
+    // The building in the hand and the orders that wait in a pause.
+    private void WatchHeld()
+    {
+        foreach (var node in GetParent().GetChildren().OfType<Placer>().SelectMany(placer => placer.FindChildren("*", owned: false)))
+        {
+            if (node is BuildingView { IsGhost: var ghost })
+            {
+                _ghosts += ghost ? 1 : 0;
+                _solids += ghost ? 0 : 1;
+            }
         }
     }
 

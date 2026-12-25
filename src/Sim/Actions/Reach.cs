@@ -138,8 +138,9 @@ public static class Reach
         if (building.Slant != null)
         {
             var (wide, deep) = (building.Kind.Width * Land.CellSize, building.Kind.Depth * Land.CellSize);
+            // Behind the middle, where nobody stands in the way from the door.
             return building.Walls.Out(
-                wall + (person.Id * 613 % (wide - (2 * wall))) - (wide / 2), wall + (person.Id * 1_931 % (deep - (2 * wall))) - (deep / 2));
+                wall + (person.Id * 613 % (wide - (2 * wall))) - (wide / 2), wall + (person.Id * 1_931 % ((deep / 2) - wall)) - (deep / 2));
         }
         var (width, depth) = (building.Columns * Land.CellSize, building.Rows * Land.CellSize);
         return new(

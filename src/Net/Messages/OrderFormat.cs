@@ -30,13 +30,13 @@ internal static class OrderFormat
         switch (order)
         {
             case PlaceBuilding { Slant: { } slant } place:
-                Start(to, 31, (int)place.Type, place.Column, place.Row, place.Turn, Number(place.Builders), slant.Degrees, slant.East, slant.South);
+                Start(to, 32, (int)place.Type, place.Column, place.Row, place.Turn, Number(place.Builders), slant.Degrees, slant.East, slant.South);
                 break;
             case PlaceBuilding place:
                 Start(to, 1, (int)place.Type, place.Column, place.Row, place.Turn, Number(place.Builders));
                 break;
             case PlaceFarm { Slant: { } slant } farm:
-                Start(to, 32, (int)farm.Type, farm.Column, farm.Row, farm.Turn, slant.Degrees, slant.East, slant.South);
+                Start(to, 33, (int)farm.Type, farm.Column, farm.Row, farm.Turn, slant.Degrees, slant.East, slant.South);
                 Cells(to, farm.Field);
                 break;
             case PlaceFarm farm:
@@ -57,7 +57,7 @@ internal static class OrderFormat
                 Start(to, 6, replace.Building, (int)replace.Type, Number(replace.Builders));
                 break;
             case AssignJob assign:
-                Start(to, 7, assign.Person, assign.Workplace);
+                Start(to, 7, assign.Person, assign.Workplace, assign.IsFixed ? 1 : 0);
                 break;
             case LeaveJob leave:
                 Start(to, 8, leave.Person);
@@ -134,6 +134,9 @@ internal static class OrderFormat
             case FreeShelf free:
                 Start(to, 30, free.Place, (int)free.Good, free.IsForAll ? 1 : 0);
                 break;
+            case FixJob fix:
+                Start(to, 31, fix.Person, fix.IsFixed ? 1 : 0);
+                break;
             default:
                 throw new NotSupportedException($"The order {order.GetType().Name} has no format.");
         }
@@ -150,7 +153,7 @@ internal static class OrderFormat
             4 => new CancelSite(from.Int()),
             5 => new Demolish(from.Int()),
             6 => new Replace(from.Int(), Known<BuildingType>(from), People(from)),
-            7 => new AssignJob(from.Int(), from.Int()),
+            7 => new AssignJob(from.Int(), from.Int(), from.Count(1) == 1),
             8 => new LeaveJob(from.Int()),
             9 => new Send(from.Int(), new(Known<ErrandKind>(from), from.Int(), from.Int(), Known<Good>(from), from.Int(), from.Int())),
             10 => new Perform(from.Int(), Act(from)),
@@ -174,8 +177,9 @@ internal static class OrderFormat
             28 => new GoFirst(from.Int(), from.Count(1) == 1),
             29 => new FixShelf(from.Int(), Known<Good>(from), from.Int(), from.Int(), from.Count(1) == 1),
             30 => new FreeShelf(from.Int(), Known<Good>(from), from.Count(1) == 1),
-            31 => new PlaceBuilding(Known<BuildingType>(from), from.Int(), from.Int(), from.Int(), People(from), SlantOf(from)),
-            32 => new PlaceFarm(Type: Known<BuildingType>(from), Column: from.Int(), Row: from.Int(), Turn: from.Int(), Slant: SlantOf(from), Field: Cells(from)),
+            31 => new FixJob(from.Int(), from.Count(1) == 1),
+            32 => new PlaceBuilding(Known<BuildingType>(from), from.Int(), from.Int(), from.Int(), People(from), SlantOf(from)),
+            33 => new PlaceFarm(Type: Known<BuildingType>(from), Column: from.Int(), Row: from.Int(), Turn: from.Int(), Slant: SlantOf(from), Field: Cells(from)),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }

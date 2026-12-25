@@ -35,8 +35,10 @@ internal static class GrownCity
         (BuildingType.Sheepfold, 60), (BuildingType.Weaver, 60),
     ];
 
-    /// <summary>Each building stands at its own angle.</summary>
-    public static bool AreSlanted { get; set; }
+    /// <summary>With 3, each third building stands at its own angle. With 0, all look straight to one side.</summary>
+    public static int Slanted { get; set; }
+
+    private static int _found;
 
     /// <param name="people">The people of the city.</param>
     /// <param name="vision">What each city sees, or null for all.</param>
@@ -201,7 +203,7 @@ internal static class GrownCity
                 if (others.All(other => HasLane(place, other)) && Placement.Check(world, place, city) == Refusal.None
                     && (type != BuildingType.Farm || Farms.Suggest(world, place, FieldCells).Count >= LeastField))
                 {
-                    var slanted = AreSlanted ? place.StandAt(place.Middle, (turn * 90) + (((ring * 37) + (i * 13)) % 90)) : place;
+                    var slanted = Slanted > 0 && _found++ % Slanted == 0 ? place.StandAt(place.Middle, (turn * 90) + (((ring * 37) + (i * 13)) % 90)) : place;
                     if (slanted == place || (others.All(other => HasLane(slanted, other)) && Placement.Check(world, slanted, city) == Refusal.None))
                     {
                         return slanted;

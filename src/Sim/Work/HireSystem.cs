@@ -3,6 +3,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Lives;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 
@@ -43,6 +44,33 @@ public sealed class HireSystem(Ways ways) : ISystem
     public static IReadOnlyList<Entity> Workers(World world, Entity workplace) =>
         [.. world.All<Job>().Where(item => item.Component.Workplace == workplace.Id).Select(item => item.Entity)];
 
+    /// <summary>
+    /// The workers who lose their place when the player gives a job here to these people. Who has the job from the
+    /// player stays, and also a person whom the player leads. The screen shows them before the click.
+    /// </summary>
+    public static IReadOnlyList<Entity> Leavers(World world, Entity workplace, IReadOnlyCollection<int> newcomers)
+    {
+        Entity[] others = [.. Workers(world, workplace).Where(worker => !newcomers.Contains(worker.Id))];
+        return
+        [
+            .. others.Where(worker => !Stays(world, worker))
+                .Take(Math.Max(0, others.Length + newcomers.Count - world.Get<Building>(workplace).Kind.Jobs)),
+        ];
+    }
+
+    /// <summary>Nobody takes the place of this worker. Only something urgent can still call the person away.</summary>
+    public static bool Stays(World world, Entity worker) => world.Get<Job>(worker) is { ByOrder: true } or { IsFixed: true } || world.Has<Controlled>(worker);
+
+    /// <summary>
+    /// What is short now and calls people from the jobs that the player gave. An order in such a time counts for one day,
+    /// or the person would leave at once. Wood calls only the first cutter of the city.
+    /// </summary>
+    public static Urgency Urgent(World world, int city) =>
+        Ownership.All<Building>(world, city).Where(item => item.Component.Kind.Jobs > 0 && Storage.IsReady(world, item.Entity)).Select(item => item.Component.Type).Distinct()
+            .Where(type => Supply.UrgencyOf(BuildingKinds.RoleOf(type)) != Urgency.None && Supply.Of(world, city, type) == SupplyLevel.Low && Supply.EffortNow(world, city, type) != Effort.Less)
+            .Where(type => BuildingKinds.RoleOf(type) != Role.Wood || !Ownership.All<Building>(world, city).Any(item => item.Component.Role == Role.Wood && Workers(world, item.Entity).Count > 0))
+            .Select(type => Supply.UrgencyOf(BuildingKinds.RoleOf(type))).DefaultIfEmpty().Min();
+
     private void Hire(World world, int city)
     {
         var adults = 0;
@@ -79,7 +107,8 @@ public sealed class HireSystem(Ways ways) : ISystem
         }
     }
 
-    // One person at a time. A job from the player stays, and also the job of a person whom the player leads now.
+    // One person at a time. Who chose the job alone goes first. Something urgent also calls the people of the player, but
+    // nobody whom the player locked or leads now.
     private static void Move(World world, Openings openings)
     {
         if (openings.Best() is not { } best)
@@ -88,10 +117,25 @@ public sealed class HireSystem(Ways ways) : ISystem
         }
         foreach (var from in openings.LeastUseful(best))
         {
-            Entity[] movers = [.. from.Workers.Where(person => !world.Get<Job>(person).ByOrder && !world.Has<Controlled>(person))];
+            Entity[] movers = [.. from.Workers.Where(person => !Stays(world, person))];
             if (movers.Length > 0)
             {
                 Give(world, Nearest(world, movers, best), best);
+                return;
+            }
+        }
+        if (!openings.IsUrgent(best))
+        {
+            return;
+        }
+        foreach (var from in openings.LeastUseful(best, isStrict: true))
+        {
+            Entity[] movers = [.. from.Workers.Where(person => world.Get<Job>(person) is { IsFixed: false } job && job.Until <= world.Now && !world.Has<Controlled>(person))];
+            if (movers.Length > 0)
+            {
+                var person = Nearest(world, movers, best);
+                Give(world, person, best);
+                LifeBook.Called(world, person, best.Building.Type);
                 return;
             }
         }

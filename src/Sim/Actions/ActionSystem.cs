@@ -245,7 +245,8 @@ public sealed class ActionSystem(Ways ways) : ISystem
         var building = world.Get<Building>(new(act.Target));
         if (building.Holds(world.Get<Position>(person)))
         {
-            return !Step(world, person, Reach.Spot(building, person), CostMap.Flat);
+            var hall = Doorway.Within(building, world.Get<Position>(person));
+            return !Step(world, person, hall ?? Reach.Spot(building, person), CostMap.Flat) || hall != null;
         }
         // Through the door, not through the wall.
         Step(world, person, Doorway.In(building, world.Get<Position>(person)), CostMap.Flat);

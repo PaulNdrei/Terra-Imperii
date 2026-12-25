@@ -58,6 +58,8 @@ public sealed class BadOrderTests
         { "bridge with no length", new PlaceBuilding(BuildingType.Footbridge, 20, 20, 0) },
         { "peace with nobody", new GiveIn(Far) },
         { "job for nobody", new AssignJob(Far, Store) },
+        { "lock for nobody", new FixJob(Far, true) },
+        { "lock for a store", new FixJob(Store, true) },
         { "job for a store", new AssignJob(Store, Store) },
         { "site that is gone", new CancelSite(Far) },
         { "first place for nothing", new GoFirst(Far, true) },

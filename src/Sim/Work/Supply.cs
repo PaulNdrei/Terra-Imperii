@@ -50,6 +50,14 @@ public static class Supply
         _ => SupplyLevel.Fine,
     };
 
+    /// <summary>People die without wood and food. Stone can wait, and everything else is never short.</summary>
+    public static Urgency UrgencyOf(Role role) => role switch
+    {
+        Role.Wood => Urgency.Wood,
+        Role.Stone => Urgency.None,
+        _ => Urgency.Food,
+    };
+
     /// <summary>It is a step between the field and the meal of these people.</summary>
     public static bool MakesFood(World world, int city, BuildingType type) => Culture.PeopleOf(world, city).MakesFood(type);
 

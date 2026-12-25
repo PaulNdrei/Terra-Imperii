@@ -91,7 +91,6 @@ record Terra.Sim.Buildings.Building
   Column Number
   Length Number
   Row Number
-  Slant Thing Terra.Sim.Buildings.Slant
   Turn Number
   Type Name Terra.Sim.Buildings.BuildingType
 enum Terra.Sim.Buildings.BuildingType
@@ -151,10 +150,6 @@ record Terra.Sim.Buildings.Shelves
   Own Thing Terra.Sim.Goods.Amounts
 record Terra.Sim.Buildings.Site
   Since Number
-record Terra.Sim.Buildings.Slant
-  Degrees Number
-  East Number
-  South Number
 record Terra.Sim.Cities.City
   Middle Thing Terra.Sim.Core.Position
   Name Text
@@ -851,6 +846,7 @@ record Terra.Sim.Lives.Life
   Rest Thing Terra.Sim.Lives.LifeLines
 enum Terra.Sim.Lives.LifeEvent
   Born
+  Called
   Came
   HadChild
   LostChild
@@ -864,6 +860,7 @@ record Terra.Sim.Lives.LifeLine
   Event Name Terra.Sim.Lives.LifeEvent
   Last Number
   Other Thing Terra.Sim.Lives.Named
+  Place Name Terra.Sim.Buildings.BuildingType
   Skill Name Terra.Sim.Citizens.Skill
   Who Thing Terra.Sim.Lives.Named
 record Terra.Sim.Lives.LifeLines
@@ -986,6 +983,7 @@ record Terra.Sim.Orders.AnswerMessenger
   Choice Name Terra.Sim.Diplomacy.Choice
   Messenger Number
 record Terra.Sim.Orders.AssignJob
+  IsFixed Number
   Person Number
   Workplace Number
 record Terra.Sim.Orders.CancelSite
@@ -1000,6 +998,9 @@ record Terra.Sim.Orders.EndAgreement
 record Terra.Sim.Orders.EndDeal
   Deal Number
 record Terra.Sim.Orders.EndDuty
+  Person Number
+record Terra.Sim.Orders.FixJob
+  IsFixed Number
   Person Number
 record Terra.Sim.Orders.FixShelf
   Good Name Terra.Sim.Goods.Good
@@ -1036,7 +1037,6 @@ record Terra.Sim.Orders.PlaceBuilding
   Builders Name Terra.Sim.Civilizations.Civilization
   Column Number
   Row Number
-  Slant Thing Terra.Sim.Buildings.Slant
   Turn Number
   Type Name Terra.Sim.Buildings.BuildingType
 record Terra.Sim.Orders.PlaceCanal
@@ -1045,7 +1045,6 @@ record Terra.Sim.Orders.PlaceFarm
   Column Number
   Field Thing Terra.Sim.Terrain.CellList
   Row Number
-  Slant Thing Terra.Sim.Buildings.Slant
   Turn Number
   Type Name Terra.Sim.Buildings.BuildingType
 record Terra.Sim.Orders.PlaceRoad
@@ -1279,6 +1278,8 @@ enum Terra.Sim.Work.ErrandKind
   Warm
 record Terra.Sim.Work.Job
   ByOrder Number
+  IsFixed Number
+  Until Number
   Workplace Number
 record Terra.Sim.Work.WorkChoice
   Effort Name Terra.Sim.Work.Effort

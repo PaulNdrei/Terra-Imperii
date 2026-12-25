@@ -15,6 +15,15 @@ internal sealed partial class Glyph
 
     private void Arrow(float x) => Fill(new(x, 6), new(x + 8, 12), new(x, 18));
 
+    // An open lock has its bow higher, and one end of it is free.
+    private void Padlock(float top)
+    {
+        DrawArc(new(12, top + 1), 4.6f, Mathf.Pi, Mathf.Tau, 16, _color, 2.6f, true);
+        Line(2.6f, new(7.4f, top + 1), new(7.4f, 12));
+        Line(2.6f, new(16.6f, top + 1), new(16.6f, _sign == Sign.Lock ? 12 : top + 3.5f));
+        Fill(new(4.5f, 11), new(19.5f, 11), new(19.5f, 21), new(4.5f, 21));
+    }
+
     private void Head(float x, float y) => DrawCircle(new(x, y), 3.7f, _color, true, -1, true);
 
     private void Body(float x, float down = 0) =>
@@ -24,6 +33,13 @@ internal sealed partial class Glyph
     {
         DrawCircle(new(x, middle), half, _color, true, -1, true);
         Fill(new(x, top), new(x + (half * 0.92f), middle - (half * 0.4f)), new(x - (half * 0.92f), middle - (half * 0.4f)));
+    }
+
+    // The print of a shoe: the front, and the heel below it.
+    private void Foot(float x, float y)
+    {
+        Fill([.. Enumerable.Range(0, 14).Select(i => new Vector2(x, y) + (Vector2.FromAngle(Mathf.Tau * i / 14) * new Vector2(3.3f, 5.2f)))]);
+        DrawCircle(new(x, y + 8), 2.6f, _color, true, -1, true);
     }
 
     private void Moon()

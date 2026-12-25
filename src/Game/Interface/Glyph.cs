@@ -117,6 +117,12 @@ internal sealed partial class Glyph : Control
                 Line(2.4f, new(10, 12), new(20, 12));
                 Line(2.4f, new(16, 7.5f), new(20.5f, 12), new(16, 16.5f));
                 break;
+            case Sign.Lock:
+                Padlock(7);
+                break;
+            case Sign.Unlock:
+                Padlock(3.5f);
+                break;
             case Sign.PutDown:
                 Line(2.4f, new(12, 3), new(12, 13));
                 Line(2.4f, new(7.5f, 9), new(12, 13.5f), new(16.5f, 9));
@@ -224,6 +230,10 @@ internal sealed partial class Glyph : Control
                 Line(2, new(10.5f, 18.5f), new(4.5f, 12.5f));
                 Line(2.8f, new(17, 16), new(20.5f, 19.5f));
                 Line(2.8f, new(7, 16), new(3.5f, 19.5f));
+                break;
+            case Sign.Feet:
+                Foot(7, 13);
+                Foot(16.5f, 7);
                 break;
             case Sign.Breath:
                 Line(2.2f, new(2, 8), new(15, 8), new(18.5f, 6.5f), new(18.5f, 3.5f), new(15.5f, 3));

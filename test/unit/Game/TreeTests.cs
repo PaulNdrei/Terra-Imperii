@@ -32,7 +32,23 @@ public sealed class TreeTests
         Assert.InRange(sizes[2], 0, 650);
         Assert.InRange(sizes[3], 0, 110);
         Assert.InRange(sizes[4], 0, 30);
+
+        // A wood shows thousands of these at one time.
+        Assert.InRange(sizes[5], 2, sizes[4]);
+        Assert.InRange(sizes[6], 2, 14);
     }
+
+    [Theory]
+    [MemberData(nameof(All))]
+    public void The_shadow_of_a_tree_costs_less_when_it_is_farther(string name)
+    {
+        var shape = Enum.Parse<TreeShape>(name);
+        var (near, middle) = (Size(shape, TreeMeshes.Shadow), Size(shape, TreeMeshes.MiddleShadow));
+        Assert.InRange(near, 0, 110);
+        Assert.InRange(middle, 0, near * 0.9f);
+    }
+
+    private static int Size(TreeShape shape, int detail) => TreeMeshes.Shape(shape, detail).Faces.Count / 3;
 
     [Theory]
     [MemberData(nameof(All))]

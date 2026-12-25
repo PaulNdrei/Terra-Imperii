@@ -9,9 +9,8 @@ namespace Terra.Sim.Buildings;
 /// </summary>
 internal static class Doorway
 {
-    // In millimetres from the front: the step before it, and the first place inside.
+    // In millimetres from the front.
     private const int Before = 500;
-    private const int Behind = 900;
 
     // Who only walks by keeps farther off.
     private const int Posts = Stride.Girth;
@@ -40,6 +39,14 @@ internal static class Doorway
         return ahead >= walls.HalfDeep && ahead <= walls.HalfDeep + Porch && aside >= Math.Min(building.DoorAside, end) - air && aside <= Math.Max(building.DoorAside, end) + air;
     }
 
+    // The ground of a small house has a yard in front of the true wall. So everybody keeps to the line of the door until the
+    // middle of the house, and turns only there.
+    private static Position Hall(Building building) => building.Walls.Out(building.DoorAside, 0);
+
+    /// <summary>The next place inside of a person who goes to an own place, or null when the way to it is free.</summary>
+    public static Position? Within(Building building, Position at) => building.Slant != null && building.Walls.Into(at) is var (aside, ahead)
+        && ahead > Straight && Math.Abs(aside - building.DoorAside) <= Straight ? Hall(building) : null;
+
     /// <summary>The next place of a person who goes in and is still outside.</summary>
     public static Position In(Building building, Position at)
     {
@@ -47,14 +54,10 @@ internal static class Doorway
         {
             return building.Door.Center;
         }
-        var walls = building.Walls;
-        return Math.Abs(walls.Into(at).Aside - building.DoorAside) > Straight ? Step(building) : walls.Out(building.DoorAside, walls.HalfDeep - Behind);
+        return Math.Abs(building.Walls.Into(at).Aside - building.DoorAside) > Straight ? Step(building) : Hall(building);
     }
 
     /// <summary>The next place of a person who is inside and goes out.</summary>
-    public static Position Out(Building building, Position at)
-    {
-        var walls = building.Walls;
-        return Math.Abs(walls.Into(at).Aside - building.DoorAside) > Straight ? walls.Out(building.DoorAside, walls.HalfDeep - Behind) : Step(building);
-    }
+    public static Position Out(Building building, Position at) =>
+        Math.Abs(building.Walls.Into(at).Aside - building.DoorAside) > Straight ? Hall(building) : Step(building);
 }

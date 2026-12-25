@@ -68,6 +68,7 @@ public sealed class ShelfRowTests
         var bread = Row(bakery, Good.Bread);
         Assert.Equal((false, 6, "The work stops at 36."), (bread.HasLeast, bread.Step, bread.Rule));
         Assert.True(Row(bakery, Good.Flour).IsMissing);
+        Assert.Equal("0 of 4, 1 to 4", Read(ShelfRows.Move(Row(bakery, Good.Flour), false, 0)));
         Assert.False(Row(_town.Building(BuildingType.Quarry, 40, 40), Good.Tool).CanChoose);
         Assert.Empty(ShelfRows.Of(_town.World, English, [], _town.Building(BuildingType.Hut, 30, 40)));
         Assert.Empty(ShelfRows.Of(_town.World, English, [], _town.Site(BuildingType.Store, 50, 50)));
@@ -80,7 +81,7 @@ public sealed class ShelfRowTests
         var camp = _town.Building(BuildingType.WoodCamp, 40, 40);
         _town.Order(new FixShelf(store.Id, Good.Wood, 30, 30));
         _town.Run(1);
-        Assert.Equal("The stores have the 30 logs that you asked for", BuildingWords.State(_town.World, English, camp.Id));
+        Assert.Equal("The stores have as much wood as you want", BuildingWords.State(_town.World, English, camp.Id));
 
         var other = _town.Building(BuildingType.Store, 20, 40);
         var person = _town.Person(24, 24);

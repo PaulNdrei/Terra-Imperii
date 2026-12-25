@@ -89,7 +89,8 @@ internal static class WaitWords
     }
 
     private static string Full(World world, Texts texts, Entity place, Good good) =>
-        texts["why.wait.full", Storage.Held(world, place, good), texts[$"units.{good}", Storage.Limit(world, place, good)]];
+        ShelfRules.Of(world, place, good) is { IsOwn: true } shelf && shelf.Most < shelf.Room ? texts["why.wait.full.own", texts[$"good.{good}"]]
+        : texts["why.wait.full", Storage.Held(world, place, good), texts[$"units.{good}", Storage.Limit(world, place, good)]];
 
     // The oldest site that nobody can build, because the city has not enough goods for it.
     private static string? Waiting(World world, Texts texts)

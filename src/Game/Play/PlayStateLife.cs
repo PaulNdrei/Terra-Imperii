@@ -70,7 +70,7 @@ internal sealed partial class PlayState
         Give([ShelfRows.Fix(place, row, isForAll)]);
         if (isForAll)
         {
-            Say(texts["said.shelf.all", row.Name]);
+            Say(texts["said.shelf.all", Interface.TopBar.Capital(row.Name)]);
         }
     }
 

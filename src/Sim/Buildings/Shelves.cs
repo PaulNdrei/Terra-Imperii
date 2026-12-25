@@ -60,7 +60,7 @@ public static class ShelfRules
         }
         var isOwn = own is not null && own.Has(good);
         var need = Need(world, place, good);
-        var most = isOwn ? Math.Min(room, Math.Max(own!.Most[good], need)) : room;
+        var most = isOwn ? Math.Min(room, Math.Max(own!.Most[good], own.Most[good] > 0 ? Math.Max(need, Batch(world, place, good)) : need)) : room;
         var least = !world.Has<Site>(place) && Storage.IsMade(world, place, good) ? 0
             : isOwn ? Math.Max(own!.Least[good], need)
             : Storage.IsStore(world, place) ? Supply.Part(world, place, good)
@@ -81,6 +81,10 @@ public static class ShelfRules
 
     /// <summary>The least that the player fixed, or zero.</summary>
     internal static int OwnLeast(World world, Entity place, Good good) => IsOwn(world, place, good) ? Of(world, place, good).Least : 0;
+
+    // The work stops when the next batch has no room. So a small most still leaves room for one, and only zero stops the work.
+    private static int Batch(World world, Entity place, Good good) =>
+        world.Get<Building>(place).Kind.Recipe is { } recipe && recipe.Out == good ? Knowledge.Gains.Batch(world, Ownership.Of(world, place), recipe) : 0;
 
     // A workshop always gets what one piece of work needs. Else a small number would stop it for ever.
     private static int Need(World world, Entity place, Good good) => world.Get<Building>(place).Kind.Recipe?.In[good] ?? 0;

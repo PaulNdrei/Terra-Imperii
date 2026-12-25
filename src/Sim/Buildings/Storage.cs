@@ -73,6 +73,9 @@ public static class Storage
         world.TryGet<Stock>(entity, out var stock) ? Limit(world, entity, good) - stock.Held[good]
         : world.TryGet<Carrier>(entity, out var carrier) ? carrier.Room(good) : 0;
 
+    /// <summary>What still fits in a store, also over the most of the player. A trade that the player wanted always finds this place.</summary>
+    internal static int Space(World world, Entity store, Good good) => Capacity(world, store, good) - world.Get<Stock>(store).Held[good];
+
     /// <summary>The units of the good at any place that holds goods: a building, a pile or a cart.</summary>
     public static int Held(World world, Entity place, Good good) =>
         world.TryGet<Stock>(place, out var stock) ? stock.Held[good]

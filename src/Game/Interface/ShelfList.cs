@@ -26,6 +26,9 @@ internal sealed partial class ShelfList : VBoxContainer
     private Label? _most;
     private Label? _note;
     private Good _open;
+
+    // A line that was there stays, so nothing moves under the mouse when the last unit goes away.
+    private readonly HashSet<Good> _seen = [];
     private bool _hasAll;
     private string _shape = "";
     private IReadOnlyList<ShelfRow> _rows = [];
@@ -58,7 +61,8 @@ internal sealed partial class ShelfList : VBoxContainer
             return;
         }
         var all = _play.ShelvesOf(_place);
-        var rows = all.Where(row => _hasAll || row.IsUsed || row.Good == _open).ToArray();
+        _seen.UnionWith(all.Where(row => row.IsUsed || row.Good == _open).Select(row => row.Good));
+        var rows = all.Where(row => _hasAll || _seen.Contains(row.Good)).ToArray();
         var shape = $"{_open}|{_hasAll}|{all.Count}|{string.Join(',', rows.Select(row => $"{row.Good}{(row.Good == _open ? row.IsOwn : "")}{row.Room}"))}";
         _rows = rows;
         if (shape != _shape)

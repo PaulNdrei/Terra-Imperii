@@ -26,6 +26,9 @@ public sealed record ShelfRow(Good Good, string Name, int Held, int Least, int M
     /// <summary>The mark moves in steps of so many units.</summary>
     public int Step { get; init; } = 1;
 
+    /// <summary>A workshop always gets so many, for one piece of work.</summary>
+    public int Floor { get; init; }
+
     /// <summary>It is too little for the next piece of work.</summary>
     public bool IsMissing { get; init; }
 

@@ -72,9 +72,9 @@ public static class EffortWords
             : texts["state.not-needed"];
     }
 
-    /// <summary>Why nobody makes more of it: the city has enough, or the stores have what the player asked for.</summary>
+    /// <summary>Why nobody makes more of it: the city has enough, or the stores have as much as the player wants.</summary>
     internal static string EnoughOf(World world, Texts texts, Good good, string key) => Supply.IsOwn(world, Ownership.FirstCity, good)
-        ? texts[$"{key}.own", texts[$"units.{good}", Supply.Goal(world, Ownership.FirstCity, good)]]
+        ? texts[$"{key}.own", texts[$"good.{good}"]]
         : texts[key, texts[$"good.{good}"]];
 
     /// <summary>The city can use more of this work, and the place can give it.</summary>

@@ -50,12 +50,13 @@ internal sealed class TaskBoard
     private readonly List<Entity> _stores = [];
     private readonly List<Offer> _offers = [];
     private readonly bool _hasFirst;
-    private readonly Dictionary<(int, Good), int> _parts = [];
+    private readonly int _city;
+    private readonly Dictionary<Good, int> _shares = [];
     private int _version = 1;
 
     public TaskBoard(World world, int city, Ways ways, Ledger ledger)
     {
-        (_world, _ways, _ledger) = (world, ways, ledger);
+        (_world, _city, _ways, _ledger) = (world, city, ways, ledger);
         _hasFirst = Ownership.All<FirstSite>(world, city).Count > 0;
         List<(Entity, Good)> needs = [];
         List<(Entity, Good)> extras = [];
@@ -160,7 +161,8 @@ internal sealed class TaskBoard
         }
         foreach (var store in _stores)
         {
-            See(store, Call(store, good));
+            // Less than for a home or a site, because these come first.
+            See(store, Math.Min(OwnShelf, Call(store, good)));
         }
         foreach (var offer in _offers.Where(offer => offer is { IsNeed: true, IsForStore: false } && offer.Good == good))
         {
@@ -277,10 +279,12 @@ internal sealed class TaskBoard
     private int Call(Entity store, Good good)
     {
         var isOwn = ShelfRules.IsOwn(_world, store, good);
-        if (!_parts.TryGetValue((store.Id, good), out var least))
+        if (!_shares.TryGetValue(good, out var share))
         {
-            _parts[(store.Id, good)] = least = ShelfRules.Of(_world, store, good).Least;
+            // One answer for all stores, because each one costs a look at the whole city.
+            _shares[good] = share = Supply.Share(_world, _city, good);
         }
+        var least = isOwn ? ShelfRules.OwnLeast(_world, store, good) : Math.Min(share, Storage.Limit(_world, store, good));
         var lack = least - _world.Get<Stock>(store).Held[good] - _ledger.Coming(store, good);
         return lack <= 0 ? 0 : isOwn ? OwnShelfFar : LowShelf * lack / least;
     }

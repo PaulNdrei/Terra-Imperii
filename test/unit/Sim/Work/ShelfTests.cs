@@ -137,6 +137,28 @@ public sealed class ShelfTests
     }
 
     [Fact]
+    public void The_logs_in_the_homes_do_not_count_for_the_store_of_the_player()
+    {
+        var (town, _, store) = SupplyTests.Forest(0);
+        var home = town.Building(BuildingType.Hut, 20, 20, 0, (Good.Wood, 6));
+        town.World.Set(home, new Terra.Sim.Homes.Household(3, false, 10, false, false));
+        town.World.Set(store, Shelves.None.With(Good.Wood, 6, 80));
+        Assert.Equal(11, Supply.Goal(town.World, Ownership.FirstCity, Good.Wood));
+        Assert.NotEqual(SupplyLevel.Plenty, Supply.Of(town.World, Ownership.FirstCity, BuildingType.WoodCamp));
+    }
+
+    [Fact]
+    public void A_small_most_leaves_room_for_one_batch_and_only_zero_stops_the_work()
+    {
+        var town = new SmallTown();
+        var bakery = town.Building(BuildingType.Bakery, 20, 20, 0, (Good.Flour, 1), (Good.Water, 1));
+        town.World.Set(bakery, Shelves.None.With(Good.Bread, 0, 2));
+        Assert.True(Storage.CanCraft(town.World, bakery));
+        town.World.Set(bakery, Shelves.None.With(Good.Bread, 0, 0));
+        Assert.False(Storage.CanCraft(town.World, bakery));
+    }
+
+    [Fact]
     public void A_workshop_stops_at_its_most_and_always_gets_the_goods_for_one_piece()
     {
         var town = new SmallTown();

@@ -83,18 +83,19 @@ public static class Supply
 
     /// <summary>
     /// What the city works for: the sum of the least numbers of its stores. The stores with numbers of the city share what the
-    /// player did not ask for in another store. When the player fixed all stores, only these numbers count, and the wood of the homes.
+    /// player did not ask for in another store. When the player fixed all stores, only these numbers count, on top of the wood of the homes.
     /// </summary>
     public static int Goal(World world, int city, Good good)
     {
         var (own, stores, free) = Asked(world, city, good);
-        return stores > 0 && free == 0
-            ? Math.Max(own, good == Good.Wood ? ForHomes(world, city, good) : 0)
-            : Math.Max(own, Wished(world, city, good));
+
+        // What lies in the homes is for the fire, and no store gets it. So the wood of the homes comes on top.
+        var fixedByPlayer = own + (good == Good.Wood ? ForHomes(world, city, good) : 0);
+        return stores > 0 && free == 0 ? fixedByPlayer : own == 0 ? Wished(world, city, good) : Math.Max(fixedByPlayer, Wished(world, city, good));
     }
 
-    /// <summary>The player fixed how much of it a store keeps.</summary>
-    public static bool IsOwn(World world, int city, Good good) => Asked(world, city, good) is var asked && asked.Free < asked.Stores;
+    /// <summary>The player fixed how much of it all the stores keep.</summary>
+    public static bool IsOwn(World world, int city, Good good) => Asked(world, city, good) is { Stores: > 0, Free: 0 };
 
     /// <summary>The player wants less wood in all stores than the homes burn in a winter, so the city works for the homes only.</summary>
     public static bool IsOnlyForHomes(World world, int city) =>
@@ -103,18 +104,28 @@ public static class Supply
     /// <summary>The part of the goal that a store with the numbers of the city keeps. It is zero for goods with no goal, such as bread.</summary>
     public static int Part(World world, Entity store, Good good)
     {
-        if (good is not (Good.Wood or Good.Stone) || !Storage.IsStore(world, store))
+        if (!HasGoal(good) || !Storage.IsStore(world, store))
         {
             return 0;
         }
-        var city = Ownership.Of(world, store);
-        var (own, _, free) = Asked(world, city, good);
-        if (ShelfRules.IsOwn(world, store, good))
-        {
-            (own, free) = (own - ShelfRules.OwnLeast(world, store, good), free + 1);
-        }
-        return Math.Min(Storage.Capacity(world, store, good), Math.Max(0, Wished(world, city, good) - own + free - 1) / free);
+        // For a store of the player, it is what the city would choose.
+        var isOwn = ShelfRules.IsOwn(world, store, good);
+        return Math.Min(Storage.Capacity(world, store, good), Share(world, Ownership.Of(world, store), good, isOwn ? ShelfRules.OwnLeast(world, store, good) : 0, isOwn ? 1 : 0));
     }
+
+    /// <summary>The same for all stores with the numbers of the city, before anybody looks at their room.</summary>
+    internal static int Share(World world, int city, Good good, int lessOwn = 0, int moreFree = 0)
+    {
+        if (!HasGoal(good))
+        {
+            return 0;
+        }
+        var (own, _, free) = Asked(world, city, good);
+        (own, free) = (own - lessOwn, free + moreFree);
+        return free == 0 ? 0 : (Math.Max(0, Wished(world, city, good) - own) + free - 1) / free;
+    }
+
+    private static bool HasGoal(Good good) => good is Good.Wood or Good.Stone;
 
     // What the player asked for in all stores, the number of the stores, and those with the numbers of the city.
     private static (int Own, int Stores, int Free) Asked(World world, int city, Good good)
@@ -200,9 +211,13 @@ public static class Supply
         foreach (var role in people.FoodChain)
         {
             var kind = people.Of(people.First(role));
-            if ((kind.Recipe?.Out ?? kind.Gathers) is var good && good != Good.None && Asked(world, city, good).Own is > 0 and var asked && asked > Pantry.Count(world, city, good))
+            var good = kind.Recipe?.Out ?? kind.Gathers;
+            foreach (var (store, _) in Ownership.All<Shelves>(world, city))
             {
-                return true;
+                if (good != Good.None && Storage.IsStore(world, store) && Storage.Wants(world, store, good))
+                {
+                    return true;
+                }
             }
         }
         return false;

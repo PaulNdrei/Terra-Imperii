@@ -219,14 +219,14 @@ internal static class JourneySteps
             return !world.Has<Journey>(person) ? null : Turn(world, person, journey with { Stage = journey.Gets.Amount > 0 ? Stage.Collect : Stage.Return, Answer = Choice.Accept });
         }
         // A gift has no price, so a full store cannot refuse it. It lies beside the store, and the people there bring it in.
-        if (journey.Gets.Amount == 0 && Store(world, journey.Host, store => Storage.Room(world, store, journey.Gives.Good) >= journey.Gives.Amount) == null
+        if (journey.Gets.Amount == 0 && Store(world, journey.Host, store => Storage.Space(world, store, journey.Gives.Good) >= journey.Gives.Amount) == null
             && Center(world, journey.Host) is { } place)
         {
             return ErrandSteps.GoTo(world, ways, person, place) ?? Act.Put(default, journey.Gives.Good, journey.Gives.Amount);
         }
         // Nobody gives goods away when the other side has nothing for the exchange.
         var isFair = journey.Gets.Amount == 0 || InStores(world, journey.Host, journey.Gets.Good) >= journey.Gets.Amount;
-        return isFair && Store(world, journey.Host, store => Storage.Room(world, store, journey.Gives.Good) >= journey.Gives.Amount) is { } store
+        return isFair && Store(world, journey.Host, store => Storage.Space(world, store, journey.Gives.Good) >= journey.Gives.Amount) is { } store
             ? ErrandSteps.GoTo(world, ways, person, store) ?? Act.Put(store, journey.Gives.Good, journey.Gives.Amount)
             : Turn(world, person, journey with { Stage = Stage.Return, Answer = Choice.Refuse });
     }

@@ -48,6 +48,7 @@ public static class ShelfRows
                 CanChoose = canChoose,
                 HasLeast = !isMade,
                 Step = Math.Max(room <= SmallRoom ? 1 : LargeStep, isMade && recipe is not null ? Gains.Batch(world, Ownership.FirstCity, recipe) : 1),
+                Floor = recipe?.In[good] ?? 0,
                 IsMissing = isNeeded && stock.Held[good] < recipe!.In[good],
                 IsUsed = !isStore || stock.Held[good] > 0 || shelf.Least > 0 || shelf.IsOwn,
                 Rule = Rule(texts, shelf, isMade, isStore),
@@ -63,7 +64,7 @@ public static class ShelfRows
     /// <param name="share">Where the mouse is on the bar, from 0 to 1.</param>
     public static ShelfRow Move(ShelfRow row, bool isMost, float share)
     {
-        var number = share >= 1 ? row.Room : Math.Clamp((int)Math.Round(share * row.Room / row.Step) * row.Step, 0, row.Room);
+        var number = share >= 1 ? row.Room : Math.Clamp((int)Math.Round(share * row.Room / row.Step) * row.Step, Math.Min(row.Floor, row.Room), row.Room);
         return isMost
             ? row with { Most = number, Least = Math.Min(row.Least, number) }
             : row with { Least = number, Most = Math.Max(row.Most, number) };

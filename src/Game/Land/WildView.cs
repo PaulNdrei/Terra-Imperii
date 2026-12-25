@@ -92,14 +92,20 @@ internal sealed partial class WildView(SimWorld world, Relief relief, ForestView
         {
             var some = now[type].ToArray();
             var known = _groups.GetValueOrDefault(type);
-            if (known is null ? some.Length > 0 : !known.Ids.SequenceEqual(some.Select(item => item.Entity.Id)))
+            var isNew = known is null ? some.Length > 0 : !known.Ids.SequenceEqual(some.Select(item => item.Entity.Id));
+            if (isNew)
             {
                 known = Make(type, some, known);
             }
             for (var i = 0; i < some.Length; i++)
             {
-                known!.Goal[i] = WildRules.Fullness(some[i].Component, world.Now) / 1000f;
-                known.IsRipe[i] = WildRules.Left(some[i].Component, world.Now) > 0;
+                var (goal, isRipe) = (WildRules.Fullness(some[i].Component, world.Now) / 1000f, WildRules.Left(some[i].Component, world.Now) > 0);
+                if (!isNew && goal == known!.Goal[i] && isRipe == known.IsRipe[i])
+                {
+                    // One pick changes one source. The others need no new upload to the card.
+                    continue;
+                }
+                (known!.Goal[i], known.IsRipe[i]) = (goal, isRipe);
                 if (isFirst || known.Shown[i] < 0)
                 {
                     known.Shown[i] = known.Goal[i];

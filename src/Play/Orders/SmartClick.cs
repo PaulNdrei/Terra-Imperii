@@ -110,7 +110,7 @@ public sealed partial class SmartClick(World world)
         return kind.Thing switch
         {
             Thing.Tree => Chop(adults, target),
-            Thing.Wild => GatherClick.At(world, adults, new(target)),
+            Thing.Wild => GatherClick.At(world, adults, new(target), _ways, _borders),
             Thing.Site => Raise(adults, new(target)),
             Thing.Demolition => TakeDown(adults, target),
             Thing.Pile => Tidy(adults, new(target)),

@@ -56,6 +56,8 @@ public sealed class GatherWordTests
         var bush = _town.Wild(WildType.BerryBush, 40, 40);
         Assert.Equal((Answer.No, "order.gather.BerryBush.empty"), (Click(bush, me).Answer, Click(bush, me).Text));
         var grass = _town.Wild(WildType.HighGrass, 44, 40);
+        Assert.Equal((Answer.No, "order.no-store"), (Click(grass, me).Answer, Click(grass, me).Text));
+        _town.Building(BuildingType.Store, 20, 20, 0, (Good.Straw, 80));
         Assert.Equal((Answer.No, "order.gather.full"), (Click(grass, me).Answer, Click(grass, me).Text));
     }
 
@@ -142,8 +144,10 @@ public sealed class GatherWordTests
     public void A_camp_with_nothing_near_says_it()
     {
         var camp = _town.Building(BuildingType.GatherersCamp, 40, 40);
-        Assert.Equal("There is nothing to gather near it in this season", BuildingWords.Waits(World, English, camp));
+        Assert.Equal("There is nothing to gather near it now", BuildingWords.Waits(World, English, camp));
         _town.Wild(WildType.HighGrass, 46, 40);
+        Assert.Equal("The city has enough of all that they gather", BuildingWords.Waits(World, English, camp));
+        _town.Building(BuildingType.Store, 20, 20);
         Assert.Equal("They gather what the city lacks most", BuildingWords.Waits(World, English, camp));
     }
 }

@@ -53,11 +53,13 @@ internal sealed partial class TaskBoard
     {
         // The ones who gather already count, so that not the whole village goes for two bundles of straw.
         var busy = Ownership.All<Errand>(_world, _city).Count(item => item.Component.Kind == ErrandKind.Gather
-            && _world.TryGet<Wild>(new(item.Component.To), out var wild) && wild.Kind.Good == good);
+            && _world.TryGet<Wild>(new(item.Component.To), out var wild) && wild.Kind.Good == good)
+            + _offers.Count(offer => offer.Kind == ErrandKind.Gather && offer.Good == good);
         List<int> chosen = [];
         for (var i = busy; i < MostGatherers; i++)
         {
-            if (_foraging.Nearest(_world, _city, place, good, farthest, id => chosen.Contains(id) || _ledger.Claims(id) > 0 || _offers.Exists(offer => offer.Kind == ErrandKind.Gather && offer.To.Id == id)) is not { } source)
+            if (_foraging.Nearest(_world, _city, place, good, farthest, id => chosen.Contains(id) || _ledger.Claims(id) > 0 || _offers.Exists(offer => offer.Kind == ErrandKind.Gather && offer.To.Id == id)) is not { } source
+                || _ways.Distance(_world, Cell.Of(_world.Get<Position>(source)), place) > farthest)
             {
                 return;
             }

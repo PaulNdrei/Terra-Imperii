@@ -118,6 +118,10 @@ public static class BuildingWords
             {
                 return texts["state.nothing-wild"];
             }
+            if (building.Role == Role.Gather && Supply.Of(world, Ownership.Of(world, entity), building.Type) == SupplyLevel.Plenty)
+            {
+                return texts["state.enough-wild"];
+            }
             return texts[$"state.{building.Type}"];
         }
         if (Storage.Room(world, entity, recipe.Out) < Gains.Batch(world, Ownership.Of(world, entity), recipe))

@@ -90,14 +90,17 @@ internal sealed class Foraging(Ways ways)
     public Entity? Food(World world, Entity person, Func<int, bool> isTaken)
     {
         var here = Cell.Of(world.Get<Position>(person));
+        var (best, found) = (Farthest + 1, default(Entity?));
         foreach (var good in WildKinds.Goods)
         {
-            if (GoodKinds.Of(good).Meal != null && Nearest(world, Ownership.Of(world, person), here, good, Farthest, isTaken) is { } source)
+            // The bush across the river looks near, so the real way decides.
+            if (GoodKinds.Of(good).Meal != null && Nearest(world, Ownership.Of(world, person), here, good, Farthest, isTaken) is { } source
+                && ways.Distance(world, here, Cell.Of(world.Get<Position>(source))) is var way && way < best)
             {
-                return source;
+                (best, found) = (way, source);
             }
         }
-        return null;
+        return found;
     }
 
     private static bool HasRoom(World world, Entity person, Good good) =>

@@ -96,4 +96,16 @@ public sealed class SwimWordTests
         _town.World.Set(person, SmallTown.At(31, 20));
         Assert.Contains("deep water", PersonWords.Doing(_town.World, English, person.Id), StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void The_pointer_says_before_the_click_that_somebody_must_swim()
+    {
+        var person = _town.Person(20, 20);
+        var click = new SmartClick(_town.World);
+        Foretold Words(int column) => click.Words(English).Of(click.At([person.Id], 0, SmallTown.At(column, 20))!, 0);
+        Assert.False(Words(40).IsQuiet);
+        Assert.Equal("Swims there and gets wet", Words(40).Result);
+        Assert.Equal("Nada hasta allí y se moja", click.Words(Texts.Load("es")).Of(click.At([person.Id], 0, SmallTown.At(40, 20))!, 0).Result);
+        Assert.True(Words(24).IsQuiet);
+    }
 }

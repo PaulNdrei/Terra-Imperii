@@ -133,7 +133,7 @@ internal static class TreeMeshes
         var bend = Bend(height, radius);
         if (detail is Tiny or Speck)
         {
-            Blades(sculpt, detail, height + 0.8f, radius, dark);
+            Board(sculpt, height + 0.8f, radius, dark);
             return;
         }
         if (detail is Far or MiddleShadow)
@@ -150,15 +150,12 @@ internal static class TreeMeshes
         }
     }
 
-    // Two crossed triangles are enough for a trunk that is one pixel wide, and later only one of them.
-    private static void Blades(Sculpt sculpt, int detail, float height, float radius, Color color)
+    // One board is enough for a trunk that is a pixel wide. It keeps its width up to the crown, or the crown would hang in
+    // the air.
+    private static void Board(Sculpt sculpt, float height, float radius, Color color)
     {
-        foreach (var side in detail == Speck ? (Vector3[])[Vector3.Right] : [Vector3.Right, Vector3.Back])
-        {
-            var normal = side.Cross(Vector3.Up);
-            var (a, b) = (sculpt.Add((side * radius * 1.4f) + (Vector3.Down * 0.4f), normal, color), sculpt.Add((side * radius * -1.4f) + (Vector3.Down * 0.4f), normal, color));
-            sculpt.Face(a, b, sculpt.Add(new(0, height, 0), normal, color));
-        }
+        var (foot, top) = (new Vector3(0, -0.4f, 0), new Vector3(0, height, 0));
+        sculpt.Flat([(foot, Vector2.Right), (top, Vector2.Right), (top, Vector2.Left), (foot, Vector2.Left)], radius * 0.8f, 0, _ => (color, 0));
     }
 
     // It returns how free a place on the crown is: see `NearLeaves.Cover`.
@@ -196,9 +193,13 @@ internal static class TreeMeshes
                 }
                 return false;
             }
-            // A ball with fewer faces is a little larger, so that it covers as many pixels.
-            var radius = used[i].Radius * detail switch { <= 2 => 1, Shadow => 0.86f, MiddleShadow => 0.93f, Tiny => 1.2f, Speck => 1.37f, _ => 1.07f };
-            sculpt.Lump(used[i].Center, new(radius, radius * flat, radius), detail switch { <= 2 => 1, Tiny => Sculpt.Gem, Speck => Sculpt.Chip, _ => 0 }, detail is Shadow or MiddleShadow ? 0 : bumps, seed + i, Paint, Hidden);
+            if (detail is Tiny or Speck)
+            {
+                Disc(sculpt, used[i].Center, used[i].Radius, used[i].Radius * flat, detail == Tiny ? 8 : 6, Paint);
+                continue;
+            }
+            var radius = used[i].Radius * detail switch { <= 2 => 1, Shadow => 0.86f, MiddleShadow => 0.93f, _ => 1.07f };
+            sculpt.Lump(used[i].Center, new(radius, radius * flat, radius), detail <= 2 ? 1 : 0, detail is Shadow or MiddleShadow ? 0 : bumps, seed + i, Paint, Hidden);
         }
         if (detail == 2)
         {
@@ -215,6 +216,18 @@ internal static class TreeMeshes
             }
             return first < 0.8f ? -1 : Mathf.SmoothStep(0.95f, 1.4f, second);
         };
+    }
+
+    // The outline of the ball of a far tree. The camera looks at it a little from above, so it sees more of the light top.
+    private static void Disc(Sculpt sculpt, Vector3 center, float wide, float high, int corners, Func<Vector3, Vector3, (Color Color, Vector3, float Sway)> paint)
+    {
+        var outline = Enumerable.Range(0, corners).Select(i => (center, Vector2.Right.Rotated((i + 0.5f) * Mathf.Tau / corners))).ToArray();
+        sculpt.Flat(outline, wide, high, way =>
+        {
+            var normal = new Vector3(way.X, (way.Y * 0.9f) + 0.25f, 0);
+            var (color, _, sway) = paint(center + (normal * new Vector3(wide, high, 0)), normal);
+            return (color, sway);
+        });
     }
 
     // Far away, one ball keeps the outline.
@@ -269,11 +282,11 @@ internal static class TreeMeshes
     {
         var (shade, light) = (new Color("23452f"), new Color("5f8b4a"));
         var isFar = detail is Far or Tiny or Speck;
-        if (detail == Tiny)
+        if (detail is Tiny or Speck)
         {
-            Blades(sculpt, detail, 2.4f, 0.28f, Bark.Darkened(0.1f));
+            Board(sculpt, 2.4f, 0.28f, Bark.Darkened(0.1f));
         }
-        else if (detail != Speck)
+        else
         {
             sculpt.Tube(new(0, -0.5f, 0), new(0, 2.4f, 0), 0.34f, 0.22f, detail <= 2 ? 6 : 3, Bark.Darkened(0.2f), Bark);
         }

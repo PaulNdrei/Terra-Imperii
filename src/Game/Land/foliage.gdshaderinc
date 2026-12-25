@@ -15,6 +15,8 @@ varying vec3 place;
 varying float leaf;
 varying float cloud;
 varying vec3 turned;
+// A flat tree is as steep as the round one that it shows, so the snow lies on its top.
+varying float lift;
 varying float mist;
 varying flat vec2 sight;
 // The light of a lamp is on the ground, so the top of a tree gets less of it.
@@ -60,6 +62,23 @@ float any_of(vec3 root) {
 
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
+	vec3 facing = vec3(0.0);
+	lift = 0.0;
+	if (CUSTOM0.z > 0.0) {
+		// A far tree is flat and looks at the camera: see `Sculpt.Flat`. The point goes to the outline of a round body, so
+		// the tree has the right form from each side. Its middle looks at the camera and its border to the side.
+		vec3 eye_way = normalize(CAMERA_POSITION_WORLD - root);
+		vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), eye_way) + vec3(0.00001, 0.0, 0.0));
+		vec3 way = right * CUSTOM0.x + cross(eye_way, right) * CUSTOM0.y;
+		vec3 size = CUSTOM0.zwz;
+		mat3 turn = mat3(normalize(MODEL_MATRIX[0].xyz), normalize(MODEL_MATRIX[1].xyz), normalize(MODEL_MATRIX[2].xyz));
+		vec3 rim = size * size * way / length(size * way);
+		// The crown lies on the front of the body. In its middle, it would be in the shadow of its own tree.
+		VERTEX += (rim + eye_way * CUSTOM0.w) * turn;
+		NORMAL = normalize(way * 0.8 + eye_way * 0.6) * turn;
+		facing = eye_way * 0.9 + way * 0.3;
+		lift = CUSTOM0.w > 0.0 ? 0.05 + way.y * 0.5 : 0.0;
+	}
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	leaf = COLOR.a;
 	// The mark in UV.y is 1 for a petal and 0.5 for the middle of a flower.
@@ -116,7 +135,8 @@ void vertex() {
 	vec3 push = vec3(sin(beat) + 0.6, 0.0, sin(beat * 0.8 + 1.7) * 0.6) * 0.075 * gust;
 	push += vec3(sin(TIME * 4.1 + place.x * 2.3 + place.y), 0.0, cos(TIME * 3.7 + place.z * 2.1)) * 0.018 * gust;
 	push *= UV.x * step(0.01, leaf);
-	turned = mat3(MODEL_MATRIX) * NORMAL;
+	// The dabs lie on the side that a thing shows. On a flat tree they would become long stripes at its border.
+	turned = CUSTOM0.z > 0.0 ? facing : mat3(MODEL_MATRIX) * NORMAL;
 	lamp_part = 0.85 * exp(-max(place.y - root.y, 0.0) * 0.16);
 	mist = mist_at(vec3(root.x, place.y, root.z), textureLod(shape_map, map_place(root.xz), 0.0), place.y - root.y);
 
@@ -184,7 +204,7 @@ void fragment() {
 	vec3 color = COLOR.rgb * mix(0.88, 1.12, dab);
 	color.r += dab * 0.025 * step(0.1, leaf);
 	// Snow lies on the top of the leaves.
-	float up = normalize(turned).y;
+	float up = normalize(turned).y + lift;
 	color = mix(color, SNOW, snow(0.62 + up * 0.36, place.y, dabs) * smoothstep(0.0, 0.5, up));
 	vec3 paint = painted(clamp(color, 0.0, 1.0));
 	ALBEDO = seen(paint);

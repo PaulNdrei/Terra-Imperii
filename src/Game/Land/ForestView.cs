@@ -236,7 +236,7 @@ internal sealed partial class ForestView : Node3D
         GoOn(old, new(_watch, copies, _details[(int)shape], Limits, Largest(shape), cheap: TreeMeshes.Far) { IsShown = IsShown, HasPartner = true });
 
     private DetailCopies Far(TreeShape shape, IReadOnlyList<Copy> copies, DetailCopies? old) =>
-        GoOn(old, new(_watch, copies, _far[(int)shape], [FarFrom, SpeckFrom], Largest(shape), cheap: 0) { HasPartner = true });
+        GoOn(old, new(_watch, copies, _far[(int)shape], [FarFrom, SpeckFrom], Largest(shape)) { HasPartner = true });
 
     private DetailCopies NearShadows(TreeShape shape, IReadOnlyList<Copy> copies, DetailCopies? old) =>
         GoOn(old, new(_watch, copies, _shadows[(int)shape], [ShadowChange, ShadowLimit], Largest(shape)));

@@ -8,19 +8,16 @@ namespace Terra.Game.Land;
 /// </summary>
 internal sealed class Sculpt
 {
-    private static readonly (Vector3[] Points, int[] Faces)[] Balls = [Ball(0), Ball(1), Ball(2), Peaks(5), Peaks(3)];
-
-    /// <summary>The detail of a ball with only ten faces, for a crown that is a few pixels high.</summary>
-    public const int Gem = 3;
-
-    /// <summary>The detail of a ball with only six faces.</summary>
-    public const int Chip = 4;
+    private static readonly (Vector3[] Points, int[] Faces)[] Balls = [Ball(0), Ball(1), Ball(2)];
 
     private readonly List<Vector3> _points = [];
     private readonly List<Vector3> _normals = [];
     private readonly List<Color> _colors = [];
     private readonly List<Vector2> _sway = [];
     private readonly List<int> _faces = [];
+
+    // The points of flat shapes that always look at the camera: see `Flat`.
+    private readonly Dictionary<int, Vector4> _flat = [];
 
     /// <summary>The mark of a leaf with no other mark. The shader of the plants says what each mark means.</summary>
     public float LeafMark { get; set; }
@@ -44,6 +41,30 @@ internal sealed class Sculpt
         _colors.Add(color);
         _sway.Add(new(sway, mark == 0 && color.A > 0 ? LeafMark : mark));
         return _points.Count - 1;
+    }
+
+    /// <summary>
+    /// A shape with few triangles for a thing that is some pixels high: the outline of a round body, seen from each side. The
+    /// shader of the plants puts each point on the outline that the camera sees, so it never looks flat.
+    /// </summary>
+    /// <param name="corners">
+    /// The middle of the body at each corner, and the way from there to the outline: right and up, with a length of 1.
+    /// </param>
+    /// <param name="wide">Half of the width of the body.</param>
+    /// <param name="high">Half of its height. With 0, a corner goes only to the side, so the shape is a board.</param>
+    /// <param name="paint">The color and the sway of a corner.</param>
+    public void Flat(IReadOnlyList<(Vector3 Middle, Vector2 Way)> corners, float wide, float high, Func<Vector2, (Color Color, float Sway)> paint)
+    {
+        var first = _points.Count;
+        foreach (var (middle, way) in corners)
+        {
+            var (color, sway) = paint(way);
+            _flat[Add(middle, Vector3.Back, color, sway)] = new(way.X, way.Y, wide, high);
+        }
+        for (var i = 2; i < corners.Count; i++)
+        {
+            _faces.AddRange([first, first + i, first + i - 1]);
+        }
     }
 
     /// <summary>Adds a face. It turns the face to the side of its normals.</summary>
@@ -173,23 +194,15 @@ internal sealed class Sculpt
         arrays[(int)Mesh.ArrayType.TexUV] = _sway.ToArray();
         arrays[(int)Mesh.ArrayType.Index] = _faces.ToArray();
         var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
-        return mesh;
-    }
-
-    // Two pyramids with one base.
-    private static (Vector3[] Points, int[] Faces) Peaks(int sides)
-    {
-        List<Vector3> points = [Vector3.Up, Vector3.Down];
-        List<int> faces = [];
-        for (var i = 0; i < sides; i++)
+        Mesh.ArrayFormat more = 0;
+        if (_flat.Count > 0)
         {
-            var turn = Mathf.Tau * i / sides;
-            points.Add(new(Mathf.Cos(turn), 0, Mathf.Sin(turn)));
-            var (one, next) = (2 + i, 2 + ((i + 1) % sides));
-            faces.AddRange([0, one, next, 1, next, one]);
+            arrays[(int)Mesh.ArrayType.Custom0] = Enumerable.Range(0, _points.Count)
+                .Select(point => _flat.GetValueOrDefault(point)).SelectMany(flat => (float[])[flat.X, flat.Y, flat.Z, flat.W]).ToArray();
+            more = (Mesh.ArrayFormat)((int)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift);
         }
-        return ([.. points], [.. faces]);
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays, flags: more);
+        return mesh;
     }
 
     // A ball of 20 equal triangles. Each level of detail cuts a triangle into four.

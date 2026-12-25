@@ -31,6 +31,7 @@ internal sealed partial class DetailCopies : Node3D
     private readonly Aabb _box;
     private readonly float[] _all;
     private readonly Dictionary<(int Detail, bool Mixed), Drawn> _sets = [];
+    private bool[]? _isGone;
     private bool _isMoved;
     private bool _isShown;
 
@@ -73,7 +74,21 @@ internal sealed partial class DetailCopies : Node3D
     public void Keep(DetailCopies old) => _group.Keep(old._group);
 
     /// <summary>The detail that the copy at a place shows now.</summary>
-    public int? DetailAt(Vector3 place) => _group.At(new(place.X, place.Y, place.Z));
+    public int? DetailAt(Vector3 place) => NumberAt(place) is null ? null : _group.At(new(place.X, place.Y, place.Z));
+
+    /// <summary>Takes the copy at a place away. It returns false when none is there.</summary>
+    public bool Remove(Vector3 place)
+    {
+        if (NumberAt(place) is not { } copy)
+        {
+            return false;
+        }
+        (_isGone ??= new bool[_group.Shown.Length])[copy] = true;
+        _isMoved = true;
+        return true;
+    }
+
+    private int? NumberAt(Vector3 place) => _group.IndexOf(new(place.X, place.Y, place.Z)) is >= 0 and var copy && _isGone?[copy] != true ? copy : null;
 
     /// <summary>Gives a copy another size or tint. Its place stays the same.</summary>
     public void Change(int copy, Copy now)
@@ -86,18 +101,25 @@ internal sealed partial class DetailCopies : Node3D
 
     public override void _ExitTree() => _watch.Remove(this);
 
-    public void Follow(System.Numerics.Vector3 eye, float now, float reach, ViewSpace space)
+    /// <summary>Looks from the eye. It returns how far the eye can go, in metres, before this group needs another look.</summary>
+    public float Follow(System.Numerics.Vector3 eye, float now, float reach, ViewSpace space)
     {
         var isOther = _group.Follow(eye, now, reach);
+        if (_group.Only is { } only && _details[only].Length == 0)
+        {
+            Clear();
+            _isShown = false;
+            return _group.Still;
+        }
         isOther |= _seen.Follow(_isShadow ? space.Shadows : _hasShadow ? space.Both : space.Picture, eye, _farthest * reach);
         if (_seen.IsNone && !_isShown)
         {
             // The details of a tile behind the camera change too, but the card needs to know only when somebody sees it.
-            return;
+            return 0;
         }
         if (!isOther && !_isMoved)
         {
-            return;
+            return 0;
         }
         (_isMoved, _isShown) = (false, !_seen.IsNone);
         foreach (var set in _sets.Values)
@@ -107,7 +129,7 @@ internal sealed partial class DetailCopies : Node3D
         var shown = _group.Shown;
         for (var i = 0; i < shown.Length; i++)
         {
-            if (!_seen[i])
+            if (!_seen[i] || _isGone?[i] == true)
             {
                 continue;
             }
@@ -120,6 +142,16 @@ internal sealed partial class DetailCopies : Node3D
         }
         foreach (var set in _sets.Values)
         {
+            set.Send();
+        }
+        return 0;
+    }
+
+    private void Clear()
+    {
+        foreach (var set in _sets.Values)
+        {
+            set.Count = 0;
             set.Send();
         }
     }

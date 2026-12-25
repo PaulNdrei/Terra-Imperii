@@ -12,7 +12,8 @@ public sealed class SeenCopies
     /// <summary>The space around the picture, in metres, where a copy already counts as seen.</summary>
     private const float Room = 2;
 
-    private readonly Vector3[] _middles;
+    // The last number is -1, so one product with a side gives the distance to it.
+    private readonly Vector4[] _middles;
     private readonly Vector2[] _halves;
     private readonly bool[] _seen;
     private readonly Vector3 _middle;
@@ -25,7 +26,7 @@ public sealed class SeenCopies
     /// <param name="halves">Half of the width and half of the height of each copy. It can turn, so it is an upright cylinder.</param>
     public SeenCopies(Vector3[] middles, Vector2[] halves)
     {
-        (_middles, _halves, _seen) = (middles, halves, new bool[middles.Length]);
+        (_middles, _halves, _seen) = ([.. middles.Select(middle => new Vector4(middle, -1))], halves, new bool[middles.Length]);
         (_middle, _reach) = DetailGroup.Around(middles);
         _reach += halves.Max(half => half.Length());
     }
@@ -41,7 +42,11 @@ public sealed class SeenCopies
     /// </summary>
     public bool Follow(ReadOnlySpan<Vector4> planes, Vector3 eye, float farthest)
     {
-        var away = Outside(planes, _middle, default);
+        var (middle, away) = (new Vector4(_middle, -1), float.MinValue);
+        foreach (var plane in planes)
+        {
+            away = MathF.Max(away, Vector4.Dot(plane, middle));
+        }
         if (away > _reach + Room)
         {
             return SetAll(false);
@@ -50,7 +55,12 @@ public sealed class SeenCopies
         {
             return SetAll(true);
         }
-        if (!IsOld(planes))
+        Span<Vector2> slopes = stackalloc Vector2[planes.Length];
+        for (var i = 0; i < planes.Length; i++)
+        {
+            slopes[i] = new(new Vector2(planes[i].X, planes[i].Z).Length(), MathF.Abs(planes[i].Y));
+        }
+        if (!IsOld(planes, slopes))
         {
             return false;
         }
@@ -58,7 +68,7 @@ public sealed class SeenCopies
         var isNew = false;
         for (var i = 0; i < _seen.Length; i++)
         {
-            var seen = Outside(planes, _middles[i], _halves[i]) < Room;
+            var seen = IsIn(planes, slopes, i, Room);
             isNew |= seen != _seen[i];
             _seen[i] = seen;
         }
@@ -66,12 +76,11 @@ public sealed class SeenCopies
     }
 
     // A copy came into the picture, or the card draws one that is far outside.
-    private bool IsOld(ReadOnlySpan<Vector4> planes)
+    private bool IsOld(ReadOnlySpan<Vector4> planes, ReadOnlySpan<Vector2> slopes)
     {
         for (var i = 0; i < _seen.Length; i++)
         {
-            var away = Outside(planes, _middles[i], _halves[i]);
-            if (_seen[i] ? away > 3 * Room : away < 0)
+            if (IsIn(planes, slopes, i, _seen[i] ? 3 * Room : 0) != _seen[i])
             {
                 return true;
             }
@@ -90,15 +99,18 @@ public sealed class SeenCopies
         return true;
     }
 
-    // The distance from a cylinder to the side of the picture that is the farthest behind it. It is negative inside.
-    private static float Outside(ReadOnlySpan<Vector4> planes, Vector3 place, Vector2 half)
+    // A part of the cylinder of a copy is nearer to the space than this room. This runs for 20,000 copies in each picture,
+    // so it stops at the first side that has the whole copy behind it.
+    private bool IsIn(ReadOnlySpan<Vector4> planes, ReadOnlySpan<Vector2> slopes, int copy, float room)
     {
-        var most = float.MinValue;
-        foreach (var plane in planes)
+        var (middle, half) = (_middles[copy], _halves[copy]);
+        for (var i = 0; i < planes.Length; i++)
         {
-            most = MathF.Max(most, (plane.X * place.X) + (plane.Y * place.Y) + (plane.Z * place.Z) - plane.W
-                - (MathF.Sqrt((plane.X * plane.X) + (plane.Z * plane.Z)) * half.X) - (MathF.Abs(plane.Y) * half.Y));
+            if (Vector4.Dot(planes[i], middle) - Vector2.Dot(slopes[i], half) >= room)
+            {
+                return false;
+            }
         }
-        return most;
+        return true;
     }
 }

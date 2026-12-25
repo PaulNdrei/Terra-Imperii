@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Godot;
 using Terra.Game.Shell;
 using Terra.Play.Details;
@@ -16,7 +17,12 @@ internal sealed partial class DetailWatch(Func<(Vector3 To, float Reach)> light,
 {
     private static readonly StringName Clock = "change_clock";
     private static readonly StringName NearLook = "near_look";
-    private readonly List<DetailCopies> _all = [];
+
+    // Each group, and how far the eye must go in all until somebody must look at it again. Most of the 10,000 groups are far
+    // away and show nothing, and this list alone is quick to read.
+    private readonly List<(DetailCopies Copies, double Wake)> _all = [];
+    private Vector3 _eye;
+    private double _way;
     private float _now;
     private float _reach;
 
@@ -28,9 +34,9 @@ internal sealed partial class DetailWatch(Func<(Vector3 To, float Reach)> light,
     // After the camera moved and the sun has its place.
     public override void _Ready() => ProcessPriority = 100;
 
-    public void Add(DetailCopies copies) => _all.Add(copies);
+    public void Add(DetailCopies copies) => _all.Add((copies, 0));
 
-    public void Remove(DetailCopies copies) => _all.Remove(copies);
+    public void Remove(DetailCopies copies) => _all.RemoveAt(_all.FindIndex(one => one.Copies == copies));
 
     /// <summary>The first look at all groups. It makes the copies that the camera sees, so it takes long.</summary>
     public IEnumerable<WorkStep> Begin()
@@ -39,7 +45,7 @@ internal sealed partial class DetailWatch(Func<(Vector3 To, float Reach)> light,
         {
             yield break;
         }
-        foreach (var copies in _all.ToArray())
+        foreach (var (copies, _) in _all.ToArray())
         {
             // The camera can move between two steps.
             var eye = camera.GlobalPosition;
@@ -57,15 +63,20 @@ internal sealed partial class DetailWatch(Func<(Vector3 To, float Reach)> light,
             return;
         }
         var (eye, reach) = (camera.GlobalPosition, Picture.Details.PlantReach);
-        if (reach != _reach)
+        var isOther = reach != _reach;
+        if (isOther)
         {
             _reach = reach;
             RenderingServer.GlobalShaderParameterSet(NearLook, NearLeaves.LookAt(reach));
         }
+        (_way, _eye) = (_way + _eye.DistanceTo(eye), eye);
         var space = SpaceOf(camera);
-        foreach (var copies in _all)
+        foreach (ref var one in CollectionsMarshal.AsSpan(_all))
         {
-            copies.Follow(new(eye.X, eye.Y, eye.Z), _now, reach, space);
+            if (_way >= one.Wake || isOther)
+            {
+                one.Wake = _way + one.Copies.Follow(new(eye.X, eye.Y, eye.Z), _now, reach, space);
+            }
         }
     }
 

@@ -19,6 +19,7 @@ using Terra.Game.People;
 using Terra.Game.Saves;
 using Terra.Game.Shell;
 using Terra.Game.Transport;
+using Terra.Game.World;
 using Terra.Play.Achievements;
 using Terra.Play.Cities;
 using Terra.Play.Loading;
@@ -40,7 +41,7 @@ namespace Terra.Game.Play;
 /// The living city: it runs the rules beside the picture, and draws the buildings, the fields, the goods and the
 /// people. Add it after the land and the camera.
 /// </summary>
-public sealed partial class GameView(Start start, GameClock clock, LandView land, StrategyCamera camera, LampLight light, WildLife life) : Node3D
+public sealed partial class GameView(Start start, GameClock clock, LandView land, StrategyCamera camera, LampLight light, WildLife life, DayLight day) : Node3D
 {
     private readonly SimWorld world = start.World;
 
@@ -147,6 +148,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         AddChild(falls.Result);
         yield return part;
         (_lamps, _finished) = (new(world, _city, light), new(world, land));
+        AddChild(new RoomLights(_city, light, day));
         foreach (var step in AddCity(crowd))
         {
             yield return step;

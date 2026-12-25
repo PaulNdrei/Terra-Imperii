@@ -40,3 +40,5 @@ click menu.load
 click menu.save-row
 reload
 expect passages:4
+# Godot can crash when it closes in the first moment of a city.
+wait 2

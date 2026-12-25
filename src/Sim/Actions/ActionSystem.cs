@@ -251,7 +251,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
             return !Step(world, person, Reach.Spot(building, person), CostMap.Flat);
         }
         // Through the door, not through the wall.
-        Step(world, person, building.Door.Center, CostMap.Flat);
+        Step(world, person, Doorway.In(building, world.Get<Position>(person)), CostMap.Flat);
         return true;
     }
 
@@ -278,6 +278,11 @@ public sealed class ActionSystem(Ways ways) : ISystem
         var goal = act.Target == 0 ? Cell.Of(act.Place!) : Reach.Goal(world, target);
         var here = Cell.Of(from);
         var cost = Math.Max(CostMap.Flat / 2, SwimRules.CostAt(world, roads, person, here));
+        if (led == null && roads.OutOfSlant(world, from) is { } outside)
+        {
+            Step(world, person, outside, cost);
+            return true;
+        }
         if (led == null && SwimRules.On(world, roads, person, here, goal) is { } swim)
         {
             Swim(world, person, here, swim, cost);

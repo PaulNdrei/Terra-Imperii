@@ -153,9 +153,9 @@ public sealed partial class Ways(Travel travel = Travel.Feet)
     {
         Refresh(world);
         var start = _map.Index(from);
-        if (WayOut(world, person, start) is var exit && exit != start)
+        if (_map.WayOut(start) != start)
         {
-            return _map.At(exit);
+            return _map.At(_map.WayOut(start));
         }
         goal = Leading(world, person, start, goal);
         if (!IsLate)

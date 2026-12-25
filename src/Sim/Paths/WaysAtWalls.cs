@@ -53,22 +53,30 @@ public sealed partial class Ways
         return at;
     }
 
-    // Somebody outside can stand in a cell that belongs to the house, because the wall cuts it. The way out of the house is
-    // not the way of this person.
-    private int WayOut(World world, Entity person, int cell)
+    /// <summary>
+    /// The next place of a person in a slanted building or on the closed ground at its walls, or null everywhere else. A wall can cut a cell, so
+    /// the cell does not say if the person is inside. From inside, the way goes through the door. From outside, it goes to
+    /// the next open cell.
+    /// </summary>
+    internal Position? OutOfSlant(World world, Position at)
     {
-        var exit = _map.WayOut(cell);
-        if (exit == cell || !_map.IsSoft(cell) || !world.TryGet<Position>(person, out var at) || Cell.Of(at) != _map.At(cell))
+        Refresh(world);
+        if (!HasSlants)
         {
-            return exit;
+            return null;
         }
+        var cell = _map.Index(Cell.Of(at));
         foreach (var building in _map.Walls(cell))
         {
-            if (building.Holds(at) || (building.Covers(_map.At(cell)) && _map.At(exit) == building.Entrance))
+            if (building.Holds(at) || Doorway.IsBetweenPosts(building, at))
             {
-                return exit;
+                return Doorway.Out(building, at);
+            }
+            if (_map[cell] == 0 && Doorway.IsAt(building, at))
+            {
+                return building.Entrance.Center;
             }
         }
-        return _map.Nearest(cell, at);
+        return _map.IsSoft(cell) && _map.Nearest(cell, at) is var open && open != cell ? _map.At(open).Center : null;
     }
 }

@@ -1,7 +1,7 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
-using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
@@ -55,11 +55,9 @@ public sealed class SlantTests
                     Assert.Equal(degrees, building.Degrees);
                     Assert.True(walls.Holds(building.Door.Center), why);
                     Assert.False(building.Covers(building.Entrance), why);
-                    Assert.True(Math.Abs(building.Door.C - building.Entrance.C) <= 1 && Math.Abs(building.Door.R - building.Entrance.R) <= 1, why);
-                    var ((inside, deep), (outside, before)) = (walls.Into(building.Door.Center), walls.Into(building.Entrance.Center));
+                    var (outside, before) = walls.Into(building.Entrance.Center);
                     Assert.True(before >= walls.HalfDeep + TurnedGround.Edge, why);
-                    var through = inside + ((outside - inside) * (walls.HalfDeep - deep) / (before - deep));
-                    Assert.True(Math.Abs(through) <= 1_700, $"{why}: {through}");
+                    Assert.True(Math.Abs(outside) <= 2_000, $"{why}: {outside}");
                 }
             }
         }
@@ -132,7 +130,7 @@ public sealed class SlantTests
         var goals = people.Select((_, i) => i).ToArray();
         var stage = new int[people.Length];
         var visits = 0;
-        var near = long.MaxValue;
+        var (near, where) = (long.MaxValue, "");
         foreach (var person in people)
         {
             // Such a person has no errands of the city.
@@ -167,11 +165,12 @@ public sealed class SlantTests
             town.Run(1);
             for (var i = 0; i < people.Length; i++)
             {
-                near = Math.Min(near, CheckStep(houses.Select(item => item.Building), before[i], town.World.Get<Position>(people[i])));
+                var now = CheckStep(houses.Select(item => item.Building), before[i], town.World.Get<Position>(people[i]));
+                (near, where) = now < near ? (now, $"{people[i]} at tick {tick}, {before[i]} to {town.World.Get<Position>(people[i])}, {town.World.Get<Doing>(people[i])}, {string.Join(" | ", houses.Where(h => h.Building.Walls.Far(town.World.Get<Position>(people[i])) < 1500).Select(h => (h.Building.Type, h.Building.Walls.Into(before[i]), h.Building.Walls.Into(town.World.Get<Position>(people[i])), h.Building.Walls.HalfWide, h.Building.Walls.HalfDeep)))}") : (near, where);
             }
         }
         Assert.True(visits > 200, $"{visits} visits");
-        Assert.True(near > 150, $"{near} mm");
+        Assert.True(near > 150, $"{near} mm: {where}");
     }
 
     // A step goes in or out only near the middle of the front. The answer is how near an outer place comes to a wall that is not a door.
@@ -187,9 +186,9 @@ public sealed class SlantTests
             {
                 var (before, front) = walls.Into(from);
                 var through = before + ((aside - before) * (walls.HalfDeep - front) / Math.Max(1, Math.Abs(ahead - front)) * Math.Sign(ahead - front));
-                Assert.True(Math.Max(front, ahead) >= walls.HalfDeep && Math.Abs(through) < 2_000, $"{from} to {to} goes through a wall of {house}: {before},{front} to {aside},{ahead}");
+                Assert.True(Math.Max(front, ahead) >= walls.HalfDeep && Math.Abs(through) < 200, $"{from} to {to} goes through a wall of {house}: {before},{front} to {aside},{ahead}");
             }
-            if (!isIn && !(ahead > walls.HalfDeep && Math.Abs(aside) < 2_500))
+            if (!isIn && !(ahead >= walls.HalfDeep && Math.Abs(aside) < 2_500))
             {
                 near = Math.Min(near, walls.Far(to));
             }
@@ -208,16 +207,19 @@ public sealed class SlantTests
             var walls = house.Walls;
 
             // Along the back and along one side, always a little into the wall.
-            foreach (var (from, to) in ((long, long, long, long)[])[
-                (walls.HalfWide - 500, -walls.HalfDeep - 1_500, -walls.HalfWide + 500, -walls.HalfDeep + 2_000),
-                (walls.HalfWide + 1_500, walls.HalfDeep - 500, walls.HalfWide - 2_000, -walls.HalfDeep + 500)]
-                .Select(line => (walls.Out(line.Item1, line.Item2), walls.Out(line.Item3, line.Item4))))
+            (Position From, Position To)[] ways =
+            [
+                (walls.Out(walls.HalfWide - 500, -walls.HalfDeep - 1_500), walls.Out(-walls.HalfWide - 9_000, -walls.HalfDeep + 2_000)),
+                (walls.Out(walls.HalfWide + 1_500, walls.HalfDeep - 500), walls.Out(walls.HalfWide - 2_000, -walls.HalfDeep - 9_000)),
+            ];
+            foreach (var (from, to) in ways)
             {
                 var me = town.Puppet(10, 10);
                 town.World.Set(me, from);
                 town.Order(new Perform(me.Id, Act.StrideTo(to)));
                 var (far, moved) = (new List<long>(), new List<long>());
-                for (var i = 0; i < 300 && (i < 2 || town.World.Has<Doing>(me)); i++)
+                bool IsBeside(Position at) => walls.Into(at) is var (aside, ahead) && (Math.Abs(aside) < walls.HalfWide - 100 || Math.Abs(ahead) < walls.HalfDeep - 100);
+                while (IsBeside(town.World.Get<Position>(me)))
                 {
                     var last = town.World.Get<Position>(me);
                     town.Run(1);
@@ -226,13 +228,13 @@ public sealed class SlantTests
                     far.Add(walls.Far(now));
                     moved.Add(Math.Abs(now.X - last.X) + Math.Abs(now.Z - last.Z));
                 }
-                Assert.InRange(far[^2], Stride.Girth - 5, Stride.Girth + 5);
+                Assert.InRange(far[^1], Stride.Girth - 5, Stride.Girth + 5);
 
                 // From the first touch to the end, it never leaves the wall and never waits.
                 var touch = far.FindIndex(apart => apart <= Stride.Girth + 5);
                 Assert.All(far.Skip(touch), apart => Assert.InRange(apart, Stride.Girth - 5, Stride.Girth + 5));
                 Assert.True(far.Count - touch > 10, $"{degrees}: {far.Count} ticks, touch at {touch}");
-                Assert.True(moved.Skip(touch + 1).SkipLast(3).All(step => step > 20), $"{degrees}: {string.Join(' ', moved)}");
+                Assert.True(moved.Skip(touch + 1).All(step => step > 20), $"{degrees}: {string.Join(' ', moved)}");
                 town.World.Remove<Doing>(me);
             }
         }
@@ -260,12 +262,12 @@ public sealed class SlantTests
                 Assert.False(house.Holds(town.World.Get<Position>(me)), $"{degrees}: {aside},{ahead}");
             }
             town.World.Set(me, house.Entrance.Center);
-            Go(house.Door.Center);
+            Go(Doorway.Step(house));
             Go(house.Middle);
             Assert.Equal(house.Middle, town.World.Get<Position>(me));
             Go(walls.Out(0, -2 * walls.HalfDeep));
             Assert.True(house.Holds(town.World.Get<Position>(me)));
-            Go(house.Door.Center);
+            Go(Doorway.Step(house));
             Go(house.Entrance.Center);
             Assert.Equal(house.Entrance.Center, town.World.Get<Position>(me));
 

@@ -16,12 +16,6 @@ internal sealed class TurnedGround
     /// </summary>
     internal const int Edge = 700;
 
-    // The opening keeps this far from the two ends of the front.
-    private const int Post = 600;
-
-    // A step aslant goes nearer to the posts, so a straight one is better when it is a little farther from the middle.
-    private const int Aslant = 400;
-
     private static readonly ConditionalWeakTable<Building, TurnedGround> Known = [];
 
     private readonly bool[] _closed;
@@ -75,7 +69,8 @@ internal sealed class TurnedGround
 
     public bool Covers(Cell cell) => Bounds.Has(cell) && _closed[((cell.R - Bounds.Row) * Bounds.Columns) + cell.C - Bounds.Column];
 
-    // The step through the front that is nearest to its middle, from an open cell to a cell inside.
+    // The straight way through the front that is nearest to its middle, from a cell inside to an open cell. When a wall cuts
+    // the cells between them, the open one is two cells away. A long way and a way aslant are a little worse.
     private (Cell Door, Cell Entrance) FindDoor()
     {
         var best = (Rooms[0], Rooms[0]);
@@ -83,16 +78,16 @@ internal sealed class TurnedGround
         foreach (var door in Rooms)
         {
             var (aside, ahead) = Walls.Into(door.Center);
-            for (var i = 0; i < 9; i++)
+            for (var i = 0; i < 25; i++)
             {
-                var outside = new Cell(door.C + (i % 3) - 1, door.R + (i / 3) - 1);
+                var outside = new Cell(door.C + (i % 5) - 2, door.R + (i / 5) - 2);
                 var (nextAside, nextAhead) = Walls.Into(outside.Center);
                 if (nextAhead < Walls.HalfDeep || Covers(outside))
                 {
                     continue;
                 }
                 var through = Math.Abs(aside + ((nextAside - aside) * (Walls.HalfDeep - ahead) / (nextAhead - ahead)));
-                var bad = through + (i % 2 == 0 ? Aslant : 0) + (Math.Abs(nextAside) / 4) + (through > Walls.HalfWide - Post ? 100_000 : 0);
+                var bad = through + (Math.Abs(nextAside - aside) / 2) + ((nextAhead - ahead) / 4);
                 if (bad < least)
                 {
                     (least, best) = (bad, (door, outside));

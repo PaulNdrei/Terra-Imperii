@@ -183,6 +183,14 @@ public static class Placement
         }
         if (!other.Kind.Open && !building.Kind.Open)
         {
+            if (other.Slant != null && building.Holds(Doorway.Step(other)))
+            {
+                return Refusal.BlocksAnEntrance;
+            }
+            if (building.Slant != null && other.Holds(Doorway.Step(building)))
+            {
+                return Refusal.NoWayIn;
+            }
             if (building.Covers(other.Entrance))
             {
                 return Refusal.BlocksAnEntrance;

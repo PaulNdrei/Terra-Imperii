@@ -17,7 +17,7 @@ public static class Reach
         if (world.TryGet<Building>(target, out var building))
         {
             var cell = Cell.Of(from);
-            return cell == building.Entrance || Covers(building, from) || building.IsSill(cell);
+            return cell == building.Entrance || Covers(building, from) || Doorway.IsAt(building, from);
         }
         return world.TryGet<Position>(target, out var place)
             && (Near(from, place, Arm) || (Cell.Of(from) is var here && here != Cell.Of(place) && here == Beside(world, place)));

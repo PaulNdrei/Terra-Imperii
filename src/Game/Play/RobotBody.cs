@@ -45,6 +45,7 @@ internal sealed partial class Robot
         _frames.Add((now - _lastFrame) / 1000.0);
         _lastFrame = now;
         Watch(delta);
+        WatchFollowed();
     }
 
     // The steps for a body that the player leads. It is false for another step.
@@ -73,6 +74,7 @@ internal sealed partial class Robot
                 // head filled the picture.
                 // `expect led` says that the camera of a menu stayed on its way.
                 (_jumps, _heads, _way, _isPulled) = (0, 0, play.Camera.Shown, false);
+                (_beside, _walked) = (0, 0);
                 return true;
             default:
                 return false;

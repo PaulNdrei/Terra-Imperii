@@ -15,16 +15,20 @@ public enum Ways : byte
 }
 
 /// <summary>What the ditch is like at one place, in metres.</summary>
-/// <param name="Side">The distance to the middle line of the ditch.</param>
+/// <param name="Side">The distance to the middle line of the ditch. In a wide part it counts less, and in a thin part more.</param>
 /// <param name="Level">The height of the water, or of the place for it.</param>
 /// <param name="HasWater">Water flows here.</param>
 /// <param name="FlowX">The way of the water to the east.</param>
 /// <param name="FlowZ">The way of the water to the south.</param>
-public readonly record struct ChannelPoint(double Side, double Level, bool HasWater, double FlowX, double FlowZ);
+/// <param name="Deep">The part of the usual depth. The end of a canal is shallow.</param>
+/// <param name="DugSince">When people were ready with this place: see <see cref="ChannelTimes"/>.</param>
+/// <param name="WetSince">When the water came.</param>
+public readonly record struct ChannelPoint(
+    double Side, double Level, bool HasWater, double FlowX, double FlowZ, double Deep = 1, double DugSince = 0, double WetSince = 0);
 
 /// <summary>
-/// The form of all ready canals. The rules know only cells. Here they become soft lines: a stair of cells is one straight
-/// ditch, the water has the same height on both sides of each border, and the first cell opens into the river.
+/// The form of all ready canals. The rules know only cells. Here they become soft lines: <see cref="ChannelLines"/> makes
+/// the bends, the water has the same height on both sides of each border, and the first cell opens into the river.
 /// </summary>
 public sealed class ChannelShape
 {
@@ -39,24 +43,34 @@ public sealed class ChannelShape
 
     // In a deep ditch nobody sees the water. So the picture lifts it to this distance below the ground, so slowly that nobody
     // sees a slope: in metres for each cell. The rules do not know this.
-    private const double Freeboard = 0.5;
-    private const double Lift = 0.05;
+    private const double Freeboard = 0.24;
+    private const double Lift = 0.07;
 
-    private const double Bed = 0.42;
-    private const double Lip = 0.12;
+    private const double Bed = 0.40;
+    private const double Lip = 0.08;
+
+    // The edge of the bank goes in and out by this part of the width.
+    private const double Rough = 0.10;
+
+    // A place this far outside the bank still knows the ditch, so that the mesh finds all corners of its squares.
+    private const double Beyond = 0.6;
     private const double Size = Land.CellSize / 1000.0;
 
     // A mouth ends where the river is deeper than the ditch.
     private const int LongestMouth = 5;
 
-    private static readonly (Ways Way, int C, int R)[] Sides = [(Ways.North, 0, -1), (Ways.East, 1, 0), (Ways.South, 0, 1), (Ways.West, -1, 0)];
+    internal static readonly (Ways Way, int C, int R)[] Sides = [(Ways.North, 0, -1), (Ways.East, 1, 0), (Ways.South, 0, 1), (Ways.West, -1, 0)];
 
     private readonly Land? _land;
-    private readonly Dictionary<Cell, Part> _parts = [];
+    private readonly Dictionary<Cell, ChannelPart> _parts = [];
+
+    // The pieces of the lines that a place in this cell can be near to.
+    private readonly Dictionary<Cell, List<ChannelLine>> _near = [];
 
     /// <param name="land">The land, or null for a picture of a ditch with no river.</param>
     /// <param name="channels">Each ready canal.</param>
-    public ChannelShape(Land? land, IReadOnlyDictionary<Cell, Channel> channels)
+    /// <param name="plan">What is around the canals, or null for nothing.</param>
+    public ChannelShape(Land? land, IReadOnlyDictionary<Cell, Channel> channels, ChannelPlan? plan = null)
     {
         _land = land;
         var levels = land is null ? channels.ToDictionary(item => item.Key, item => item.Value.Level / 1000.0) : Seen(land, channels);
@@ -70,7 +84,16 @@ public sealed class ChannelShape
         {
             Open(cell);
         }
+        var lines = new ChannelLines(_parts, plan ?? new(), land is not null);
+        Ends = lines.Ends;
+        foreach (var line in lines.Lines())
+        {
+            Know(line);
+        }
     }
+
+    /// <summary>Where the canals end, away from the river. A part with more work behind it has no end yet.</summary>
+    public IReadOnlyList<ChannelEnd> Ends { get; }
 
     /// <summary>Each cell with a ditch, also the ones of the mouths, and where it goes on.</summary>
     public IEnumerable<(Cell Cell, Ways Ways)> Cells => _parts.Select(part => (part.Key, part.Value.Ways));
@@ -89,22 +112,15 @@ public sealed class ChannelShape
     public ChannelPoint? At(double x, double z)
     {
         ChannelPoint? best = null;
-        var (column, row) = ((int)Math.Floor(x / Size), (int)Math.Floor(z / Size));
-        for (var r = row - 1; r <= row + 1; r++)
+        if (_near.TryGetValue(CellAt(x, z), out var lines))
         {
-            for (var c = column - 1; c <= column + 1; c++)
+            foreach (var line in lines)
             {
-                if (_parts.TryGetValue(new(c, r), out var part))
-                {
-                    foreach (var line in Lines(new(c, r), part))
-                    {
-                        var point = line.At(x, z, part.HasWater);
-                        best = best is { } old && old.Side <= point.Side ? old : point;
-                    }
-                }
+                var point = line.At(x, z);
+                best = best is { } old && old.Side <= point.Side ? old : point;
             }
         }
-        return best;
+        return best is { } found ? found with { Side = Math.Max(0, found.Side + (Rough * Uneven(x, z) * Soft(0.2, 0.8, found.Side))) } : null;
     }
 
     /// <summary>The height of the bed, of the wall or of the bank over the ground at this place.</summary>
@@ -114,7 +130,7 @@ public sealed class ChannelShape
     {
         // Under the water of the river there is no bank.
         var lip = Lip * Soft(-0.05, 0.25, ground - point.Level);
-        var bed = point.Level - Depth;
+        var bed = point.Level - (Depth * point.Deep);
         var height = point.Side < 1
             ? bed + ((ground + lip - bed) * Soft(Bed, 1, point.Side))
             : ground + lip - ((lip + 0.08) * Soft(1.12, Edge, point.Side));
@@ -125,11 +141,11 @@ public sealed class ChannelShape
     public double? FloorAt(double x, double z, double ground) =>
         At(x, z) is { Side: < Edge } point ? HeightOf(point, ground) : null;
 
-    private static Cell Beside(Cell cell, (Ways Way, int C, int R) side) => new(cell.C + side.C, cell.R + side.R);
+    internal static Cell Beside(Cell cell, (Ways Way, int C, int R) side) => new(cell.C + side.C, cell.R + side.R);
 
     private static Ways Back(Ways way) => way switch { Ways.North => Ways.South, Ways.East => Ways.West, Ways.South => Ways.North, _ => Ways.East };
 
-    private static double Soft(double low, double high, double value)
+    internal static double Soft(double low, double high, double value)
     {
         var t = Math.Clamp((value - low) / (high - low), 0, 1);
         return t * t * (3 - (2 * t));
@@ -249,43 +265,27 @@ public sealed class ChannelShape
         return level == int.MinValue ? null : (level / 1000.0, (level - high) / 1000.0);
     }
 
-    private IEnumerable<Line> Lines(Cell cell, Part part)
+    private static Cell CellAt(double x, double z) => new((int)Math.Floor(x / Size), (int)Math.Floor(z / Size));
+
+    // From -1 to 1. Three waves that cross give places as large as a spade makes them.
+    private static double Uneven(double x, double z) =>
+        (Math.Sin((x * 2.3) + (z * 0.9)) + Math.Sin((z * 2.9) - (x * 1.3) + 2) + Math.Sin((x * 4.7) + (z * 4.1) + 4)) / 3;
+
+    private void Know(ChannelLine line)
     {
-        var middle = new End((cell.C + 0.5) * Size, (cell.R + 0.5) * Size, part.Level, part.Order);
-        End EdgeOf((Ways Way, int C, int R) side)
+        var reach = ((Edge + Rough) * Math.Max(line.From.Wide, line.To.Wide)) + Beyond;
+        var low = CellAt(Math.Min(line.From.X, line.To.X) - reach, Math.Min(line.From.Z, line.To.Z) - reach);
+        var high = CellAt(Math.Max(line.From.X, line.To.X) + reach, Math.Max(line.From.Z, line.To.Z) + reach);
+        for (var r = low.R; r <= high.R; r++)
         {
-            var next = _parts.TryGetValue(Beside(cell, side), out var other) ? other : part;
-            return new(
-                middle.X + (side.C * Size / 2),
-                middle.Z + (side.R * Size / 2),
-                // The river stays flat, so the water goes down only behind the mouth.
-                next.Order < 0 ? next.Level : part.Order < 0 ? part.Level : (part.Level + next.Level) / 2,
-                (part.Order + next.Order) / 2.0);
-        }
-        var ends = Sides.Where(side => part.Ways.HasFlag(side.Way)).Select(EdgeOf).ToArray();
-        // Two ends make one line. So a stair of cells becomes a straight ditch.
-        return ends.Length switch
-        {
-            0 => [new(middle, middle)],
-            2 => [new(ends[0], ends[1])],
-            _ => ends.Select(end => new Line(middle, end)),
-        };
-    }
-
-    private readonly record struct Part(Ways Ways, double Level, bool HasWater, int Order);
-
-    private readonly record struct End(double X, double Z, double Level, double Order);
-
-    private readonly record struct Line(End From, End To)
-    {
-        public ChannelPoint At(double x, double z, bool hasWater)
-        {
-            var (dx, dz) = (To.X - From.X, To.Z - From.Z);
-            var length = Math.Sqrt((dx * dx) + (dz * dz));
-            var share = length == 0 ? 0 : Math.Clamp((((x - From.X) * dx) + ((z - From.Z) * dz)) / (length * length), 0, 1);
-            var side = Math.Sqrt(Math.Pow(x - From.X - (dx * share), 2) + Math.Pow(z - From.Z - (dz * share), 2));
-            var way = length == 0 ? 0 : Math.Sign(To.Order - From.Order) / length;
-            return new(side, From.Level + ((To.Level - From.Level) * share), hasWater, dx * way, dz * way);
+            for (var c = low.C; c <= high.C; c++)
+            {
+                if (!_near.TryGetValue(new(c, r), out var lines))
+                {
+                    _near[new(c, r)] = lines = [];
+                }
+                lines.Add(line);
+            }
         }
     }
 }

@@ -15,41 +15,27 @@ namespace Terra.Play.Orders;
 /// <summary>The loads: what people bring to a site, take from a pile or a store, and pull on a cart.</summary>
 public sealed partial class SmartClick
 {
-    private Errand? Fetch(int person, Entity site, Dictionary<Good, int> missing)
+    private Errand? Fetch(int person, Entity site, Coming coming)
     {
-        foreach (var good in missing.Where(item => item.Value > 0).Select(item => item.Key).Order())
+        foreach (var good in GoodKinds.All.Where(good => coming.Missing(good) > 0).Order())
         {
-            if (Source(good, site) is not { } source)
+            if (Source(good, site, coming) is { } source)
             {
-                continue;
+                return Carry(person, site, source, good, Math.Min(coming.Missing(good), coming.Left(source, good)));
             }
-            var errand = Carry(person, site, source, good, Math.Min(missing[good], Held(source, good)));
-            missing[good] -= errand.Amount;
-            return errand;
         }
         return null;
     }
 
-    private Dictionary<Good, int> Missing(Entity site)
-    {
-        var coming = world.All<Errand>().Select(item => item.Component)
-            .Where(errand => errand.Kind == ErrandKind.Haul && errand.To == site.Id)
-            .ToLookup(errand => errand.Good, errand => errand.Amount);
-        return GoodKinds.All.ToDictionary(good => good, good => Storage.Room(world, site, good) - coming[good].Sum());
-    }
-
-    // What this person already brings there. A new order ends it, and without an order it goes on.
-    private Errand? Promise(int person, Entity into) =>
-        world.TryGet<Errand>(new(person), out var errand) && errand.Kind == ErrandKind.Haul && errand.To == into.Id ? errand : null;
-
-    // The nearest place with the good that lets carriers take it.
-    private Entity? Source(Good good, Entity to)
+    // The nearest place that lets carriers take the good, and has more of it than others already bring from there.
+    private Entity? Source(Good good, Entity to, Coming coming)
     {
         var piles = world.Ours<Pile>().Where(item => item.Component.Good == good).Select(item => item.Entity);
         var stocks = world.Ours<Stock>().Where(item => item.Component.Held[good] > 0 && Storage.Offers(world, item.Entity, good))
             .Select(item => item.Entity);
-        var carts = world.Ours<Carrier>().Where(item => item.Component.Leader == 0 && item.Component.Holds(good) > 0 && IsFree(item.Entity)).Select(item => item.Entity);
-        return Nearest(piles.Concat(stocks).Concat(carts), to);
+        var carts = world.Ours<Carrier>().Where(item => item.Component.Leader == 0 && item.Component.Holds(good) > 0 && IsFree(item.Entity) && !_taken.Contains(item.Entity.Id))
+            .Select(item => item.Entity);
+        return Nearest(piles.Concat(stocks).Concat(carts).Where(place => coming.Left(place, good) > 0), to);
     }
 
     // The one who already leads the cart keeps it. A full cart goes to a store, and an empty one goes home.

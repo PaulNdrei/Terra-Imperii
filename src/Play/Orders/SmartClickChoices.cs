@@ -131,7 +131,7 @@ public sealed partial class SmartClick
         {
             return Response.No(Refusal.TooYoung);
         }
-        if (Offers(portion.From).FirstOrDefault(item => item.Good == portion.Good).Amount is not (> 0 and var left))
+        if (Offers(portion.From).FirstOrDefault(item => item.Good == portion.Good).Amount <= 0)
         {
             return Response.No(Refusal.NothingThere);
         }
@@ -150,19 +150,24 @@ public sealed partial class SmartClick
         }
 
         // Who already brings some of it comes first, because the new order replaces that part.
-        var room = Missing(to)[portion.Good];
+        var coming = new Coming(world, to);
         List<Order> orders = [];
-        foreach (var (id, own) in able.Select(id => (id, Promise(id, to) is { } errand && errand.Good == portion.Good ? errand.Amount : 0)).OrderByDescending(item => item.Item2 > 0))
+        foreach (var id in able.OrderByDescending(id => coming.Of(id)?.Good == portion.Good))
         {
-            var amount = Math.Min(Math.Min(portion.Each, Load(id, portion.Good)), Math.Min(left, room + own));
+            var own = coming.Take(id);
+            var amount = Math.Min(Math.Min(portion.Each, Load(id, portion.Good)), Math.Min(coming.Left(from, portion.Good), coming.Missing(portion.Good)));
             if (amount > 0)
             {
-                orders.Add(new Send(id, new(ErrandKind.Haul, into, portion.From, portion.Good, amount)));
-                (left, room) = (left - amount, room + own - amount);
+                own = new(ErrandKind.Haul, into, portion.From, portion.Good, amount);
+                orders.Add(new Send(id, own));
+            }
+            if (own is not null)
+            {
+                coming.Set(id, own);
             }
         }
-        return orders.Count > 0
-            ? new(Answer.Carry, "order.carry", orders)
+        return orders.Count > 0 ? new(Answer.Carry, "order.carry", orders)
+            : coming.Missing(portion.Good) > 0 ? Response.No(Refusal.NothingThere)
             : Response.No(!world.Has<Site>(to) && Storage.Limit(world, to, portion.Good) > 0 ? "refusal.NoRoom" : "order.no-need");
     }
 

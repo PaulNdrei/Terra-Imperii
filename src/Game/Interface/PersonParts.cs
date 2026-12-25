@@ -107,7 +107,7 @@ internal sealed partial class SelectionPanel
         {
             var home = FamilyWords.HomeOf(World, id);
             var family = FamilyWords.Of(World, id);
-            var pet = PetList.With(World, id).FirstOrDefault();
+            var pet = PetList.With(World, id) is [var first, ..] ? first : null;
             var now = $"{home}|{pet?.Id}|{string.Join(',', family.Select(relative => $"{relative.Id}{Looks.IsWarm(World, relative.Id)}{Kind.Of(World, relative.Id).Thing}"))}";
             if (now == before)
             {

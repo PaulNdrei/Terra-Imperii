@@ -113,19 +113,23 @@ def long_tail(beast, sizes, shade, end=0.6):
     """
     h, names = beast.tall, ("Tail", "Tail2", "Tail3", "Tail4")
     line = [beast.rest[name] for name in names]
-    line = [line[0] - (line[1] - line[0]) * 0.45, *line, line[3] + (line[3] - line[2]) * end]
-    tube = Tube([(at, w * h, w * h, w * h) for at, w in zip(line, (sizes[0], *sizes))], up=(0, 0.4, 1))
+    # The open end is inside the body.
+    line = [line[0] + np.array((0, -0.055, -0.045)) * h, *line, line[3] + (line[3] - line[2]) * end]
+    tube = Tube([(at, w * h, w * h, w * h) for at, w in zip(line, (sizes[0], *sizes))], up=(1, 0, 0))
     last = len(line) - 1
-    steps = np.linspace(0, last, beast.skin.by_level(15, 9, 6, 4))
-    sides = beast.skin.by_level(8, 6, 4, 3)
+    steps = np.linspace(0, last, beast.skin.by_level(19, 9, 6, 4))
+    sides = beast.skin.by_level(7, 6, 4, 3)
     rings = [[tube.ring(s, sides)[0] + w for w in tube.ring(s, sides)[1]] for s in steps]
 
     def weigh(_, row):
-        # Each bone takes over around its place.
-        s = min(max(steps[row] - 1, 0), 3)
-        low = int(min(s, 2))
-        share = float(np.clip((s - low - 0.65) / 0.7 + 0.5, 0, 1)) if s - low > 0.3 else 0.0
-        return {names[low]: 1 - share, names[low + 1]: share} if share > 0 else {names[low]: 1.0}
+        # Each bone takes over around its place, and the root of the tail stays with the hips.
+        s = steps[row] - 1
+        if s < 0.3:
+            share = float(np.clip((s + 0.45) / 0.75, 0, 1))
+            return {"Hips": 1 - share, names[0]: share}
+        after = min(int(s + 0.5), 3)
+        share = float(np.clip((s - after) / 0.9 + 0.5, 0, 1)) if after > 0 else 1.0
+        return {names[after - 1]: 1 - share, names[after]: share} if share < 1 else {names[after]: 1.0}
 
     beast.skin.loft(rings, weigh, SKIN, lambda row, _: shade(steps[row] / last), flip=beast._turned(rings), end=True)
 

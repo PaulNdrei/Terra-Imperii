@@ -32,7 +32,7 @@ _HOUND = {
     "FCannon": (0.085, -0.262, 0.215), "FToe": (0.085, -0.285, 0.060), "HUpper": (0.080, 0.340, 0.790), "HLower": (0.108, 0.205, 0.505),
     "HCannon": (0.088, 0.475, 0.270), "HToe": (0.088, 0.430, 0.060),
 }  # fmt: skip
-_PET = {"pet": True, "cut": (0.44, 0.44), "knee": (0.62, 0.40), "breast": 0.46, "chin": True}
+_PET = {"pet": True, "apart": 0.030, "cut": (0.44, 0.44), "knee": (0.62, 0.40), "breast": 0.46, "chin": True}
 WATCHDOG = Measures(height=0.66, length=0.97, legs=0.94, head=1.22, bone=1.25, width=1.20, depth=1.05, neck=0.92, neck_thick=1.25, **_PET, moved=_HOUND | {"Ear": (0.062, -0.590, 1.160)})
 # The tail lies in a ring over the back.
 SLENDERDOG = Measures(height=0.66, length=0.94, legs=1.08, head=1.12, bone=0.86, width=0.84, neck=1.10, neck_thick=0.86, haunch=0.95, **_PET, moved=_HOUND | {"Tail": (0, 0.495, 0.890), "Tail2": (0, 0.605, 0.955), "Tail3": (0, 0.625, 1.070), "Tail4": (0, 0.530, 1.135)})

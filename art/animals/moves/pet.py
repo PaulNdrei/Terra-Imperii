@@ -15,10 +15,9 @@ from . import gait
 from .calm import add, twitch, wave
 from .gait import step
 from .keys import build, mix, through
-from .pose import LEGS, Pose, pitch
+from .pose import LEGS, Pose
 
 STAND = {"z": -0.012, "low": -4, "top": -4, "head": -10, "ears": 6, "back": 0, "lift": 8, "FL.y": -0.015, "FR.y": 0.035, "HL.y": 0.030, "HR.y": -0.030}
-FEET = [f"{leg}.{key}" for leg in LEGS for key in ("x", "y", "z", "heel", "fold", "out")]
 
 
 def is_cat(skeleton):
@@ -167,8 +166,7 @@ def sit_at(skeleton, t, seconds=6.0):
 
 
 def sit(skeleton, seconds=6.0):
-    base = seat_of(skeleton)
-    return make("Sit", seconds, lambda t: build(skeleton, sit_at(skeleton, t))) if base else None
+    return make("Sit", seconds, lambda t: build(skeleton, sit_at(skeleton, t)))
 
 
 def rest_at(skeleton, t, seconds=8.0):
@@ -210,7 +208,7 @@ def pose_mouth(skeleton, n):
 
 
 def wash(skeleton, seconds=5.0):
-    """A cat sits, licks a front foot and moves it over its ear. A dog scratches nothing: it only looks at its foot."""
+    """A cat sits, licks a front foot and moves it over its ear."""
     base = seat_of(skeleton)
     down = {"low": 26, "top": 34, "head": 22, "turn": 6, "look": 8}
     mouth = pose_mouth(skeleton, add(base, **down)) - skeleton.tips["FL"]
@@ -285,23 +283,29 @@ def creep(skeleton):
 
 def gallop(skeleton):
     """The gallop of the deer with a back that bends more."""
-    clip = gait.gallop(skeleton, 0.40 if skeleton.tall > 0.5 else 0.31)
-    return clip
+    return gait.gallop(skeleton, 0.40 if skeleton.tall > 0.5 else 0.31)
 
 
 def jump(skeleton, seconds=0.9):
-    """One jump: it gathers, flies long and lands on its front feet. The game carries the body from 0.30 to 0.80 of the time."""
-    base = standing(skeleton)
-    legs = lambda front, back: {f"{leg}.{key}": value for leg in LEGS for key, value in (front if leg[0] == "F" else back).items()}  # noqa: E731
+    """One jump: it gathers, flies long and lands on its front feet. The game carries the body from 0.28 to 0.72 of the
+    seconds, so no foot stands on the ground in between.
+    """
+    base = {f"{leg}.{key}": 0 for leg in LEGS for key in ("x", "y", "z", "heel", "fold")} | {"pitch": 0} | stand_at(skeleton, 0)
+    feet = {name: value for name, value in base.items() if name[2:3] == "."}
+
+    def legs(front, back):
+        return {f"{leg}.{key}": value + feet[f"{leg}.{key}"] for leg in LEGS for key, value in (front if leg[0] == "F" else back).items()}
+
+    here = {"z": 0.0, "y": 0.0, "fold": 0, "heel": 0}
     keys = [
-        (0.0, base | {name: base.get(name, 0) for name in FEET}),
-        (0.24, {"z": -0.200, "pitch": -7, "bend": 26, "low": -8, "top": -10, "head": -8, "back": 4} | {name: base.get(name, 0) for name in FEET}),
-        (0.30, {"z": -0.080, "pitch": -20, "bend": 6} | legs({"z": 0.10, "y": -0.10, "fold": 50, "heel": 20}, {"z": 0.0, "y": 0.06, "heel": 36, "fold": 0})),
-        (0.42, {"z": 0.0, "pitch": -16, "bend": -10, "lift": 20} | legs({"z": 0.16, "y": -0.22, "fold": 40, "heel": 24}, {"z": 0.10, "y": 0.26, "heel": 62, "fold": 0})),
-        (0.62, {"z": 0.0, "pitch": 2, "bend": 10, "lift": 16} | legs({"z": 0.10, "y": -0.24, "fold": 10, "heel": 0}, {"z": 0.20, "y": 0.02, "heel": 40, "fold": 0})),
-        (0.72, {"z": -0.060, "pitch": 10, "bend": 20, "low": 2, "top": 0, "head": -12} | legs({"z": 0.0, "y": -0.10, "fold": 0, "heel": 0}, {"z": 0.12, "y": -0.10, "heel": 16, "fold": 0})),
-        (0.79, {"z": -0.120, "pitch": 6, "bend": 24} | legs({"z": 0.0, "y": -0.04, "fold": 0, "heel": 0}, {"z": 0.0, "y": -0.04, "heel": 0, "fold": 0})),
-        (seconds, base | {name: base.get(name, 0) for name in FEET}),
+        (0.0, base),
+        (0.22, {"z": -0.200, "pitch": -7, "bend": 26, "low": -8, "top": -10, "head": -8, "back": 4} | feet),
+        (0.29, {"z": -0.080, "pitch": -20, "bend": 6} | legs({"z": 0.10, "y": -0.08, "fold": 50, "heel": 20}, here | {"heel": 30})),
+        (0.40, {"z": 0.0, "pitch": -16, "bend": -10, "lift": 20} | legs({"z": 0.16, "y": -0.20, "fold": 40, "heel": 24}, {"z": 0.10, "y": 0.24, "heel": 62, "fold": 0})),
+        (0.60, {"z": 0.0, "pitch": 2, "bend": 10, "lift": 16} | legs({"z": 0.10, "y": -0.18, "fold": 10, "heel": 0}, {"z": 0.20, "y": 0.02, "heel": 40, "fold": 0})),
+        (0.71, {"z": -0.060, "pitch": 10, "bend": 20, "low": 2, "top": 0, "head": -12} | legs(here, {"z": 0.12, "y": -0.08, "heel": 16, "fold": 0})),
+        (0.78, {"z": -0.120, "pitch": 6, "bend": 24} | feet),
+        (seconds, base),
     ]  # fmt: skip
     path = through(keys)
     return make("Jump", seconds, lambda t: build(skeleton, path(t)), loop=False)
@@ -314,5 +318,3 @@ CAT = (stand, walk, trot, gallop, sit_down, sit, get_up, lie_down, rest, stand_u
 def moves_of(skeleton):
     return CAT if is_cat(skeleton) else DOG
 
-
-__all__ = ["CAT", "DOG", "moves_of", "pitch"]

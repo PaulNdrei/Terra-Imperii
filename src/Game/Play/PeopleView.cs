@@ -39,6 +39,8 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
     // of the bed, and gets up before the first turn.
     private const float LiesWithin = 0.15f;
     private const float RiseSeconds = 0.3f;
+    private const double SettleSeconds = 0.3;
+    private double _settles;
 
     // Another person can be faster, so a body never slides back to a place that it left.
     private readonly Dictionary<int, ShownBody> _bodies = [];
@@ -78,8 +80,15 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
 
     public Feast Feast { get; } = new();
 
+    /// <summary>The calm walks behind a menu, and how many ticks the rules went since then.</summary>
+    public (CalmWalk Ways, double Ticks)? Walks { get; set; }
+
+    /// <summary>The rules lead the people again. For a moment, some of them end what they did with their arms.</summary>
+    public void EndCalm() => _settles = SettleSeconds;
+
     public void Show(double delta)
     {
+        _settles -= delta;
         Feast.Pass(clock.IsPaused ? 0 : delta);
         var world = clock.Shown;
         var step = (float)delta;
@@ -145,11 +154,27 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
             // The way of this picture, in the same form as the way between two ticks.
             (now, before, place, pace) = (own.Place, own.Place - own.Speed, own.Place, own.Speed.Length());
         }
+        if (led is null && !_carts.ContainsKey(person.Id) && Walks is { } calm && calm.Ways.Of(person.Id, calm.Ticks) is { } at)
+        {
+            var calmly = new Vector2(at.X, at.Y);
+            var from = body.Calm ?? calmly;
+            (now, before, place, pace) = (calmly, from, calmly, step > 0 ? (calmly - from).Length() / step : 0);
+            body.Calm = calmly;
+        }
+        else
+        {
+            body.Calm = null;
+        }
         doing = body.Nap.Follow(doing, world.Now, pace > 0.05f);
         var deed = doing is { } work ? DigWork.Seen(world, work.Act) : Deed.Wait;
         var home = pace > 0.05f ? null : _homes.Place(person, doing?.Act, now, led is not null);
         var motion = pace > 0.05f ? Move.Walk : home?.Motion ?? Motions.Of(deed, Motions.HasNoAxe(world, person.Id));
 
+        if ((clock.IsHeld || _settles > 0) && motion is Move.Take or Move.Put or Move.Sow or Move.Harvest)
+        {
+            // These motions follow the ticks of the rules, so they would stand still in the middle.
+            motion = Move.Idle;
+        }
         var pulls = _carts.TryGetValue(person.Id, out var cart);
         if (pulls && motion is Move.Walk or Move.Idle)
         {

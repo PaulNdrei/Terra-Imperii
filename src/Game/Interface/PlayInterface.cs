@@ -20,6 +20,9 @@ internal sealed partial class PlayInterface : CanvasLayer
     // A page that ends higher than this over the bottom leaves the message its place in the middle.
     private const float MessageRoom = 70;
 
+    private const float ComeWay = 260;
+    private const double ComeSeconds = 0.7;
+
     private readonly PlayState _play;
     private readonly IconStudio _studio;
     private readonly TopBar _top;
@@ -64,6 +67,8 @@ internal sealed partial class PlayInterface : CanvasLayer
     {
         const string part = LoadingBar.City;
         Visible = Arguments.HasPanels;
+        // Behind the start menu, the panels sleep, but their photos already come.
+        _studio.ProcessMode = ProcessModeEnum.Always;
         AddChild(_studio);
         yield return part;
         foreach (var panel in (Control[])[_top, _notes, _selection, _commands, _words, _hand, _relation, _life, _knowledge])
@@ -85,6 +90,25 @@ internal sealed partial class PlayInterface : CanvasLayer
         var tips = new CanvasLayer { Layer = 3 };
         tips.AddChild(new TipLayer { IsOfCity = true });
         AddChild(tips);
+    }
+
+    /// <summary>
+    /// The panels come in from the nearest edge of the screen, after the start menu. Only their picture moves, so each one
+    /// already has its place.
+    /// </summary>
+    public void ComeIn()
+    {
+        var screen = _top.GetViewportRect().Size;
+        foreach (var panel in GetChildren().OfType<Control>())
+        {
+            var middle = panel.GetGlobalRect().GetCenter() / screen;
+            var isTop = panel == _top || middle.Y < 0.2f;
+            var from = isTop ? new Vector2(0, -ComeWay) : middle.Y > 0.7f ? new(0, ComeWay) : new(middle.X < 0.5f ? -ComeWay : ComeWay, 0);
+            (panel.OffsetTransformEnabled, panel.OffsetTransformPosition) = (true, from);
+            var way = panel.CreateTween();
+            way.TweenProperty(panel, "offset_transform_position", Vector2.Zero, ComeSeconds).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+            way.TweenCallback(Callable.From(() => panel.OffsetTransformEnabled = false));
+        }
     }
 
     // One soft horn when a messenger arrives. The notice stays, so the player can finish the work first.

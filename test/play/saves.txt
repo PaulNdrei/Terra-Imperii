@@ -43,7 +43,7 @@ click menu.to-start
 reload
 expect menu
 click menu.continue
-reload
+until played 20
 expect menu:0
 key Space
 key Esc

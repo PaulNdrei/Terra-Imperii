@@ -152,7 +152,7 @@ public sealed partial class Main : Node3D
         }
         else if (_start.IsMenu && Arguments.Value("motion") is null)
         {
-            AddChild(new StartMenu(camera));
+            AddChild(new StartMenu(camera, _game));
         }
         var center = new Vector2(start.X / 1000f, start.Z / 1000f);
         if (Arguments.Value("people") is { } people)
@@ -195,7 +195,7 @@ public sealed partial class Main : Node3D
     /// <summary>The player sees the city, so its time begins.</summary>
     internal void Release()
     {
-        _game?.Clock.Release();
+        _game?.Open();
         SoundSwitch.Greet();
     }
 

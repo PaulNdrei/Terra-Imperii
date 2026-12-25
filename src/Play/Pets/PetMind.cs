@@ -1,0 +1,122 @@
+using System.Numerics;
+
+namespace Terra.Play.Pets;
+
+/// <summary>What a dog and a cat have in common: where they are, and the ways between the fire, the land and a wall.</summary>
+public abstract class PetMind(PetBody body, Random random)
+{
+    private PetHouse? _in;
+    private Perch? _on;
+    private double _answers;
+    private Vector2 _friend;
+
+    protected PetBody Body => body;
+
+    protected Random Random => random;
+
+    protected PetWish Wish { get; set; } = PetWish.Stand;
+
+    /// <summary>How fast it goes, in metres of a second.</summary>
+    protected float Pace { get; set; } = 1;
+
+    /// <summary>It is at the fire of its home, or on the way to it.</summary>
+    protected bool IsInside => _in is not null;
+
+    /// <summary>The wall where it is, or where it goes.</summary>
+    protected Perch? On => _on;
+
+    /// <summary>It found no way to the place where it must be. The picture lets it go away softly and calls <see cref="Begin"/>.</summary>
+    public bool IsLost { get; protected set; }
+
+    /// <summary>It is awake, on its feet or not, and no wall is below it. So a person can stroke it.</summary>
+    public bool IsNear => !body.Goes && _on is null;
+
+    /// <summary>Puts it where it is at this hour, for the first picture.</summary>
+    public void Begin(PetScene scene)
+    {
+        (_in, _on, IsLost, _answers) = (null, null, false, 0);
+        body.Creeps = false;
+        body.Face = null;
+        Start(scene);
+    }
+
+    /// <summary>One picture. `seconds` are the seconds of the game.</summary>
+    public void Live(PetScene scene, float seconds)
+    {
+        if (seconds <= 0)
+        {
+            return;
+        }
+        if (_answers > 0)
+        {
+            _answers -= seconds;
+            body.Face = _friend;
+            body.Way.Clear();
+            body.Live(PetWish.Greet, 0, seconds);
+            return;
+        }
+        Think(scene, seconds);
+        body.Live(Wish, Pace, seconds);
+    }
+
+    /// <summary>Somebody at this place strokes it for some seconds, and it answers.</summary>
+    public void Answer(Vector2 friend, double seconds)
+    {
+        if (IsNear)
+        {
+            (_answers, _friend) = (seconds, friend);
+        }
+    }
+
+    protected abstract void Start(PetScene scene);
+
+    protected abstract void Think(PetScene scene, float seconds);
+
+    /// <summary>It lies at the fire from the start.</summary>
+    protected void BeginInside(PetHouse house)
+    {
+        _in = house;
+        var (last, before) = (house.In[^1], house.In.Count > 1 ? house.In[^2] : house.Outside);
+        body.Place(last, MathF.Atan2(last.At.X - before.At.X, last.At.Z - before.At.Z), PetWish.Rest);
+        Wish = PetWish.Rest;
+    }
+
+    protected void BeginOn(Perch perch)
+    {
+        _on = perch;
+        var side = random.Next(2) == 0 ? perch.Side : -perch.Side;
+        body.Place(perch.Top, MathF.Atan2(side.X, side.Y), PetWish.Sit);
+        Wish = PetWish.Sit;
+    }
+
+    protected void BeginOutside(PetScene scene, Vector2 at)
+    {
+        body.Place(scene.On(at), random.NextSingle() * MathF.Tau, PetWish.Sit);
+        Wish = PetWish.Sit;
+    }
+
+    /// <summary>To a place on the land. It says false when there is no way.</summary>
+    protected bool GoTo(PetScene scene, Vector2 place) => Go(scene, place, [], null, null);
+
+    /// <summary>To the fire of the home.</summary>
+    protected bool GoIn(PetScene scene, PetHouse house) => _in?.Id == house.Id || Go(scene, house.Outside.Flat, house.In, house, null);
+
+    /// <summary>Up to a wall.</summary>
+    protected bool GoUp(PetScene scene, Perch perch) => _on == perch || Go(scene, perch.Start.Flat, perch.Up, null, perch);
+
+    // From the fire or the wall down to the land, then over the land, and then up or in.
+    private bool Go(PetScene scene, Vector2 to, IReadOnlyList<Spot> last, PetHouse? house, Perch? perch)
+    {
+        List<Spot> way = _in is { } home ? Spot.Back(home.In, home.Outside) : _on is { } wall ? Spot.Back(wall.Up, wall.Start) : [];
+        var start = way.Count > 0 ? way[^1].Flat : body.Flat;
+        if (scene.Way(start, to) is not { } over)
+        {
+            return false;
+        }
+        body.Way.Clear();
+        body.Way.AddRange([.. way, .. over, .. last]);
+        body.Face = null;
+        (_in, _on) = (house, perch);
+        return true;
+    }
+}

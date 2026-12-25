@@ -128,22 +128,8 @@ record Terra.Sim.Buildings.Site
 record Terra.Sim.Cities.City
   Middle Thing Terra.Sim.Core.Position
   Name Text
-record Terra.Sim.Cities.Leadership
-  Skill Name Terra.Sim.Cities.RivalSkill
 record Terra.Sim.Cities.Owner
   City Number
-record Terra.Sim.Cities.Planning.CityPlan
-  Goal Name Terra.Sim.Buildings.BuildingType
-  NoPlace Thing Terra.Sim.Cities.Planning.TypeList
-  NoPlaceUntil Number
-  Since Number
-record Terra.Sim.Cities.Planning.TypeList
-  _types List Name Terra.Sim.Buildings.BuildingType
-enum Terra.Sim.Cities.RivalSkill
-  Easy
-  Hard
-  Normal
-  VeryHard
 record Terra.Sim.Citizens.Citizen
   Born Number
   Fitness Number
@@ -331,6 +317,8 @@ record Terra.Sim.Diplomacy.Lookout
   City Number
   IsSearch Number
   Place Thing Terra.Sim.Core.Position
+record Terra.Sim.Diplomacy.Militia
+  City Number
 enum Terra.Sim.Diplomacy.Pause
   NobodyCanGo
   None
@@ -349,10 +337,23 @@ enum Terra.Sim.Diplomacy.Purpose
   OfferPeace
   OfferTrade
   OfferView
+  Threaten
+  ThreatenForHarm
   Trade
   Visit
   Warn
   WarnOfTrees
+record Terra.Sim.Diplomacy.Raid
+  City Number
+  Count Number
+  Since Number
+  Stage Name Terra.Sim.Diplomacy.RaidStage
+  Subject Number
+  Victim Number
+enum Terra.Sim.Diplomacy.RaidStage
+  Gather
+  March
+  Plan
 record Terra.Sim.Diplomacy.Relation
   Excuses Number
   From Number
@@ -394,6 +395,7 @@ enum Terra.Sim.Diplomacy.RelationCause
   SentAway
   Threat
   Visits
+  War
   Welcome
 record Terra.Sim.Diplomacy.RelationMark
   Fear Number
@@ -804,6 +806,9 @@ enum Terra.Sim.Notices.NoticeKind
   NoHome
   NoTrees
   OnForeignLand
+  SoldiersCome
+  SoldiersGather
+  SoldiersLeft
   Thirsty
   TradeMissed
   TradeStopped
@@ -834,6 +839,8 @@ record Terra.Sim.Orders.EndAgreement
   Agreement Number
 record Terra.Sim.Orders.EndDuty
   Person Number
+record Terra.Sim.Orders.GiveIn
+  City Number
 record Terra.Sim.Orders.GoOut
   Building Number
   Person Number
@@ -966,8 +973,6 @@ record Terra.Sim.Terrain.CellList
   _cells List Thing Terra.Sim.Terrain.Cell
 record Terra.Sim.Terrain.GameChoices
   Neighbor Name Terra.Sim.Civilizations.Civilization
-  NeighborSkill Name Terra.Sim.Cities.RivalSkill
-  NeighborTrait Name Terra.Sim.Diplomacy.Trait
   Number Number
   People Name Terra.Sim.Civilizations.Civilization
   Place Text

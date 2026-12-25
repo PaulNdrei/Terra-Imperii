@@ -25,6 +25,9 @@ internal sealed class CityPlanner
 
     private const int StonesForRoad = 10;
 
+    /// <summary>The first camp, well and food come before the soldiers, and all other things after them.</summary>
+    private const int GroundPoints = 90;
+
     /// <summary>What the clearest character adds to the points of a wish that it likes.</summary>
     private const int TastePoints = 20;
 
@@ -199,6 +202,12 @@ internal sealed class CityPlanner
                     + TasteOf(wish)
                     + (plan.IsSaving && plan.Goal == type ? _plans.Loyalty : 0)));
             }
+        }
+        // No skill and no character wants a war. The relation says when a city needs soldiers, the same for all.
+        if (Raids.WantsGround(_world, _city) && Knows(BuildingType.TrainingGround) && !plan.NoPlace.Contains(BuildingType.TrainingGround)
+            && _prospect.Buildings.All(item => item.Building.Type != BuildingType.TrainingGround))
+        {
+            all.Add((Want.Building, BuildingType.TrainingGround, GroundPoints));
         }
         AddMakers(all, plan);
         // Two wishes with the same points keep the order of the table, and a chain the order of its steps.

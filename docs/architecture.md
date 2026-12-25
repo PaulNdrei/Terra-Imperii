@@ -77,11 +77,13 @@ A bridge is a building with a `Deck` in its row of `BuildingKinds`, and with a `
 
 ## Combat
 
-`Sim/Combat` has the rules of a fight, and no screen shows them yet. A player and the automatic fighter start the same three deeds, `Strike`, `Guard` and `Dodge`, with the same checks in `ActionRules`. So a new rule for the body goes there, and never into `FightSystem`. `CombatSystem` first finds all hits of the tick and then applies them, so nobody wins because of a lower number.
+`Sim/Combat` has the rules of a fight. A player and the automatic fighter start the same three deeds, `Strike`, `Guard` and `Dodge`, with the same checks in `ActionRules`. So a new rule for the body goes there, and never into `FightSystem`. `CombatSystem` first finds all hits of the tick and then applies them, so nobody wins because of a lower number.
 
 - The orders are `StartDuty` and `EndDuty`. To give a job to a group, send one order for each person. A neighbor uses them too: `OrderSystem.Give(world, order, city: neighbor)`.
-- `Wars.Begin` starts a war. Only then do soldiers fight on their own against another city. Nothing in the game calls it yet.
-- The times of each attack are in `AttackTimes`, in milliseconds. The animations use the same ones.
+- `Wars.Begin` starts a war. Only then do soldiers fight on their own against another city. `Raids` in `Sim/Diplomacy` calls it: a `Raid` goes through a plan, soldiers who gather and soldiers who march. `RaidSystem` leads them, and also the people of a neighbor who defend their own city.
+- The times of each attack are in `AttackTimes`, in milliseconds. The animations use the same ones. It also has the distance at which each movement reaches a body.
+- `Play/Fights/FightPoses` turns the rules into one `FightPose` for each picture: the movement, how far it is, and where the body leans. It only reads the rules, so nothing on the screen can change a fight. A blow knows its target before it lands, so the weapon stops at the body or at the shield. `Game/Play/FightView` only shows that, with the sounds, the stones in the air and the people who fall.
+- `Play/Direct/FightHand` says what the hand of a led fighter can do now. `--duel` shows one movement between two people, for a picture of it.
 
 ## The computer cities
 

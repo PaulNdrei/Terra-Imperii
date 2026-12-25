@@ -142,6 +142,11 @@ internal sealed partial class RelationPage : MarblePlate
         var page = Style.Column(9, head, Style.Paragraph(summary, NameWide + 170 + ReasonWide, Style.Lead));
         var known = RelationWords.Character(World, Texts, city);
         page.AddChild(Style.Paragraph(known.Count == 0 ? Texts["page.character.unknown"] : string.Join(". ", known), NameWide + 170 + ReasonWide, Style.Small, Style.SoftInk));
+        if (RelationWords.Peace(World, Texts, city) is { } peace)
+        {
+            var give = Words("peace.title", Sign.Trust, () => _play.Give([peace.Order]), "GiveInButton");
+            page.AddChild(Style.Row(12, give, Style.Paragraph(peace.Result, NameWide + ReasonWide, Style.Body, Style.Care)));
+        }
         AddTalk(page);
         foreach (var (meter, sign) in meters.Zip((Sign[])[Sign.Trust, Sign.Fear, Sign.Trade, Sign.Grievances]))
         {

@@ -133,6 +133,20 @@ public sealed class SupplyTests
     }
 
     [Fact]
+    public void People_practice_with_weapons_only_when_no_other_work_needs_them()
+    {
+        var (town, _, _) = FarmAndCamps(80);
+        var ground = town.Building(BuildingType.TrainingGround, 20, 6);
+        town.Run(200);
+        Assert.Equal(0, Workers(town, ground));
+
+        // The player can want it all the same.
+        town.Order(new ChooseEffort(BuildingType.TrainingGround, Effort.More));
+        town.Run(600);
+        Assert.InRange(Workers(town, ground), 1, 4);
+    }
+
+    [Fact]
     public void When_the_food_runs_low_people_leave_the_camp_for_the_farm_but_not_the_ones_whom_the_player_sent()
     {
         var (town, farm, camps) = FarmAndCamps(80);

@@ -250,7 +250,7 @@ public sealed class CityPlannerTests
     [Fact]
     public void Each_building_of_each_people_has_a_wish()
     {
-        // Paving, canals and guards are no wish: the planner has rules for the first two, and it never plans a war. No city
+        // Paving, canals and guards are no wish: the planner has rules for the first two, and the relation asks for the third. No city
         // of the computer needs a bridge yet.
         BuildingType[] others = [BuildingType.Road, BuildingType.Canal, BuildingType.Footbridge, BuildingType.TrainingGround];
         foreach (var people in PeopleKinds.Known)

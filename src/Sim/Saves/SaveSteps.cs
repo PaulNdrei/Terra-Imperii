@@ -120,7 +120,18 @@ internal static class SaveSteps
         // 23: carts. In an old city, everybody still carries by hand, and each store gets its cart when the game goes on.
         saved => saved.AddField("Terra.Sim.Work.Errand", "By", _ => 0L),
 
-        // 24: a computer city has a skill and a plan. In an old game, it goes on as a normal one, with no plan yet.
+        // 24: soldiers of a neighbor who come, and the words before it. An old city has none.
+        saved =>
+        {
+            const string Weapon = "Terra.Sim.Combat.Weapon";
+            if (saved.Kinds.Any(kind => kind.Name == Weapon))
+            {
+                saved.AddField(Weapon, "Shorter", _ => 0L);
+                saved.AddField(Weapon, "Slides", _ => 0L);
+            }
+        },
+
+        // 25: a computer city has a skill and a plan. In an old game, it goes on as a normal one, with no plan yet.
         saved =>
         {
             // A save from before the choices has none.

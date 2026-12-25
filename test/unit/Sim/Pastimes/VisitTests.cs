@@ -41,7 +41,7 @@ public sealed class VisitTests
     public void A_market_in_a_town_of_80_has_visitors_at_noon_and_is_empty_at_night()
     {
         var world = GrownCity.Create(80);
-        var market = GrownCity.Add(world, Cell.Of(Placement.TheLand(world).Start), BuildingType.Market);
+        var market = GrownCity.Add(world, Ownership.FirstCity, Cell.Of(Placement.TheLand(world).Start), BuildingType.Market);
         int Visitors() => world.All<Doing>().Count(item => item.Component.Act.Deed == Deed.Browse && item.Component.Act.Target == market.Id);
         var (noon, night, most) = (0, 0, 0);
         for (var i = 0; i < 2 * Day; i++)

@@ -246,7 +246,7 @@ public sealed class RivalTests
     [Fact]
     public void In_a_real_game_with_scarce_stone_the_neighbor_asks_before_anything_worse()
     {
-        var world = NewGame.Create(GameChoices.Land(3) with { Neighbor = Civilization.Rome, Materials = Materials.Scarce }, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(3) with { Neighbors = [Civilization.Rome], Materials = Materials.Scarce }, GameRules.Systems());
         var city = world.All<City>().Single().Entity.Id;
         foreach (var (_, zone) in world.All<Deposit>().ToArray())
         {

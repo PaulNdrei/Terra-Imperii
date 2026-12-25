@@ -23,7 +23,7 @@ internal sealed partial class DealPage : MarblePlate
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
-    private (DealParts, DealParts, bool, string?, int, string?) _seen;
+    private (int, DealParts, DealParts, bool, string?, int, string?) _seen;
     private long _seenAt = long.MinValue;
     private int _asked;
     private DealDraft? _sent;
@@ -66,12 +66,12 @@ internal sealed partial class DealPage : MarblePlate
         var draft = _play.Draft;
 
         // Somebody can be free at any moment, and a deal can end. The player must not wait for these two.
-        var now = (draft.Gives, draft.Gets, draft.IsEachSeason, DealWords.Obstacle(World, Texts, draft), DealWords.Rows(World, Texts, draft.City).Count, draft.Limit);
+        var now = (draft.City, draft.Gives, draft.Gets, draft.IsEachSeason, DealWords.Obstacle(World, Texts, draft), DealWords.Rows(World, Texts, draft.City).Count, draft.Limit);
         // A new page takes the button away below a finger that is still down, and the click gets lost.
         if (!Input.IsMouseButtonPressed(MouseButton.Left) && (now != _seen || _seenAt == long.MinValue || Math.Abs(World.Now - _seenAt) > TicksBetweenLooks))
         {
             (_seen, _seenAt) = (now, World.Now);
-            Look(draft, now.Item4);
+            Look(draft, now.Item5);
         }
         Place();
     }
@@ -95,7 +95,7 @@ internal sealed partial class DealPage : MarblePlate
         var (reply, hint) = (DealWords.Reply(World, Texts, city), DealWords.Hint(World, Texts, draft));
         var shape = string.Join('|', rows.Select(row => $"{row.Id},{string.Join(',', row.Gives)},{string.Join(',', row.Gets)},{row.Cost}")
             .Concat(trades).Concat(ours.Concat(theirs).Select(option => $"{option.Id},{option.Name}"))
-            .Append($"{draft.Gives};{draft.Gets};{draft.IsEachSeason};{reply};{hint};{obstacle};{_asked}"));
+            .Append($"{city};{draft.Gives};{draft.Gets};{draft.IsEachSeason};{reply};{hint};{obstacle};{_asked}"));
         if (shape == _shape)
         {
             return;
@@ -133,7 +133,7 @@ internal sealed partial class DealPage : MarblePlate
         var title = Style.Text(Texts["deal.title", RelationWords.Name(World, city)], Style.Head, Style.TerracottaDark, true);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         var close = new SlotButton(28, "", _play.ToggleRelation, sign: Sign.Close) { IsBare = true, Tip = () => new(Texts["command.close"], Key: Texts.KeyOf(KeyActions.Neighbors)) };
-        return Style.Row(12, new Glyph(Sign.Pennant, 34), title, Words("deal.back", Sign.Pennant, _play.CloseDeals, "DealBack"), close);
+        return Style.Row(12, new FlagSign(NeighborNews.FlagOf(World, city), 38), title, Words("deal.back", Sign.Pennant, _play.CloseDeals, "DealBack"), close);
     }
 
     // What we give is always on the left, as in the new deal below.

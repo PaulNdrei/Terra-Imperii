@@ -7,6 +7,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Sight;
 
@@ -40,6 +41,9 @@ public sealed record TradeLine(int Id, Load Brings, Load Takes, string Text, str
 /// <param name="Effects">Everything that it changes, such as the trust and the anger about trees.</param>
 public sealed record GiftOffer(Load Load, string Text, int Trust, string Effects);
 
+/// <summary>What a neighbor feels about another one.</summary>
+public sealed record Tie(int City, string Text, Level Level);
+
 /// <summary>Everything about one neighbor, for the page of the relation.</summary>
 public static class RelationWords
 {
@@ -60,13 +64,24 @@ public static class RelationWords
         .. AboutDeals];
 
     /// <summary>A click on this notice opens the page of the deals, with the last answer and what goes on.</summary>
-    public static bool IsAboutDeals(Notice notice) => AboutDeals.Contains(notice.Key);
+    public static bool IsAboutDeals(Words.Notice notice) => AboutDeals.Contains(notice.Key);
 
     /// <summary>A click on this notice opens the page of the relation.</summary>
-    public static bool IsOnThePage(Notice notice) => OnThePage.Contains(notice.Key);
+    public static bool IsOnThePage(Words.Notice notice) => OnThePage.Contains(notice.Key);
 
-    /// <summary>The neighbor of the player, or null on a map with no second city.</summary>
-    public static int? Neighbor(World world) => world.All<City>().Select(item => (int?)item.Entity.Id).FirstOrDefault();
+    /// <summary>The names of the cities that keep their doors closed to us.</summary>
+    public static string ClosedTo(World world, Texts texts) =>
+        texts.List([.. Relations.ClosedTo(world, Ownership.FirstCity).Select(city => NeighborNews.InWords(world, texts, city))]);
+
+    /// <summary>The neighbor of the news, or null for news about ourselves.</summary>
+    public static int? Of(World world, Terra.Sim.Notices.Notice notice) =>
+        // Its place is a soldier, or nobody in the fog.
+        notice.Kind == NoticeKind.SoldiersCome ? world.All<Raid>().Where(item => item.Component is { Victim: Ownership.FirstCity, Stage: RaidStage.March }).Select(item => (int?)item.Component.City).FirstOrDefault()
+        : !News.IsOfNeighbor(notice.Kind) && notice.Kind != NoticeKind.NoFamilies ? null
+        : world.Has<City>(new(notice.Place)) ? notice.Place
+
+        // A save from before the second neighbor has no number there, and only one neighbor.
+        : Ownership.Cities(world).Skip(1).ToArray() is [var only] ? only : null;
 
     public static string Name(World world, int city) => world.Get<City>(new(city)).Name;
 
@@ -78,8 +93,8 @@ public static class RelationWords
         var open = Grievances.Of(world, city, Ownership.FirstCity).Count(item => item.Grievance.Talks != Talks.Settled && Grievances.BuildingOf(world, item.Grievance) != null);
         return NeighborNews.IsEmpty(world, city) ? texts["summary.empty", name]
             : Raids.Of(world, city, Ownership.FirstCity) is { Stage: not RaidStage.Plan } raid ? texts[$"summary.raid.{raid.Stage}", name]
-            : MessengerWords.Waiting(world) is not null ? texts["summary.waits", name]
-            : MessengerWords.IsAnswerOnTheWay(world) ? texts["summary.answer", name]
+            : MessengerWords.Waiting(world, city) is not null ? texts["summary.waits", name]
+            : MessengerWords.IsAnswerOnTheWay(world, city) ? texts["summary.answer", name]
             : relation.LastMessage < 0 ? texts["summary.unknown", name]
             : relation.Stance == Stance.Closed ? $"{texts["summary.closed"]} {WayOut(world, texts, city)}."
             : open > 0 ? texts["summary.land", open, name]
@@ -123,6 +138,20 @@ public static class RelationWords
     /// <summary>What the player learned about them, from the talks.</summary>
     public static IReadOnlyList<string> Character(World world, Texts texts, int city) =>
         [.. Terra.Sim.Diplomacy.Character.Known(world, city).Select(trait => texts[Terra.Sim.Diplomacy.Character.Key(trait)])];
+
+    /// <summary>What they feel about the other neighbors: friends, a trade or closed doors. Without a second one there is nothing.</summary>
+    public static IReadOnlyList<Tie> Ties(World world, Texts texts, int city) =>
+    [
+        .. NeighborNews.Known(world).Where(other => other != city && NeighborNews.IsMet(world, other) && Ownership.HasPeople(world, other) && Ownership.HasPeople(world, city)).Select(other =>
+        {
+            // Each one has its own opinion. But both sides know a closed door, and that they met.
+            var (relation, back) = (Relations.Of(world, city, other), Relations.Of(world, other, city));
+            var word = relation.Stance == Stance.Closed || back.Stance == Stance.Closed ? "closed" : relation.Trust >= Friend ? "friend" : relation.Trust <= Doubt ? "doubt"
+                : world.All<Agreement>().Any(item => item.Component.IsAgreed && item.Component.IsBetween(city, other)) ? "trade"
+                : Math.Max(relation.LastMessage, back.LastMessage) < 0 ? "unknown" : "calm";
+            return new Tie(other, texts[$"tie.{word}", Name(world, other)], word switch { "closed" or "doubt" => Level.Bad, "friend" or "trade" => Level.Good, _ => Level.Low });
+        }),
+    ];
 
     /// <summary>For the sign in the top bar.</summary>
     public static Level LevelOf(World world, int city)

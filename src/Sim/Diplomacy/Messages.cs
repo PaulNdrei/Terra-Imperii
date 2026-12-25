@@ -82,11 +82,15 @@ internal static class Messages
         }
         // Behind closed doors, there is not much to say. A greedy city comes back sooner, for the payment.
         var isSilent = relation.Stance == Stance.Closed && world.Now - relation.LastMessage < character.Silence;
-        if (!isSilent && AboutLand(world, city, other, relation, character) is { } wrong)
+        if (!isSilent && Rhythm.CanInterrupt(world, city, other) && AboutLand(world, city, other, relation, character) is { } wrong)
         {
             // The first word about a wrong is never a threat, also behind closed doors.
             var isThreat = wrong.Grievance.Asked > 0 && Raids.CanThreaten(world, city, other);
             return Say(!isThreat ? wrong.Purpose : wrong.Grievance.Cause == GrievanceCause.Building ? Purpose.Threaten : Purpose.ThreatenForHarm, wrong.Subject);
+        }
+        if (!Rhythm.IsTurn(world, city, other))
+        {
+            return null;
         }
         if (relation.Stance == Stance.Closed)
         {

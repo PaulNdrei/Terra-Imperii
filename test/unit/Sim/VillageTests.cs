@@ -36,7 +36,7 @@ public sealed class VillageTests
     [InlineData(Civilization.Egypt)]
     public void Each_city_begins_with_only_what_its_first_days_need(Civilization people)
     {
-        var world = NewGame.Create(GameChoices.Land(7) with { People = people, Neighbor = people }, []);
+        var world = NewGame.Create(GameChoices.Land(7) with { People = people, Neighbors = [people] }, []);
         foreach (var city in Ownership.Cities(world))
         {
             int Count(Good good) => Pantry.Count(world, city, good);

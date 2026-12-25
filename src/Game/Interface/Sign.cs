@@ -43,7 +43,7 @@ internal enum Sign
     Up,
     Down,
 
-    /// <summary>The flag on the houses of another city.</summary>
+    /// <summary>The flag on the seal of our city.</summary>
     Pennant,
     Trust,
     Fear,

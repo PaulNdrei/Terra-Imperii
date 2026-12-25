@@ -29,7 +29,7 @@ internal static class Lives
     /// <summary>The first year shows a village. The wood of a city is only interesting after it.</summary>
     private const int Beginning = Calendar.TicksPerYear;
 
-    public static void Print(int seeds, int years, bool hasAll, Effort wood, Materials materials)
+    public static void Print(int seeds, int years, bool hasAll, Effort wood, Materials materials, int neighbors)
     {
         Console.WriteLine($"{seeds} cities, {years} years. The numbers of the people are sums, and the others are means of all cities.");
         Console.WriteLine();
@@ -37,28 +37,31 @@ internal static class Lives
         Console.WriteLine("| --- | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |");
         foreach (var isGood in (bool[])[true, false])
         {
-            var lives = Enumerable.Range(1, seeds).AsParallel().AsOrdered().Select(seed => Play((ulong)seed, years, isGood, wood, materials)).ToArray();
+            var lives = Enumerable.Range(1, seeds).AsParallel().AsOrdered().Select(seed => Play((ulong)seed, years, isGood, wood, materials, neighbors)).ToArray();
             var player = isGood ? "good" : "careless";
             Row(player, "own", [.. lives.Select(item => item.Own)]);
-            Row(player, "neighbor", [.. lives.Where(item => item.Other != null).Select(item => item.Other!)]);
+            Row(player, "neighbors", [.. lives.SelectMany(item => item.Others)]);
             for (var i = 0; hasAll && i < lives.Length; i++)
             {
                 Row(player, $"seed {i + 1}", [lives[i].Own]);
-                Row(player, $"neighbor {i + 1}", lives[i].Other is { } other ? [other] : []);
+                foreach (var other in lives[i].Others)
+                {
+                    Row(player, $"neighbor {i + 1}", [other]);
+                }
             }
         }
     }
 
-    private static (Life Own, Life? Other) Play(ulong seed, int years, bool isGood, Effort wood, Materials materials)
+    private static (Life Own, Life[] Others) Play(ulong seed, int years, bool isGood, Effort wood, Materials materials, int neighbors)
     {
-        var world = NewGame.Create(GameChoices.Land(seed) with { Neighbor = Civilization.Rome, Materials = materials }, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(seed) with { Neighbors = [.. Enumerable.Repeat(Civilization.Rome, neighbors)], Materials = materials }, GameRules.Systems());
         var player = new Player(isGood);
         if (wood != Effort.Normal)
         {
             OrderSystem.Give(world, new ChooseEffort(BuildingType.WoodCamp, wood));
         }
         var own = new Life(Ownership.FirstCity);
-        var other = world.All<City>().Select(item => new Life(item.Entity.Id)).FirstOrDefault();
+        Life[] others = [.. world.All<City>().Select(item => new Life(item.Entity.Id))];
         while (world.Now < (long)years * Calendar.TicksPerYear)
         {
             player.Tick(world);
@@ -66,10 +69,13 @@ internal static class Lives
             if (world.Now % Look == 0)
             {
                 own.See(world);
-                other?.See(world);
+                foreach (var other in others)
+                {
+                    other.See(world);
+                }
             }
         }
-        return (own, other);
+        return (own, others);
     }
 
     private static void Row(string player, string city, Life[] lives)

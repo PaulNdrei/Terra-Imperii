@@ -276,7 +276,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         var homeless = people.Where(item => !world.Has<Resident>(item.Entity)).ToArray();
         if (Relations.IsShunned(world, Ownership.FirstCity))
         {
-            add(NoticeKind.NoFamilies, Severity.Warning, Placement.TheLand(world).Start, people.Length, 0);
+            add(NoticeKind.NoFamilies, Severity.Warning, Placement.TheLand(world).Start, people.Length, Relations.ClosedTo(world, Ownership.FirstCity)[0]);
         }
         if (homeless.Length > 0)
         {

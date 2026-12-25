@@ -306,7 +306,7 @@ public sealed class GrowthWordTests
     [Fact]
     public void In_the_first_minutes_a_number_of_the_bar_changes_only_when_something_happened()
     {
-        var world = NewGame.Create(GameChoices.Land(7) with { Neighbor = Civilization.Rome }, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(7) with { Neighbors = [Civilization.Rome] }, GameRules.Systems());
         var (before, was) = (CityGoods.Count(world)[(int)Good.Bread].Total, GoodsLog.Of(world));
         Assert.Equal(60, before);
         var mostInHands = 0;

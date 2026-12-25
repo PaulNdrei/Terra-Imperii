@@ -219,7 +219,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
         }
         if (RelationWords.IsOnThePage(notice))
         {
-            IsRelationOpen = true;
+            OpenRelation(notice.Target);
             if (RelationWords.IsAboutDeals(notice))
             {
                 OpenDeals();

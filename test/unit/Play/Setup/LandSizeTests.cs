@@ -24,12 +24,12 @@ public sealed class LandSizeTests
 
     // A normal adult with free hands goes 2.3 m in a second.
     [Theory]
-    [InlineData("large", "en", "Large land: about 11 minutes to walk across")]
-    [InlineData("large", "es", "Tierra grande: unos 11 minutos para cruzarla a pie")]
-    [InlineData("new", "en", "Small land: about 6 minutes to walk across")]
-    [InlineData("latium", "en", "Large land: about 11 minutes to walk across")]
-    [InlineData("new", "es", "Tierra pequeña: unos 6 minutos para cruzarla a pie")]
-    [InlineData("latium", "es", "Tierra grande: unos 11 minutos para cruzarla a pie")]
+    [InlineData("large", "en", "Large land: about 11 minutes on foot")]
+    [InlineData("large", "es", "Tierra grande: unos 11 minutos a pie")]
+    [InlineData("new", "en", "Small land: about 6 minutes on foot")]
+    [InlineData("latium", "en", "Large land: about 11 minutes on foot")]
+    [InlineData("new", "es", "Tierra pequeña: unos 6 minutos a pie")]
+    [InlineData("latium", "es", "Tierra grande: unos 11 minutos a pie")]
     public void The_player_reads_the_size_in_plain_words(string place, string language, string words) =>
         Assert.Equal(words, LandSize.Of(place switch { GameSetup.NewLand => GameChoices.Land(7), "large" => GameChoices.Land(7) with { Scale = LandScale.Large }, _ => GameChoices.At(place) }).Say(Texts.Load(language)));
 }

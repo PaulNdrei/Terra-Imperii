@@ -121,6 +121,18 @@ A viewer is the number of a city, or of a person on the way to another city. `Si
 
 A new game has a known map with fog of war, because the picture and the mind of the neighbor both follow the fog. A test and `bun run capture` have absolute vision without an option. `GameChoices.Land(12) with { Vision = new(IsMapKnown: true, HasFog: true) }` turns the fog on in a test, and `--vision=fog` in the game.
 
+## From one city to another
+
+A new city is a new scene. The node `Passage` (`Game/Curtains`) is outside of the scenes, with the curtain. The music is outside of them too. It does this:
+
+1. The curtain comes in. Another thread opens or makes the world, while the old city still lives. A bad save ends here, and the old city stays.
+2. The old city saves itself and goes away in pieces.
+3. `Main.Build` gives the new city as a list of `WorkStep`. `StepRun` (`Play/Loading`) does as many steps as fit into one picture. A step can wait for a task of another thread.
+4. The parts of the city wake one after another, so the graphics card prepares a few materials in each picture.
+5. The clock of the rules starts (`GameClock.Release`), and the curtain leaves.
+
+A robot, a capture, a measure and a video run the same list at once and have no curtain. So there is one way to build a city, and the rules never know about the curtain. `LoadingBar` remembers how long each part took the last times.
+
 ## Play together
 
 `src/Net` sends only orders, never the world. `GameClock` gets its orders from an `ITurns` (`Sim/Orders`), and it runs a tick only when all orders of the tick are here. `Host` and `Guest` in `Net/Sharing` are the two kinds of `ITurns`. `Game/Net/Together` keeps the connection from one scene to the next one. Each other change of the scene ends it, and so does the start menu.
@@ -228,11 +240,9 @@ A piece that is not in the book of a people comes to it only by trade. Then it h
 
 **A learned building** is a `Design`: a type and the people whose building it is. Ask `BuildingWords.Name` for its name and `Culture.Plan` for the building. The city keeps its own building of the same type, and the learned one is on the third page of the menu. An order has the people in `Builders`. The own people and null mean the same: the own way.
 
-Tests need the feature on: `new SmallTown(hasKnowledge: true)`.
-
 ## Add a wish of the people
 
-`Play/Wishes` finds what comes after the goals. A wish changes nothing in the world, so it is not a rule, and the save keeps only its key in the header.
+`Play/Wishes` finds what comes after the goals. A goal that the city must learn first waits, so the wishes also come then. A wish changes nothing in the world, so it is not a rule, and the save keeps only its key in the header.
 
 1. `Play/Wishes/PeopleWishes.cs`: a row in `Kinds` (the building, the reason of the mood that it gives, and how many homes must ask), its line in `Has` and in `Helps`. The search asks `Placement.Check`, so a people never wishes for a building that it does not know.
 2. `Play/Words/en.json` and `es.json`: `wish.<building>`, `.words` and `.thanks`. `PeopleWishTests` names a missing one.

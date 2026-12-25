@@ -145,8 +145,10 @@ internal sealed partial class BridgeView : Node3D
             part.SetInstanceShaderParameter("answer", answer);
         }
         _land.StirAt(this, []);
-        SetProcess(false);
     }
+
+    // The engine starts the process of each node that comes to the scene, and a ghost needs none.
+    public override void _Ready() => SetProcess(_whole.MaterialOverride != _paints.Ghost);
 
     /// <summary>The place in metres from the middle line and from the front end.</summary>
     public Vector2 Local(Vector2 at) => new((at - _front).Dot(_ahead.Orthogonal()), (at - _front).Dot(_ahead));

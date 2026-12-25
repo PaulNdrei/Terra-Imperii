@@ -122,6 +122,9 @@ internal sealed partial class BuildingView : Node3D
     /// <summary>It is ready, and the picture shows it too: nothing of the site is left.</summary>
     public bool IsWhole => IsReady && _change.IsDone;
 
+    /// <summary>It has the see-through paint of a building in the hand.</summary>
+    public bool IsGhost => _body.MaterialOverride == _paints.Ghost;
+
     /// <summary>How much of it stands, from 0 to 4.</summary>
     public int Stage => _stageShown;
 
@@ -191,8 +194,10 @@ internal sealed partial class BuildingView : Node3D
             part.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
             part.SetInstanceShaderParameter("answer", answer);
         }
-        SetProcess(false);
     }
+
+    // The engine starts the process of each node that comes to the scene. In a ghost, it would bring back the solid paint.
+    public override void _Ready() => SetProcess(!IsGhost);
 
     public override void _Process(double delta)
     {

@@ -1,6 +1,7 @@
 using Terra.Play.Keys;
 using Terra.Play.Selections;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Xunit;
 
 namespace Terra.Play.Tests.Keys;
@@ -29,9 +30,9 @@ public sealed class KeyChoiceTests
     [Fact]
     public void A_free_key_changes_only_its_action()
     {
-        var choice = KeyChoice.Default.With(Center, "K");
-        Assert.Equal(("K", "H"), (choice[Center], choice[KeyActions.Home]));
-        Assert.Equal((Center, null), (choice.At("K", KeyTime.People), choice.At("F", KeyTime.People)));
+        var choice = KeyChoice.Default.With(Center, "J");
+        Assert.Equal(("J", "H"), (choice[Center], choice[KeyActions.Home]));
+        Assert.Equal((Center, null), (choice.At("J", KeyTime.People), choice.At("F", KeyTime.People)));
         Assert.Equal(KeyActions.GoToStone, choice.At("F", KeyTime.Placing));
         Assert.True(choice.With(Center, "F").IsDefault);
     }
@@ -57,7 +58,7 @@ public sealed class KeyChoiceTests
         // The pause works always. When it gets R, all that had R must leave R.
         var swap = KeyChoice.Default.Swap(GiveWork, "Space");
         Assert.Equal([KeyActions.Pause], swap.Go);
-        Assert.Equal([GiveWork, ShowWorkers, KeyActions.Rotate, KeyActions.Of(BuildingType.Road)!, KeyActions.Of(BuildingType.Canal)!], swap.Come);
+        Assert.Equal([GiveWork, ShowWorkers, KeyActions.Rotate, KeyActions.Of(BuildingType.Road)!, KeyActions.Of(BuildingType.Canal)!, KeyActions.Of(new Design(BuildingType.Temple, Civilization.Egypt))!], swap.Come);
         AssertNoneCollide(KeyChoice.Default.With(GiveWork, "Space"));
     }
 
@@ -104,9 +105,9 @@ public sealed class KeyChoiceTests
     [Fact]
     public void A_file_with_a_collision_loses_only_the_keys_that_collide()
     {
-        Dictionary<string, string> file = new() { ["Center"] = "H", ["Pause"] = "K", ["Unknown"] = "J" };
+        Dictionary<string, string> file = new() { ["Center"] = "H", ["Pause"] = "J", ["Unknown"] = "U" };
         var choice = KeyChoice.Read(name => file.GetValueOrDefault(name, ""));
-        Assert.Equal(("F", "H", "K"), (choice[Center], choice[KeyActions.Home], choice[KeyActions.Pause]));
+        Assert.Equal(("F", "H", "J"), (choice[Center], choice[KeyActions.Home], choice[KeyActions.Pause]));
 
         // All keys are the same key: nothing stays, and nothing waits for ever.
         AssertNoneCollide(KeyChoice.Read(_ => "G"));

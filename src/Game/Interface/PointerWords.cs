@@ -51,12 +51,15 @@ internal sealed partial class PointerWords : Control
     {
     }
 
+    /// <summary>The page over the city, or null. A key can open it below a mouse that stands still.</summary>
+    public MarblePlate? Cover { get; set; }
+
     private Texts Texts => _play.Texts;
 
     public override void _Process(double delta)
     {
         QueueRedraw();
-        _plate.IsOpen = _controls.IsOverWorld && Fill();
+        _plate.IsOpen = _controls.IsOverWorld && Cover?.GetGlobalRect().HasPoint(_controls.Mouse) != true && Fill();
         if (_plate.IsOpen)
         {
             _plate.ResetSize();

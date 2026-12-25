@@ -228,11 +228,9 @@ A piece that is not in the book of a people comes to it only by trade. Then it h
 
 **A learned building** is a `Design`: a type and the people whose building it is. Ask `BuildingWords.Name` for its name and `Culture.Plan` for the building. The city keeps its own building of the same type, and the learned one is on the third page of the menu. An order has the people in `Builders`. The own people and null mean the same: the own way.
 
-Tests need the feature on: `new SmallTown(hasKnowledge: true)`.
-
 ## Add a wish of the people
 
-`Play/Wishes` finds what comes after the goals. A wish changes nothing in the world, so it is not a rule, and the save keeps only its key in the header.
+`Play/Wishes` finds what comes after the goals. A goal that the city must learn first waits, so the wishes also come then. A wish changes nothing in the world, so it is not a rule, and the save keeps only its key in the header.
 
 1. `Play/Wishes/PeopleWishes.cs`: a row in `Kinds` (the building, the reason of the mood that it gives, and how many homes must ask), its line in `Has` and in `Helps`. The search asks `Placement.Check`, so a people never wishes for a building that it does not know.
 2. `Play/Words/en.json` and `es.json`: `wish.<building>`, `.words` and `.thanks`. `PeopleWishTests` names a missing one.

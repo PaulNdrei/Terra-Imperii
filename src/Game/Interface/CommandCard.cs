@@ -9,7 +9,10 @@ using Terra.Play.Orders;
 using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Core;
+using Terra.Sim.Knowledge;
 
 namespace Terra.Game.Interface;
 
@@ -23,6 +26,7 @@ internal sealed partial class CommandCard : MarblePlate
     private readonly PlayState _play;
     private readonly IconStudio _studio;
     private readonly Dictionary<KeyAction, SlotButton> _buttons = [];
+    private readonly Dictionary<Design, SlotButton> _designs = [];
     private string _shape = "";
     private string? _learned;
     private KeyChoice? _shownKeys;
@@ -59,6 +63,7 @@ internal sealed partial class CommandCard : MarblePlate
             part.Free();
         }
         _buttons.Clear();
+        _designs.Clear();
     }
 
     /// <summary>The width beside the panel of the selection. With large letters, the buttons need two rows.</summary>
@@ -87,6 +92,7 @@ internal sealed partial class CommandCard : MarblePlate
         {
             (_shape, _shownKeys) = (shape, Texts.Chosen);
             _buttons.Clear();
+            _designs.Clear();
             Style.Clear(this);
             AddChild(isMenu ? Menu() : Row(commands));
         }
@@ -96,6 +102,10 @@ internal sealed partial class CommandCard : MarblePlate
                 || (!isMenu && action == KeyActions.Of(Command.Remember) && CommandOrders.IsRemembered(_play.World, _play.Selection.Active(_play.World)))
                 || (_play.Mode == Mode.GivingWork && !isMenu && action == KeyActions.Of(Command.GiveWork))
                 || (_play.IsFollowOn && !isMenu && action == KeyActions.Of(Command.Center));
+        }
+        foreach (var (design, button) in _designs)
+        {
+            button.IsUnknown = KnowledgeRules.Check(_play.World, design, Ownership.FirstCity) == Refusal.NotKnown;
         }
         ResetSize();
         var screen = GetViewportRect().Size;
@@ -120,6 +130,7 @@ internal sealed partial class CommandCard : MarblePlate
             }
             var button = new SlotButton(Slot, Texts.KeyOf(action), () => _play.Choose(design), _studio.Of(design)) { Tip = () => TipOf(design, action) };
             _buttons[action] = button;
+            _designs[design] = button;
             grid.AddChild(button);
         }
         grid.AddChild(new SlotButton(Slot, "Esc", () => _play.SetMode(Mode.Normal), sign: Sign.Close) { IsBare = true, Tip = () => new(Texts["command.close"], Key: "Esc") });
@@ -154,11 +165,12 @@ internal sealed partial class CommandCard : MarblePlate
         }
         var missing = BuildMenu.Missing(_play.World, design, copies);
         var kind = BuildMenu.KindOf(_play.World, design);
+        var unknown = KnowledgeWords.Missing(_play.World, Texts, design);
         return new(
             BuildingWords.Name(Texts, design),
             (design.People is { } people ? Texts.In(people) : Texts)[$"about.{design.Type}"],
-            missing.Total > 0 ? Texts["missing.wait"] : "",
-            fits.Length > 0 ? fits : KnowledgeWords.Missing(_play.World, Texts, design) ?? "",
+            missing.Total > 0 && unknown is null ? Texts["missing.wait"] : "",
+            fits.Length > 0 ? fits : unknown is null ? "" : $"{unknown}\n{Texts["knowledge.open"]}",
             Texts.KeyOf(action))
         {
             Goods = new([.. new[] { GoodLines.Recipe(_play.World, Texts, kind), GoodLines.Costs(Texts, kind, copies, missing) }.OfType<GoodLine>()]),

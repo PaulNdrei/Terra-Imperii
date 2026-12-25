@@ -85,10 +85,14 @@ internal sealed class ChannelLines
         var places = Soften();
         var toRiver = StepsFrom(_next.Keys.Where(IsInRiver));
         var toOpen = StepsFrom(_next.Keys.Where(point => IsInRiver(point) && _next[point].Count == 1));
+        var toShore = StepsFrom(_next.Keys.Where(point => CellsAt(point) is var (one, other) && IsRiver(one) != IsRiver(other)));
         var toEnd = StepsFrom(hasEnds ? _next.Keys.Where(IsEnd) : []);
         foreach (var point in _next.Keys)
         {
-            _nodes[point] = Node(point, places[point], toRiver.GetValueOrDefault(point, 99), toEnd.GetValueOrDefault(point, 99)) with { Own = Math.Min(1, toOpen.GetValueOrDefault(point, 99) / 2.0) };
+            _nodes[point] = Node(point, places[point], toRiver.GetValueOrDefault(point, 99), toEnd.GetValueOrDefault(point, 99)) with
+            {
+                Own = IsInRiver(point) && toOpen.TryGetValue(point, out var open) ? open / (double)Math.Max(1, open + toShore.GetValueOrDefault(point)) : 1,
+            };
         }
         foreach (var point in toEnd.Where(item => item.Value == 0).Select(item => item.Key))
         {

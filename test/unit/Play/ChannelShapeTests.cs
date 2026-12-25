@@ -190,7 +190,7 @@ public sealed class ChannelShapeTests
         var shape = Shape(hill, Row(4, 50, 10));
         Assert.InRange(shape.At(8.1, 21)!.Value.Level, 4.85, 4.9);
         Assert.Equal(1, shape.At(9.5, 21)!.Value.Own);
-        Assert.Equal(0, shape.At(5, 21)!.Value.Own, 1);
+        Assert.InRange(shape.At(5, 21)!.Value.Own, 0, 0.3);
         Assert.InRange(shape.At(95, 21)!.Value.Level, 6.2, 6.3);
         for (var x = 7.0; x < 100; x += 0.1)
         {

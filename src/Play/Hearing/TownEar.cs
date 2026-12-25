@@ -31,6 +31,9 @@ public enum TownSound : byte
     /// <summary>People around the stalls.</summary>
     Market,
 
+    /// <summary>A lesson: the teacher says a line, and the class says it again.</summary>
+    School,
+
     /// <summary>The people of the town who are awake, for an ear that is far.</summary>
     Town,
 
@@ -60,7 +63,7 @@ public static class TownEar
     {
         Deed.Grind => TownSound.Mill,
         Deed.Bake => TownSound.Oven,
-        Deed.Teach => TownSound.Murmur,
+        Deed.Teach => TownSound.School,
         _ => null,
     };
 

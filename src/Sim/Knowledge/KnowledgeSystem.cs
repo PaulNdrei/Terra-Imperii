@@ -13,13 +13,7 @@ public sealed class KnowledgeSystem : ISystem
 
     public void Tick(World world)
     {
-        if (world.All<CityKnowledge>().Count <= world.All<City>().Count)
-        {
-            foreach (var city in Ownership.Cities(world).Where(city => KnowledgeRules.Of(world, city) == null))
-            {
-                Begin(world, city);
-            }
-        }
+        Begin(world);
         if (world.Now % Interval != 0)
         {
             return;
@@ -44,6 +38,21 @@ public sealed class KnowledgeSystem : ISystem
         }
     }
 
+    /// <summary>
+    /// Gives its knowledge to each city that has none. The first tick does it, and the opening of a save: the player can
+    /// look at an old city in a pause.
+    /// </summary>
+    public static void Begin(World world)
+    {
+        if (world.All<CityKnowledge>().Count <= world.All<City>().Count)
+        {
+            foreach (var city in Ownership.Cities(world).Where(city => KnowledgeRules.Of(world, city) == null))
+            {
+                Begin(world, city);
+            }
+        }
+    }
+
     // A new city of the player knows only the open buildings. One from an old save also knows all that it built. A neighbor
     // knows what it can tell others, and what its mayor builds.
     private static void Begin(World world, int city)
@@ -51,30 +60,10 @@ public sealed class KnowledgeSystem : ISystem
         var built = Ownership.All<Building>(world, city).SelectMany(item => (Building[])[item.Component,
             .. world.TryGet<Demolition>(item.Entity, out var demolition) && demolition.Next is { } next ? [next] : Array.Empty<Building>()]);
         var people = Culture.Of(world, city);
-        List<Piece> known = [];
-        foreach (var kind in built.SelectMany(building => Books.Openers(people, building.Type, building.Builders).Take(1)))
-        {
-            Learn(kind.Piece);
-        }
-        foreach (var row in PeopleKinds.Of(people).Book.Where(row => city != Ownership.FirstCity && (row.TradeDays > 0 || Books.Opens(people, row.Kind) is not null)))
-        {
-            Learn(row.Piece);
-        }
+        var known = Books.WithNeeds(people, built.SelectMany(building => Books.Openers(people, building.Type, building.Builders).Take(1)).Select(kind => kind.Piece)
+            .Concat(PeopleKinds.Of(people).Book.Where(row => city != Ownership.FirstCity && (row.TradeDays > 0 || Books.Opens(people, row.Kind) is not null)).Select(row => row.Piece)));
         var holders = new Holders(Discovery.Youngest(world, city).Order());
-        world.Set(world.Create(), new CityKnowledge(city, new([.. known.Order().Select(piece =>
+        world.Set(world.Create(), new CityKnowledge(city, new([.. known.Select(piece =>
             new Learning(piece, Learning.Full, Way.Old, world.Now, null, holders))])));
-
-        void Learn(Piece piece)
-        {
-            if (known.Contains(piece))
-            {
-                return;
-            }
-            known.Add(piece);
-            foreach (var need in Books.Row(people, piece).Needs)
-            {
-                Learn(need);
-            }
-        }
     }
 }

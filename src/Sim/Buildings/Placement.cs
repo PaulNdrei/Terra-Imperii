@@ -4,6 +4,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Lives;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 
@@ -36,7 +37,7 @@ public static class Placement
         {
             return Crossings.Check(world, land, building) is not Refusal.None and var problem ? problem
                 : Others(world, building, instead, IsHidden, city) is not Refusal.None and var other ? other
-                : Things(world, building.Covers, asKnown ? city : null);
+                : Lying(world, building, asKnown ? city : null);
         }
         foreach (var cell in building.Cells())
         {
@@ -68,7 +69,7 @@ public static class Placement
         {
             return others;
         }
-        var things = Things(world, building.Covers, asKnown ? city : null);
+        var things = Lying(world, building, asKnown ? city : null);
         return things != Refusal.None || kind.Open ? things : OpenGround.Check(world, land, building, instead, IsHidden);
     }
 
@@ -91,7 +92,7 @@ public static class Placement
         return land.StepCost(cell.C, cell.R) == 0 ? Refusal.TooSteep : Refusal.None;
     }
 
-    /// <summary>Goods on the ground stop a building. Trees do not: people cut them. Rocks do not: the building hides them.</summary>
+    /// <summary>Goods on the ground and graves stop a building. Trees do not: people cut them. Rocks do not: the building hides them.</summary>
     internal static Refusal Things(World world, Func<Cell, bool> covers, int? planner = null)
     {
         foreach (var (entity, _) in world.All<Pile>())
@@ -101,7 +102,28 @@ public static class Placement
                 return Refusal.GoodsInTheWay;
             }
         }
-        return Refusal.None;
+        return KnownGraves(world, planner).Any(covers) ? Refusal.GraveInTheWay : Refusal.None;
+    }
+
+    // The things under the building, and a grave where people go in.
+    private static Refusal Lying(World world, Building building, int? planner) =>
+        Things(world, building.Covers, planner) is not Refusal.None and var thing ? thing
+        : KnownGraves(world, planner).Any(Crossings.Mouths(building).Append(building.Entrance).Contains) ? Refusal.GraveInTheWay
+        : Refusal.None;
+
+    /// <summary>
+    /// The places of the graves. A plan has only those that the city sees. A dead person has no place before the graveyard
+    /// finds one.
+    /// </summary>
+    internal static IEnumerable<Cell> KnownGraves(World world, int? planner)
+    {
+        foreach (var (entity, _) in world.All<Grave>())
+        {
+            if (world.TryGet<Position>(entity, out var at) && !(planner is { } city && Sights.IsHidden(world, city, entity.Id)))
+            {
+                yield return Cell.Of(at);
+            }
+        }
     }
 
     /// <summary>The city that plans does not see these goods of others.</summary>

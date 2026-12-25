@@ -26,6 +26,7 @@ internal enum Sign
     ChangeEffort,
     Center,
     TakeControl,
+    Remember,
     Warning,
     Done,
 
@@ -248,6 +249,12 @@ internal sealed partial class Glyph : Control
                 Line(2.2f, new(5, 2), new(5, 22));
                 DrawColoredPolygon([new(6, 3), new(21, 4), new(16.5f, 8.5f), new(21, 13), new(6, 14)], _color == Style.Ink ? Style.Neighbor : _color);
                 DrawColoredPolygon([new(6, 7), new(18, 7.2f), new(16.5f, 8.5f), new(17.8f, 9.8f), new(6, 10)], Style.Marble);
+                break;
+            case Sign.Remember:
+                // A heart.
+                DrawCircle(new(7.6f, 8.8f), 4.9f, _color, true, -1, true);
+                DrawCircle(new(16.4f, 8.8f), 4.9f, _color, true, -1, true);
+                Fill(new(3.6f, 11.6f), new(7.6f, 8.8f), new(12, 7), new(16.4f, 8.8f), new(20.4f, 11.6f), new(12, 21));
                 break;
             case Sign.Trust:
                 DrawCircle(new(8, 8.5f), 5, _color, true, -1, true);

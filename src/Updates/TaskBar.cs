@@ -173,7 +173,7 @@ public static partial class TaskBar
     }
 
     // An open store holds its file, so it cannot wait for the memory cleaner of .NET.
-    private static void Release(IPropertyStore store) => ((ComObject)store).FinalRelease();
+    private static void Release(IPropertyStore store) => ((ComObject)(object)store).FinalRelease();
 
     [LibraryImport("shell32.dll", EntryPoint = "SHGetPropertyStoreForWindow")]
     private static partial int StoreOfWindow(nint window, in Guid kind, [MarshalUsing(typeof(UniqueComInterfaceMarshaller<IPropertyStore>))] out IPropertyStore store);

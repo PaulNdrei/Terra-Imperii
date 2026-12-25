@@ -6,6 +6,9 @@ using Terra.Play.Goods;
 using Terra.Play.Orders;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Terrain;
+using Terra.Sim.Wilds;
 
 namespace Terra.Game.Interface;
 
@@ -34,6 +37,7 @@ internal sealed partial class PointerWords : Control
     private readonly List<(PanelContainer Plate, Vector2 Place, float Age, float Life)> _answers = [];
 
     private Draft? _counted;
+    private (int, long, string) _foretold;
     private int _trees;
     private string? _water;
 
@@ -98,7 +102,11 @@ internal sealed partial class PointerWords : Control
             case Mode.Placing when _placer.Draft is { } draft:
                 Describe(draft);
                 break;
+            case Mode.Normal when _play.World.Has<Wild>(new(_controls.Aim.Target)):
+                Foretell(_controls.Aim.Target);
+                break;
             default:
+                _foretold = default;
                 return false;
         }
         _price.Visible = _play.Mode == Mode.Placing;
@@ -107,6 +115,23 @@ internal sealed partial class PointerWords : Control
             line.Visible = line.Text.Length > 0;
         }
         return true;
+    }
+
+    // A bush looks like the other plants, so it says what it is, and where the goods go before anybody clicks.
+    private void Foretell(int source)
+    {
+        var now = (source, _play.World.Now, string.Join(',', _play.Selection.Items));
+        if (now == _foretold)
+        {
+            return;
+        }
+        _foretold = now;
+        var response = _play.SmartClick.At(_play.Selection.Active(_play.World), source, _play.World.Get<Position>(new(source)));
+        _title.Text = Texts[$"wild.{_play.World.Get<Wild>(new(source)).Type}"];
+        _state.Text = response is null ? WildWords.State(_play.World, Texts, source) : Texts[response.Text];
+        _state.AddThemeColorOverride("font_color", response?.Answer == Answer.No ? Style.Bad : Style.Ink);
+        (_wait.Text, _help.Text) = ("", response is null ? Texts["order.gather.select"] : response.Answer == Answer.No ? "" : Texts["order.gather.help"]);
+        _price.Set([]);
     }
 
     private void Describe(Draft draft)

@@ -1,5 +1,6 @@
 using Terra.Play.Cities;
 using Terra.Play.Selections;
+using Terra.Play.Words;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
@@ -13,6 +14,7 @@ using Terra.Sim.Paths;
 using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
+using Terra.Sim.Wilds;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Orders;
@@ -61,7 +63,7 @@ public sealed class SmartClick(World world)
         }
         _taken.Clear();
         adults = [.. adults.OrderBy(id => Apart(PlaceOf(id), place.Center)).ThenBy(id => id)];
-        var isWork = kind.Thing is Thing.Tree or Thing.Site or Thing.Demolition or Thing.Pile or Thing.Cart or Thing.Grave
+        var isWork = kind.Thing is Thing.Tree or Thing.Wild or Thing.Site or Thing.Demolition or Thing.Pile or Thing.Cart or Thing.Grave
             || kind is { Thing: Thing.Building, HasJobs: true };
         if (isWork && kind.IsForeign)
         {
@@ -74,6 +76,7 @@ public sealed class SmartClick(World world)
         return kind.Thing switch
         {
             Thing.Tree => Chop(adults, target),
+            Thing.Wild => GatherClick.At(world, adults, new(target)),
             Thing.Site => Raise(adults, new(target)),
             Thing.Demolition => TakeDown(adults, target),
             Thing.Pile => Tidy(adults, new(target)),

@@ -18,6 +18,7 @@ using Terra.Sim.Families;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Terrain;
+using Terra.Sim.Wilds;
 using Terra.Sim.Work;
 using SimLand = Terra.Sim.Terrain.Land;
 using Tree = Terra.Sim.Terrain.Tree;
@@ -274,6 +275,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             Thing.Adult => 0.9f,
             Thing.Tree => 1.5f,
             Thing.Pet => 0.2f,
+            Thing.Wild => 0.3f,
             _ when text == "wheels" => 0.7f,
             _ when text == "grave" => 0.5f,
             _ => text.Split(':')[0] is "ground" or "place" or "theirs" or "their-place" or "bridge" or "shore" or "bank" ? 0 : 1.2f,
@@ -331,6 +333,10 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return Of(new(play.Selection.Items[0]));
             case "tree":
                 return world.All<Tree>().Select(item => Of(item.Entity)).OrderBy(at => at.DistanceTo(middle)).ElementAt(number);
+            case "wild":
+                // `wild:BerryBush` is the nearest one to the start, and `wild:BerryBush:2` the third one.
+                return world.All<Wild>().Where(item => item.Component.Type == Enum.Parse<WildType>(parts[1])).Select(item => Of(item.Entity))
+                    .OrderBy(at => at.DistanceTo(middle)).ElementAt(parts.Length > 2 ? int.Parse(parts[2], CultureInfo.InvariantCulture) : 0);
             case "waiting":
                 var plan = Waiting.Drafts(world)[0].Building.Middle;
                 return new(plan.X / 1000f, plan.Z / 1000f);

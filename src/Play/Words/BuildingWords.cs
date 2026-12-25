@@ -114,6 +114,10 @@ public static class BuildingWords
             {
                 return texts["state.no-trees"];
             }
+            if (building.Role == Role.Gather && WildWords.HasNothingNear(world, entity))
+            {
+                return texts["state.nothing-wild"];
+            }
             return texts[$"state.{building.Type}"];
         }
         if (Storage.Room(world, entity, recipe.Out) < Gains.Batch(world, Ownership.Of(world, entity), recipe))

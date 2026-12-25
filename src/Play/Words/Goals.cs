@@ -94,6 +94,11 @@ public static class Goals
 
     public static bool IsWood(World world, int step) => Steps(world)[step].Name == Winter;
 
+    /// <summary>It is too late for the goal of the wood, but the homes still need their logs more than a school.</summary>
+    internal static bool IsFirstWinter(World world) => world.Now is >= 3 * Calendar.TicksPerDay and < Calendar.TicksPerYear;
+
+    internal static bool IsSchool(World world, int step) => Steps(world)[step].Name == School;
+
     /// <summary>
     /// The goal waits, so the wishes of the people have their time. The city must learn something first, and that can take
     /// an hour. Or it is a school in the first spring: nobody speaks of the winter then, and a school takes wood.
@@ -245,6 +250,11 @@ public sealed class GoalList
             {
                 if (!Goals.IsTimeForWood(world))
                 {
+                    if (Goals.IsFirstWinter(world) && Goals.IsDone(world, i))
+                    {
+                        // The homes burn this wood, and the goal of the school must not go away again.
+                        _done.Add(i);
+                    }
                     continue;
                 }
                 if (!Goals.IsDone(world, i))
@@ -272,7 +282,7 @@ public sealed class GoalList
                 // The plate showed another goal while this one waited, but it is still good news.
                 reached = reached < 0 && _waiting.Remove(i) ? i : reached;
             }
-            else if (next < 0 && !_done.Contains(i) && !Goals.IsLater(world, i))
+            else if (next < 0 && !_done.Contains(i) && !IsLater(world, i))
             {
                 if (Goals.IsWaiting(world, i))
                 {
@@ -286,7 +296,10 @@ public sealed class GoalList
             }
         }
         Current = next < 0 ? late : next;
-        IsOver = Current < 0 && !Enumerable.Range(0, Goals.Steps(world).Count).Any(step => !_done.Contains(step) && Goals.IsLater(world, step));
+        IsOver = Current < 0 && !Enumerable.Range(0, Goals.Steps(world).Count).Any(step => !_done.Contains(step) && IsLater(world, step));
         return reached;
     }
+
+    private bool IsLater(World world, int step) => Goals.IsLater(world, step)
+        || (Goals.IsSchool(world, step) && Goals.IsFirstWinter(world) && !_done.Any(done => Goals.IsWood(world, done)));
 }

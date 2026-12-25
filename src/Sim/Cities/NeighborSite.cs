@@ -26,7 +26,15 @@ internal static class NeighborSite
     private const int SoilWorth = 60;
 
     /// <summary>With less, a city can lose all its people in some years. The first neighbor always had the best place.</summary>
-    private const int LeastSoil = 30;
+    private const int LeastMeanSoil = 30;
+
+    /// <summary>
+    /// The sum of the fertility of the free cells around the village. The poorest neighbor of 1,500 lands has 59,000 and
+    /// grows to a small town. With much less, its fields have no room between the buildings. It does not count the rain, so
+    /// a new dry map needs a look at the place of its neighbor.
+    /// </summary>
+    private const int LeastSoil = 50_000;
+    private const int FarField = 44;
 
     // The walk between two cities, in cells of the straight line. A quarter of a day there and back.
     private const int Nearest = 85;
@@ -60,8 +68,14 @@ internal static class NeighborSite
         }
         var land = Placement.TheLand(world);
         var start = Cell.Of(land.Start);
-        var places = Candidates(world, land);
-        if (Best(places, [start], Plans[0]) is not { } first)
+        var reach = new Terrain.Generation.Reach(land);
+        var trees = new TreeCount(world, land);
+        var places = Candidates(land, reach, trees);
+
+        // To count the soil takes long, so only a place that would win needs it, and only one time.
+        Dictionary<Cell, bool> soils = [];
+        bool Feeds(Cell cell) => soils.TryGetValue(cell, out var known) ? known : soils[cell] = HasSoil(land, reach, trees, cell.C, cell.R);
+        if (Best(places, Feeds, [start], Plans[0]) is not { } first)
         {
             return [];
         }
@@ -70,7 +84,7 @@ internal static class NeighborSite
             // The most common game does not wait for the plan of the others.
             return [first.Center];
         }
-        (Cell, int Soil, int)[] good = [.. places.Where(place => place.Soil >= LeastSoil)];
+        (Cell, int Soil, int)[] good = [.. places.Where(place => place.Soil >= LeastMeanSoil)];
 
         // Always the plan for the most cities, and then the first ones of it. So a player who adds a city on the page of a
         // new game sees the others stay.
@@ -78,7 +92,7 @@ internal static class NeighborSite
         foreach (var plan in Plans)
         {
             List<Cell> cities = [start, first];
-            while (cities.Count <= GameChoices.MostNeighbors && Best(good, cities, plan) is { } next)
+            while (cities.Count <= GameChoices.MostNeighbors && Best(good, Feeds, cities, plan) is { } next)
             {
                 cities.Add(next);
             }
@@ -92,7 +106,7 @@ internal static class NeighborSite
     /// <param name="Pull">The price of each cell farther or nearer, in millimetres of slope.</param>
     private sealed record Plan(int Nearest, int Wished, int Pull);
 
-    private static Cell? Best(IReadOnlyList<(Cell Cell, int Soil, int Price)> places, IReadOnlyList<Cell> cities, Plan plan)
+    private static Cell? Best(IReadOnlyList<(Cell Cell, int Soil, int Price)> places, Func<Cell, bool> feeds, IReadOnlyList<Cell> cities, Plan plan)
     {
         Cell? best = null;
         var least = long.MaxValue;
@@ -100,7 +114,7 @@ internal static class NeighborSite
         {
             var apart = cities.Min(city => Apart(cell, city));
             var price = ground + (Math.Abs(apart - plan.Wished) * plan.Pull);
-            if (apart >= plan.Nearest && price < least)
+            if (apart >= plan.Nearest && price < least && feeds(cell))
             {
                 (best, least) = (cell, price);
             }
@@ -111,11 +125,9 @@ internal static class NeighborSite
     private static long Apart(Cell a, Cell b) => WholeMath.Root(((long)(a.C - b.C) * (a.C - b.C)) + ((long)(a.R - b.R) * (a.R - b.R)));
 
     // Each place where a village can stand, with the price of its land. Less is better.
-    private static List<(Cell Cell, int Soil, int Price)> Candidates(World world, Land land)
+    private static List<(Cell Cell, int Soil, int Price)> Candidates(Land land, Terrain.Generation.Reach reach, TreeCount trees)
     {
         var start = Cell.Of(land.Start);
-        var reach = new Terrain.Generation.Reach(land);
-        var trees = new TreeCount(world, land);
         List<(Cell, int, int)> all = [];
         for (var r = Margin; r < land.Rows - Margin; r += Spacing)
         {
@@ -160,10 +172,10 @@ internal static class NeighborSite
             }
         }
 
-        public int Around(int column, int row)
+        public int Around(int column, int row, int far = Open)
         {
-            var (top, left) = (row - Open, column - Open);
-            var (bottom, right) = (row + Open + 1, column + Open + 1);
+            var (top, left) = (row - far, column - far);
+            var (bottom, right) = (row + far + 1, column + far + 1);
             return _sums[bottom, right] - _sums[top, right] - _sums[bottom, left] + _sums[top, left];
         }
     }
@@ -181,6 +193,25 @@ internal static class NeighborSite
             }
         }
         return sum / count;
+    }
+
+    // The village takes the middle, so only the land around it counts. Every second cell in both ways stands for four.
+    private static bool HasSoil(Land land, Terrain.Generation.Reach reach, TreeCount trees, int column, int row)
+    {
+        var soil = 0;
+        for (var r = Math.Max(0, row - FarField); r <= Math.Min(land.Rows - 1, row + FarField); r += 2)
+        {
+            for (var c = Math.Max(0, column - FarField); c <= Math.Min(land.Columns - 1, column + FarField); c += 2)
+            {
+                var at = new Cell(c, r).Center;
+                if (Math.Max(Math.Abs(c - column), Math.Abs(r - row)) > Side && reach.At(c, r) && trees.Around(c, r, 0) == 0
+                    && land.FertilityAt(at.X, at.Z) is >= Farming.Farms.LeastFertility and var fertility)
+                {
+                    soil += 4 * fertility;
+                }
+            }
+        }
+        return soil >= LeastSoil;
     }
 
     private static bool HasStone(Land land, Terrain.Generation.Reach reach, int column, int row)

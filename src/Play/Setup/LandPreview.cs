@@ -25,9 +25,13 @@ public sealed record LandPreview(LandDrawing Drawing, Spot Mine, IReadOnlyList<S
     {
         var world = NewGame.Create(choices with { Neighbors = [.. Enumerable.Repeat(Civilization.Rome, GameChoices.MostNeighbors)] }, []);
         var land = world.All<Land>()[0].Component;
-        Spot At(Position place) => new(OnSheet((double)place.X / (land.Columns * Land.CellSize)), OnSheet((double)place.Z / (land.Rows * Land.CellSize)));
-        return new(new(world), At(land.Start), [.. world.All<City>().Select(item => At(item.Component.Middle))], LandFact.Of(world));
+        return new(new(world), StartOf(land), [.. world.All<City>().Select(item => At(land, item.Component.Middle))], LandFact.Of(world));
     }
+
+    /// <summary>The first huts of the player on the sheet.</summary>
+    public static Spot StartOf(Land land) => At(land, land.Start);
+
+    private static Spot At(Land land, Position place) => new(OnSheet((double)place.X / (land.Columns * Land.CellSize)), OnSheet((double)place.Z / (land.Rows * Land.CellSize)));
 
     private static double OnSheet(double share) => LandDrawing.Rim + (share * (1 - (2 * LandDrawing.Rim)));
 }

@@ -44,8 +44,9 @@ internal sealed partial class PlayState
         {
             field = value;
 
-            // Both pages have the same place on the screen.
+            // All pages have the same place on the screen.
             IsLifeOpen &= !value;
+            IsKnowledgeOpen &= !value;
         }
     }
 

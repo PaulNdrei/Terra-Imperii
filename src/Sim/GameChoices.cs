@@ -1,5 +1,6 @@
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Sight;
 
 namespace Terra.Sim.Terrain;
@@ -25,6 +26,9 @@ public sealed record GameChoices
     /// The people of each city that the computer leads. A land with less room has fewer cities: the first ones of the list.
     /// </summary>
     public PeopleList Neighbors { get; init; } = [];
+
+    /// <summary>How much of each material the zones have.</summary>
+    public Materials Materials { get; init; }
 
     /// <summary>
     /// What the cities see. Until the picture (#162) follows the fog, a game without a choice has none.

@@ -59,6 +59,7 @@ enum Terra.Sim.Actions.Deed
   Kindle
   Learn
   LetGo
+  Mourn
   Play
   Pray
   Put
@@ -127,10 +128,6 @@ record Terra.Sim.Buildings.Site
 record Terra.Sim.Cities.City
   Middle Thing Terra.Sim.Core.Position
   Name Text
-record Terra.Sim.Cities.NeighborSite+Plan
-  Nearest Number
-  Pull Number
-  Wished Number
 record Terra.Sim.Cities.Owner
   City Number
 record Terra.Sim.Citizens.Citizen
@@ -165,8 +162,6 @@ enum Terra.Sim.Civilizations.Civilization
   Rome
 record Terra.Sim.Civilizations.Culture
   Civilization Name Terra.Sim.Civilizations.Civilization
-record Terra.Sim.Civilizations.PeopleList
-  _items List Name Terra.Sim.Civilizations.Civilization
 record Terra.Sim.Combat.Aggressor
   Last Number
   Victim Number
@@ -221,6 +216,7 @@ enum Terra.Sim.Core.Refusal
   FieldInParts
   Gone
   GoodsInTheWay
+  GraveInTheWay
   HandsEmpty
   HandsFull
   LeavesTheCity
@@ -321,6 +317,8 @@ record Terra.Sim.Diplomacy.Lookout
   City Number
   IsSearch Number
   Place Thing Terra.Sim.Core.Position
+record Terra.Sim.Diplomacy.Militia
+  City Number
 enum Terra.Sim.Diplomacy.Pause
   NobodyCanGo
   None
@@ -339,10 +337,23 @@ enum Terra.Sim.Diplomacy.Purpose
   OfferPeace
   OfferTrade
   OfferView
+  Threaten
+  ThreatenForHarm
   Trade
   Visit
   Warn
   WarnOfTrees
+record Terra.Sim.Diplomacy.Raid
+  City Number
+  Count Number
+  Since Number
+  Stage Name Terra.Sim.Diplomacy.RaidStage
+  Subject Number
+  Victim Number
+enum Terra.Sim.Diplomacy.RaidStage
+  Gather
+  March
+  Plan
 record Terra.Sim.Diplomacy.Relation
   Excuses Number
   From Number
@@ -384,6 +395,7 @@ enum Terra.Sim.Diplomacy.RelationCause
   SentAway
   Threat
   Visits
+  War
   Welcome
 record Terra.Sim.Diplomacy.RelationMark
   Fear Number
@@ -667,6 +679,55 @@ enum Terra.Sim.Knowledge.Way
   Practice
   School
   Trade
+record Terra.Sim.Lives.Farewell
+  Grave Number
+  Place Number
+  Since Number
+record Terra.Sim.Lives.Grave
+  Born Number
+  Builders Name Terra.Sim.Civilizations.Civilization
+  Cause Name Terra.Sim.Living.DeathCause
+  Died Number
+  Laid Number
+  Mother Number
+  Name Thing Terra.Sim.Lives.Named
+  Partner Number
+  Place Thing Terra.Sim.Core.Position
+  WasRemembered Number
+  Yard Number
+record Terra.Sim.Lives.Life
+  Lines Thing Terra.Sim.Lives.LifeLines
+  Rest Thing Terra.Sim.Lives.LifeLines
+enum Terra.Sim.Lives.LifeEvent
+  Born
+  Came
+  HadChild
+  LostChild
+  LostParent
+  LostPartner
+  Married
+  Worked
+record Terra.Sim.Lives.LifeLine
+  At Number
+  Days Number
+  Event Name Terra.Sim.Lives.LifeEvent
+  Last Number
+  Other Thing Terra.Sim.Lives.Named
+  Skill Name Terra.Sim.Citizens.Skill
+  Who Thing Terra.Sim.Lives.Named
+record Terra.Sim.Lives.LifeLines
+  _lines List Thing Terra.Sim.Lives.LifeLine
+record Terra.Sim.Lives.Named
+  Father Number
+  Id Number
+  Sex Name Terra.Sim.Citizens.Sex
+record Terra.Sim.Lives.Remembered
+enum Terra.Sim.Living.DeathCause
+  Cold
+  Combat
+  Hunger
+  OldAge
+  Thirst
 record Terra.Sim.Living.Garment
   Until Number
 record Terra.Sim.Living.Needs
@@ -745,6 +806,9 @@ enum Terra.Sim.Notices.NoticeKind
   NoHome
   NoTrees
   OnForeignLand
+  SoldiersCome
+  SoldiersGather
+  SoldiersLeft
   Thirsty
   TradeMissed
   TradeStopped
@@ -753,6 +817,7 @@ enum Terra.Sim.Notices.NoticeKind
   ViewEnded
   ViewShared
   WaterFar
+  Wedding
 enum Terra.Sim.Notices.Severity
   Danger
   Info
@@ -774,6 +839,8 @@ record Terra.Sim.Orders.EndAgreement
   Agreement Number
 record Terra.Sim.Orders.EndDuty
   Person Number
+record Terra.Sim.Orders.GiveIn
+  City Number
 record Terra.Sim.Orders.GoOut
   Building Number
   Person Number
@@ -810,6 +877,9 @@ record Terra.Sim.Orders.RefusedOrder
   Reason Name Terra.Sim.Core.Refusal
   Tick Number
 record Terra.Sim.Orders.ReleaseControl
+  Person Number
+record Terra.Sim.Orders.Remember
+  IsOn Number
   Person Number
 record Terra.Sim.Orders.Replace
   Builders Name Terra.Sim.Civilizations.Civilization
@@ -902,7 +972,7 @@ record Terra.Sim.Terrain.Cell
 record Terra.Sim.Terrain.CellList
   _cells List Thing Terra.Sim.Terrain.Cell
 record Terra.Sim.Terrain.GameChoices
-  Neighbors Thing Terra.Sim.Civilizations.PeopleList
+  Neighbor Name Terra.Sim.Civilizations.Civilization
   Number Number
   People Name Terra.Sim.Civilizations.Civilization
   Place Text
@@ -998,6 +1068,7 @@ enum Terra.Sim.Work.ErrandKind
   Haul
   Herd
   Learn
+  Mourn
   Park
   Sleep
   Sow

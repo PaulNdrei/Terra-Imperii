@@ -27,8 +27,8 @@ public static class BuildMenu
     /// <summary>The page with the buildings of other peoples.</summary>
     public const string LearnedPage = "Learned";
 
-    /// <summary>These wait for their page or their controls. With them, they get a key.</summary>
-    public static IReadOnlyList<BuildingType> NotYet { get; } = [BuildingType.School, BuildingType.TrainingGround];
+    /// <summary>These wait for their controls. With them, they get a key.</summary>
+    public static IReadOnlyList<BuildingType> NotYet { get; } = [];
 
     /// <summary>The pages with the buildings of all peoples. A building has the same key everywhere.</summary>
     public static IReadOnlyList<MenuPage> Pages { get; } =
@@ -59,6 +59,8 @@ public static class BuildMenu
 
             // The player drags it too, from bank to bank.
             ('A', BuildingType.Footbridge),
+            ('S', BuildingType.School),
+            ('D', BuildingType.TrainingGround),
         ]),
 
         // What a city can learn from other peoples. It is empty until the first one.

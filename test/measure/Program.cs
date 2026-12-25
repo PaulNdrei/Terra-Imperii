@@ -1,11 +1,13 @@
-// `bun run measure-rules [people ...] [--ticks=5400] [--runs=1] [--fog] [--neighbors=5] [--their-people=70]`: the time and the new memory of each system in one tick.
+// `bun run measure-rules [people ...] [--ticks=5400] [--runs=1] [--fog] [--neighbors=5] [--their-people=70]`: the time and the new memory of each system in one tick,
+// and the size of a save after them.
 // Compare only runs on the same machine.
-// `bun run measure-rules --seeds=20 [--years=4] [--all] [--wood=0] [--neighbors=1]` plays 20 cities instead, and prints how their people lived. With `--wood=0` the player wants less wood from the start, and with 2 more.
+// `bun run measure-rules --seeds=20 [--years=4] [--all] [--wood=0] [--neighbors=1]` plays 20 cities instead, and prints how their people lived. With `--wood=0` the player wants less wood from the start, and with 2 more. With `--materials=2` the materials are scarce, and with 1 endless.
 using System.Globalization;
 using Terra.Measure;
 using Terra.Play.Sight;
 using Terra.Sim;
 using Terra.Sim.Core;
+using Terra.Sim.Saves;
 
 // The compiler of .NET makes the code faster while it runs, and the people need a moment to begin their work.
 const int WarmUp = 600;
@@ -18,7 +20,8 @@ var ticks = Option("ticks", Terra.Sim.Core.Calendar.TicksPerDay - WarmUp);
 var runs = Option("runs", 1);
 if (Option("seeds", 0) is var seeds and > 0)
 {
-    Lives.Print(seeds, Option("years", 4), args.Contains("--all"), (Terra.Sim.Work.Effort)Option("wood", (int)Terra.Sim.Work.Effort.Normal), Option("neighbors", 1));
+    Lives.Print(seeds, Option("years", 4), args.Contains("--all"), (Terra.Sim.Work.Effort)Option("wood", (int)Terra.Sim.Work.Effort.Normal),
+        (Terra.Sim.Deposits.Materials)Option("materials", 0), Option("neighbors", 1));
     return;
 }
 int[] sizes = [.. args.Where(word => !word.StartsWith("--", StringComparison.Ordinal)).Select(word => int.Parse(word, CultureInfo.InvariantCulture))];
@@ -68,7 +71,7 @@ static Result Run(World start, int ticks)
         whole.Tick(world);
     }
     GC.KeepAlive(shown);
-    return new(GrownCity.People(start), GrownCity.People(world), world.StateHash(), GC.CollectionCount(0) - cleanings, [whole, .. systems, veil is null ? copy : cover]);
+    return new(GrownCity.People(start), GrownCity.People(world), world.StateHash(), GC.CollectionCount(0) - cleanings, SaveFile.Payload(world).Length, [whole, .. systems, veil is null ? copy : cover]);
 }
 
 // Each number is the middle one of all runs.
@@ -78,7 +81,7 @@ static void Print(Result[] results)
     string Middle(int row, Func<Watch, double> value, string format) =>
         Watch.At(results.Select(result => value(result.Watches[row])), 500).ToString(format, CultureInfo.InvariantCulture);
     Console.WriteLine($"{first.Start} people at the start, {first.End} at the end, hash {string.Join(' ', results.Select(result => $"{result.Hash:x16}").Distinct())}, "
-        + $"{string.Join(' ', results.Select(result => result.Cleanings))} memory cleanings");
+        + $"{string.Join(' ', results.Select(result => result.Cleanings))} memory cleanings, a save has {first.Save / 1_000} kB");
     Console.WriteLine();
     Console.WriteLine($"| {"System",-18} | Mean ms | Middle ms | Slowest 1% ms | Slowest ms | kB in a tick |");
     Console.WriteLine($"| {new string('-', 18)} | ------: | --------: | ------------: | ---------: | -----------: |");
@@ -90,4 +93,4 @@ static void Print(Result[] results)
     Console.WriteLine();
 }
 
-internal sealed record Result(int Start, int End, ulong Hash, int Cleanings, Watch[] Watches);
+internal sealed record Result(int Start, int End, ulong Hash, int Cleanings, int Save, Watch[] Watches);

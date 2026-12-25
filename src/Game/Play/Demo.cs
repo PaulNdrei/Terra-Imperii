@@ -1,6 +1,7 @@
 using System.Globalization;
 using Terra.Game.Shell;
 using Terra.Play.Build;
+using Terra.Play.Cities;
 using Terra.Sim;
 using Terra.Sim.Achievements;
 using Terra.Sim.Actions;
@@ -8,7 +9,9 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
@@ -19,12 +22,14 @@ namespace Terra.Game.Play;
 
 /// <summary>
 /// Prepares a world for a picture or a measure, before the first frame. `--scene=village` orders some buildings,
+/// `--scene=hamlet` gives the same ones ready and two full stores, with nothing learned,
 /// `--scene=town` gives forty ready ones, `--citizens=100` adds people, and `--play-for=120` runs the rules for that
 /// many seconds of the game. `--scene=crossing` gives a bridge, and `--bridge=400` stops its work there.
-/// `--neighbors=60` makes each other city larger. `--almost=Crafts` gives all achievements of a branch but the first one.
-/// `--bring=Quarry` puts three people there.
+/// `--deaths=8` lets the oldest people die after `--play-for`. `--neighbors=60` makes each other city larger. `--almost=Crafts` gives all achievements of a branch but the first one.
+/// `--raid=5` begins a raid of the first neighbor, and gives us so many trained soldiers with arms.
+/// `--bring=Quarry` puts three people there. `--knows=Mortar,Arch` gives a scene some knowledge.
 /// </summary>
-internal static class Demo
+internal static partial class Demo
 {
     private static readonly (BuildingType Type, int East, int South, int Turn)[] Village =
     [
@@ -51,7 +56,8 @@ internal static class Demo
         }
         static double Number(string name) => double.Parse(Arguments.Value(name) ?? "0", CultureInfo.InvariantCulture);
         GrowNeighbors(world, (int)Number("neighbors"));
-        Prepare(world, Arguments.Value("scene"), (int)Number("citizens"), Number("play-for"));
+        Raid(world, (int)Number("raid"));
+        Prepare(world, Arguments.Value("scene"), (int)Number("citizens"), Number("play-for"), (int)Number("deaths"));
     }
 
     /// <summary>Gives each other city this number of people and the buildings for them.</summary>
@@ -65,22 +71,35 @@ internal static class Demo
     }
 
     /// <param name="world">A new game.</param>
-    /// <param name="scene">"village", "town", "crossing" or null.</param>
+    /// <param name="scene">"village", "hamlet", "town", "crossing" or null.</param>
     /// <param name="people">The number of people, or 0 for the normal one.</param>
     /// <param name="seconds">How long the rules run before the first picture.</param>
-    public static void Prepare(SimWorld world, string? scene, int people, double seconds)
+    /// <param name="deaths">So many of the oldest people die after that, and the rules run until each one has a stone.</param>
+    public static void Prepare(SimWorld world, string? scene, int people, double seconds, int deaths = 0)
     {
         AddPeople(world, people, Ownership.FirstCity);
         var rules = world.Copy(GameRules.Systems());
-        if (scene is "village" or "town")
+        if (scene is "village" or "hamlet" or "town")
         {
             rules.Set(Ownership.All<Building>(rules, Ownership.FirstCity).First(item => item.Component.Type == BuildingType.Store).Entity, new Stock(Saved));
             Order(rules, Village);
             Road(rules, scene == "town" ? 24 : 9);
             rules.Tick();
         }
+        if (scene == "hamlet")
+        {
+            Order(rules, [(BuildingType.Store, 14, 2, 1)]);
+            Finish(rules);
+            foreach (var (building, _) in rules.Ours<Building>().Where(item => item.Component.Type == BuildingType.Store))
+            {
+                rules.Set(building, new Stock(Amounts.Of((Good.Wood, 100), (Good.Stone, 60), (Good.Grain, 100), (Good.Bread, 100), (Good.Tool, 6))));
+            }
+        }
         if (scene == "town")
         {
+            // A town of this size learned its large buildings long ago.
+            BuildingType[] large = [BuildingType.BrickHouse, BuildingType.Temple, BuildingType.Market];
+            KnowledgeRules.Teach(rules, large.Select(type => KnowledgeRules.Lacks(rules, type)).OfType<PieceKind>().Select(kind => kind.Piece));
             Order(rules, [(BuildingType.BrickHouse, -26, -6, 0), (BuildingType.Temple, 24, 0, 0), (BuildingType.Market, 14, 22, 0), (BuildingType.Sheepfold, 20, -18, 0), (BuildingType.Weaver, 14, 8, 0)]);
             for (var i = 0; i < 26; i++)
             {
@@ -88,21 +107,42 @@ internal static class Demo
                 Order(rules, [(type, (i % 7 * 11) - 34, (i / 7 * 13) - 30, i % 4)]);
                 rules.Tick();
             }
+            // The last one, so all others keep their place in the pictures.
+            Order(rules, [(BuildingType.School, 34, 14, 0)]);
             Finish(rules);
         }
         if (scene == "crossing")
         {
             DemoBridge.Order(rules, int.Parse(Arguments.Value("bridge") ?? "1000", CultureInfo.InvariantCulture));
         }
+        if (Arguments.Value("knows") is { } pieces)
+        {
+            KnowledgeRules.Teach(rules, pieces.Split(',').Select(Enum.Parse<Piece>));
+        }
         for (var i = 0; i < seconds * SimWorld.TicksPerSecond; i++)
         {
             rules.Tick();
         }
+        Bury(rules, deaths);
         if (Arguments.Value("bring") is { } place)
         {
             Bring(rules, Enum.Parse<BuildingType>(place));
         }
         world.Become(rules.Copy([]));
+    }
+
+    // The one with the longest story dies last, so a robot finds that grave first.
+    private static void Bury(SimWorld world, int deaths)
+    {
+        foreach (var person in world.Ours<Needs>().Select(item => item.Entity).OrderBy(person => world.Get<Citizen>(person).Born).Take(deaths)
+            .OrderBy(person => Sim.Lives.Life.Of(world, person).Lines.Count).ToList())
+        {
+            Deaths.Die(world, person, DeathCause.Cold);
+        }
+        while (world.All<Sim.Lives.Grave>().Any(item => item.Component.Laid == 0))
+        {
+            world.Tick();
+        }
     }
 
     // Nobody works at a place when the city has enough of its good, and a robot has no time for a long walk.
@@ -159,7 +199,7 @@ internal static class Demo
     // The stone is far from the first village, so a wish near the village would find no place.
     private static Draft? Quarry(SimWorld world)
     {
-        var ground = new QuarryGround(world);
+        var ground = new DigGround(world);
         ground.Look(world.All<SimLand>()[0].Component.Start).Wait();
         return ground.Nearest is { } place ? Draft.At(world, place.Type, place.Middle, place.Turn) : null;
     }
@@ -184,6 +224,7 @@ internal static class Demo
             world.Set(person, Hands.Empty);
             world.Set(person, Skills.None);
             world.Set(person, Needs.Fresh);
+            world.Set(person, Sim.Lives.Life.Of(world, model));
             if (city != Ownership.FirstCity)
             {
                 world.Set(person, new Owner(city));

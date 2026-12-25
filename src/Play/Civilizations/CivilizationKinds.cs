@@ -52,6 +52,7 @@ public static class CivilizationKinds
         {
             Models = own.Models.Concat(rome.Models.Where(item => !own.Models.ContainsKey(item.Key))).ToDictionary(),
             Music = own.Music ?? rome.Music,
+            Grave = own.Grave ?? rome.Grave,
             Cities = own.Cities ?? rome.Cities,
             Clothes = own.Clothes ?? rome.Clothes,
             Palette = own.Palette ?? rome.Palette,
@@ -72,7 +73,7 @@ public static class CivilizationKinds
     public static IReadOnlyList<string> Gaps(CivilizationKind kind, PeopleKind people)
     {
         (string Name, object? Part)[] parts =
-            [("music", kind.Music), ("cities", kind.Cities), ("clothes", kind.Clothes), ("palette", kind.Palette), ("frame", kind.Frame), ("map", kind.Map), ("horn", kind.Horn)];
+            [("music", kind.Music), ("grave", kind.Grave), ("cities", kind.Cities), ("clothes", kind.Clothes), ("palette", kind.Palette), ("frame", kind.Frame), ("map", kind.Map), ("horn", kind.Horn)];
         return
         [
             .. people.Buildings.Where(type => !BuildingKinds.IsOpen(type) && !kind.Models.ContainsKey(type)).Select(type => $"model.{type}"),

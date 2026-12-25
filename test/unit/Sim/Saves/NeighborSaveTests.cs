@@ -124,18 +124,18 @@ public sealed class NeighborSaveTests
         Assert.Contains(world.All<Building>(), item => item.Component.Type == BuildingType.Hut);
     }
 
-    // Format 23 is the last one with a field for only one neighbor.
+    // Format 25 is the last one with a field for only one neighbor.
     [Fact]
     public void The_one_neighbor_of_an_older_game_becomes_a_list()
     {
-        var world = SaveFile.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "../../../Saves/format-23-kinds.terra")), []);
+        var world = SaveFile.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "../../../Saves/format-25-kinds.terra")), []);
         Assert.Equal([Civilization.Egypt], GameChoices.Of(world)!.Neighbors);
     }
 
     [Fact]
     public void An_older_game_with_no_neighbor_gets_an_empty_list()
     {
-        const int WithOneField = 23;
+        const int WithOneField = 25;
         using var stream = File.OpenRead(Path.Combine(AppContext.BaseDirectory, $"../../../Saves/format-{WithOneField}-kinds.terra"));
         SaveFile.ReadHeader(stream);
         var saved = SavedWorld.Of(SaveFile.Part(stream, (int)stream.Length));

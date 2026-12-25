@@ -1,0 +1,77 @@
+namespace Terra.Game.Interface;
+
+/// <summary>The small drawings of <see cref="Glyph"/>.</summary>
+internal enum Sign
+{
+    None,
+    Pause,
+    Slow,
+    Middle,
+    Fast,
+    Person,
+    Free,
+    Idle,
+    Build,
+    Close,
+    GiveWork,
+    LeaveJob,
+    PutDown,
+    ShowWorkers,
+    BuildAnother,
+    CancelSite,
+    Replace,
+    Demolish,
+    KeepBuilding,
+    ChangeEffort,
+    Center,
+    TakeControl,
+    Remember,
+    Warning,
+    Done,
+
+    /// <summary>A danger. Its shape differs from a warning too, for a player who does not see the red.</summary>
+    Danger,
+    News,
+    Food,
+    Water,
+    Sleep,
+    Warmth,
+    Bed,
+    Happy,
+    Calm,
+    Sad,
+    Up,
+    Down,
+
+    /// <summary>The flag on the seal of our city.</summary>
+    Pennant,
+    Trust,
+    Fear,
+    Trade,
+    Grievances,
+
+    /// <summary>A line that goes up and down.</summary>
+    Chart,
+    Left,
+    Right,
+    More,
+    Less,
+
+    /// <summary>What a land has: grain, a tree and rock. The river is the sign of the water.</summary>
+    Fields,
+    Woods,
+    Rock,
+
+    // Of a fight.
+    Attack,
+    Hold,
+
+    /// <summary>Three lines of wind.</summary>
+    Breath,
+
+    /// <summary>A scroll that is half open.</summary>
+    Knowledge,
+
+    /// <summary>A star for a wish: the next one of the people, or the next lesson of the school.</summary>
+    Wish,
+}

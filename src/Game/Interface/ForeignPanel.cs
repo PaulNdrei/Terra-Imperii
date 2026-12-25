@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
+using Terra.Play.Goods;
 using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
@@ -51,7 +52,9 @@ internal sealed partial class SelectionPanel
     private HBoxContainer Cart(int id)
     {
         string Say(Func<Sim.Core.World, Texts, int, string> words) => World.Has<Carrier>(new(id)) ? words(World, Texts, id) : "";
-        return Card(_studio.OfCart(), () => Say(CartWords.Name), () => Say(CartWords.Load), Live(Style.Paragraph("", Wide, 15), () => Say(CartWords.Doing)));
+        var load = new GoodTable(_studio, Wide, sign => new(sign is null ? Texts["cart.empty"] : TopBar.Capital(sign.Name)));
+        _live.Add(() => load.Set([GoodLines.Cart(World, Texts, new(id))]));
+        return Card(_studio.OfCart(), () => Say(CartWords.Name), () => Say(CartWords.Doing), load);
     }
 
     // Somebody who looks for a home.
@@ -77,9 +80,19 @@ internal sealed partial class SelectionPanel
             Style.Column(
                 4, Style.Row(6, new FlagSign(CityFlag.Of(World, Ownership.Of(World, new(id))), 20), Style.Text(Texts["of", PersonWords.Name(World, Texts, id), NeighborNews.CityOf(World, Texts, id)], Style.Name, Style.TerracottaDark, true)), words));
         var list = Style.Column(7, head);
+        if (MessengerWords.Goods(World, Texts, id) is { Count: > 0 } trade)
+        {
+            // Beside each other, because a messenger has much to show.
+            list.AddChild(Style.Row(Style.Wide, [.. trade.Select(line => new GoodTable(_studio, SpeechWide / 2, sign => new(TopBar.Capital(sign?.Name ?? ""))).With(line))]));
+        }
         foreach (var answer in MessengerWords.Answers(World, Texts, id))
         {
-            var result = Style.Column(1, Style.Text(answer.Title, Style.Name, Style.TerracottaDark, true), Style.Paragraph(answer.Obstacle ?? answer.Result, AnswerWide, Style.Small, answer.Obstacle is null ? Style.Ink : Style.Bad));
+            Control title = Style.Text(answer.Price?.Title ?? answer.Title, Style.Name, Style.TerracottaDark, true);
+            if (answer.Price is { } price)
+            {
+                title = Style.Row(9, title, new GoodTable(_studio, AnswerWide / 2).With(price with { Title = "" }));
+            }
+            var result = Style.Column(1, title, Style.Paragraph(answer.Obstacle ?? answer.Result, AnswerWide, Style.Small, answer.Obstacle is null ? Style.Ink : Style.Bad));
             var effects = Style.Column(1);
             effects.CustomMinimumSize = new(EffectWide, 0);
             effects.Alignment = BoxContainer.AlignmentMode.Center;
@@ -88,7 +101,8 @@ internal sealed partial class SelectionPanel
                 var color = effect.IsGood switch { true => Style.Good, false => Style.Bad, _ => Style.SoftInk };
                 effects.AddChild(Style.Row(5, new Glyph(effect.IsMore ? Sign.Up : Sign.Down, 11, color), Style.Text(effect.Text, Style.Body, color)));
             }
-            list.AddChild(new WordButton(Style.Row(12, result, effects), () => _play.Reply(id, answer.Choice), answer.Obstacle is not null) { Name = $"Answer{answer.Choice}" });
+            var button = new WordButton(Style.Row(12, result, effects), () => _play.Reply(id, answer.Choice), answer.Obstacle is not null) { Name = $"Answer{answer.Choice}" };
+            list.AddChild(answer.Price is null ? button : TipLayer.For(button, () => new(answer.Title)));
         }
         list.AddChild(Style.Text(Texts["messenger.patience"], Style.Small, Style.SoftInk));
         return list;

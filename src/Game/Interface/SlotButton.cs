@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Play.Cities;
+using Terra.Play.Goods;
 
 namespace Terra.Game.Interface;
 
@@ -8,6 +9,9 @@ internal sealed record Tip(string Title, string Body = "", string Price = "", st
 {
     /// <summary>Conditions with their signs, below the body.</summary>
     public TipList Conditions { get; init; } = new([]);
+
+    /// <summary>What it makes and costs, as signs.</summary>
+    public TipGoods Goods { get; init; } = new([]);
 }
 
 /// <summary>One line of a list in a tooltip: a title, a condition with its sign, or a remark.</summary>
@@ -17,6 +21,14 @@ internal sealed record TipLine(string Text, bool? IsMet = null, bool IsTitle = f
 internal sealed record TipList(IReadOnlyList<TipLine> Lines)
 {
     public bool Equals(TipList? other) => other is not null && Lines.SequenceEqual(other.Lines);
+
+    public override int GetHashCode() => Lines.Count;
+}
+
+/// <summary>The lines of goods in a tooltip. They are equal when they show the same.</summary>
+internal sealed record TipGoods(IReadOnlyList<GoodLine> Lines)
+{
+    public bool Equals(TipGoods? other) => other is not null && Lines.SequenceEqual(other.Lines);
 
     public override int GetHashCode() => Lines.Count;
 }
@@ -95,6 +107,29 @@ internal sealed partial class SlotButton : Control
         }
     }
 
+    /// <summary>The city does not know this yet. The picture is pale and has a scroll, but a click still tells the way.</summary>
+    public bool IsUnknown
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                if (value)
+                {
+                    var scroll = Style.Quiet(new Glyph(Sign.Knowledge, Size.X * 0.34f, Style.TerracottaDark) { Name = "Scroll", Position = new(5, 5) });
+                    AddChild(scroll);
+                }
+                else
+                {
+                    GetNodeOrNull("Scroll")?.QueueFree();
+                }
+                QueueRedraw();
+            }
+        }
+    }
+
     /// <summary>The key of the button was pressed, so the button moves too.</summary>
     public void Flash()
     {
@@ -133,7 +168,7 @@ internal sealed partial class SlotButton : Control
         if (_picture != null)
         {
             var shift = _isDown ? 1.5f : 0;
-            DrawTextureRect(_picture, new Rect2(3, 2 + shift, Size.X - 6, Size.Y - 6), false);
+            DrawTextureRect(_picture, new Rect2(3, 2 + shift, Size.X - 6, Size.Y - 6), false, new Color(1, 1, 1, IsUnknown ? 0.38f : 1));
         }
         if (_key.Length > 0)
         {

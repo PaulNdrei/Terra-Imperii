@@ -2,6 +2,7 @@ using Terra.Play.Maps.Drawing;
 using Terra.Play.Setup;
 using Terra.Play.Words;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Deposits;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Xunit;
@@ -33,9 +34,12 @@ public sealed class GameSetupTests
 
         // The number is only for a new land.
         Assert.Equal(GameChoices.At("latium") with { People = Egypt, Vision = Usual }, setup.Choose(12, 3));
+        Assert.Equal(Materials.Plenty, setup.Choose(12, 3).Materials);
         (setup[GameSetup.Neighbors], setup[GameSetup.NeighborAt(0)], setup[GameSetup.NeighborAt(2)]) = ("3", "Egypt", "Rome");
         Assert.Equal([Egypt, Rome, Rome], setup.Choose(12, 3).Neighbors);
         Assert.Equal(3, setup.NeighborCount);
+        setup[GameSetup.Amount] = "scarce";
+        Assert.Equal(Materials.Scarce, setup.Choose(12, 3).Materials);
         Assert.Throws<ArgumentException>(() => setup[GameSetup.People] = "Atlantis");
     }
 
@@ -87,8 +91,8 @@ public sealed class GameSetupTests
     [Fact]
     public void It_begins_with_the_last_game_and_a_strange_memory_gives_the_first_option()
     {
-        var last = new Dictionary<string, string> { [GameSetup.Place] = "naples", [GameSetup.People] = "Atlantis", [GameSetup.Neighbors] = "0" };
-        Assert.Equal(GameChoices.At("naples") with { Vision = Usual }, new GameSetup([Rome], key => last.GetValueOrDefault(key, "")).Choose(1, 1));
+        var last = new Dictionary<string, string> { [GameSetup.Place] = "naples", [GameSetup.People] = "Atlantis", [GameSetup.Neighbors] = "0", [GameSetup.Amount] = "endless" };
+        Assert.Equal(GameChoices.At("naples") with { Materials = Materials.Endless, Vision = Usual }, new GameSetup([Rome], key => last.GetValueOrDefault(key, "")).Choose(1, 1));
     }
 
     [Fact]

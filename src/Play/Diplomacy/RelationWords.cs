@@ -1,4 +1,5 @@
 using Terra.Play.Cities;
+using Terra.Play.Goods;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
@@ -6,6 +7,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Notices;
+using Terra.Sim.Orders;
 using Terra.Sim.Sight;
 
 namespace Terra.Play.Diplomacy;
@@ -28,7 +30,11 @@ public sealed record RelationMeter(
 /// <summary>A trade that goes on, or a payment in some trips.</summary>
 /// <param name="IsWaiting">No carrier comes today. The state says why.</param>
 /// <param name="IsView">It is no trade: the two cities share what they see.</param>
-public sealed record Deal(int Id, Load Brings, Load Takes, string Text, string State, bool CanEnd, bool IsWaiting = false, bool IsView = false);
+public sealed record Deal(int Id, Load Brings, Load Takes, string Text, string State, bool CanEnd, bool IsWaiting = false, bool IsView = false)
+{
+    /// <summary>The goods as signs. The text is the same as a sentence.</summary>
+    public IReadOnlyList<GoodLine> Goods { get; init; } = [];
+}
 
 /// <summary>A gift that one person can carry.</summary>
 /// <param name="Effects">Everything that it changes, such as the trust and the anger about trees.</param>
@@ -51,7 +57,7 @@ public static class RelationWords
     private static readonly Good[] Presents = [.. GoodKinds.Traded.OrderBy(good => GoodKinds.Foods.IndexOf(good) is >= 0 and var at ? at : GoodKinds.Count)];
 
     // A place on the map does not answer these. The page does.
-    private static readonly string[] OnThePage = ["notice.TradeWaits", "notice.TradeStopped", "notice.TradeMissed", "notice.DoorsClosed", "notice.DoorsOpened", "notice.NoFamilies", "notice.ViewShared", "notice.ViewEnded"];
+    private static readonly string[] OnThePage = ["notice.TradeWaits", "notice.TradeStopped", "notice.TradeMissed", "notice.DoorsClosed", "notice.DoorsOpened", "notice.NoFamilies", "notice.ViewShared", "notice.ViewEnded", "notice.SoldiersGather", "notice.SoldiersLeft"];
 
     /// <summary>A click on this notice opens the page of the relation.</summary>
     public static bool IsOnThePage(Words.Notice notice) => OnThePage.Contains(notice.Key);
@@ -61,7 +67,10 @@ public static class RelationWords
         texts.List([.. Relations.ClosedTo(world, Ownership.FirstCity).Select(city => NeighborNews.InWords(world, texts, city))]);
 
     /// <summary>The neighbor of the news, or null for news about ourselves.</summary>
-    public static int? Of(World world, Terra.Sim.Notices.Notice notice) => !News.IsOfNeighbor(notice.Kind) && notice.Kind != NoticeKind.NoFamilies ? null
+    public static int? Of(World world, Terra.Sim.Notices.Notice notice) =>
+        // Its place is a soldier, or nobody in the fog.
+        notice.Kind == NoticeKind.SoldiersCome ? world.All<Raid>().Where(item => item.Component is { Victim: Ownership.FirstCity, Stage: RaidStage.March }).Select(item => (int?)item.Component.City).FirstOrDefault()
+        : !News.IsOfNeighbor(notice.Kind) && notice.Kind != NoticeKind.NoFamilies ? null
         : world.Has<City>(new(notice.Place)) ? notice.Place
 
         // A save from before the second neighbor has no number there, and only one neighbor.
@@ -76,6 +85,7 @@ public static class RelationWords
         var name = Name(world, city);
         var open = Grievances.Of(world, city, Ownership.FirstCity).Count(item => item.Grievance.Talks != Talks.Settled && Grievances.BuildingOf(world, item.Grievance) != null);
         return NeighborNews.IsEmpty(world, city) ? texts["summary.empty", name]
+            : Raids.Of(world, city, Ownership.FirstCity) is { Stage: not RaidStage.Plan } raid ? texts[$"summary.raid.{raid.Stage}", name]
             : MessengerWords.Waiting(world, city) is not null ? texts["summary.waits", name]
             : MessengerWords.IsAnswerOnTheWay(world, city) ? texts["summary.answer", name]
             : relation.LastMessage < 0 ? texts["summary.unknown", name]
@@ -86,6 +96,20 @@ public static class RelationWords
             : Deals(world, texts, city).Where(deal => deal is { CanEnd: true, IsView: false }).ToArray() is { Length: > 0 } deals
                 ? texts[deals.All(deal => deal.IsWaiting) ? "summary.trade-waits" : "summary.trade", name]
             : texts["summary.calm", name];
+    }
+
+    /// <summary>
+    /// The button that ends a raid at once: what the player gives for it, or null when no soldiers come. It is always
+    /// there, so a player who wants no fight never needs one.
+    /// </summary>
+    public static (string Title, string Result, Order Order)? Peace(World world, Texts texts, int city)
+    {
+        if (Raids.Of(world, city, Ownership.FirstCity) is not { Stage: not RaidStage.Plan } raid)
+        {
+            return null;
+        }
+        var isLand = world.TryGet<Grievance>(new(raid.Subject), out var wrong) && wrong.Cause == GrievanceCause.Building;
+        return (texts["peace.title"], texts[isLand ? "peace.building" : "peace.pay"], new GiveIn(city));
     }
 
     /// <summary>
@@ -191,13 +215,19 @@ public static class RelationWords
     // A payment in some trips is no trade. The player cannot end it here, because half a payment settles nothing.
     private static Deal DealOf(Texts texts, int id, Agreement deal) => deal.Owed > 0
         ? new(id, deal.Brings, deal.Takes, texts["deal.owed", MessengerWords.Units(texts, deal.Takes with { Amount = deal.Takes.Amount * deal.Owed })], texts["deal.loads", deal.Owed], false)
+        {
+            Goods = [.. new[] { GoodLines.Of(texts, "goods.owed", deal.Takes with { Amount = deal.Takes.Amount * deal.Owed }) }.OfType<GoodLine>()],
+        }
         : new(
             id, deal.Brings, deal.Takes,
             texts["deal", MessengerWords.Units(texts, deal.Brings), MessengerWords.Units(texts, deal.Takes)],
             deal.Pause != Pause.None ? texts[deal.PauseKey]
                 : deal.Missed > 0 ? texts["deal.missed", deal.Missed]
                 : texts["deal.done", deal.Done],
-            true, deal.Pause != Pause.None);
+            true, deal.Pause != Pause.None)
+        {
+            Goods = GoodLines.Trade(texts, deal.Brings, deal.Takes),
+        };
 
     private static int Step(int value) => value < Some ? 0 : value < Much ? 1 : 2;
 

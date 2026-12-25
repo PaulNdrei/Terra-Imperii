@@ -1,3 +1,5 @@
+<img src="site/media/mark.png" alt="An old gold coin with a temple and a wreath of laurel" width="128" align="right" />
+
 # Terra Imperii
 
 **Build a calm Roman city where every citizen is a real person.** Terra Imperii is a free city builder for Windows and Linux, with the controls of a classic strategy game.
@@ -16,7 +18,7 @@ Each person has a name, an age, a body and a trade. Someone carries each log and
 
 ![The town in winter, with snow on the roofs](site/media/winter.webp)
 
-Up to five other cities share the land with you, each with its own character. They send messengers, trade with you and with each other, and guard their borders.
+A new city has a neighbor with its own character, and up to five share the land with you. They send messengers, trade with you and with each other, and guard their borders. When you refuse each talk, their soldiers can come, and you defend the city with orders or in the body of one of your people. Your people learn from their work, from trade and in a school, and what they know opens new buildings.
 
 The game is young. Later come other peoples, from old Egypt to Mali and the Aztecs, between 2000 BC and AD 1500. The game updates itself, so it arrives on its own.
 

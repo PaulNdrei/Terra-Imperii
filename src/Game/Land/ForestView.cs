@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Shell;
+using Terra.Play.Loading;
 using Terra.Sim.Terrain;
 using Tree = Terra.Sim.Terrain.Tree;
 using SimWorld = Terra.Sim.Core.World;
@@ -113,14 +114,13 @@ internal sealed partial class ForestView : Node3D
         {
             return;
         }
-        var isFirst = _shown < 0;
         _shown = revision;
         Trees = PlantedTrees.OfWorld(_world);
         var now = Trees.GroupBy(TileOf).ToDictionary(tile => tile.Key, tile => tile.ToList());
         foreach (var key in _tiles.Keys.Union(now.Keys).ToList())
         {
             var trees = now.GetValueOrDefault(key, []);
-            var mark = trees.Aggregate(17L, (sum, tree) => unchecked((sum * 31) + tree.Id));
+            var mark = MarkOf(trees);
             if (_tiles.TryGetValue(key, out var old))
             {
                 if (old.Mark == mark)
@@ -138,9 +138,29 @@ internal sealed partial class ForestView : Node3D
             AddChild(node);
             _tiles[key] = (mark, node);
         }
-        if (!isFirst)
+        Changed?.Invoke();
+    }
+
+    // Another number for other trees.
+    private static long MarkOf(List<PlantedTree> trees) => trees.Aggregate(17L, (sum, tree) => unchecked((sum * 31) + tree.Id));
+
+    /// <summary>The first trees of the rules. Another thread makes them.</summary>
+    public IEnumerable<WorkStep> Begin()
+    {
+        _shown = _world.Revision<Tree>();
+        ShowWinter(Winter());
+        var making = Task.Run(() =>
         {
-            Changed?.Invoke();
+            var trees = PlantedTrees.OfWorld(_world);
+            return (trees, trees.GroupBy(TileOf).AsParallel().Select(tile => (tile.Key, Trees: tile.ToList())).Select(tile => (tile.Key, Mark: MarkOf(tile.Trees), Node: new TreeTile(this, tile.Trees))).ToList());
+        });
+        yield return new(LoadingBar.Land, making);
+        (Trees, var tiles) = making.Result;
+        foreach (var (key, mark, node) in tiles)
+        {
+            AddChild(node);
+            _tiles[key] = (mark, node);
+            yield return LoadingBar.Land;
         }
     }
 

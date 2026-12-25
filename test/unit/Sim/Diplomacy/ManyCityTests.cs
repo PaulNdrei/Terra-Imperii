@@ -312,7 +312,10 @@ public sealed partial class ManyCityTests
         var source = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Here())!, "../../../../src"));
         var files = Directory.EnumerateFiles(source, "*.cs", SearchOption.AllDirectories).Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")).ToArray();
         Assert.True(files.Length > 300);
-        Assert.Equal([], files.Where(file => OnlyOne().IsMatch(File.ReadAllText(file))).Select(Path.GetFileName));
+
+        // These two make a scene for a picture: one city is enough for a raid or a duel.
+        string[] scenes = ["DemoRaid.cs", "DuelScene.cs"];
+        Assert.Equal([], files.Where(file => OnlyOne().IsMatch(File.ReadAllText(file))).Select(Path.GetFileName).Except(scenes));
     }
 
     private static string Here([CallerFilePath] string here = "") => here;

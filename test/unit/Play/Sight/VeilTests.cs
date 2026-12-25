@@ -6,11 +6,15 @@ using Terra.Sim;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Lives;
+using Terra.Sim.Living;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
@@ -68,6 +72,34 @@ public sealed class VeilTests
     {
         var stranger = _town.Puppet(c, r).For(_town, _city);
         return stranger;
+    }
+
+    // The ground and the words come from this number, so a zone far away must not tell that somebody digs there.
+    [Fact]
+    public void A_zone_stays_as_it_was_at_the_last_look()
+    {
+        var zone = _town.Deposit(1, 100, heart: SmallTown.At(14, 55));
+        var veil = Begin();
+        void Dig(int left) => World.Set(zone, World.Get<Deposit>(zone) with { Left = left });
+        Dig(90);
+        Assert.Equal(90, Run(veil, SightSystem.Round).Get<Deposit>(zone).Left);
+        Go(veil, 100, 100);
+        Dig(40);
+        Assert.Equal(90, Run(veil, SightSystem.Round).Get<Deposit>(zone).Left);
+        Assert.Equal(40, Go(veil, 12, 55).Get<Deposit>(zone).Left);
+    }
+
+    // The people of our own quarry tell us, also when the middle of the zone is out of sight.
+    [Fact]
+    public void We_know_the_zone_where_we_dig()
+    {
+        var town = new SmallTown(110, (_, _) => Ground.Stone, zones: (_, _) => (1, 50));
+        var zone = town.Deposit(1, 100, heart: SmallTown.At(100, 100));
+        town.Building(BuildingType.Quarry, 10, 10);
+        Sights.Begin(town.World, Fog);
+        var veil = Veil.Of(town.World)!;
+        town.World.Set(zone, town.World.Get<Deposit>(zone) with { Left = 70 });
+        Assert.Equal(70, veil.Cover(town.World.Copy([])).Get<Deposit>(zone).Left);
     }
 
     [Fact]
@@ -168,6 +200,28 @@ public sealed class VeilTests
         shown = Go(veil, 12, 55);
         Assert.Equal((false, false, true), (shown.Has<Building>(store), shown.Has<Site>(site), shown.Has<Building>(later)));
         Assert.True(shown.Revision<Building>() > revision);
+    }
+
+    // Else a stone that nobody can take away goes and comes with the fog.
+    [Fact]
+    public void A_grave_of_others_stays_when_somebody_saw_it()
+    {
+        var (seen, never) = (GraveAt(16, 55), GraveAt(60, 5));
+        var veil = Begin();
+        Assert.Equal((true, false), (veil.First.Has<Grave>(seen), veil.First.Has<Grave>(never)));
+        var shown = Go(veil, 100, 55);
+        shown = Run(veil, 50);
+        Assert.Equal((true, true, true, _city), (shown.Has<Grave>(seen), shown.Has<Position>(seen), shown.Has<Sim.Lives.Life>(seen), Ownership.Of(shown, seen)));
+        Assert.False(shown.Has<Grave>(never));
+    }
+
+    private Entity GraveAt(int c, int r)
+    {
+        var grave = World.Create();
+        World.Set(grave, new Grave(new(1, Sex.Male, 0), 0, 0, DeathCause.OldAge, 0, 0, Civilization.Rome, false, 1));
+        World.Set(grave, Sim.Lives.Life.None);
+        World.Set(grave, SmallTown.At(c, r));
+        return grave.For(_town, _city);
     }
 
     [Fact]

@@ -64,6 +64,16 @@ export const showcase: readonly Item[] = [
     languages: ["en", "es"],
   },
   {
+    ...picture,
+    name: "grave",
+    // The oldest people die at the end, so their graves tell what they did in the city.
+    options: ["--scene=town", "--citizens=60", "--deaths=8", "--play-for=250", "--time=16.5"],
+    steps: ["until meets:grave 60", "view grave 13 25 27", "wait 1", "click grave", "wait 1"],
+    width: 1400,
+    quality: 66,
+    languages: ["en", "es"],
+  },
+  {
     ...loop,
     name: "body",
     options: [...town, "--time=16.8"],
@@ -202,6 +212,15 @@ export const showcase: readonly Item[] = [
   },
   {
     ...picture,
+    name: "zones",
+    // A quarry in the hand over the rich heart of a zone, so the ground shines and the plate says the speed.
+    options: ["--time=16", "--neighbor=0", "--size=1280x720"],
+    steps: ["wait 1", "key B", "key S", "view ground:256,152 100 20 46", "move ground:256,152", "wait 3"],
+    width: 1400,
+    languages: ["en", "es"],
+  },
+  {
+    ...picture,
     name: "canal",
     // The village of a dry land. Its canal goes from the river to the field, and only the ground near the water is green.
     options: ["--map=alexandria", "--time=9.5", "--season=0.3"],
@@ -238,6 +257,13 @@ export const showcase: readonly Item[] = [
   },
   {
     ...picture,
+    name: "defend",
+    // Two people fight with the rules of the game, and one of them holds up the shield.
+    options: ["--duel=Fight", "--time=17.2", "--size=1280x720"],
+    steps: ["wait 2.7"],
+  },
+  {
+    ...picture,
     name: "wish",
     // The first wish of the town, just after its goals.
     options: ["--scene=town", "--play-for=500", "--time=11"],
@@ -260,6 +286,34 @@ export const showcase: readonly Item[] = [
     // One year, so the charts have a harvest and a winter.
     options: [...town.slice(0, 2), "--play-for=2500", "--time=16.5", "--look=-8,2,40,40,24"],
     steps: ["wait 1", "key L", "click part:LifeFood", "click part:TimeYear", "wait 1"],
+    width: 1400,
+    languages: ["en", "es"],
+  },
+  {
+    ...picture,
+    name: "knowledge",
+    // A young city that works, so the page has known pieces, half learned ones and a wish.
+    options: [
+      "--scene=hamlet",
+      "--citizens=30",
+      "--knows=Mortar,Millstones,Wedges",
+      "--play-for=600",
+      "--time=16.5",
+      "--size=1280x720",
+    ],
+    steps: [
+      "wait 1",
+      "key K",
+      "wait 0.5",
+      "click part:PieceBricks",
+      "expect piece:Bricks",
+      "wait 0.5",
+      "click part:Wish",
+      "move 1100,400",
+      // The words about the music key go away.
+      "wait 5",
+      "expect study:Bricks",
+    ],
     width: 1400,
     languages: ["en", "es"],
   },

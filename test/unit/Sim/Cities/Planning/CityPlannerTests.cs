@@ -362,6 +362,17 @@ public sealed class CityPlannerTests
         Assert.Equal(hasTree, town.World.TryGet<CityPlan>(town.World.All<Land>()[0].Entity, out var plan) && plan.IsSaving && plan.Goal == BuildingType.Store);
     }
 
+    // Each skill and each character does the same here: only the quarrel says it.
+    [Fact]
+    public void Only_a_city_with_an_open_quarrel_builds_a_training_ground()
+    {
+        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Stone, 20)]);
+        Assert.Empty(Decide(town, Plans(), city));
+        town.World.Set(town.World.Create(), new Relation(city, Ownership.FirstCity, RelationReasons.None, Stance.Closed, 0, LastMessage: 0));
+        town.World.Set(town.World.Create(), new Grievance(city, 0, GrievanceCause.Trees, Zone.West, 0, SmallTown.At(60, 55), 40, Talks.Failed, -24_000, 3));
+        Assert.Equal(BuildingType.TrainingGround, Assert.IsType<PlaceBuilding>(Assert.Single(Decide(town, Plans(), city))).Type);
+    }
+
     private static SmallTown Learned(SmallTown town)
     {
         KnowledgeSystem.Begin(town.World);

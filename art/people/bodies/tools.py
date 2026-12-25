@@ -213,10 +213,10 @@ def straw():
     light, dark = np.array(rgb("E6C67C")), np.array(rgb("B08A4A"))
     t.loft(rings, lambda r, i: tuple(dark + (light - dark) * ((i * 7 + r) % 4) / 3), start=True, end=True)
     rng = np.random.default_rng(12)
-    for i in range(30):
-        a, wide, side = i * 2.4, 0.112 * math.sqrt((i + 0.5) / 30), 1 if i % 2 else -1
+    for i in range(26):
+        a, wide, side = i * 2.4, 0.1 * math.sqrt((i + 0.5) / 26), 1 if i % 2 else -1
         y, z = math.cos(a) * wide, math.sin(a) * wide * 0.88
-        t.rod((side * 0.30, y, 0.115 + z), (side * (0.44 + rng.uniform(0, 0.09)), y * 1.25, 0.115 + z * 1.25), 0.012, tuple(light * rng.uniform(0.8, 1.05)), sides=3, r2=0.004)
+        t.rod((side * 0.37, y, 0.115 + z), (side * (0.44 + rng.uniform(0, 0.09)), y * 1.25, 0.115 + z * 1.25), 0.012, tuple(light * rng.uniform(0.8, 1.05)), sides=3, r2=0.004)
     rope = [(0.0, math.cos(a) * 0.084, 0.115 + math.sin(a) * 0.076) for a in (math.tau * i / 10 for i in range(10))]
     t.bar(rope, 0.012, rgb("8A6A3C"), 5, closed=True)
     return t.skin

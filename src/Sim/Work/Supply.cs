@@ -56,7 +56,7 @@ public static class Supply
     public static Urgency UrgencyOf(Role role) => role switch
     {
         Role.Wood => Urgency.Wood,
-        Role.Stone => Urgency.None,
+        Role.Stone or Role.Gather => Urgency.None,
         _ => Urgency.Food,
     };
 

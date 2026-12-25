@@ -332,12 +332,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return Of(Parents().ElementAt(number));
             case "selected":
                 return Of(new(play.Selection.Items[0]));
-            case "tree":
-                return world.All<Tree>().Select(item => Of(item.Entity)).OrderBy(at => at.DistanceTo(middle)).ElementAt(number);
-            case "wild":
-                return Wild(parts, middle);
-            case "newest-site":
-                return Of(world.Ours<Site>()[^1].Entity);
+            case "tree" or "wild" or "newest-site":
+                return OnLand(parts, middle);
             case "waiting":
                 var plan = Waiting.Drafts(world)[0].Building.Middle;
                 return new(plan.X / 1000f, plan.Z / 1000f);

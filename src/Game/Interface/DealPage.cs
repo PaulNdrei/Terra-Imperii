@@ -34,6 +34,10 @@ internal sealed partial class DealPage : MarblePlate
     {
         (_play, _studio) = (play, studio);
         Visible = false;
+
+        // The lines of a new page get their height a moment later. The page takes its place then, and not with the next look:
+        // else its buttons move away below a finger that comes down in between.
+        MinimumSizeChanged += Place;
     }
 
     public DealPage()
@@ -69,6 +73,11 @@ internal sealed partial class DealPage : MarblePlate
             (_seen, _seenAt) = (now, World.Now);
             Look(draft, now.Item4);
         }
+        Place();
+    }
+
+    private void Place()
+    {
         ResetSize();
         var screen = GetViewportRect().Size;
         var top = Mathf.Max(LeastTop, TopBar.End + 6);
@@ -252,10 +261,9 @@ internal sealed partial class DealPage : MarblePlate
         var shown = draft.Limit is null ? obstacle ?? hint : hint;
         var words = Style.Paragraph(shown, (2 * ListWide) - 190, Style.Body, draft.IsEmpty || (obstacle is null && isLikely is null) ? Style.SoftInk : obstacle is null && isLikely == true ? Style.Good : Style.Care);
         var end = Style.Column(4, Style.Paragraph($"{Texts["deal.we-give"]}: {DealWords.List(World, Texts, draft.Gives, Sim.Cities.Ownership.FirstCity)}. {Texts["deal.we-get"]}: {DealWords.List(World, Texts, draft.Gets, city)}.", (2 * ListWide) + Gap, Style.Body));
-        if (DealWords.Cost(World, Texts, draft) is { } cost)
-        {
-            end.AddChild(Style.Paragraph(cost, (2 * ListWide) + Gap, Style.Small, Style.SoftInk));
-        }
+
+        // Without a cost its line stays empty, so the page does not move with the first choice.
+        end.AddChild(Style.Paragraph(DealWords.Cost(World, Texts, draft) ?? " ", (2 * ListWide) + Gap, Style.Small, Style.SoftInk));
         end.AddChild(Style.Row(12, words, send));
         return end;
     }

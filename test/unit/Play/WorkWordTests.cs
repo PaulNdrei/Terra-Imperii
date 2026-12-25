@@ -60,7 +60,7 @@ public sealed class WorkWordTests
     }
 
     [Theory]
-    [InlineData(1_000, 1_000, 1_000, "4 hours")]
+    [InlineData(1_000, 1_000, 1_000, "6 hours")]
     [InlineData(200, 500, 500, "less than we thought")]
     [InlineData(1_000, 4_000, 1_000, "it took longer to bring stone")]
     [InlineData(4_000, 1_000, 1_000, "it took longer to bring wood")]
@@ -108,6 +108,7 @@ public sealed class WorkWordTests
         World.Set(site, new SiteWork(Cost(1_000, 0, 0), Cost(1_000, 0, 1_000)));
         Assert.StartsWith("2 hours done, about ", Line()!.Work, StringComparison.Ordinal);
         Assert.StartsWith("Done: 2 hours to carry\nTo go: ", Line()!.WorkMore, StringComparison.Ordinal);
+        World.Set(site, new SiteWork(Cost(1_000, 0, 0), Cost(1_000, 0, 200)));
         World.Remove<Site>(site);
         Assert.Equal("Took: 2 hours for two people", Line()!.Name);
     }

@@ -99,7 +99,7 @@ public sealed class GoodLineTests
     public void The_cost_of_a_bridge_says_for_which_length_it_is()
     {
         var line = GoodLines.Costs(English, Kind(BuildingType.Footbridge), 1, Amounts.Of((Good.Wood, 2)));
-        Assert.Equal(("Costs: !Wood 0 of 2 | for each 2 m", "Costs 2 logs for each 2 m. The city lacks 2 logs now. The site will wait."), (Read(line), line.Name));
+        Assert.Equal(("Costs: !Wood 0 of 2 | for each 2 m", "Costs 2 logs for each 2 m. The city lacks 2 logs now. The site will wait. Work: from less than an hour for two people"), (Read(line), line.Name));
     }
 
     // The city has 20 stones, so "the city lacks 8" would be false.

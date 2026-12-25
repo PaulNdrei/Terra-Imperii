@@ -29,6 +29,7 @@ public sealed partial class SmartClick
 {
     public const int MostChoices = 6;
     public const string First = "first";
+    public const string AlwaysKey = "always";
     public const string TakeKey = "take";
     public const string PutKey = "put";
     public const string WaitKey = "wait";
@@ -49,11 +50,16 @@ public sealed partial class SmartClick
         }
         List<Choice> choices = [new(First, first)];
         var (people, adults, thing, kind, place, at) = who!;
-        if (people.Length == 0 || kind.IsPerson || kind.Thing is Thing.None or Thing.Stone || people.Any(id => world.Has<Sim.Combat.Duty>(new(id))))
+        if (people.Length == 0 || AreLeaving(people) || kind.IsPerson || kind.Thing is Thing.None or Thing.Stone || people.Any(id => world.Has<Sim.Combat.Duty>(new(id))))
         {
             return choices;
         }
         var entity = new Entity(thing);
+        AssignJob[] jobs = [.. first.Orders.OfType<AssignJob>()];
+        if (jobs.Any(job => !(world.TryGet<Job>(new(job.Person), out var now) && now.Workplace == job.Workplace && now.IsFixed)))
+        {
+            choices.Add(new(AlwaysKey, first with { Orders = [.. jobs.Select(job => job with { IsFixed = true })] }));
+        }
         if (!kind.IsForeign && adults.Count > 0)
         {
             if (kind.Thing == Thing.Building && Storage.IsStore(world, entity) && first.Answer != Answer.Carry)
@@ -125,7 +131,7 @@ public sealed partial class SmartClick
         {
             return Response.No(Refusal.TooYoung);
         }
-        if (Offers(portion.From).FirstOrDefault(item => item.Good == portion.Good).Amount is not (> 0 and var left))
+        if (Offers(portion.From).FirstOrDefault(item => item.Good == portion.Good).Amount <= 0)
         {
             return Response.No(Refusal.NothingThere);
         }
@@ -137,22 +143,32 @@ public sealed partial class SmartClick
         {
             return Response.No(Refusal.NotOurs);
         }
-        var room = Missing(to, adults)[portion.Good];
-        if (room <= 0)
+        int[] able = [.. adults.Where(id => _ways.CanReach(world, Cell.Of(PlaceOf(id)), Door(from)) && _ways.CanReach(world, Door(from), Door(to)))];
+        if (able.Length == 0)
         {
-            return Response.No(!world.Has<Site>(to) && Storage.Limit(world, to, portion.Good) > 0 ? "refusal.NoRoom" : "order.no-need");
+            return Response.No("order.no-way");
         }
+
+        // Who already brings some of it comes first, because the new order replaces that part.
+        var coming = new Coming(world, to);
         List<Order> orders = [];
-        foreach (var id in adults.Where(id => _ways.CanReach(world, Cell.Of(PlaceOf(id)), Door(from)) && _ways.CanReach(world, Door(from), Door(to))))
+        foreach (var id in able.OrderByDescending(id => coming.Of(id)?.Good == portion.Good))
         {
-            var amount = Math.Min(Math.Min(portion.Each, Load(id, portion.Good)), Math.Min(left, room));
+            var own = coming.Take(id);
+            var amount = Math.Min(Math.Min(portion.Each, Load(id, portion.Good)), Math.Min(coming.Left(from, portion.Good), coming.Missing(portion.Good)));
             if (amount > 0)
             {
-                orders.Add(new Send(id, new(ErrandKind.Haul, into, portion.From, portion.Good, amount)));
-                (left, room) = (left - amount, room - amount);
+                own = new(ErrandKind.Haul, into, portion.From, portion.Good, amount);
+                orders.Add(new Send(id, own));
+            }
+            if (own is not null)
+            {
+                coming.Set(id, own);
             }
         }
-        return orders.Count > 0 ? new(Answer.Carry, "order.carry", orders) : Response.No("order.no-way");
+        return orders.Count > 0 ? new(Answer.Carry, "order.carry", orders)
+            : coming.Missing(portion.Good) > 0 ? Response.No(Refusal.NothingThere)
+            : Response.No(!world.Has<Site>(to) && Storage.Limit(world, to, portion.Good) > 0 ? "refusal.NoRoom" : "order.no-need");
     }
 
     private int[] Adults(IReadOnlyList<int> selected) => [.. selected.Where(id => !IsLeaving(id) && Kind.Of(world, id) is { Thing: Thing.Adult, IsForeign: false })];

@@ -28,7 +28,7 @@ public sealed class DamageTests
         new PlaceBuilding(BuildingType.BrickHouse, 4, 5, 1, Civilization.Egypt), new Replace(8, BuildingType.Temple, Civilization.Rome),
         new PlaceCanal(new([new(3, 4), new(3, 5)])),
         new CancelSite(5), new Demolish(int.MaxValue), new Replace(9, BuildingType.Bakery),
-        new AssignJob(1, 2), new LeaveJob(-1),
+        new AssignJob(1, 2), new AssignJob(1, 2, true), new FixJob(3, true), new FixJob(3, false), new LeaveJob(-1),
         new Send(3, new(ErrandKind.Haul, 4, 5, Good.Wood, 6, 7)),
         new Perform(3, Act.StrideTo(new(12_345, -6))), new Perform(3, Act.Drop(Good.Wood, 2)),
         new TakeControl(8), new ReleaseControl(8),
@@ -171,13 +171,13 @@ public sealed class DamageTests
             : new DealPart(Kind<DealKind>(), Load.None, 0, random.Next(3_000), Kind<Piece>())));
         for (var i = 0; i < 3_000; i++)
         {
-            guest.Clock!.Give(random.Next(18) switch
+            guest.Clock!.Give(random.Next(19) switch
             {
                 0 => new PlaceBuilding(Kind<BuildingType>(), Number(), Number(), random.Next(5)),
                 1 => new PlaceFarm(Number(), Number(), random.Next(5), Cells()),
                 2 => new PlaceRoad(Cells()),
                 3 => new Replace(Number(), Kind<BuildingType>()),
-                4 => new AssignJob(random.Next(3_000), random.Next(3_000)),
+                4 => new AssignJob(random.Next(3_000), random.Next(3_000), random.Next(2) == 0),
                 5 => new Send(random.Next(3_000), new(Kind<ErrandKind>(), Number(), Number(), Kind<Good>(), Number(), Number())),
                 6 => new TakeControl(random.Next(3_000)),
                 7 => new AnswerMessenger(random.Next(3_000), Kind<Choice>()),
@@ -190,6 +190,7 @@ public sealed class DamageTests
                 14 => new ProposeDeal(random.Next(4), Parts(), Parts()),
                 15 => new FixShelf(random.Next(3_000), Kind<Good>(), random.Next(100), random.Next(1_100), random.Next(2) == 0),
                 16 => new FreeShelf(random.Next(3_000), Kind<Good>(), random.Next(2) == 0),
+                17 => new FixJob(random.Next(3_000), random.Next(2) == 0),
                 _ => new Perform(random.Next(3_000), new(Kind<Deed>(), Number(), Kind<Good>(), Number(), random.Next(2) == 0 ? null : new Position(Number(), Number()))),
             });
             if (i % 20 == 0)

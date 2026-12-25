@@ -1,9 +1,11 @@
 using Terra.Play.Civilizations;
 using Terra.Play.Words;
+using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Lives;
+using Terra.Sim.Work;
 
 namespace Terra.Play.Stories;
 
@@ -44,6 +46,7 @@ public static class StoryWords
             LifeEvent.Worked => Work(world, texts, thing, line),
             LifeEvent.Married => texts["story.Married", Of(line.Who)],
             LifeEvent.HadChild or LifeEvent.LostPartner => texts[$"story.{line.Event}.{line.Who?.Sex}", Of(line.Who)],
+            LifeEvent.Called when line.Place is { } place => texts[$"story.called.{Supply.UrgencyOf(BuildingKinds.RoleOf(place))}", texts.In(Culture.OfThing(world, new(thing)))[$"to.{place}"]],
             _ => texts[$"story.{line.Event}.{line.Who?.Sex}.{own}", Of(line.Who)],
         };
     }

@@ -16,7 +16,7 @@ public sealed partial class Handwork
     private string WhereIs(BuildingType home)
     {
         var place = world.Ours<Building>()
-            .Where(item => (item.Component.Type == home || Storage.IsStore(world, item.Entity)) && Storage.IsReady(world, item.Entity)
+            .Where(item => (item.Component.Role == BuildingKinds.RoleOf(home) || Storage.IsStore(world, item.Entity)) && Storage.IsReady(world, item.Entity)
                 && world.TryGet<Stock>(item.Entity, out var stock) && stock.Held[Good.Tool] > 0)
             .Select(item => (item.Component.Type, Far: Apart(item.Component.Entrance.Center)))
             .OrderBy(item => item.Far).Take(1).ToArray();

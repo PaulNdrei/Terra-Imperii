@@ -20,10 +20,10 @@ public static class Waiting
         .. orders.Select(order => order switch
         {
             PlaceBuilding place => new Draft(Culture.Plan(world, new(place.Type, place.Builders), place.Column, place.Row, place.Turn), new([]), Refusal.None, []),
-            PlaceFarm farm => new Draft(Culture.Plan(world, BuildingType.Farm, farm.Column, farm.Row, farm.Turn), farm.Field, Refusal.None, []),
+            PlaceFarm farm => new Draft(Culture.Plan(world, farm.Type, farm.Column, farm.Row, farm.Turn), farm.Field, Refusal.None, []),
             PlaceBridge bridge => new Draft(Crossings.Plan(world, bridge.Type, bridge.From, bridge.Turn), new([]), Refusal.None, []),
-            PlaceRoad road => new Draft(Culture.Plan(world, BuildingType.Road, road.Cells[0].C, road.Cells[0].R, 0), road.Cells, Refusal.None, []),
-            PlaceCanal canal => new Draft(Culture.Plan(world, BuildingType.Canal, canal.Cells[0].C, canal.Cells[0].R, 0), canal.Cells, Refusal.None, []),
+            PlaceRoad road => new Draft(Culture.First(world, Role.Road, road.Cells[0].C, road.Cells[0].R, 0), road.Cells, Refusal.None, []),
+            PlaceCanal canal => new Draft(Culture.First(world, Role.Canal, canal.Cells[0].C, canal.Cells[0].R, 0), canal.Cells, Refusal.None, []),
             _ => null,
         }).OfType<Draft>(),
     ];

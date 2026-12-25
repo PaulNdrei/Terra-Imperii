@@ -40,7 +40,7 @@ public sealed class Hints
 
     public void Gave(World world, Order order)
     {
-        _done[1] |= order is PlaceBuilding { Type: BuildingType.WoodCamp };
+        _done[1] |= order is PlaceBuilding place && BuildingKinds.RoleOf(place.Type) == Role.Wood;
         _done[2] |= order is AssignJob or Send && (_done[1] || HasCamp(world));
     }
 

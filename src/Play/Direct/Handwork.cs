@@ -4,13 +4,14 @@ using Terra.Play.Words;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Forests;
 using Terra.Sim.Goods;
-using Terra.Sim.Knowledge;
 using Terra.Sim.Homes;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
@@ -200,7 +201,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         }
         else if (world.TryGet<Tree>(thing, out _))
         {
-            Offer(Act.Work(Deed.Chop, thing), WithTool("hand.Chop", BuildingType.WoodCamp));
+            Offer(Act.Work(Deed.Chop, thing), WithTool("hand.Chop", Culture.PeopleOf(world).First(Role.Wood)));
         }
         else if (world.TryGet<Pile>(thing, out var pile))
         {
@@ -210,7 +211,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         {
             var isRipe = plot.Stage(world) == PlotStage.Ripe;
             var deed = isRipe ? Deed.Harvest : Deed.Sow;
-            Offer(Act.Work(deed, thing), WithTool($"hand.{deed}", BuildingType.Farm), isRipe || plot.IsBare ? null : texts["hand.grows"]);
+            Offer(Act.Work(deed, thing), WithTool($"hand.{deed}", Culture.PeopleOf(world).First(Role.Farm)), isRipe || plot.IsBare ? null : texts["hand.grows"]);
         }
         else if (world.TryGet<Building>(thing, out var building))
         {
@@ -354,7 +355,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
     private string WithTool(string key, BuildingType home)
     {
         var hands = Hands;
-        var isRight = hands.HasTool && (hands.ToolHome == 0 || PersonWords.ToolOf(world, person) == home);
+        var isRight = hands.HasTool && (hands.ToolHome == 0 || (PersonWords.ToolOf(world, person) is { } mine && BuildingKinds.RoleOf(mine) == BuildingKinds.RoleOf(home)));
         if (isRight)
         {
             return texts[key];

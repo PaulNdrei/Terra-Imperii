@@ -18,7 +18,7 @@ internal sealed partial class DirectControl
     {
         var feet = new Vector2(_feet.X, _feet.Z);
         Vector2 To(BuildingView view) => new Vector2(view.Position.X, view.Position.Z) - feet;
-        var (id, well) = play.City.Views.Where(item => item.Value is { IsReady: true, Building.Type: BuildingType.Well })
+        var (id, well) = play.City.Views.Where(item => item.Value is { IsReady: true, Building.Role: Role.Water })
             .OrderBy(item => To(item.Value).LengthSquared()).FirstOrDefault(item => To(item.Value).Length() < NearWell);
         var isUp = well?.Building.Covers(new(Mathf.FloorToInt(feet.X / 2), Mathf.FloorToInt(feet.Y / 2))) == true;
         if (isUp && !_isAtWell)

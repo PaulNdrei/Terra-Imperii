@@ -83,6 +83,7 @@ internal sealed partial class Robot
         "letters" => Letters.Choice.ToString() == key,
         "loud" => SoundSwitch.Loudness.Music == number,
         "quality" => Picture.Choice.Shown.ToString() == key,
+        "screen" => Picture.Choice.IsFullScreen == (key == "full"),
         "limit" => Engine.MaxFps == number,
         "trip" => Of<TripRun>().Any() == (number > 0),
         "trip-end" => Of<TripRun>().Any(trip => trip.IsEnding),

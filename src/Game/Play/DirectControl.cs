@@ -255,6 +255,10 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
 
     private bool Press(InputEventKey key)
     {
+        if (Keyboard.IsScreen(key))
+        {
+            return false;
+        }
         if (key.Keycode == Key.Escape)
         {
             Leave();

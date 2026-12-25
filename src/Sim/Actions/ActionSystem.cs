@@ -275,9 +275,9 @@ public sealed class ActionSystem(Ways ways) : ISystem
         }
         var led = Carriers.Led(world, person);
         var roads = Carriers.WaysOf(world, ways, person);
-        var goal = roads.EndOf(world, act.Target == 0 ? Cell.Of(act.Place!) : Reach.Goal(world, target));
         var here = Cell.Of(from);
         var cost = Math.Max(CostMap.Flat / 2, SwimRules.CostAt(world, roads, person, here));
+        var goal = act.Target == 0 ? Cell.Of(act.Place!) : Reach.Goal(world, target);
         if (led == null && roads.OutOfSlant(from) is { } outside)
         {
             Step(world, person, outside, cost);
@@ -288,7 +288,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
             Swim(world, person, here, swim, cost);
             return true;
         }
-        if (!roads.CanReach(world, here, goal))
+        if (!roads.CanReach(world, here, goal) && (goal = roads.EndOf(goal)) is var end && !roads.CanReach(world, here, end))
         {
             return false;
         }
@@ -349,11 +349,11 @@ public sealed class ActionSystem(Ways ways) : ISystem
             world.Set(person, side);
             return false;
         }
-        if (!roads.HasSlants)
+        var from = world.Get<Position>(person);
+        if (!roads.HasWalls(from))
         {
             return Step(world, person, to, cost);
         }
-        var from = world.Get<Position>(person);
         var isThere = Step(world, person, roads.KeepOff(world, to, Shoulder), cost);
         KeepOff(world, roads, person, from, cost);
         return isThere;

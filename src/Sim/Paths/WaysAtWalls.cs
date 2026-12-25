@@ -11,10 +11,10 @@ public sealed partial class Ways
     internal bool HasDoors => travel == Travel.Feet;
 
     /// <summary>
-    /// A building stands aslant, so a wall can be anywhere in a cell. It comes from the last map, so ask it after a question
-    /// about the way.
+    /// A slanted wall can be near to this place. Each walker asks this in each tick, so it comes from the last map: ask it
+    /// after a question about the way.
     /// </summary>
-    internal bool HasSlants => _map.HasSlants;
+    internal bool HasWalls(Position at) => _map.HasSlants && !_map.Walls(_map.Index(Cell.Of(at))).IsEmpty;
 
     /// <summary>The slanted buildings whose wall can be near to a place in this cell.</summary>
     internal ReadOnlySpan<Building> Walls(World world, Cell cell)
@@ -51,12 +51,10 @@ public sealed partial class Ways
 
     /// <summary>
     /// The end of a walk to this cell. Nobody walks into a cell that a slanted wall cuts, so the walk ends beside it.
+    /// It asks the last map, as <see cref="HasWalls"/> does.
     /// </summary>
-    internal Cell EndOf(World world, Cell goal)
-    {
-        Refresh(world);
-        return _map.IsSoft(_map.Index(goal)) ? _map.At(_map.NearestOpen(_map.Index(goal))) : goal;
-    }
+    internal Cell EndOf(Cell goal) =>
+        _map.HasSlants && _map.IsSoft(_map.Index(goal)) ? _map.At(_map.NearestOpen(_map.Index(goal))) : goal;
 
     /// <summary>A body can stand in this cell, when it does not touch the wall.</summary>
     internal bool HasGround(World world, Cell cell)
@@ -78,11 +76,11 @@ public sealed partial class Ways
     /// <summary>
     /// The next place of a person in a slanted building or on the closed ground at its walls, or null everywhere else. A wall can cut a cell, so
     /// the cell does not say if the person is inside. From inside, the way goes through the door. From outside, it goes to
-    /// the next open cell. It asks the last map, as <see cref="HasSlants"/> does.
+    /// the next open cell. It asks the last map, as <see cref="HasWalls"/> does.
     /// </summary>
     internal Position? OutOfSlant(Position at)
     {
-        if (!HasSlants)
+        if (!_map.HasSlants)
         {
             return null;
         }

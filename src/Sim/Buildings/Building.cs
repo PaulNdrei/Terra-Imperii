@@ -63,25 +63,16 @@ public sealed record Building(BuildingType Type, int Column, int Row, int Turn)
     /// The building closes this cell. Aslant, it also closes the cells that its walls only cut, so not the whole cell is
     /// inside: for the place of a person, ask <see cref="Holds"/>.
     /// </summary>
-    public bool Covers(Cell cell) => Slant != null ? TurnedGround.Of(this).Covers(cell)
+    public bool Covers(Cell cell) => Slant != null ? IsNear(cell) && TurnedGround.Of(this).Covers(cell)
         : cell.C >= Column && cell.R >= Row && cell.C < Column + Columns && cell.R < Row + Rows;
 
-    /// <summary>The place is between its walls.</summary>
-    public bool Holds(Position at) => Slant != null ? TurnedGround.Of(this).Walls.Holds(at) : Covers(Cell.Of(at));
+    // No building is larger. Many rules ask each building about each person, and almost all of them are far away.
+    internal const int Farthest = 24;
 
-    /// <summary>
-    /// The straight step between a slanted entrance and its door goes through this cell. At a right angle, no cell is
-    /// between them.
-    /// </summary>
-    internal bool IsSill(Cell cell)
-    {
-        if (Slant == null)
-        {
-            return false;
-        }
-        var (a, b) = (Door, Entrance);
-        return cell.C >= Math.Min(a.C, b.C) && cell.C <= Math.Max(a.C, b.C) && cell.R >= Math.Min(a.R, b.R) && cell.R <= Math.Max(a.R, b.R);
-    }
+    private bool IsNear(Cell cell) => cell.C - Column is > -Farthest and < Farthest && cell.R - Row is > -Farthest and < Farthest;
+
+    /// <summary>The place is between its walls.</summary>
+    public bool Holds(Position at) => Slant != null ? IsNear(Cell.Of(at)) && TurnedGround.Of(this).Walls.Holds(at) : Covers(Cell.Of(at));
 
     /// <summary>The place of the door along the front, in millimetres from its middle.</summary>
     public int DoorAside => Doors.AsideOf(Type, Builders);

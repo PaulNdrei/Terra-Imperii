@@ -16,6 +16,9 @@ internal sealed class TurnedGround
     /// </summary>
     internal const int Edge = 700;
 
+    /// <summary>A place in a cell can only touch a wall that is nearer than this to the middle of the cell.</summary>
+    private const int Touch = 1_800;
+
     private static readonly ConditionalWeakTable<Building, TurnedGround> Known = [];
 
     private readonly bool[] _closed;
@@ -49,6 +52,10 @@ internal sealed class TurnedGround
             _closed[((cell.R - north) * Bounds.Columns) + cell.C - west] = true;
         }
         (Door, Entrance) = FindDoor(building.DoorAside);
+        Grounds = [.. Cells.Select(cell => (cell, IsSill(cell), Walls.Holds(cell.Center)))];
+        var around = (Bounds.Columns + 2) * (Bounds.Rows + 2);
+        Rim = [.. Enumerable.Range(0, around).Select(i => new Cell(west - 1 + (i % (Bounds.Columns + 2)), north - 1 + (i / (Bounds.Columns + 2)))).Where(cell => Walls.Far(cell.Center) < Touch)];
+        Alone = [building];
     }
 
     public WallBox Walls { get; }
@@ -64,6 +71,23 @@ internal sealed class TurnedGround
     public Cell Door { get; }
 
     public Cell Entrance { get; }
+
+    // The map of the ways needs these for each building after each change, so they are ready.
+
+    /// <summary>
+    /// The closed cells. A sill is on the straight step between the entrance and the door, and a cell inside has its middle
+    /// between the walls.
+    /// </summary>
+    public (Cell Cell, bool IsSill, bool IsInside)[] Grounds { get; }
+
+    /// <summary>The cells in which a body can touch a wall.</summary>
+    public Cell[] Rim { get; }
+
+    /// <summary>A list with only this building, for the many cells that are near no other slanted wall.</summary>
+    public Building[] Alone { get; }
+
+    private bool IsSill(Cell cell) => cell.C >= Math.Min(Door.C, Entrance.C) && cell.C <= Math.Max(Door.C, Entrance.C)
+        && cell.R >= Math.Min(Door.R, Entrance.R) && cell.R <= Math.Max(Door.R, Entrance.R);
 
     public static TurnedGround Of(Building building) => Known.GetValue(building, building => new(building));
 

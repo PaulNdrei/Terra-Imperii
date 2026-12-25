@@ -10,9 +10,6 @@ namespace Terra.Sim.Paths;
 /// </summary>
 internal sealed partial class CostMap
 {
-    /// <summary>A place in a cell can only touch a wall that is nearer than this to the middle of the cell.</summary>
-    private const int Touch = 1_800;
-
     private readonly List<Building> _slanted = [];
 
     // The slanted buildings whose wall can be near to a body in this cell.
@@ -82,8 +79,9 @@ internal sealed partial class CostMap
         }
         foreach (var building in _slanted)
         {
-            var (door, entrance) = (Index(building.Door), Index(building.Entrance));
-            foreach (var cell in building.Cells())
+            var ground = TurnedGround.Of(building);
+            var (door, entrance) = (Index(ground.Door), Index(ground.Entrance));
+            foreach (var (cell, isSill, isInside) in ground.Grounds)
             {
                 var index = Index(cell);
                 if (_exits.ContainsKey(index))
@@ -99,32 +97,20 @@ internal sealed partial class CostMap
                 {
                     continue;
                 }
-                if (building.IsSill(cell))
+                if (isSill)
                 {
                     (_exits[index], _sills[index]) = (entrance, door);
                 }
-                else if (building.Holds(cell.Center))
+                else if (isInside)
                 {
                     _exits[index] = door;
                 }
             }
-            KeepWalls(building);
-        }
-    }
-
-    private void KeepWalls(Building building)
-    {
-        var box = building.Bounds;
-        for (var r = box.Row - 1; r <= box.Row + box.Rows; r++)
-        {
-            for (var c = box.Column - 1; c <= box.Column + box.Columns; c++)
+            foreach (var cell in ground.Rim)
             {
-                var cell = new Cell(c, r);
-                if (building.Walls.Far(cell.Center) < Touch)
-                {
-                    _marks[Index(cell)] |= Walled;
-                    _walls[Index(cell)] = _walls.TryGetValue(Index(cell), out var known) ? [.. known, building] : [building];
-                }
+                var index = Index(cell);
+                _walls[index] = (_marks[index] & Walled) != 0 ? [.. _walls[index], building] : ground.Alone;
+                _marks[index] |= Walled;
             }
         }
     }

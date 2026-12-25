@@ -2,6 +2,7 @@
 // and the size of a save after them.
 // Compare only runs on the same machine.
 // `bun run measure-rules --seeds=20 [--years=4] [--all] [--wood=0]` plays 20 cities instead, and prints how their people lived. With `--wood=0` the player wants less wood from the start, and with 2 more.
+// `bun run measure-rules --costs=20 [--years=3] [--all]` compares the promised work of each site with the true work.
 using System.Globalization;
 using Terra.Measure;
 using Terra.Play.Sight;
@@ -21,6 +22,11 @@ var runs = Option("runs", 1);
 if (Option("seeds", 0) is var seeds and > 0)
 {
     Lives.Print(seeds, Option("years", 4), args.Contains("--all"), (Terra.Sim.Work.Effort)Option("wood", (int)Terra.Sim.Work.Effort.Normal));
+    return;
+}
+if (Option("costs", 0) is var games and > 0)
+{
+    Costs.Print(games, Option("years", 3), args.Contains("--all"));
     return;
 }
 int[] sizes = [.. args.Where(word => !word.StartsWith("--", StringComparison.Ordinal)).Select(word => int.Parse(word, CultureInfo.InvariantCulture))];

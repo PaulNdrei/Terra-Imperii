@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Shell;
 using Terra.Game.World;
 
 namespace Terra.Game.Lamps;
@@ -68,7 +69,7 @@ public sealed partial class LampLight(DayLight day, float mapSize) : Node3D
         if (_changed && _painting is null)
         {
             var lamps = _lamps.Where(OnGround).ToArray();
-            _painting = Task.Run(() => _map.Paint(lamps));
+            _painting = Closing.Work(() => _map.Paint(lamps));
             _changed = false;
         }
     }

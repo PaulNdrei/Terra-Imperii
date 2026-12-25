@@ -359,7 +359,7 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - The same curtain comes for each change of the city: a saved game, the start menu, another language, the speed test and a game with friends. When the program starts, it is already closed. [A]
 - The time of the city begins when the curtain opens. A shared city does not wait, because the other players would wait too. [A]
 - The curtain never waits for the player to read. [A]
-- The last city lives behind the start menu, and "Continue" enters it with no break. [P] Behind the menu, nobody gets hungry, no goods change and no time passes. Only the game moves this camera. [A] (#334, #302)
+- The last city lives behind the start menu, and "Continue" enters it with no break. [P] Behind the menu, nobody gets hungry, no goods change and no time passes. People still walk and work there in the picture. Only the game moves this camera. After "Continue", it flies to the place that the player left, and the player can take it at once. [A] (#334, #302)
 - "Surprise me" can choose a civilization. It appears when there are two or more. [A]
 - Friends who play together begin a new city on the same page. [A]
 

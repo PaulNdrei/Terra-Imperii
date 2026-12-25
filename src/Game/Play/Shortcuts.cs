@@ -86,7 +86,7 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
             }
             return UseSelection(held, isBack) || UseAlways(held);
         }
-        foreach (var command in Commands.Shared(play.World, play.Selection.Active(play.World)))
+        foreach (var command in play.Offered)
         {
             var action = KeyActions.Of(command);
             if (Keyboard.Choice[action] == name)

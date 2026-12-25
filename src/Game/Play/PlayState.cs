@@ -352,7 +352,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     public void Do(Command command)
     {
         var selected = Selection.Active(world);
-        if (!Commands.Shared(world, selected).Contains(command))
+        if (!Offered.Contains(command))
         {
             return;
         }
@@ -366,7 +366,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
                 SetMode(Mode.Replacing);
                 break;
             case Command.Center:
-                GoTo(selected);
+                Center(selected);
                 break;
             case Command.ShowWorkers:
                 Selection.Set([.. selected.SelectMany(id => HireSystem.Workers(world, new(id))).Select(worker => worker.Id)]);

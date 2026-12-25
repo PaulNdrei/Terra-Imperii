@@ -52,14 +52,18 @@ public static class PersonWords
             : texts["job.free"];
     }
 
-    public static string Hands(World world, Texts texts, int person)
+    /// <param name="world">The world.</param>
+    /// <param name="texts">The words.</param>
+    /// <param name="person">The person.</param>
+    /// <param name="isTool">Only the tool or the shield.</param>
+    public static string Hands(World world, Texts texts, int person, bool isTool = false)
     {
-        if (Carriers.Led(world, new(person)) != null)
+        if (!isTool && Carriers.Led(world, new(person)) != null)
         {
             return texts["hands.cart"];
         }
         var hands = world.Get<Hands>(new(person));
-        var load = hands.Load == Good.None ? "" : texts[$"units.{hands.Load}", hands.Amount];
+        var load = isTool || hands.Load == Good.None ? "" : texts[$"units.{hands.Load}", hands.Amount];
         var tool = hands.HasShield ? texts["units.Shield", 1]
             : hands.HasTool ? texts[$"tool.{ToolOf(world, person)?.ToString() ?? "any"}"] : "";
         return (load, tool) switch

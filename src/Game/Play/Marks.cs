@@ -51,6 +51,7 @@ internal sealed partial class Marks : Node3D
             MaterialOverride = _ring,
             CustomAabb = new Aabb(new(-500, -200, -500), new(2500, 900, 2500)),
         });
+        AddChild(new GoalLine(play, land, people));
         play.Answered += Close;
     }
 

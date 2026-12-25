@@ -1,0 +1,35 @@
+using Terra.Play.Cities;
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Living;
+using Terra.Sim.Pastimes;
+using Terra.Sim.Work;
+
+namespace Terra.Game.Play;
+
+/// <summary>People whom a script finds by what they do, for the panel of a person, such as `catch site-carrier 60`.</summary>
+internal sealed partial class Robot
+{
+    /// <summary>The rule for this word, or null when it is no such word.</summary>
+    private Func<Entity, bool>? Who(string what)
+    {
+        var world = play.World;
+        bool Does(Entity person, Func<Errand, bool> isWanted) => world.TryGet<Errand>(person, out var errand) && isWanted(errand);
+        bool IsAdult(Entity person) => Body.IsAdult(world.Get<Citizen>(person), world.Now);
+        return what switch
+        {
+            "worker" => person => world.Has<Job>(person) && Does(person, errand => errand.Kind is ErrandKind.Craft or ErrandKind.Chop),
+            "site-carrier" => person => Does(person, errand => errand is { Kind: ErrandKind.Haul, From: 0 } && world.Has<Site>(new(errand.To))),
+            "home-carrier" => person => Does(person, errand => errand is { Kind: ErrandKind.Haul, From: 0 } && world.Has<Sim.Homes.Household>(new(errand.To))),
+            "freezing" => person => world.TryGet<Needs>(person, out var needs) && needs.Warmth < Needs.Low && !Clock.IsNight(world.Now),
+            "idle" => person => IsAdult(person) && !world.Has<Job>(person) && !world.Has<Errand>(person) && world.Has<Doing>(person),
+            "guest" => person => world.TryGet<Visit>(person, out var visit) && visit.At != 0,
+            "small-boy-or-girl" => person => !IsAdult(person),
+            _ => null,
+        };
+    }
+
+    private IEnumerable<Entity> Those(Func<Entity, bool> isWanted) => play.World.Ours<Citizen>().Select(item => item.Entity).Where(isWanted);
+}

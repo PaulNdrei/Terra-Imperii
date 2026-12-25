@@ -71,7 +71,8 @@ internal static class JourneySteps
     // A way of more than half a kilometre can take longer than a day.
     private static long MostTicks(World world, Entity person, Journey journey)
     {
-        var (home, host) = (Ownership.Middle(world, Ownership.Of(world, person)), Ownership.Middle(world, journey.Host));
+        var city = Ownership.Of(world, person);
+        var (home, host) = (Ownership.Middle(world, city), Outlook.Middle(world, city, journey.Host));
         long across = home.X - host.X;
         long down = home.Z - host.Z;
         return Math.Max(LongestStage, WholeMath.Root((across * across) + (down * down)) / Land.CellSize * TicksForEachCell);

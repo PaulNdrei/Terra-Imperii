@@ -154,7 +154,7 @@ internal sealed class TaskBoard
         }
         foreach (var offer in _offers.Where(offer => offer.IsNeed && offer.Good == good))
         {
-            See(offer.To, NeedFirst + (_world.Has<FirstSite>(offer.To) ? FirstOfAll : 0));
+            See(offer.To, NeedFirst + (_world.Has<FirstSite>(offer.To) ? FirstOfAll : _hasFirst ? Hurry(offer) : 0));
         }
         return best;
     }

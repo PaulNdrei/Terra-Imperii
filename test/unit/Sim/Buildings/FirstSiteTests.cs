@@ -6,6 +6,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
+using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
 using Xunit;
 

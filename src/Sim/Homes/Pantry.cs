@@ -5,6 +5,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Transport;
+using Terra.Sim.Work;
 
 namespace Terra.Sim.Homes;
 
@@ -101,13 +102,13 @@ public static class Pantry
     /// The logs that the homes take from the stores soon, before a new site gets them. They begin with the autumn, so the end
     /// of the summer counts too. Some homes wait, so it is not all that they miss.
     /// </summary>
-    internal static int WinterWishes(World world, int city)
+    internal static int WinterWishes(World world, int city, Ledger ledger)
     {
         if (Clock.SeasonOf(world.Now + (Calendar.TicksPerDay / 3)) < Season.Autumn && Clock.SeasonOf(world.Now) < Season.Autumn)
         {
             return 0;
         }
-        var missing = Ownership.All<Household>(world, city).Sum(item => Math.Max(0, WinterLogs - world.Get<Stock>(item.Entity).Held[Good.Wood]));
+        var missing = Ownership.All<Household>(world, city).Sum(item => Math.Max(0, WinterLogs - world.Get<Stock>(item.Entity).Held[Good.Wood] - ledger.Coming(item.Entity, Good.Wood)));
         return missing * 3 / 5;
     }
 

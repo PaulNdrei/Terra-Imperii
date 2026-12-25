@@ -1,26 +1,18 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
-using Terra.Sim.Paths;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Costs;
 
 /// <summary>Counts the work of all people for each site, from the first step for it to the last one.</summary>
-public sealed class SiteWorkSystem(Ways ways) : ISystem
+public sealed class SiteWorkSystem : ISystem
 {
     /// <summary>It looks once in this time. Nobody sees the difference in a cost of some hundred ticks.</summary>
     private const int Beat = 10;
 
     public void Tick(World world)
     {
-        foreach (var (site, _) in world.All<Site>())
-        {
-            if (!world.Has<SiteWork>(site))
-            {
-                world.Set(site, new SiteWork(CostEstimate.Nothing, CostEstimates.Left(world, ways, site)));
-            }
-        }
         if (world.Now % Beat != 0 || world.All<Site>().Count == 0)
         {
             return;

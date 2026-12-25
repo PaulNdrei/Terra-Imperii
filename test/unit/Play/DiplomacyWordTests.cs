@@ -110,15 +110,34 @@ public sealed class DiplomacyWordTests
         var deal = Assert.Single(RelationWords.Deals(town.World, English, city));
         Assert.Equal((agreement.Id, "Each carrier brings 3 loaves and takes 1 log", "4 exchanges done"), (deal.Id, deal.Text, deal.State));
         Assert.True(deal.CanEnd);
+        Assert.Equal([("Each carrier brings", "3"), ("Each carrier takes", "1")], deal.Goods.Select(line => (line.Title, line.Signs[0].Number)));
         town.World.Set(agreement, new Agreement(city, 0, Load.None, new(Good.Wood, 2), 1, true, 90 * Day, 0, 0, 3, 0));
         var debt = Assert.Single(RelationWords.Deals(town.World, English, city));
-        Assert.Equal(("You owe them 6 logs. They come for it", "3 trips to go", false), (debt.Text, debt.State, debt.CanEnd));
+        Assert.Equal(("You owe them 6 logs", "They come for it. 3 trips to go", false), (debt.Text, debt.State, debt.CanEnd));
+        Assert.Equal([("You owe", "6")], debt.Goods.Select(line => (line.Title, line.Signs[0].Number)));
         var gifts = RelationWords.Gifts(town.World, English, city);
         Assert.Equal([Good.Bread, Good.Grain, Good.Wood], gifts.Select(gift => gift.Load.Good));
         Assert.All(gifts, gift => Assert.True(gift.Trust > 0));
         town.Order(new SendGift(city, gifts[0].Load.Good, gifts[0].Load.Amount));
         town.Until(() => town.Feels(city).Trust > 0, Day);
         Assert.Equal(gifts[0].Trust, town.Feels(city).Trust);
+    }
+
+    // The goods stand below the words as signs, so the words do not repeat them.
+    [Fact]
+    public void A_messenger_with_a_trade_shows_what_goes_and_what_comes()
+    {
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        town.Meet(city);
+        var offer = town.World.Create();
+        town.World.Set(offer, new Agreement(city, 0, new(Good.Bread, 3), new(Good.Wood, 1), 2, false, 0, 0, 0));
+        var person = town.World.Create();
+        town.World.Set(person, new Owner(city));
+        town.World.Set(person, new Journey(0, Purpose.OfferTrade, offer.Id, Stage.Wait, town.World.Now, Load.None, Load.None, Tone: Trait.Proud));
+        Assert.Equal("Veii offers a fair trade, every day until one of us ends it", MessengerWords.Says(town.World, English, person.Id));
+        Assert.Equal([(Good.Bread, "3"), (Good.Wood, "1")], MessengerWords.Goods(town.World, English, person.Id).Select(line => (line.Signs[0].Good, line.Signs[0].Number)));
+        town.World.Set(person, new Journey(0, Purpose.Greet, 0, Stage.Wait, town.World.Now, Load.None, new(Good.Wood, 1), Tone: Trait.Open));
+        Assert.Empty(MessengerWords.Goods(town.World, English, person.Id));
     }
 
     [Fact]
@@ -137,6 +156,8 @@ public sealed class DiplomacyWordTests
         var pay = MessengerWords.Answers(town.World, English, person).Single(answer => answer.Choice == Choice.Pay);
         Assert.Contains("8 logs", pay.Title, StringComparison.Ordinal);
         Assert.NotNull(pay.Obstacle);
+        Assert.Equal(("Pay", "7 of 8", true), (pay.Price!.Title, pay.Price.Signs[0].Number, pay.Price.Signs[0].IsMissing));
+        Assert.Null(MessengerWords.Answers(town.World, English, person).Single(answer => answer.Choice == Choice.Refuse).Price);
     }
 
     [Theory]

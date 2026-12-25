@@ -274,7 +274,7 @@ internal sealed partial class BridgeView : Node3D
         }
         if (crew.HasWorkers)
         {
-            crew.Pass(_owed * crew.SecondsLeft(), seconds);
+            crew.Follow(_owed, seconds);
             (_owed, _tried) = (0, 0);
         }
         else
@@ -282,8 +282,9 @@ internal sealed partial class BridgeView : Node3D
             crew.Pass(0, seconds);
 
             // The player builds alone and has no way on the unfinished floor, so each thing comes when its work is done.
-            // The look ahead is slow, so it only happens after some more work.
-            if (_owed > _tried + 0.02f || (_owed >= 1 && _tried < 1))
+            // The look ahead is slow, so it only happens after some more work. The last builders first put their pieces down,
+            // because their bodies would jump.
+            if (crew.People.Count == 0 && (_owed > _tried + 0.02f || (_owed >= 1 && _tried < 1)))
             {
                 _owed = crew.Skip(_owed) ? 0 : _owed;
                 _tried = _owed;

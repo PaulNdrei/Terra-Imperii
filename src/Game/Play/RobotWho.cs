@@ -13,6 +13,9 @@ namespace Terra.Game.Play;
 /// <summary>People whom a script finds by what they do, for the panel of a person, such as `catch site-carrier 60`.</summary>
 internal sealed partial class Robot
 {
+    // Below this, a person looks for a fire.
+    private const int VeryCold = 300;
+
     /// <summary>The rule for this word, or null when it is no such word.</summary>
     private Func<Entity, bool>? Who(string what)
     {
@@ -24,7 +27,7 @@ internal sealed partial class Robot
             "worker" => person => world.Has<Job>(person) && Does(person, errand => errand.Kind is ErrandKind.Craft or ErrandKind.Chop),
             "site-carrier" => person => Does(person, errand => errand is { Kind: ErrandKind.Haul, From: 0 } && world.Has<Site>(new(errand.To))),
             "home-carrier" => person => Does(person, errand => errand is { Kind: ErrandKind.Haul, From: 0 } && world.Has<Sim.Homes.Household>(new(errand.To))),
-            "freezing" => person => world.TryGet<Needs>(person, out var needs) && needs.Warmth < Needs.Low && !Clock.IsNight(world.Now) && !world.Has<Sim.Families.Leaving>(person),
+            "freezing" => person => world.TryGet<Needs>(person, out var needs) && needs.Warmth < VeryCold && !Clock.IsNight(world.Now) && !world.Has<Sim.Families.Leaving>(person),
             "idle" => person => IsAdult(person) && !world.Has<Job>(person) && !world.Has<Errand>(person) && world.Has<Doing>(person),
             "waiting-builder" => person => IsAdult(person) && PersonWhy.Of(world, play.Texts, person.Id).StartsWith(play.Texts["why.wait.site", ""], StringComparison.Ordinal),
             "guest" => person => world.TryGet<Visit>(person, out var visit) && visit.At != 0,

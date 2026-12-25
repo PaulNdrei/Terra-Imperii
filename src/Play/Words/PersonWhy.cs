@@ -25,6 +25,9 @@ namespace Terra.Play.Words;
 /// </summary>
 public static class PersonWhy
 {
+    // In hundredths, as the pantry counts.
+    private const int Day = 100;
+
     /// <summary>The reason as a short sentence, such as "The building site still needs 4 stones".</summary>
     public static string Of(World world, Texts texts, int person)
     {
@@ -103,7 +106,13 @@ public static class PersonWhy
         {
             return Clock.IsWinter(world.Now) ? texts["why.fire"] : texts["why.winter-wood", Storage.Held(world, home, good), Pantry.WinterLogs];
         }
-        return HomeWords.FoodDays(world, home.Id) is var days and > 0 ? texts["why.pantry", CityWords.Days(texts, days)] : texts["why.pantry-empty"];
+        // A home with more than a day of food is no hurry, so its number would explain nothing.
+        return HomeWords.FoodDays(world, home.Id) switch
+        {
+            0 => texts["why.pantry-empty"],
+            < Day and var days => texts["why.pantry", CityWords.Days(texts, days)],
+            _ => texts["why.meals"],
+        };
     }
 
     // The homes come first, then the sites, and then the reserve. The work follows the same order.

@@ -94,7 +94,7 @@ test("each kind of person has each of its own animations", () => {
       `${kind} ${walk}`,
       `Brisk${kind} ${walk}`,
     ]),
-    ...["Idle", "IdleFold", "Talk", "Sit", "IdleTool", "HoldArms", "HoldShoulder", "HoldPoles", "Run"].map(
+    ...["Idle", "IdleFold", "Talk", "Sit", "IdleTool", "HoldArms", "HoldShoulder", "HoldPoles", "Run", "Swim"].map(
       (kind) => `${kind} ${rest}`,
     ),
   ]);

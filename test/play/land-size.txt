@@ -28,3 +28,5 @@ click menu.begin
 reload
 expect menu:0
 expect scale:Large
+# A game that closes in the first moment of a city can crash.
+wait 5

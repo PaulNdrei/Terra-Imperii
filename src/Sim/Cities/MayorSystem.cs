@@ -31,6 +31,9 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
     private const int FieldCells = 80;
     private const int LeastField = 40;
 
+    /// <summary>On thin soil, a city has so many times the usual farms at most. More fields would only take the hands from the other work.</summary>
+    private const int MostFarms = 2;
+
     /// <summary>After so many orders that failed, the mayor waits for the next time.</summary>
     private const int MostTries = 3;
 
@@ -73,13 +76,16 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
             var isBusy = _buildings.Any(item => !Storage.IsReady(world, item.Entity));
             // The training ground is a rule of the quarrel (`Raids`) and no skill, so it has no number in `Mayor`: without it,
             // an old version could never send soldiers, and the versions would differ in danger and not in how they lead.
+            // Water makes a dry field feed more people, so it comes before another field. The old rows do not know this.
+            var countsSoil = mayor.SoilPerPerson > 0;
             // Each step is true when it gave an order. A city without wood dies, so a camp never waits for another site.
             _ = ((live == 0 || (isCold && live < 1 + (people / mayor.PeoplePerCamp)) || (!isBusy && live < 2 && Market.Sells(world, city, Good.Wood))) && Camp())
                 || isBusy
                 || (empty.Building != null && Order(new Demolish(empty.Entity.Id)))
                 || (Has(BuildingType.Well) == 0 && Build(BuildingType.Well, 4))
-                || (Has(BuildingType.Farm) < 1 + (people / mayor.PeoplePerFarm) + (Market.Sells(world, city, [.. GoodKinds.Foods]) ? 1 : 0) && Farm())
-                || (mayor.DigsCanals && Canal())
+                || (countsSoil && mayor.DigsCanals && Canal())
+                || (NeedsFarm(people) && Farm())
+                || (!countsSoil && mayor.DigsCanals && Canal())
                 || (Has(BuildingType.Quarry) == 0 && Quarry())
                 || Kitchen(people)
                 || (Has(BuildingType.TrainingGround) == 0 && Raids.WantsGround(world, city) && Build(BuildingType.TrainingGround, 10))
@@ -169,6 +175,27 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                 }
             }
             return false;
+        }
+
+        private bool NeedsFarm(int people)
+        {
+            var more = Market.Sells(world, city, [.. GoodKinds.Foods]) ? 1 : 0;
+            var usual = 1 + (people / mayor.PeoplePerFarm) + more;
+            return Has(BuildingType.Farm) < usual || (mayor.SoilPerPerson > 0 && Has(BuildingType.Farm) < MostFarms * usual
+                && _buildings.Sum(item => Feeds(item.Entity)) <= people + (more * mayor.PeoplePerFarm));
+        }
+
+        // The people who can live from this field in a usual year.
+        private int Feeds(Entity farm)
+        {
+            if (!world.TryGet<Field>(farm, out var field))
+            {
+                return 0;
+            }
+            var climate = Climate.Of(world);
+            var soil = Enumerable.Range(0, field.Cells.Count).Select(i => world.Get<Plot>(field.Plot(i)))
+                .Sum(plot => plot.Fertility * climate.UsualSupply(plot.Water) / Climate.Enough);
+            return Math.Min(mayor.PeoplePerFarm, soil / mayor.SoilPerPerson);
         }
 
         private bool Farm()

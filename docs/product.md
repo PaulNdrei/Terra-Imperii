@@ -267,6 +267,8 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - Sometimes a neighbor has a bad harvest, or a storm takes its wood. It asks for help, and remembers for years who helped and who refused. A city with empty stores has a good excuse. The player's own city has no such bad luck yet. [A]
 - Nobody takes or works in another city. A guest may drink at a well. [A]
 - The neighbor has a mayor who gives the orders of a player. The town stops growing at about 70 people, because it wants to live well and not to win. [A]
+- On thin soil, the mayor plants more fields: he counts the people that the soil feeds. He stops at two times the usual farms, because more fields take too many hands. [A] (#287)
+- A neighbor never starts where the land around it cannot feed a small town. A land with no such place has no neighbor. [A] (#287)
 - A mark on the ground under the pointer, and a band in the panel, show whose a thing is. No flag is as large as a house. A few banners hang where a real city had them, also in our own city. [P] The mark has the color of that city, and red is only for an enemy. The pennants of today go away. [A] (#360)
 - The screen counts only our city. A click on a thing of another city shows a panel with no orders. [A]
 - The neighbor wears blue and green, and each of its buildings has a blue pennant. [A]
@@ -396,7 +398,7 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 
 - The player can save, export and import each game. [P]
 - Before version 1, a new version of the game does not need to open older saves. Nobody plays yet. [P] It still says so in plain words and never breaks. [A]
-- A city from before the neighbor stays without one. The player built it with no borders in mind, and a new neighbor could stand on its fields. A new game has a neighbor. [A]
+- A city from before the neighbor stays without one. The player built it with no borders in mind, and a new neighbor could stand on its fields. A new game has a neighbor, when the land has a good place for one. [A]
 - Achievements exist inside a game (by branch: power, war, welfare and others) and for the whole profile. Both can be exported. [P]
 - Today there are three branches: welfare, families and crafts. A new branch comes with its part of the game, so the page never shows an empty branch. [A]
 - Each achievement is a count with a goal that stays possible for ever, so a mistake never closes a branch. The page always says what is missing, and no text asks the player to hurry. [A]

@@ -14,7 +14,8 @@ expect is:Adult
 click part:AnswerWelcome
 speed 40
 until trust:4 60
-until messenger:OfferTrade 90
+# They offer a trade only when both stores have something that the other city needs. So a change of the work moves this day.
+until messenger:OfferTrade 300
 speed 1
 key N
 click part:TalkButton

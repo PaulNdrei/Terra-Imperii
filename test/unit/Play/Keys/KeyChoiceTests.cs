@@ -20,6 +20,13 @@ public sealed class KeyChoiceTests
     }
 
     [Fact]
+    public void The_key_of_the_full_screen_is_not_free()
+    {
+        Assert.False(KeyNames.IsFree(KeyNames.Screen));
+        Assert.Equal(Center.Key, KeyChoice.Read(name => name == Center.Name ? KeyNames.Screen : "")[Center]);
+    }
+
+    [Fact]
     public void A_free_key_changes_only_its_action()
     {
         var choice = KeyChoice.Default.With(Center, "J");

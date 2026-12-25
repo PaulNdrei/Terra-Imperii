@@ -2,6 +2,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 
 namespace Terra.Sim.Actions;
 
@@ -84,5 +85,27 @@ public static partial class Stride
             }
         }
         return true;
+    }
+
+    /// <summary>From the middle of a walker to a slanted wall, in millimetres.</summary>
+    internal const int Shoulder = Girth + 50;
+
+    /// <summary>
+    /// Beside a slanted wall, the straight step of a walker between two cells can touch a corner. The body goes around it, and
+    /// it is never faster for that.
+    /// </summary>
+    internal static void KeepOff(World world, Ways roads, Entity person, Position from, int cost)
+    {
+        var at = world.Get<Position>(person);
+        if (roads.Walls(world, Cell.Of(at)).IsEmpty)
+        {
+            return;
+        }
+        var free = roads.KeepOff(world, from, at, Shoulder);
+        if (free != at)
+        {
+            var pace = Carriers.Pace(world, person, cost);
+            world.Set(person, Reach.Near(from, free, pace) ? free : Hitch.Toward(from, free, pace));
+        }
     }
 }

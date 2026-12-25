@@ -269,7 +269,7 @@ export const showcase: readonly Item[] = [
     name: "angles",
     // Each house of the village has its own angle, and the people go in by the doors.
     options: ["--scene=hamlet", "--slant=mixed", "--citizens=30", "--time=16.8", "--play-for=60"],
-    steps: ["look Hut:1", "view Hut:1 48 30 38", "wait 3"],
+    steps: ["look Store", "view Store 46 30 36", "wait 3"],
   },
   {
     ...picture,

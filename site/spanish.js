@@ -73,8 +73,7 @@ window.spanish = {
   "angles.title": "Cada casa mira a donde quieras",
   "angles.text":
     "Gira un edificio al ángulo que quieras. Sigue un camino o la curva de un río, o ponlo pared con pared con su vecino. La aldea crece como tú decidas.",
-  "angles.alt":
-    "Una aldea con la luz de la tarde. Cada casa mira a otro lado y la gente camina entre ellas.",
+  "angles.alt": "Una aldea con la luz de la tarde. Cada casa mira a otro lado y la gente camina entre ellas.",
   "canal.title": "Lleva el río hasta tu campo",
   "canal.text":
     "Cada tierra tiene su propia lluvia, y algunos años son secos. Arrastra una línea desde el río hasta tu campo, y tu gente cava el canal. La tierra seca se vuelve verde a su lado.",

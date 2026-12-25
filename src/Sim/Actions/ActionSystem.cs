@@ -31,9 +31,6 @@ public sealed class ActionSystem(Ways ways) : ISystem
 {
     private readonly Territory _territory = new();
 
-    // From the middle of a walker to a slanted wall, in millimetres.
-    private const int Shoulder = Stride.Girth + 50;
-
     // Long enough to see that the person obeys, and short enough that nobody is lost for the work.
     internal const int StayTicks = 60 * World.TicksPerSecond;
 
@@ -354,26 +351,9 @@ public sealed class ActionSystem(Ways ways) : ISystem
         {
             return Step(world, person, to, cost);
         }
-        var isThere = Step(world, person, roads.Beside(world, to, Shoulder), cost);
-        KeepOff(world, roads, person, from, cost);
+        var isThere = Step(world, person, roads.Beside(world, to, Stride.Shoulder), cost);
+        Stride.KeepOff(world, roads, person, from, cost);
         return isThere;
-    }
-
-    // Beside a slanted wall, the straight step between two cells can touch a corner. The body goes around it, and it is
-    // never faster for that. Who goes through the door is not pushed.
-    private static void KeepOff(World world, Ways roads, Entity person, Position from, int cost)
-    {
-        var at = world.Get<Position>(person);
-        if (roads.Walls(world, Cell.Of(at)).IsEmpty)
-        {
-            return;
-        }
-        var free = roads.KeepOff(world, from, at, Shoulder);
-        if (free != at)
-        {
-            var pace = Carriers.Pace(world, person, cost);
-            world.Set(person, Reach.Near(from, free, pace) ? free : Hitch.Toward(from, free, pace));
-        }
     }
 
     // Somebody who turns back with a cart first goes around it. It stays apart, because its question about the ground is

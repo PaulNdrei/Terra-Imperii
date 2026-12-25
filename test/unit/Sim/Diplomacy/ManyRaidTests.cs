@@ -68,7 +68,7 @@ public sealed class ManyRaidTests : RaidTown
             World.Destroy(person);
         }
         var (entity, raid) = Assert.Single(World.All<Raid>());
-        Raids.End(World, entity, raid, true);
+        Raids.End(World, entity, raid with { Stage = RaidStage.March }, false);
         Assert.True(Threatens(_second));
     }
 

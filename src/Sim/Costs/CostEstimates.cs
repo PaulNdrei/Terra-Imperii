@@ -16,7 +16,7 @@ namespace Terra.Sim.Costs;
 /// here. It changes nothing in the world.
 /// </summary>
 /// <remarks>
-/// The numbers come from 1,645 sites in 40 games. <c>bun run measure-rules --costs=20</c> compares them with the truth: do it
+/// The numbers come from 3,500 sites in 40 games. <c>bun run measure-rules --costs=20</c> compares them with the truth: do it
 /// again after a change of the walks, of the carriers or of the builders.
 /// </remarks>
 public static class CostEstimates
@@ -55,8 +55,11 @@ public static class CostEstimates
     /// <summary>In a tick, with the time until the tree falls and the walk to the next one.</summary>
     private const int CutInTick = 24;
 
-    /// <summary>The way for a good that nobody in the city has or makes: 80 m of grass.</summary>
-    private const int UnknownWay = 400;
+    /// <summary>
+    /// A good that nobody in the city makes yet comes from so far beyond the homes: 40 m of grass. So a place on a far hill
+    /// costs more in a young village too. The measured games always had a camp, so this number is only a guess.
+    /// </summary>
+    private const int UnknownWay = 200;
 
     /// <summary>The work for a building that nobody began yet.</summary>
     /// <param name="world">The world.</param>
@@ -116,6 +119,8 @@ public static class CostEstimates
     /// <param name="site">The site, or <c>default</c> for a plan.</param>
     private sealed class Search(World world, Ways ways, int city, Entity site)
     {
+        private int? _homeWay;
+
         public CostEstimate Of(Cell entrance, Amounts goods, int work, IEnumerable<Tree> trees)
         {
             var carry = Amounts.Empty;
@@ -126,7 +131,7 @@ public static class CostEstimates
                     carry = carry.With(good, Carry(entrance, good, goods[good]));
                 }
             }
-            var build = work <= 0 ? 0 : (work / BuildInTick) + (FromHome(entrance) * Coming / 10) + (carry.Total * ComingAgain / 100);
+            var build = work <= 0 ? 0 : (work / BuildInTick) + (Math.Min(MostComing, HomeWay(entrance)) * Coming / 10) + (carry.Total * ComingAgain / 100);
             return new(carry, build, trees.Sum(Timber.Work) / CutInTick);
         }
 
@@ -151,7 +156,7 @@ public static class CostEstimates
                     return ticks;
                 }
             }
-            return ticks + Ticks(good, left, (FromMaker(entrance, good) ?? UnknownWay) + BeyondMaker);
+            return ticks + Ticks(good, left, (FromMaker(entrance, good) ?? (HomeWay(entrance) + UnknownWay)) + BeyondMaker);
         }
 
         private int Ticks(Good good, int units, int way)
@@ -222,10 +227,16 @@ public static class CostEstimates
             building.Kind.Recipe?.Out == good || building.Kind.Gathers == good || (good == Good.Wood && building.Type == BuildingType.WoodCamp);
 
         // The home in the middle stands for all of them. A search for each one would take too long at the pointer.
-        private int FromHome(Cell entrance)
+        private int HomeWay(Cell entrance)
         {
+            if (_homeWay is { } known)
+            {
+                return known;
+            }
             Cell[] homes = [.. Ownership.All<Household>(world, city).Select(item => Reach.Goal(world, item.Entity)).OrderBy(home => CostMap.Straight(entrance, home))];
-            return homes.Length == 0 ? 0 : Math.Min(MostComing, ways.Distance(world, entrance, homes[homes.Length / 2]));
+            var way = homes.Length == 0 ? 0 : ways.Distance(world, entrance, homes[homes.Length / 2]);
+            _homeWay = way == FlowField.NoWay ? MostComing : way;
+            return _homeWay.Value;
         }
     }
 }

@@ -48,8 +48,15 @@ public sealed partial class GameView
         {
             // Each step finds the parts as in a normal game. No picture comes between the two.
             WakeAll();
-            var goesOn = steps.MoveNext();
-            Sleep(before);
+            bool goesOn;
+            try
+            {
+                goesOn = steps.MoveNext();
+            }
+            finally
+            {
+                Sleep(before);
+            }
             if (!goesOn)
             {
                 yield break;
@@ -65,10 +72,6 @@ public sealed partial class GameView
         GetChildren().OfType<PlayInterface>().Single().ComeIn();
         _isPlayed = true;
         _people.EndCalm();
-        if (_walks is { IsCompletedSuccessfully: true } walks)
-        {
-            walks.Result.End();
-        }
         if (start.Header.Speed == 0)
         {
             _clock.IsPaused = true;
@@ -85,6 +88,11 @@ public sealed partial class GameView
         if (_walks is not { IsCompletedSuccessfully: true } walks)
         {
             return;
+        }
+        if (_isPlayed)
+        {
+            // A quick player begins before the walks are there.
+            walks.Result.End();
         }
         walks.Result.Pass(delta);
         _people.Walks = (walks.Result, Ticks - _firstTick);

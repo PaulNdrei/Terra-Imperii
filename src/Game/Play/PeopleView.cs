@@ -154,7 +154,7 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
             // The way of this picture, in the same form as the way between two ticks.
             (now, before, place, pace) = (own.Place, own.Place - own.Speed, own.Place, own.Speed.Length());
         }
-        if (led is null && !_carts.ContainsKey(person.Id) && Walks is { } calm && calm.Ways.Of(person.Id, calm.Ticks) is { } at)
+        if (led is null && !_carts.ContainsKey(person.Id) && Walks is { } calm && calm.Ways.Of(person.Id, calm.Ticks, new(place.X, place.Y)) is { } at)
         {
             var calmly = new Vector2(at.X, at.Y);
             var from = body.Calm ?? calmly;
@@ -163,6 +163,11 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
         }
         else
         {
+            if (body.Calm is { } shown && led is null)
+            {
+                // The player gave an order, so the person walks from the shown place to the one of the rules.
+                body.Shift = shown - place;
+            }
             body.Calm = null;
         }
         doing = body.Nap.Follow(doing, world.Now, pace > 0.05f);

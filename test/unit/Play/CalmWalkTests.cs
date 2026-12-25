@@ -88,6 +88,21 @@ public sealed class CalmWalkTests
     }
 
     [Fact]
+    public void After_an_order_the_person_leaves_the_calm_walk()
+    {
+        var (walk, _, walker, _) = Two();
+        for (var i = 0; i < 60 * 4; i++)
+        {
+            walk.Pass(1 / 60.0);
+        }
+        walk.End();
+
+        Assert.NotNull(walk.Of(walker.Id, 5, new(0.5f, 0)));
+        Assert.Null(walk.Of(walker.Id, 6, new(0.5f, 0.4f)));
+        Assert.Null(walk.Of(walker.Id, 7, new(0.7f, 0)));
+    }
+
+    [Fact]
     public void A_way_with_no_end_is_not_a_walk()
     {
         // A jump, such as into a building, is no way for feet.

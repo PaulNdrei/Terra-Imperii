@@ -203,7 +203,7 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
     /// <summary>Goes to a view, softly.</summary>
     public void Show(CameraView view)
     {
-        IsFollowing = false;
+        (IsFollowing, _flight) = (false, null);
         (_focus, _zoom, _turn, _tilt) = (new(view.X, view.Z), view.Zoom, view.Turn, view.Tilt);
     }
 

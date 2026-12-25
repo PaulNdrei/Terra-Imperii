@@ -166,7 +166,7 @@ internal static class Session
         start = Arguments.Value("shared") is null ? start : Together.Host(start);
 
         // The check of the motion needs a city with no player and with no tick of the rules, so that only its camera moves.
-        return Arguments.Value("motion") is null ? start : start with { IsMenu = true, Header = start.Header with { Speed = 0 } };
+        return Arguments.Value("motion") is null ? start : start with { IsMenu = true, File = null, Header = start.Header with { Speed = 0 } };
     }
 
     // Each robot has its own folder. So it never sees the saves of the player, and two robots at the same time never

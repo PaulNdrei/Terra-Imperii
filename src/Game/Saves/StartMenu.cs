@@ -29,6 +29,8 @@ internal sealed partial class StartMenu(StrategyCamera camera, GameView game) : 
     private StepRun? _play;
     private bool _isReady;
     private bool _isLeaving;
+    private bool _isBroken;
+    private string _leavesTo = "";
 
     public StartMenu()
         : this(null!, null!)
@@ -52,10 +54,23 @@ internal sealed partial class StartMenu(StrategyCamera camera, GameView game) : 
 
     public override void _Process(double delta)
     {
-        if (game.Waits && !Passage.IsBusy && !_isReady)
+        if (game.Waits && !Passage.IsBusy && !_isReady && !_isBroken)
         {
             _play ??= new(game.Prepare(), () => Time.GetTicksUsec() / 1e6);
-            _isReady = _play.Go(_isLeaving ? TurnOnTheWay : Turn);
+            try
+            {
+                _isReady = _play.Go(_isLeaving ? TurnOnTheWay : Turn);
+            }
+            catch (Exception error)
+            {
+                // The curtain still leads to the city.
+                GD.PushError($"The play did not come behind the menu: {error}");
+                _isBroken = true;
+                if (_isLeaving)
+                {
+                    Open(_leavesTo);
+                }
+            }
         }
         if (_isLeaving)
         {
@@ -87,12 +102,12 @@ internal sealed partial class StartMenu(StrategyCamera camera, GameView game) : 
         {
             return;
         }
-        if (!game.IsCityOf(save))
+        if (_isBroken || !game.IsCityOf(save))
         {
             Open(save);
             return;
         }
-        _isLeaving = true;
+        (_isLeaving, _leavesTo) = (true, save);
         Film.Mark("continue");
         IsOpen = false;
         camera.FlyTo(_saved, FlightSeconds);

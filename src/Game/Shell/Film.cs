@@ -75,6 +75,11 @@ internal sealed partial class Film(string folder, bool hasPictures) : Node
         _writes.Add(done.Task.ContinueWith(
             taken =>
             {
+                // A window that changes its size sends one picture of the old size.
+                if (taken.Result.Length != wide * high * 4)
+                {
+                    return;
+                }
                 using var image = Image.CreateFromData(wide, high, false, Image.Format.Rgba8, taken.Result);
                 image.SaveJpg(Path.Combine(folder, $"{number:D5}.jpg"), 0.92f);
             },

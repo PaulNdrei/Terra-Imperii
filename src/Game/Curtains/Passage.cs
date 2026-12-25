@@ -28,7 +28,8 @@ internal sealed partial class Passage : Node
 
     // After the build, the first pictures of the city make the shaders ready below the curtain.
     private const int LeastPictures = 8;
-    private const int MostPictures = 40;
+    private const int MostPictures = 32;
+    private const int MostCalm = 3;
     private const double Calm = 0.045;
 
     private const string Section = "loading";
@@ -263,15 +264,16 @@ internal sealed partial class Passage : Node
             (group, inGroup, from) = (seconds < Calm ? Math.Min(group + 1, MostAtOnce) : 1, 0, Now);
         }
 
-        // Now the first pictures with all, until they are as fast as in the game.
+        // Now the first pictures with all, until they are as fast as in the game and the buttons have their photos.
+        var studio = main.FindChildren("*", owned: false).OfType<IconStudio>().FirstOrDefault();
         World.WarmUp.Begin();
         var last = Now;
-        for (var (i, calm) = (0, 0); i < MostPictures && (i < LeastPictures || calm < 3); i++)
+        for (var (i, calm) = (0, 0); i < MostPictures && (i < LeastPictures || calm < MostCalm); i++)
         {
             await Picture();
             var now = Now;
             Film.Step(new(LoadingBar.Picture), now - last);
-            calm = now - last < Calm ? calm + 1 : 0;
+            calm = now - last < Calm && studio is not { IsAsked: true } ? calm + 1 : 0;
             last = now;
         }
     }

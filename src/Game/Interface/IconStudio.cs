@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Buildings;
+using Terra.Game.Curtains;
 using Terra.Game.Water;
 using Terra.Game.Goods;
 using Terra.Play.Build;
@@ -52,6 +53,9 @@ internal sealed partial class IconStudio : Node
 
     /// <summary>Some photos still wait, so a panel can show a gray sign.</summary>
     public bool IsBusy => _open is not null || _queue.Count > 0;
+
+    /// <summary>The player still sees a gray sign in the place of a photo.</summary>
+    public bool IsAsked => _open is not null || _queue.IsAsked;
 
     public override void _Ready()
     {
@@ -131,7 +135,8 @@ internal sealed partial class IconStudio : Node
         }
         if (_waiting.ContainsKey(key))
         {
-            _queue.Ask(key, isAsked ? (long)Engine.GetProcessFrames() : PhotoOrder<object>.Never);
+            // The panels come one after another below the curtain. That is one moment, and the first one goes first.
+            _queue.Ask(key, !isAsked ? PhotoOrder<object>.Never : Passage.IsBusy ? 0 : (long)Engine.GetProcessFrames());
         }
         return photo;
     }

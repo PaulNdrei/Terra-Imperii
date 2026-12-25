@@ -18,6 +18,9 @@ internal sealed partial class Outcrops : Node3D
     // From here, a rock is less than 30 pixels high, and a quarter of the triangles shows the same cuts.
     private const float FarFrom = 150;
 
+    // From here, it is less than 15 pixels high.
+    private const float FarthestFrom = 400;
+
     private readonly List<(Drawn Many, int Number, int Entity, Copy Copy, float Radius)> _rocks = [];
     private readonly HashSet<int> _gone = [];
 
@@ -60,13 +63,13 @@ internal sealed partial class Outcrops : Node3D
             var meshes = shapes[shape];
             DetailCopies Make(GeometryInstance3D.ShadowCastingSetting shadow, params Mesh[] details)
             {
-                var made = new DetailCopies(watch, [.. copies.Select(rock => rock.Copy)], [.. details.Select(mesh => (DetailShape[])[new(mesh, stone, Shadow: shadow)])], [FarFrom], meshes[2]);
+                var made = new DetailCopies(watch, [.. copies.Select(rock => rock.Copy)], [.. details.Select(mesh => (DetailShape[])[new(mesh, stone, Shadow: shadow)])], [FarFrom, FarthestFrom], meshes[2]);
                 AddChild(made);
                 return made;
             }
             var drawn = new Drawn(
-                Make(GeometryInstance3D.ShadowCastingSetting.Off, meshes[2], meshes[1]),
-                Make(GeometryInstance3D.ShadowCastingSetting.ShadowsOnly, meshes[1], meshes[0]));
+                Make(GeometryInstance3D.ShadowCastingSetting.Off, meshes[2], meshes[1], meshes[0]),
+                Make(GeometryInstance3D.ShadowCastingSetting.ShadowsOnly, meshes[1], meshes[0], meshes[0]));
             _rocks.AddRange(copies.Select((rock, number) => (
                 drawn, number, rock.Entity, rock.Copy, Mathf.Max(rock.Copy.Size.X, rock.Copy.Size.Z) * Side)));
         }

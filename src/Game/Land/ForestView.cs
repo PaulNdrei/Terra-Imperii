@@ -23,8 +23,8 @@ internal sealed partial class ForestView : Node3D
     // leaves, and the most triangles.
     private static readonly float[] Limits = [NearLeaves.Whole, NearLeaves.End, 105, 225, FarFrom];
 
-    // At these two distances, a tree is about 19 and 9 pixels high on a screen of 900 lines.
-    private const float FarFrom = 500;
+    // At these two distances, a tree is about 23 and 9 pixels high on a screen of 900 lines.
+    private const float FarFrom = 400;
     private const float SpeckFrom = 1000;
 
     // A simple shape makes the shadow, because the sun draws each shadow up to four times. From the first distance on it

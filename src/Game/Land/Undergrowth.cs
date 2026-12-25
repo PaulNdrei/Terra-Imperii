@@ -45,8 +45,8 @@ internal static class Undergrowth
     // From here, a simple ball makes the shadow of a bush, and a stone with a quarter of the faces makes the one of a stone.
     private const float ShadowChange = 40;
 
-    // From here, a stone is about 10 pixels high, and a quarter of the faces is enough.
-    private const float StoneChange = 110;
+    // From here, a stone or a bush is about 10 pixels high, and a simpler shape is enough.
+    private const float SmallChange = 110;
 
     // The group of the scene with the plants that the low quality leaves out.
     private const string Rich = "rich_plants";
@@ -144,8 +144,7 @@ internal static class Undergrowth
         {
             float[] limits = group.Key switch
             {
-                PlantKind.Bush or PlantKind.LowBush => [BushEnd],
-                PlantKind.Stone or PlantKind.RiverStone => [StoneChange, BushEnd],
+                PlantKind.Bush or PlantKind.LowBush or PlantKind.Stone or PlantKind.RiverStone => [SmallChange, BushEnd],
                 PlantKind.Flowers => [FlowersChange, SmallEnd],
                 _ => [SmallEnd],
             };
@@ -179,12 +178,13 @@ internal static class Undergrowth
     {
         // The stone with fewer faces has the same corners as the whole one and lies inside it, so its shadow never falls on it.
         DetailShape[][] rock = [[new(SmallMeshes.Rock(5, 1, 7), stone)], [new(SmallMeshes.Rock(5, 0, 7), stone)], []];
+        DetailShape[][] Bush(int seed) => [[new(SmallMeshes.Bush(seed), plants, changing)], [new(SmallMeshes.Bush(seed, isFar: true), plants, changing)], []];
         DetailShape[][] Small(Mesh mesh, Material material) => [[new(mesh, material)], []];
         DetailShape[] Shadow(Mesh mesh, Material material) => [new(mesh, material, Shadow: GeometryInstance3D.ShadowCastingSetting.ShadowsOnly)];
         Dictionary<PlantKind, DetailShape[][]> kinds = new()
         {
-            [PlantKind.Bush] = Small(SmallMeshes.Bush(3), plants),
-            [PlantKind.LowBush] = Small(SmallMeshes.Bush(14), plants),
+            [PlantKind.Bush] = Bush(3),
+            [PlantKind.LowBush] = Bush(14),
             [PlantKind.Flowers] = [[new(SmallMeshes.Flowers(), plants, changing)], [new(SmallMeshes.Flowers(isFar: true), plants, changing)], []],
             [PlantKind.Reeds] = Small(SmallMeshes.Reeds(), plants),
             [PlantKind.ThickReeds] = Small(SmallMeshes.Reeds(), plants),

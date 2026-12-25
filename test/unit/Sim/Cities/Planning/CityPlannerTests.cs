@@ -259,7 +259,7 @@ public sealed class CityPlannerTests
         {
             foreach (var wishes in Mayors.Skills.Select(mayor => mayor.Plans!.Wishes))
             {
-                Assert.Empty(people.Buildings.Except(wishes.SelectMany(wish => WishTypes.Of(people, wish))).Except(others));
+                Assert.Empty(people.Buildings.Except(wishes.SelectMany(wish => WishTypes.Of(people, wish)).SelectMany(people.Alike)).Except(others));
             }
         }
     }

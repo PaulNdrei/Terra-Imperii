@@ -1,3 +1,4 @@
+using Terra.Sim.Buildings;
 using Terra.Sim.Families;
 
 namespace Terra.Rivals;
@@ -50,6 +51,9 @@ internal sealed record Story
 
     /// <summary>The sites that went away before they were ready, or that stood for more than a year.</summary>
     public int GivenUp { get; init; }
+
+    /// <summary>The types of buildings that stand at the end. A city without a school or a temple stopped somewhere.</summary>
+    public IReadOnlyList<BuildingType> Built { get; init; } = [];
 
     /// <summary>For each <see cref="GrowthPart"/>, how often it kept a new family away while the town was small. In percent.</summary>
     public IReadOnlyList<int> Missing { get; init; } = [];

@@ -82,6 +82,7 @@ internal sealed class CityWatch(World world, int city, int place)
             Messages = _messages,
             QuietHalfDays = _quiet,
             GivenUp = _givenUp,
+            Built = [.. Ownership.All<Building>(world, city).Where(item => Storage.IsReady(world, item.Entity)).Select(item => item.Component.Type).Distinct()],
             Missing = [.. _missing.Select(count => _chances == 0 ? 0 : 100 * count / _chances)],
         };
     }

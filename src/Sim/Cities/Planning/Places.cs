@@ -19,7 +19,11 @@ namespace Terra.Sim.Cities.Planning;
 internal sealed class Places(World world, int city, Prospect prospect, Ways ways, Woods woods, Territory territory, Surveyor surveyor)
 {
     private const int Farthest = 44;
-    private const int FarStone = 80;
+    private const int NearStone = 80;
+
+    // Most starts have no stone near. A village has no hands for such long walks, but a town with no stone builds no school.
+    private const int FarStone = 160;
+    private const int TownPeople = 30;
     private const int FarForest = 75;
     private const int FieldCells = 80;
     private const int LeastField = 40;
@@ -116,9 +120,10 @@ internal sealed class Places(World world, int city, Prospect prospect, Ways ways
         var quarry = Culture.Plan(world, type, 0, 0, 0, city);
         Building? best = null;
         var least = int.MaxValue;
-        for (var r = Math.Max(0, _middle.R - FarStone); r < Math.Min(land.Rows, _middle.R + FarStone); r += 3)
+        var far = prospect.People < TownPeople ? NearStone : FarStone;
+        for (var r = Math.Max(0, _middle.R - far); r < Math.Min(land.Rows, _middle.R + far); r += 3)
         {
-            for (var c = Math.Max(0, _middle.C - FarStone); c < Math.Min(land.Columns, _middle.C + FarStone); c += 3)
+            for (var c = Math.Max(0, _middle.C - far); c < Math.Min(land.Columns, _middle.C + far); c += 3)
             {
                 var place = quarry with { Column = c, Row = r };
                 if (Apart(new(c, r), _middle) * CostMap.Flat < least && land.GroundAt(c * Land.CellSize, r * Land.CellSize) == Ground.Stone

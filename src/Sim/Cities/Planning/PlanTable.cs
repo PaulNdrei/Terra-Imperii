@@ -8,15 +8,15 @@ namespace Terra.Sim.Cities.Planning;
 internal static class PlanTable
 {
     /// <summary>First a safe life, and the temple and the market when the town has a good size.</summary>
-    public static IReadOnlyList<Wish> Usual { get; } = Of(comfort: 50, comfortFrom: 30, moreWood: 50);
+    public static IReadOnlyList<Wish> Usual { get; } = Of(comfort: 50, comfortFrom: 30, moreWood: 50, schoolFrom: 20);
 
     /// <summary>Comfort comes late.</summary>
-    public static IReadOnlyList<Wish> Simple { get; } = Of(comfort: 50, comfortFrom: 40, moreWood: 50);
+    public static IReadOnlyList<Wish> Simple { get; } = Of(comfort: 50, comfortFrom: 40, moreWood: 50, schoolFrom: 25);
 
-    /// <summary>Comfort comes early, because new families like a happy city. A second camp waits, because its people can build.</summary>
-    public static IReadOnlyList<Wish> Early { get; } = Of(comfort: 70, comfortFrom: 25, moreWood: 80);
+    /// <summary>Comfort comes early, because new families like a happy city. A second camp waits, because its people can build. The school comes early, because its lessons take years.</summary>
+    public static IReadOnlyList<Wish> Early { get; } = Of(comfort: 70, comfortFrom: 25, moreWood: 80, schoolFrom: 12);
 
-    private static IReadOnlyList<Wish> Of(int comfort, int comfortFrom, int moreWood) =>
+    private static IReadOnlyList<Wish> Of(int comfort, int comfortFrom, int moreWood, int schoolFrom) =>
     [
         new(Want.Wood, 40) { First = 100, Fear = Fear.Cold, FearPoints = 60, PeopleForOne = 45, MoreFrom = moreWood },
         new(Want.Wood, 45) { Fear = Fear.BareForest, FearPoints = 60, PeopleForOne = 45, MoreFrom = 50 },
@@ -29,7 +29,7 @@ internal static class PlanTable
         new(BuildingType.Store, 45) { PeopleForOne = 45, Taste = Trait.Greedy },
         new(BuildingType.Market, comfort) { From = comfortFrom, Taste = Trait.Open },
         new(BuildingType.Temple, comfort - 2) { From = comfortFrom, Taste = Trait.Proud },
-        new(BuildingType.School, 40) { From = 25 },
+        new(BuildingType.School, 47) { From = schoolFrom },
         new(Good.Clothes, 22) { From = 55 },
     ];
 }

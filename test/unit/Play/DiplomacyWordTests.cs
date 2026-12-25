@@ -123,6 +123,23 @@ public sealed class DiplomacyWordTests
         Assert.Equal(gifts[0].Trust, town.Feels(city).Trust);
     }
 
+    // The goods stand below the words as signs, so the words do not repeat them.
+    [Fact]
+    public void A_messenger_with_a_trade_shows_what_goes_and_what_comes()
+    {
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        town.Meet(city);
+        var offer = town.World.Create();
+        town.World.Set(offer, new Agreement(city, 0, new(Good.Bread, 3), new(Good.Wood, 1), 2, false, 0, 0, 0));
+        var person = town.World.Create();
+        town.World.Set(person, new Owner(city));
+        town.World.Set(person, new Journey(0, Purpose.OfferTrade, offer.Id, Stage.Wait, town.World.Now, Load.None, Load.None, Tone: Trait.Proud));
+        Assert.Equal("Veii offers a fair trade, every day until one of us ends it", MessengerWords.Says(town.World, English, person.Id));
+        Assert.Equal([(Good.Bread, "3"), (Good.Wood, "1")], MessengerWords.Goods(town.World, English, person.Id).Select(line => (line.Signs[0].Good, line.Signs[0].Number)));
+        town.World.Set(person, new Journey(0, Purpose.Greet, 0, Stage.Wait, town.World.Now, Load.None, new(Good.Wood, 1), Tone: Trait.Open));
+        Assert.Empty(MessengerWords.Goods(town.World, English, person.Id));
+    }
+
     [Fact]
     public void A_messenger_about_trees_names_the_whole_price_and_the_talks_show_the_character()
     {

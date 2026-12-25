@@ -69,15 +69,13 @@ public static class MessengerWords
             .Select(item => item.Entity.Id);
     }
 
-    /// <summary>The words of the messenger.</summary>
+    /// <summary>The words of the messenger. <see cref="Goods"/> shows what a trade brings and takes.</summary>
     public static string Says(World world, Texts texts, int person)
     {
         var journey = world.Get<Journey>(new(person));
         var name = world.CityName(person);
         return journey.Purpose switch
         {
-            Purpose.OfferTrade when world.TryGet<Agreement>(new(journey.Subject), out var offer) =>
-                texts[journey.Key, name, Units(texts, offer.Brings), Units(texts, offer.Takes)],
             _ when Grievances.IsSolved(world, journey) => texts["message.solved"],
             Purpose.Complain or Purpose.Warn when Building(world, journey) is { } building =>
                 texts[journey.Key, name, BuildingWords.NameInside(world, texts, building), Units(texts, journey.Price)],

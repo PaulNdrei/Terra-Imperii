@@ -107,6 +107,8 @@ public sealed class ManyCityWordTests
         Assert.Equal(("Caere: not met yet", "Veii: not met yet"), (Tie(veii), Tie(caere)));
         Relations.Change(town.World, veii, caere, relation => relation with { LastMessage = 1 });
         Assert.Equal(("Caere: calm", "Veii: calm"), (Tie(veii), Tie(caere)));
+        Relations.Change(town.World, veii, caere, relation => relation with { Stance = Stance.Closed });
+        Assert.Equal(("Caere: the doors are closed", "Veii: the doors are closed"), (Tie(veii), Tie(caere)));
     }
 
     [Fact]

@@ -137,10 +137,11 @@ public static class RelationWords
     [
         .. NeighborNews.Known(world).Where(other => other != city && NeighborNews.IsMet(world, other) && Ownership.HasPeople(world, other) && Ownership.HasPeople(world, city)).Select(other =>
         {
-            var relation = Relations.Of(world, city, other);
-            var word = relation.Stance == Stance.Closed ? "closed" : relation.Trust >= Friend ? "friend" : relation.Trust <= Doubt ? "doubt"
+            // Each one has its own opinion. But both sides know a closed door, and that they met.
+            var (relation, back) = (Relations.Of(world, city, other), Relations.Of(world, other, city));
+            var word = relation.Stance == Stance.Closed || back.Stance == Stance.Closed ? "closed" : relation.Trust >= Friend ? "friend" : relation.Trust <= Doubt ? "doubt"
                 : world.All<Agreement>().Any(item => item.Component.IsAgreed && item.Component.IsBetween(city, other)) ? "trade"
-                : Math.Max(relation.LastMessage, Relations.Of(world, other, city).LastMessage) < 0 ? "unknown" : "calm";
+                : Math.Max(relation.LastMessage, back.LastMessage) < 0 ? "unknown" : "calm";
             return new Tie(other, texts[$"tie.{word}", Name(world, other)], word switch { "closed" or "doubt" => Level.Bad, "friend" or "trade" => Level.Good, _ => Level.Low });
         }),
     ];

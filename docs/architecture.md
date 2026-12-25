@@ -49,6 +49,14 @@ A dead person becomes an entity with a `Grave` and the same `Life`. `Graveyard` 
 
 `FirstSite` marks the one site that the player wants before all others. `SiteOrder.IsBefore` says which site gets its goods first. The task board, the estimate and the words of a site ask it.
 
+## The least and the most of a place
+
+`Sim/Buildings/Shelves.cs` has one rule for all places. `ShelfRules.Of` gives the least and the most of a good in a store, a workshop, a site or a home. `Storage.Limit` is the most, and `Storage.Wants` compares with the least. The component `Shelves` exists only when a player fixed a number. Without it, a store has its part of the goal of the city (`Supply.Part`), and a workshop asks until it is full.
+
+`Supply.Goal` is the sum of the stores. `TaskBoard` makes three kinds of offers from the numbers. A place below its least calls for a good. Goods that lie outside go to a store, and one with too little seems nearer. A store over its most gives the rest away. Goods go from store to store only for a number of the player, and never below the number of the other store. So two stores cannot push the same goods back and forth.
+
+A new wish for goods is one of these two numbers, and never a second system. `Play/Goods/ShelfRows` makes the bars of a panel, and `Game/Interface/ShelfList` draws them.
+
 ## Carts, animals and boats
 
 `Sim/Transport/CarrierKinds.cs` has one row for each carrier, and `PeopleKind.Carriers` says who has it. The hand cart is the only row today. `Carrier` is the only component: it holds the load, the leader and the place of the poles. Nobody else keeps a copy, so nothing can get lost when the leader dies. An errand names its carrier in `By`, and the same `Haul`, `Take` and `Put` work with hands and with a cart. `Haulage` chooses between both. `Ways.For(Travel.Wheels)` is a second map of the same land, where steep ground, trees and houses are closed. `Hitch` moves the wheels behind the leader, and the screen uses it too for the person whom the player leads (`Puppet.Wheels`).

@@ -28,6 +28,24 @@ public sealed class GoodPhotoTests
         }
     }
 
+    // Players took the pieces of the world for salt, iron, cheese and books. A button is as large as 24 pixels, so the
+    // sign must be broad and high. A thin axe that lies down is not.
+    [Theory]
+    [InlineData(Good.Flour)]
+    [InlineData(Good.Tool)]
+    [InlineData(Good.Wool)]
+    [InlineData(Good.Clothes)]
+    public void A_good_that_is_hard_to_know_has_a_sign_that_fills_its_button(Good good)
+    {
+        var look = GoodLooks.Of(good, Civilization.Rome);
+        Assert.NotNull(look.Photo);
+        var sculpt = new Sculpt();
+        look.Photo(sculpt);
+        var wide = sculpt.Points.Max(point => new Vector2(point.X, point.Z).Length()) * 2;
+        Assert.InRange(wide / (sculpt.Points.Max(point => point.Y) - sculpt.Points.Min(point => point.Y)), 0.7f, 1.7f);
+        Assert.InRange(look.Tilt, 0, 0.3f);
+    }
+
     [Fact]
     public void The_drop_has_its_point_at_the_top_and_a_round_foot()
     {

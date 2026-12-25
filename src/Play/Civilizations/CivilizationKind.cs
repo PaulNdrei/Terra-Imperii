@@ -88,6 +88,9 @@ public sealed record Palette
 /// <param name="Music">The name of its pieces in the music library.</param>
 public sealed record CivilizationKind(IReadOnlyDictionary<BuildingType, string> Models, NameBook Names, string? Music)
 {
+    /// <summary>The model file of a grave.</summary>
+    public string? Grave { get; init; }
+
     public CityBook? Cities { get; init; }
 
     public Clothes? Clothes { get; init; }

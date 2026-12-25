@@ -102,7 +102,8 @@ internal sealed partial class Robot
         }
     }
 
-    // The slowest pictures since the last time, in milliseconds, with the number of each picture.
+    // The slowest pictures since the last time, in milliseconds, with the number of each picture. It is only for a person who
+    // looks for a stall. A test must not depend on it.
     private void PrintFrames()
     {
         var slow = _frames.Select((time, i) => (time, i)).OrderByDescending(item => item.time).Take(6);
@@ -201,7 +202,7 @@ internal sealed partial class Robot
 
     private static Vector2 Door(Building building) => new(building.Entrance.Center.X / 1000f, building.Entrance.Center.Z / 1000f);
 
-    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "other-person" or "carrier" or "parent" or "free-hands" or "their-person" or "doing" or "dog-friend" => Thing.Adult, "tree" => Thing.Tree, "pet" => Thing.Pet, _ => Thing.None };
+    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "other-person" or "carrier" or "parent" or "free-hands" or "their-person" or "doing" or "small-child" or "told" or "dog-friend" => Thing.Adult, "tree" => Thing.Tree, "pet" => Thing.Pet, _ => Thing.None };
 
     private static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
 
@@ -218,7 +219,7 @@ internal sealed partial class Robot
     {
         if (!IsTrue(what))
         {
-            throw new InvalidOperationException($"\"{what}\" is not true. Mode {play.Mode}, selected {play.Selection.Items.Count}{Selected()}. {Offers()}");
+            throw new InvalidOperationException($"\"{what}\" is not true. Tick {play.World.Now}{(play.Clock.IsPaused ? " in a pause" : "")}, mode {play.Mode}, selected {play.Selection.Items.Count}{Selected()}. {Offers()}");
         }
     }
 
@@ -272,6 +273,7 @@ internal sealed partial class Robot
             {
                 Check(what);
             }
+            await GoOn();
             await Frames(5);
         }
 

@@ -26,6 +26,7 @@ internal static class Egypt
             ["Kha", "Sennedjem", "Khabekhenet", "Ramose", "Neferhotep", "Nebnefer", "Pashed", "Qaha", "Huy", "Baki", "Harnefer", "Amenemope", "Nakhtamun", "Qen", "Nebre", "Khonsu", "Piay", "Nakhtmin", "Irynefer", "Neferabu"]),
         "egyptian")
     {
+        Grave = "egypt/grave",
         Clothes = Clothes.Egyptian,
         Map = MapStyle.Papyrus,
 

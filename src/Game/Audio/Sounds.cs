@@ -43,6 +43,11 @@ public sealed partial class Sounds : Node
         player.Finished += player.QueueFree;
         AddVoice(player);
         sounds.AddChild(player);
+
+        if (sound.Dip < 0)
+        {
+            MusicPlayer.GiveWay(player.Stream.GetLength(), sound.Dip);
+        }
     }
 
     /// <summary>The camera is near enough to hear a sound at this place.</summary>

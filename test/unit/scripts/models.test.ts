@@ -17,7 +17,10 @@ const models = join(root, "src", "Game", "Buildings", "Models");
 const art = join(root, "art", "buildings");
 const all = allModels(art);
 const roads = all.filter((name) => name.startsWith("road-"));
-const names = all.filter((name) => !name.startsWith("road-") && !name.endsWith("bridge"));
+// `graves.test.ts` looks at the graves.
+const names = all.filter(
+  (name) => !roads.includes(name) && !name.endsWith("bridge") && !name.endsWith("grave"),
+);
 const small = [
   ...["brick-house", "hut", "market-stalls", "well", "wood-camp"],
   ...["egypt/house", "egypt/market", "egypt/well"],

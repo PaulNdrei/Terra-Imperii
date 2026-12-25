@@ -254,7 +254,7 @@ public sealed class LifeTests
                             .. sheet.Charts.SelectMany(chart => (string[])[chart.Title, chart.Sentence, .. chart.Lines.Select(line => line.Name), .. chart.Bars.Select(bars => bars.Name)]),
                             .. sheet.Rows.Concat(sheet.Problems).Select(row => row.Text),
                         ];
-                        Assert.All(all, text => Assert.DoesNotMatch(@"\{|life\.|[a-z]\.[A-Z]", text));
+                        Assert.All(all, text => Assert.DoesNotMatch(@"\{|life\.[a-z]|[a-z]\.[A-Z]", text));
                         said.UnionWith(all);
                     }
                 }

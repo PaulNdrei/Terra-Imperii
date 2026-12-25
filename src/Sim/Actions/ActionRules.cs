@@ -8,6 +8,7 @@ using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Pastimes;
@@ -113,6 +114,7 @@ public static class ActionRules
             Deed.Sow or Deed.Harvest => CheckPlot(world, person, act.Deed, target),
             Deed.Learn => Reach.Inside(world, from, target) && Schools.HasSeat(world, target, person) ? Refusal.None : Refusal.NotReady,
             Deed.Train => Reach.Inside(world, from, target) && Drills.HasPlace(world, target, person) ? Refusal.None : Refusal.NotReady,
+            Deed.Mourn => world.Has<Grave>(target) ? Refusal.None : Refusal.WrongPlace,
             _ => CheckCraft(world, from, act.Deed, target),
         };
     }
@@ -170,6 +172,7 @@ public static class ActionRules
             Deed.Harvest => HarvestTicks * 100 / Work(world, person, act),
             Deed.Learn => Schools.SitTicks,
             Deed.Train => Drills.Ticks,
+            Deed.Mourn => Graves.Ticks,
             Deed.Strike or Deed.Guard or Deed.Dodge => Fighting.Ticks(act),
             Deed.Herd => Flocks.WatchTicks,
             >= Deed.Browse => Math.Max(1, act.Amount),

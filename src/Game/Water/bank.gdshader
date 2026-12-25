@@ -62,9 +62,9 @@ void fragment() {
 	vec3 color = mix(EARTH, DARK, smoothstep(0.3, 0.8, tiny.g * 0.6 + small.b * 0.4) * 0.6);
 	color = mix(color, MUD, (1.0 - smoothstep(-0.02, 0.14, UV.y + (small.g - 0.5) * 0.12)) * mix(0.25, 1.0, wet) * dug);
 	// Grass comes down from the ground to the water, in some places more and in others less. New earth is bare.
-	vec3 grass = is_photo ? mix(meadow_color, lush_color, 0.5) : meadow_at(length(VERTEX));
+	vec3 grass = is_photo ? mix(meadow_color, lush_color, 0.3) * 1.2 : meadow_at(length(VERTEX));
 	vec3 fresh = mix(grass, in_low_sun(season_grass(lush_color, small.b), 1.0), 0.25 * wet * (1.0 - smoothstep(0.95, 1.20, UV.x)));
-	float low = mix(0.98, 0.76, wet) + (tiny.r - 0.5) * 0.34 + (small.r - 0.5) * 0.30;
+	float low = mix(0.98, is_photo ? 1.0 : 0.76, wet) + (tiny.r - 0.5) * 0.34 + (small.r - 0.5) * 0.30;
 	color = mix(color, fresh, smoothstep(low, low + 0.16, UV.x) * mix(smoothstep(1.2, 1.35, UV.x), 1.0, dug));
 	color *= mix(0.92 + small.r * 0.16, 1.0, smoothstep(0.95, 1.2, UV.x));
 	// Where the bank goes into the river, it has the color of the bed there.

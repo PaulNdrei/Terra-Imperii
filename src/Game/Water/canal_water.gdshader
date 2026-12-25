@@ -66,6 +66,7 @@ void fragment() {
 	color = mix(river_edge * 0.95, color, smoothstep(0.02, 0.26, depth));
 	color *= 1.0 + clamp((flow_lines(place.xz, UV) - 0.5) * 1.0, -0.09, 0.13) * (1.0 - smoothstep(60.0, 160.0, length(VERTEX)));
 	color = mix(color, vec3(dot(color, vec3(0.3, 0.5, 0.2))), winter() * 0.3);
+	color = is_photo ? vec3(0.33, 0.62, 0.64) + waves.x * 0.12 : color;
 	vec3 body = painted(color);
 	vec3 up = vec3(waves.x, 1.0, waves.y);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(up), 0.0)).xyz);

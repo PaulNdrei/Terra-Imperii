@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.People;
+using Terra.Play.Work;
 using Terra.Sim.Core;
 using Terra.Sim.Swimming;
 
@@ -23,12 +24,13 @@ internal sealed partial class PeopleView
     private const float LastTicks = 700;
 
     /// <summary>The height of the feet of a body that the water carries, or null for a body that stands.</summary>
-    private float? Afloat(ShownBody body, float tall, Vector2 place)
+    private float? Afloat(Entity person, ShownBody body, Vector2 place, bool isLed, bool isOnDeck)
     {
-        var size = tall / Person.ModelHeight;
+        var size = HeightOf(person.Id) / Person.ModelHeight;
         var (surface, floor) = (land.WaterAround(place.X, place.Y), land.FloorAt(place.X, place.Y));
         body.Depth = surface - floor;
-        body.Swims = surface - floor > (body.Swims ? Shallow : Deep) * size && clock.Shown.All<Terra.Sim.Terrain.Land>()[0].Component.IsDeep((int)(place.X / 2), (int)(place.Y / 2));
+        body.Swims = surface - floor > (body.Swims ? Shallow : Deep) * size
+            && Swimmer.Is(clock.Shown, person, isLed ? new((int)(place.X * 1000), (int)(place.Y * 1000)) : null, isOnDeck);
         return body.Swims ? Mathf.Max(floor, surface - (Swimmers.Surface * size)) : null;
     }
 

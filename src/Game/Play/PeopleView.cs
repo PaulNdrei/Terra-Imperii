@@ -276,8 +276,9 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
         }
         place += body.Shift;
         body.At = place;
-        high = isAround && motion == Move.Walk ? land.FloorAt(place.X, place.Y) : led is not null ? _deckWays.HighOf(person.Id, place) ?? high : high;
-        if (Afloat(body, HeightOf(person.Id), place) is { } afloat)
+        var deck = led is not null ? _deckWays.HighOf(person.Id, place) : null;
+        high = isAround && motion == Move.Walk ? land.FloorAt(place.X, place.Y) : deck ?? high;
+        if (Afloat(person, body, place, led is not null, deck is not null || builder?.High is not null) is { } afloat)
         {
             (high, motion) = (afloat, pace > 0.05f ? Move.Swim : Move.Tread);
         }

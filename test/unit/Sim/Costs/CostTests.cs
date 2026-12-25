@@ -176,6 +176,21 @@ public sealed class CostTests
     }
 
     [Fact]
+    public void Each_other_open_site_makes_a_building_a_little_dearer()
+    {
+        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 400));
+        List<int> costs = [Of(BuildingType.Hut, 12, 20).Total];
+        for (var i = 0; i < 12; i++)
+        {
+            _town.Site(BuildingType.Well, 4 + (i * 4), 40);
+            costs.Add(Of(BuildingType.Hut, 12, 20).Total);
+        }
+        Assert.InRange(costs[3], costs[0] * 106 / 100, costs[0] * 112 / 100);
+        Assert.InRange(costs[12], costs[3], costs[0] * 13 / 10);
+        Assert.Equal(costs[12], costs[11]);
+    }
+
+    [Fact]
     public void A_place_that_nobody_can_reach_has_no_estimate()
     {
         var town = new SmallTown(ground: (c, _) => c is 30 or 31 ? Ground.Sea : Ground.Grass);

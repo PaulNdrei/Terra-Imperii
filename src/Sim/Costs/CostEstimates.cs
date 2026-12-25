@@ -53,6 +53,10 @@ public static class CostEstimates
     /// <summary>The builders come again for each delivery, so they walk more when the goods are far. In percent of the work to carry.</summary>
     private const int ComingAgain = 22;
 
+    // Sites that are open together take each other's goods and people, so each one costs a little more. In percent for each.
+    private const int OtherSite = 3;
+    private const int MostOthers = 7;
+
     /// <summary>In a tick, with the time until the tree falls and the walk to the next one.</summary>
     private const int CutInTick = 24;
 
@@ -143,16 +147,18 @@ public static class CostEstimates
 
         public CostEstimate Of(Cell entrance, Amounts goods, int work, IEnumerable<Tree> trees)
         {
+            var others = Ownership.All<Site>(world, city).Count - (site == default ? 0 : 1);
+            var percent = 100 + (Math.Clamp(others, 0, MostOthers) * OtherSite);
             var carry = Amounts.Empty;
             foreach (var good in GoodKinds.All)
             {
                 if (goods[good] > 0)
                 {
-                    carry = carry.With(good, Coming(entrance, good) + Carry(entrance, good, goods[good] - _ledger.Coming(site, good)));
+                    carry = carry.With(good, (Coming(entrance, good) + Carry(entrance, good, goods[good] - _ledger.Coming(site, good))) * percent / 100);
                 }
             }
-            var build = work <= 0 ? 0 : (work / BuildInTick) + (Math.Min(MostComing, HomeWay(entrance)) * FromHome / 10) + (carry.Total * ComingAgain / 100);
-            return new(carry, build, trees.Sum(Timber.Work) / CutInTick);
+            var build = work <= 0 ? 0 : (((work / BuildInTick) + (Math.Min(MostComing, HomeWay(entrance)) * FromHome / 10)) * percent / 100) + (carry.Total * ComingAgain / 100);
+            return new(carry, build, trees.Sum(Timber.Work) / CutInTick * percent / 100);
         }
 
         // What people already bring to this site. Their way gets shorter with each step, so the work to go never grows.

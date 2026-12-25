@@ -54,7 +54,7 @@ internal static class Costs
 
     private static List<Item> Play(ulong seed, int years, bool isGood)
     {
-        var world = NewGame.Create(GameChoices.Land(seed) with { Neighbor = Civilization.Rome }, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(seed) with { Neighbors = [Civilization.Rome] }, GameRules.Systems());
         var player = new Player(isGood);
         List<Item> items = [];
         HashSet<int> known = [];

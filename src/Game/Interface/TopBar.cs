@@ -53,6 +53,7 @@ internal sealed partial class TopBar : HFlowContainer
     private MarblePlate? _neighborPlate;
     private SlotButton? _neighbor;
     private SlotButton? _life;
+    private SlotButton? _knowledge;
     private CityState _state = new(0, Level.Good, 0, Level.Good, 0, Level.Good, 0, 0, Level.Good);
     private Holding[] _count = [];
     private bool _isNarrow;
@@ -116,6 +117,7 @@ internal sealed partial class TopBar : HFlowContainer
         _idle.Text = $"{CityWords.Idle(world).Count}";
         ShowNeighbor();
         _life!.IsActive = _play.IsLifeOpen;
+        _knowledge!.IsActive = _play.IsKnowledgeOpen;
         _speeds[0].IsActive = _play.Clock.IsPaused;
         for (var i = 0; i < GameClock.Speeds.Count; i++)
         {
@@ -285,12 +287,14 @@ internal sealed partial class TopBar : HFlowContainer
         var plate = new MarblePlate(0) { CustomMinimumSize = new(0, High) };
         _life = new SlotButton(ButtonSide, "", _play.ToggleLife, sign: Sign.Chart) { Name = "Life", Tip = () => new(Texts["life.title"], Texts["life.help"], Key: Texts.KeyOf(KeyActions.Life)) };
         _life.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        _knowledge = new SlotButton(ButtonSide, "", _play.ToggleKnowledge, sign: Sign.Knowledge) { Name = "Knowledge", Tip = () => new(Texts["knowledge.title"], Texts["knowledge.help"], Key: Texts.KeyOf(KeyActions.Knowledge)) };
+        _knowledge.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         plate.AddChild(Style.Row(
             11,
             Opens(TipLayer.For(Style.Row(3, _foodSign, _food), () => new(Texts["top.food", CityWords.Days(Texts, _state.FoodDays)], Texts["top.food.help"], Texts["life.open"])), LifePage.Food),
             Opens(TipLayer.For(Style.Row(3, _fuelSign, _fuel), () => new(Texts["top.fuel", CityWords.Days(Texts, _state.FuelDays)], Texts["top.fuel.help", Pantry.LogsPerWinterDay], Texts["life.open"])), LifePage.Food),
             Opens(TipLayer.For(Style.Row(0, _face), () => new(Texts["top.mood", MoodWords.Name(Texts, _state.Mood)], Texts[_state.Face == Level.Bad ? "top.mood.danger" : "top.mood.help"], Texts["life.open"])), LifePage.Mood),
-            _life));
+            Style.Row(5, _life, _knowledge)));
         return plate;
     }
 

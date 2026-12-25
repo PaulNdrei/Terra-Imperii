@@ -7,6 +7,7 @@ using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Homes;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Moods;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
@@ -113,6 +114,11 @@ public static class PeopleWishes
 
         public PeopleWish? Find(BuildingType build, MoodCause gives, int least)
         {
+            // Every place would be refused, and that takes the longest search of all.
+            if (KnowledgeRules.Check(world, build, Ownership.FirstCity) == Refusal.NotKnown)
+            {
+                return null;
+            }
             (int Home, Building Building, int Asker)[] lack = [.. world.Ours<Household>()
                 .Where(item => build == BuildingType.BrickHouse ? !IsComfortable(world, item.Entity) : !Has(item.Component, build))
                 .Select(item => (item.Entity.Id, world.Get<Building>(item.Entity), Asker(item.Entity.Id, gives)))

@@ -228,6 +228,12 @@ internal sealed partial class Glyph : Control
                 Line(2, new(3, 3), new(3, 21), new(22, 21));
                 Line(2.4f, new(6, 16), new(10.5f, 10), new(15, 13.5f), new(21, 5));
                 break;
+            case Sign.Knowledge:
+                Fill(new(5, 5), new(19, 5), new(19, 19), new(5, 19));
+                Line(4.2f, new(2.5f, 4.5f), new(21.5f, 4.5f));
+                Line(4.2f, new(2.5f, 19.5f), new(21.5f, 19.5f));
+                DrawMultiline([new(8, 9.5f), new(16, 9.5f), new(8, 12.5f), new(16, 12.5f), new(8, 15.5f), new(13, 15.5f)], Style.Marble, 1.7f, true);
+                break;
             case Sign.Left:
                 Line(2.4f, new(15, 5), new(8, 12), new(15, 19));
                 break;

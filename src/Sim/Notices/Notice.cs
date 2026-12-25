@@ -94,7 +94,7 @@ public enum NoticeKind : byte
     /// <summary>The city learned something. The place is the number of the person who brought it, or 0.</summary>
     Learned,
 
-    /// <summary>A person had an idea. The place is the number of that person.</summary>
+    /// <summary>A person had an idea. The place is the number of the piece that is closer now.</summary>
     NewIdea,
 
     /// <summary>The city forgot something. The place is the number of the piece.</summary>

@@ -1,5 +1,6 @@
 namespace Terra.Game.Interface;
 
+/// <summary>The small drawings of <see cref="Glyph"/>.</summary>
 internal enum Sign
 {
     None,
@@ -60,6 +61,7 @@ internal enum Sign
     Fields,
     Woods,
     Rock,
+
     // Of a fight.
     Attack,
     Hold,
@@ -67,6 +69,9 @@ internal enum Sign
     /// <summary>Three lines of wind.</summary>
     Breath,
 
-    /// <summary>A star for the next wish.</summary>
+    /// <summary>A scroll that is half open.</summary>
+    Knowledge,
+
+    /// <summary>A star for a wish: the next one of the people, or the next lesson of the school.</summary>
     Wish,
 }

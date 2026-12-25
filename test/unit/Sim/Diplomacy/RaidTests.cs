@@ -76,10 +76,9 @@ public sealed class RaidTests : RaidTown
             Assert.DoesNotContain(Soldiers, person => person.Id == notice.Place);
             Assert.DoesNotContain(Soldiers, person => World.Get<Position>(person) == notice.At);
         }
-        _town.Until(() => Soldiers.Any(person => Sights.Of(World, 0, person) == View.Seen), Day);
-        _town.Run(40);
-        var seen = World.All<Notice>().Single(item => item.Component.Kind == NoticeKind.SoldiersCome).Component;
-        Assert.Contains(Soldiers, person => person.Id == seen.Place && Sights.Of(World, 0, person) == View.Seen);
+        // Somebody sees a soldier for a moment, and he goes on into the fog. So the test waits for a longer look.
+        _town.Until(() => World.All<Notice>().Any(item => item.Component.Kind == NoticeKind.SoldiersCome
+            && Soldiers.Any(person => person.Id == item.Component.Place && Sights.Of(World, 0, person) == View.Seen)), Day);
     }
 
     [Fact]
@@ -211,7 +210,7 @@ public sealed class RaidTests : RaidTown
         Refuse();
         _town.Until(() => Wars.IsOn(World, 0, _city), 4 * Day);
         _town.Run(900);
-        var again = SaveFile.Read(SaveFile.Write(World, new SaveHeader { City = 1 }, []), GameRules.Systems(false));
+        var again = SaveFile.Read(SaveFile.Write(World, new SaveHeader { City = 1 }, []), GameRules.Systems());
         for (var i = 0; i < 1_500; i++)
         {
             again.Tick();

@@ -228,7 +228,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "steady" => _jumps == 0,
             "clear" => _heads == 0,
             "led" => !_isPulled,
-            _ when (War(parts, number) ?? Followed(parts, number) ?? InBody(parts, number) ?? IsCart(parts, number) ?? Life(parts, number) ?? Story(parts, number) ?? Plate(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
+            _ when (War(parts, number) ?? Followed(parts, number) ?? InBody(parts, number) ?? IsCart(parts, number) ?? Life(parts, number) ?? Story(parts, number) ?? Plate(parts, number) ?? Knowledge(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
             _ => IsSaveTrue(parts[0], parts[^1], number) ?? throw new FormatException($"The robot cannot ask \"{what}\"."),
         };
     }

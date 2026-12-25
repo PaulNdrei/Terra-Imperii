@@ -47,6 +47,7 @@ public sealed record Sound(string Name, string Bus = AudioBuses.Sounds, float Re
     public static readonly Sound Hearth = new("hearth", Reach: 75, Loop: true);
     public static readonly Sound Murmur = new("murmur", Reach: 85, Loop: true);
     public static readonly Sound Market = new("market", Reach: 150, Loop: true);
+    public static readonly Sound School = new("school", Reach: 110, Loop: true);
     public static readonly Sound Town = new("town", Reach: 420, Loop: true);
     public static readonly Sound Baby = new("baby", Reach: 95);
 

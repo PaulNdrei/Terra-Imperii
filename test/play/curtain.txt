@@ -3,10 +3,12 @@
 # options: --menu=1 --quality=low --curtain=yes
 wait 1
 expect passages:1
+expect curtains:1
 click menu.new
 click menu.begin
 reload
 expect passages:2
+expect curtains:2
 expect menu:0
 key Space
 expect paused
@@ -18,11 +20,13 @@ key Esc
 click menu.to-start
 reload
 expect passages:3
+expect curtains:3
 expect menu
 click menu.load
 click menu.save-row
 reload
 expect passages:4
+expect curtains:4
 expect same
 key Esc
 click menu.options
@@ -30,6 +34,7 @@ click menu.letters
 click language.es
 reload
 expect passages:5
+expect curtains:5
 expect same
 key Esc
 damage
@@ -38,6 +43,7 @@ click menu.save-row
 until says:saves.Damaged 20
 wait 1
 expect passages:5
+expect curtains:6
 expect menu
 key Esc
 key Esc
@@ -49,4 +55,5 @@ key Esc
 click menu.to-start
 reload
 expect passages:6
+expect curtains:7
 expect menu

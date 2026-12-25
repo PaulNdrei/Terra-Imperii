@@ -16,6 +16,7 @@ using Terra.Game.Updates;
 using Terra.Game.World;
 using Terra.Play.Loading;
 using Terra.Play.Sight;
+using Terra.Play.Time;
 using Terra.Sim.Core;
 using Terra.Sim.Forests;
 using Terra.Sim.Terrain;
@@ -72,7 +73,6 @@ public sealed partial class Main : Node3D
         tell?.Invoke(whole);
         yield return LoadingBar.Rules;
         CityLook.Begin(_start.World);
-        GameAudio.Follow(CityLook.Kind.Music!);
         _times.End("rules");
         var models = ModelShelf.Load(_start.World);
         yield return LoadingBar.Land;
@@ -80,6 +80,11 @@ public sealed partial class Main : Node3D
         var measure = Arguments.Value("measure");
         var hud = new Hud { Visible = !_start.IsTrip };
         AddChild(hud);
+        if (capture is null && measure is null && Arguments.Value("motion") is null)
+        {
+            // Before the world, because a thing of the world can sound from its first moment.
+            AddChild(new GameAudio(CityLook.Kind.Music!, _start.IsMenu, () => DayHour.At(_game?.Ticks ?? World.Now), key => hud.Say(Language.Texts[key])));
+        }
         AddChild(new Picture((key, quality) => hud.Say(Language.Texts[key, Language.Texts[$"quality.{quality}"]])));
         yield return new(LoadingBar.Land, clouds);
         var dayLight = new DayLight(new WorldClock(() => _game?.Ticks ?? World.Now));
@@ -157,6 +162,11 @@ public sealed partial class Main : Node3D
         if (Arguments.Value("animals") is { } animals)
         {
             AddChild(new AnimalDemo(land, center, animals, life.IsBuilt));
+        }
+        if (Arguments.Value("fliers") is { } fliers)
+        {
+            var away = fliers.Split(',').Select(part => float.Parse(part, CultureInfo.InvariantCulture)).ToArray();
+            AddChild(new Life.FlierDemo(land, center + new Vector2(away[0], away[1])));
         }
         if (Arguments.Value("motion") is { } trip)
         {

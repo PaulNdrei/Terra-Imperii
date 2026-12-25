@@ -96,6 +96,11 @@ public sealed partial class SoundSwitch(Action<string> say) : Node
             say(_allOff ? "sound.start-all-off" : _musicOff ? "sound.music-off" : "sound.music-on");
         }
         Apply();
+        if (!_allOff && !_musicOff)
+        {
+            // Without this, the music could seem broken for the minutes of a rest.
+            MusicPlayer.EndRest();
+        }
         Settings.Set(Section, isAll ? "all_off" : "music_off", isAll ? _allOff : _musicOff);
     }
 

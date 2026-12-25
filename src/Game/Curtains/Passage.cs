@@ -9,7 +9,7 @@ using Terra.Play.Loading;
 namespace Terra.Game.Curtains;
 
 /// <summary>
-/// The way from one city to another. It lives outside of the scene, with the curtain and the sound, because a new city is a
+/// The way from one city to another. It lives outside of the scene, with the curtain, because a new city is a
 /// new scene. The curtain comes in, the new city opens in another thread, the old one goes away in small steps, the new one
 /// is built in small steps, and the curtain leaves. So no picture waits for the whole work.
 /// <para>
@@ -53,6 +53,9 @@ internal sealed partial class Passage : Node
     /// <summary>How many cities came. A robot asks it.</summary>
     public static int Count { get; private set; }
 
+    /// <summary>How many times a curtain opened, also over an old city that stays.</summary>
+    public static int Curtains { get; private set; }
+
     private static double Now => Time.GetTicksUsec() / 1e6;
 
     public override void _Ready()
@@ -64,10 +67,6 @@ internal sealed partial class Passage : Node
         if (Film.Of() is { } film)
         {
             AddChild(film);
-        }
-        if (((string[])["capture", "measure", "motion", "paint-maps"]).All(tool => Arguments.Value(tool) is null))
-        {
-            AddChild(new GameAudio());
         }
         AddChild(new Letters());
         if (HasCurtain)
@@ -89,6 +88,11 @@ internal sealed partial class Passage : Node
     {
         if (IsBusy)
         {
+            // The picture of the city sleeps or is gone, but the window must hear its key.
+            if (@event is InputEventKey { Pressed: true, Echo: false } key && Keyboard.IsScreen(key))
+            {
+                Shell.Picture.SwitchScreen();
+            }
             GetViewport().SetInputAsHandled();
         }
     }
@@ -197,7 +201,11 @@ internal sealed partial class Passage : Node
         await Until(closing);
         Film.Mark("covered");
         Session.Prepare(start);
-        _isOnDisk = start.IsMenu || start.File is not null;
+        _isOnDisk = start.IsMenu || (start.File is not null && (start.SavedWish ?? start.Header.Wish) == start.Header.Wish);
+        if (await HasQuit())
+        {
+            return;
+        }
         GetViewport().Disable3D = true;
         Enter(LoadingBar.Old);
         if (GetTree().CurrentScene is { } old)
@@ -239,6 +247,7 @@ internal sealed partial class Passage : Node
         {
             // A dark curtain for ever would be worse than a broken city.
             GD.PushError($"The city was not built: {error}");
+            World.WarmUp.Begin();
             GetViewport().Disable3D = false;
             (main.Visible, main.ProcessMode) = (true, ProcessModeEnum.Inherit);
         }
@@ -310,6 +319,7 @@ internal sealed partial class Passage : Node
             await _curtain.Fill();
         }
         IsBusy = false;
+        Curtains++;
         main?.Release();
         Film.Mark("opens");
         await (_opening = _curtain.Open());

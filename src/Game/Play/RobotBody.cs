@@ -149,7 +149,9 @@ internal sealed partial class Robot
     {
         var goal = Ground(to);
         var ways = new Ways();
-        var last = _passed + 60;
+
+        // A body walks two metres in a second, and a home can be 220 metres away.
+        var last = _passed + 240;
         while (direct.Place.DistanceTo(goal) > near && _passed < last)
         {
             if (!Input.IsPhysicalKeyPressed(Key.W))
@@ -208,11 +210,14 @@ internal sealed partial class Robot
     private string Offers() =>
         play.Mode != Mode.Leading ? "" : $"The body at {direct.Place} can {string.Join(", ", direct.Hand.Choices.Select(choice => choice.Act))}. \"{direct.Hand.Why}\"";
 
+    // The things that a click found, so a failed game tells what was in the way.
+    private string Selected() => string.Concat(play.Selection.Items.Take(3).Select(item => $", {Kind.Of(play.World, item).Thing} {item}"));
+
     private void Check(string what)
     {
         if (!IsTrue(what))
         {
-            throw new InvalidOperationException($"\"{what}\" is not true. Mode {play.Mode}, selected {play.Selection.Items.Count}. {Offers()}");
+            throw new InvalidOperationException($"\"{what}\" is not true. Mode {play.Mode}, selected {play.Selection.Items.Count}{Selected()}. {Offers()}");
         }
     }
 
@@ -258,7 +263,8 @@ internal sealed partial class Robot
 
     private async Task Until(string what, float seconds)
     {
-        var last = _passed + seconds;
+        var from = _passed;
+        var last = from + seconds;
         while (!IsTrue(what))
         {
             if (_passed > last)
@@ -267,6 +273,9 @@ internal sealed partial class Robot
             }
             await Frames(5);
         }
+
+        // The writer of a script sees how much room its limit leaves.
+        GD.Print(string.Create(CultureInfo.InvariantCulture, $"ROBOT   after {_passed - from:F1} s, tick {play.World.Now}"));
     }
 
     // The middle of the home with the most people inside.
@@ -277,6 +286,11 @@ internal sealed partial class Robot
     }
 
     private Vector2 Flock() => play.World.All<Sim.Herding.Flock>()[0].Component.At is var at ? new(at.X / 1000f, at.Z / 1000f) : default;
+
+    // The birds that hop in the grass, or the place where some will land.
+    private Vector2 Birds(bool fly) =>
+        GetTree().Root.FindChildren("*", owned: false).OfType<Life.SmallBirds>().SelectMany(birds => birds.InGrass(fly)).Cast<Vector2?>().FirstOrDefault()
+        ?? throw new InvalidOperationException(fly ? "No bird flies to the grass." : "No bird is in the grass.");
 
     private Vector2 Herd(string kind) =>
         GetTree().Root.FindChildren("*", owned: false).OfType<Life.Grazers>().Where(group => group.Kind == kind).Select(group => group.Home).FirstOrDefault(at => at is not null)

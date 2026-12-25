@@ -107,7 +107,8 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
     public void Export(string target) => Write(SaveKind.Own, target);
 
     /// <summary>
-    /// Saves the last moment and waits for the disk. Use it before the game closes or shows another city. It is false when
+    /// Saves the last moment and waits for the disk. Use it before the game closes. For another city, use
+    /// <see cref="FinishSoftly"/>. It is false when
     /// the player would lose something: then ask first.
     /// </summary>
     public bool Finish()

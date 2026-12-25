@@ -12,7 +12,6 @@ public sealed partial class Hud : CanvasLayer
     private const float Around = 8;
     private readonly WordStrip _message = new(16);
     private Tween? _fade;
-    private static Hud? _current;
 
     public static string Version => ProjectSettings.GetSetting("application/config/version").AsString();
 
@@ -23,7 +22,6 @@ public sealed partial class Hud : CanvasLayer
     {
         // The mute keys work during a pause, so their message must also appear and go away then.
         ProcessMode = ProcessModeEnum.Always;
-        _current = this;
         Visible &= Arguments.HasPanels;
         AddChild(_message);
     }
@@ -33,11 +31,6 @@ public sealed partial class Hud : CanvasLayer
 
     /// <summary>The right end of an open page that reaches down to the message, or 0. The message stands beside it.</summary>
     public static float PageEnd { get; set; }
-
-    /// <summary>The same as <see cref="Say"/>, for a part outside of the scene.</summary>
-    public static void Tell(string text) => _current?.Say(text);
-
-    public override void _ExitTree() => _current = _current == this ? null : _current;
 
     public override void _Process(double delta) => Place();
 

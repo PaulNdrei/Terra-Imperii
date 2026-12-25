@@ -38,7 +38,7 @@ internal sealed partial class Film(string folder, bool hasPictures) : Node
         return _current;
     }
 
-    /// <summary>A step of the loading ended. The file `steps.csv` shows the long ones.</summary>
+    /// <summary>A step of the loading ended. The file `steps.csv` shows all of them.</summary>
     public static void Step(WorkStep step, double seconds) =>
         _current?._steps.Add(string.Create(CultureInfo.InvariantCulture, $"{_current._count},{step.Part},{seconds * 1000:F1},{step.What}"));
 

@@ -124,7 +124,7 @@ internal abstract partial class MenuLayer : CanvasLayer
         page();
     }
 
-    /// <summary>Shows a page also while the menu says "Loading".</summary>
+    /// <summary>Shows a page also when the menu says "Loading" or a curtain covers it.</summary>
     protected void Interrupt(Action page)
     {
         _middle.Visible = true;

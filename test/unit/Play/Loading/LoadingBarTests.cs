@@ -47,7 +47,10 @@ public sealed class LoadingBarTests
             var bar = new LoadingBar(memory);
             bar.Enter(LoadingBar.Parts[0]);
             bar.Pass(1);
-            Assert.InRange(bar.Share, 0.01, 0.9);
+            var none = new LoadingBar("");
+            none.Enter(LoadingBar.Parts[0]);
+            none.Pass(1);
+            Assert.Equal(none.Share, bar.Share);
         }
     }
 

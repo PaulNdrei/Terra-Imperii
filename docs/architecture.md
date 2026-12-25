@@ -117,7 +117,7 @@ A new game has a known map with fog of war, because the picture and the mind of 
 
 ## From one city to another
 
-A new city is a new scene. The node `Passage` (`Game/Curtains`) is outside of the scenes, with the curtain and the sound. It does this:
+A new city is a new scene. The node `Passage` (`Game/Curtains`) is outside of the scenes, with the curtain. The music is outside of them too. It does this:
 
 1. The curtain comes in. Another thread opens or makes the world, while the old city still lives. A bad save ends here, and the old city stays.
 2. The old city saves itself and goes away in pieces.

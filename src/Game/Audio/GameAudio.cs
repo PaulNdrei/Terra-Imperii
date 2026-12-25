@@ -1,24 +1,29 @@
 using Godot;
-using Terra.Game.Shell;
 
 namespace Terra.Game.Audio;
 
 /// <summary>
-/// All that the player hears: the music of a civilization, and the sounds of the world. It lives outside of the scene, so the
-/// music goes on from one city to the next one.
+/// All that the player hears: the music of a civilization, and the sounds of the world. Add it before the
+/// world, so that a river can call `Sounds.Attach` when it appears. The sounds end with the city, and the music goes on.
 /// </summary>
-internal sealed partial class GameAudio : Node
+/// <param name="civilization">The name in the music library.</param>
+/// <param name="isMenu">The city lives behind the start menu.</param>
+/// <param name="hour">The hour of the day in the city.</param>
+/// <param name="say">Shows a short text on the screen.</param>
+public sealed partial class GameAudio(string civilization, bool isMenu, Func<double> hour, Action<string> say) : Node
 {
-    private static MusicPlayer? _music;
-
-    /// <summary>The city of this civilization is on the screen now. Its music comes softly.</summary>
-    public static void Follow(string civilization) => _music?.Play(civilization);
+    public GameAudio()
+        : this("roman", false, () => 0, _ => { })
+    {
+    }
 
     public override void _Ready()
     {
         AudioBuses.Prepare();
-        AddChild(new SoundSwitch(key => Hud.Tell(Language.Texts[key])));
+        AddChild(new SoundSwitch(say));
         AddChild(new Sounds());
-        AddChild(_music = new MusicPlayer());
+        MusicPlayer.Enter(GetTree(), civilization, isMenu, hour);
     }
+
+    public override void _ExitTree() => MusicPlayer.Leave();
 }

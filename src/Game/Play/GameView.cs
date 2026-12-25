@@ -79,7 +79,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
     /// picture, so there the rules must wait for the pictures.
     /// </summary>
     internal static GameClock ClockOf(Start start, Veil? veil) =>
-        new(start.World, GameRules.Systems(), Engine.GetWriteMoviePath().Length == 0, start.Header.Speed, start.Turns, veil, isHeld: true);
+        new(start.World, GameRules.Systems(), !Arguments.IsSteady, start.Header.Speed, start.Turns, veil, isHeld: true);
 
     /// <summary>Makes the city, the people and the panels, in small steps. The view must be in the scene.</summary>
     internal IEnumerable<WorkStep> Build()

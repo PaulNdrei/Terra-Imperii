@@ -92,6 +92,12 @@ internal sealed partial class TripRun(StrategyCamera camera, GameView game, Vect
     public override void _Process(double delta)
     {
         var now = Time.GetTicksUsec();
+        if (Passage.IsBusy)
+        {
+            // The curtain still covers the first pictures, so the wait before the trip begins later.
+            _last = now;
+            return;
+        }
         var length = (now - _last) / 1e6;
         _last = now;
         var isFirst = _at < 0;

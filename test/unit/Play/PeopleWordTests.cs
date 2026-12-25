@@ -123,6 +123,7 @@ public sealed class PeopleWordTests
         var flock = town.World.Get<Flock>(fold)! with { ShornIn = 0, Shorn = Flocks.Sheep };
         town.World.Set(fold, flock);
         Assert.StartsWith("The sheep rest at home.", State(), StringComparison.Ordinal);
+        Assert.Equal("The sheep rest at home", BuildingWords.StateBesideGoods(town.World, English, fold.Id));
         town.World.Set(fold, flock with { At = SmallTown.At(50, 50) });
         Assert.StartsWith("The sheep are on the grass.", State(), StringComparison.Ordinal);
         town.World.Set(fold, flock with { Fleece = 0, DrankAt = -2 * Calendar.TicksPerDay });

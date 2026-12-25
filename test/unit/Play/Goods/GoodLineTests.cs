@@ -6,9 +6,11 @@ using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.Herding;
 using Terra.Sim.Tests;
 using Terra.Sim.Tests.Cities;
 using Terra.Sim.Transport;
+using Terra.Sim.Work;
 using Xunit;
 
 namespace Terra.Play.Tests.Goods;
@@ -24,7 +26,7 @@ public sealed class GoodLineTests
     private static string Read(GoodLine? line)
     {
         static string All(IEnumerable<GoodSign> signs) => string.Join(", ", signs.Select(sign => $"{(sign.IsMissing ? "!" : "")}{sign.Good} {sign.Number}".TrimEnd()));
-        return line is null ? "" : $"{line.Title}: {All(line.Signs)}{(line.Into.Count > 0 ? $" > {All(line.Into)}" : "")}{(line.Words.Length > 0 ? $" | {line.Words}" : "")}";
+        return line is null ? "" : $"{line.Title}: {All(line.Signs)}{(line.Into.Count > 0 ? $" > {All(line.Into)}" : line.MakesWords ? " >" : "")}{(line.Words.Length > 0 ? $" | {line.Words}" : "")}";
     }
 
     private string[] Inside(Entity building) => [.. GoodLines.Inside(World, English, building).Select(Read)];
@@ -47,7 +49,7 @@ public sealed class GoodLineTests
     [InlineData(BuildingType.Bakery, "Makes: Flour 1, Water 1 > Bread 6")]
     [InlineData(BuildingType.Quarry, "Makes: Stone 1")]
     [InlineData(BuildingType.Farm, "Makes: Grain")]
-    [InlineData(BuildingType.School, "Makes: Wood 1, Bread 3 | 1 lesson")]
+    [InlineData(BuildingType.School, "Makes: Wood 1, Bread 3 > | 1 lesson")]
     [InlineData(BuildingType.Hut, "")]
     public void A_recipe_shows_what_goes_in_and_what_comes_out(BuildingType type, string signs) =>
         Assert.Equal(signs, Read(GoodLines.Recipe(World, English, Kind(type))));
@@ -75,15 +77,48 @@ public sealed class GoodLineTests
     }
 
     [Fact]
-    public void A_site_shows_all_its_goods_and_warns_only_about_those_that_the_city_lacks()
+    public void A_sheepfold_shows_the_wool_of_the_next_spring()
+    {
+        var fold = _town.Building(BuildingType.Sheepfold, 20, 20);
+        World.Set(fold, new Flock(10, SmallTown.At(20, 20), Flocks.FullFleece, 0, 0, 0));
+        Assert.Equal(["Makes: Wool 0 of 40", $"In spring: Wool {Flocks.Wool(World.Get<Flock>(fold))}"], Inside(fold));
+    }
+
+    // Nothing comes to a building that people take down.
+    [Fact]
+    public void A_building_that_goes_away_shows_only_what_is_left()
+    {
+        var bakery = _town.Building(BuildingType.Bakery, 20, 20, 0, (Good.Flour, 2));
+        World.Set(bakery, new Demolition(0, null));
+        Assert.Equal(["Inside: Flour 2"], Inside(bakery));
+        World.Set(bakery, Stock.Empty);
+        Assert.Empty(Inside(bakery));
+    }
+
+    [Fact]
+    public void The_cost_of_a_bridge_says_for_which_length_it_is() =>
+        Assert.Equal("Costs: Wood 2 | for each 2 m", Read(GoodLines.Costs(English, Kind(BuildingType.Footbridge), 1, Amounts.Empty)));
+
+    [Fact]
+    public void A_site_shows_what_lies_there_and_what_the_city_lacks()
     {
         var store = _town.Building(BuildingType.Store, 40, 20, 0, (Good.Wood, 20));
         var site = _town.Site(BuildingType.Bakery, 20, 20);
         World.Set(site, new Stock(Amounts.Of((Good.Wood, 2), (Good.Stone, 5))));
-        Assert.Equal(["Needs: Wood 2 of 6, !Stone 5 of 8"], Inside(site));
+        Assert.Equal(["At the site: Wood 2 of 6, Stone 5 of 8", "The city lacks: !Stone 3"], Inside(site));
+        string[] Tips() => [.. GoodLines.Inside(World, English, site)[0].Signs.Select(sign => sign.More)];
+        Assert.Equal(["The city has the rest. Somebody brings it soon.", "The city lacks 3 stones."], Tips());
         World.Set(site, Stock.Empty);
-        Assert.Equal("The city lacks goods for this site", BuildingWords.StateBesideGoods(World, English, site.Id));
+        Assert.Equal("The site waits for goods", BuildingWords.StateBesideGoods(World, English, site.Id));
         World.Set(store, new Stock(Amounts.Of((Good.Wood, 20), (Good.Stone, 8))));
+        Assert.Single(Inside(site));
+        var carrier = _town.Person(30, 30);
+        World.Set(carrier, new Errand(ErrandKind.Haul, site.Id, store.Id, Good.Stone, 2));
+        Assert.Equal("On the way: 2 stones.", Tips()[1]);
+        World.Destroy(carrier);
+        World.Set(site, new Stock(Amounts.Of((Good.Wood, 6))));
+        Assert.Equal("All of it is here.", Tips()[0]);
+        World.Set(site, Stock.Empty);
         Assert.Equal("The city has all of it. Somebody brings it soon", BuildingWords.StateBesideGoods(World, English, site.Id));
     }
 
@@ -117,6 +152,7 @@ public sealed class GoodLineTests
         Assert.Equal($": Wood 3 of {CarrierKinds.Of(CarrierType.HandCart).Capacity(Good.Wood)}", Read(GoodLines.Cart(World, English, cart)));
         World.Set(cart, new Carrier(CarrierType.HandCart, 0, 0, Good.None, 0, SmallTown.At(5, 5)));
         Assert.Equal(":  | Empty", Read(GoodLines.Cart(World, English, cart)));
+        Assert.Equal("Empty", GoodLines.Cart(World, English, cart).Name);
     }
 
     [Fact]

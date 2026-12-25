@@ -8,7 +8,11 @@ namespace Terra.Play.Goods;
 /// <param name="Name">The name of the good, for a tip.</param>
 /// <param name="Number">Such as "3", or "2 of 8" when a limit counts. It is empty when only the good itself matters.</param>
 /// <param name="IsMissing">It is not enough. The screen shows a warning sign, so the color is not the only sign.</param>
-public sealed record GoodSign(Good Good, string Name, string Number, bool IsMissing = false);
+public sealed record GoodSign(Good Good, string Name, string Number, bool IsMissing = false)
+{
+    /// <summary>What a tip says about this good, such as where the rest is.</summary>
+    public string More { get; init; } = "";
+}
 
 /// <summary>One line of signs. All panels, tips and messages show goods with it.</summary>
 /// <param name="Title">One word before the signs, such as "Needs", or nothing.</param>
@@ -19,6 +23,9 @@ public sealed record GoodLine(string Title, IReadOnlyList<GoodSign> Signs)
 
     /// <summary>What comes out of the first goods, behind an arrow.</summary>
     public IReadOnlyList<GoodSign> Into { get; init; } = [];
+
+    /// <summary>The words are the result, so they stand behind an arrow.</summary>
+    public bool MakesWords { get; init; }
 
     /// <summary>What is no good, such as "1 lesson". It ends the line.</summary>
     public string Words { get; init; } = "";
@@ -34,7 +41,7 @@ public sealed record GoodLine(string Title, IReadOnlyList<GoodSign> Signs)
     }
 
     /// <summary>Two lines with the same signs are equal, so the screen draws a line again only after a change.</summary>
-    public bool Equals(GoodLine? other) => other is not null && Title == other.Title && Words == other.Words && Level == other.Level && Name == other.Name
+    public bool Equals(GoodLine? other) => other is not null && Title == other.Title && Words == other.Words && MakesWords == other.MakesWords && Level == other.Level && Name == other.Name
         && Signs.SequenceEqual(other.Signs) && Into.SequenceEqual(other.Into);
 
     public override int GetHashCode() => HashCode.Combine(Title, Words, Signs.Count, Into.Count);

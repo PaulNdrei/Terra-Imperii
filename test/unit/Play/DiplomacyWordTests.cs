@@ -113,7 +113,7 @@ public sealed class DiplomacyWordTests
         Assert.Equal([("Each carrier brings", "3"), ("Each carrier takes", "1")], deal.Goods.Select(line => (line.Title, line.Signs[0].Number)));
         town.World.Set(agreement, new Agreement(city, 0, Load.None, new(Good.Wood, 2), 1, true, 90 * Day, 0, 0, 3, 0));
         var debt = Assert.Single(RelationWords.Deals(town.World, English, city));
-        Assert.Equal(("You owe them 6 logs. They come for it", "3 trips to go", false), (debt.Text, debt.State, debt.CanEnd));
+        Assert.Equal(("You owe them 6 logs", "They come for it. 3 trips to go", false), (debt.Text, debt.State, debt.CanEnd));
         Assert.Equal([("You owe", "6")], debt.Goods.Select(line => (line.Title, line.Signs[0].Number)));
         var gifts = RelationWords.Gifts(town.World, English, city);
         Assert.Equal([Good.Bread, Good.Grain, Good.Wood], gifts.Select(gift => gift.Load.Good));

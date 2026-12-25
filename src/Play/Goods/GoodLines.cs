@@ -25,6 +25,9 @@ public static class GoodLines
             Name = BuildingWords.Costs(texts, cost) + (missing.Total == 0 ? "" : $". {texts["missing", BuildingWords.Price(texts, missing)]}"),
         };
 
+    /// <summary>The price of a building of the menu.</summary>
+    public static GoodLine Costs(Texts texts, BuildingKind kind, int copies, Amounts missing) => Costs(texts, kind.Cost.Times(copies), missing);
+
     /// <summary>What one piece of work makes from what, or null when the building makes nothing.</summary>
     public static GoodLine? Recipe(World world, Texts texts, BuildingKind kind)
     {

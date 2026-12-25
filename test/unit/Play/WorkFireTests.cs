@@ -27,10 +27,11 @@ public sealed class WorkFireTests
     }
 
     [Fact]
-    public void The_fire_of_a_temple_never_goes_out()
+    public void The_fire_and_the_lamps_of_a_temple_never_go_out()
     {
         var town = new SmallTown();
         var temple = town.Building(BuildingType.Temple, 10, 20);
         Assert.Equal([temple.Id], WorkFires.Lit(town.World));
+        Assert.Equal([temple.Id], HouseLights.Lit(town.World));
     }
 }

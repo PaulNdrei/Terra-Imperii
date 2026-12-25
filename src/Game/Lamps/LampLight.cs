@@ -36,18 +36,19 @@ public sealed partial class LampLight(DayLight day, float mapSize) : Node3D
     /// <param name="strength">The strength of the lamps of each building.</param>
     public void Show(IEnumerable<Lamp> lamps, IReadOnlyDictionary<int, float> strength)
     {
+        var before = _lamps.Where(OnGround);
         _lamps = [.. lamps];
         _strength = strength;
+        _changed |= !_lamps.Where(OnGround).SequenceEqual(before);
         Fill(_windows, [.. _lamps.Where(lamp => lamp.Kind == LampKind.Window)]);
         Fill(_flames, _lamps);
-        _changed = true;
     }
 
     public override void _Ready()
     {
         AddChild(_flames);
         AddChild(_windows);
-        _map.Show(_map.Paint(_lamps));
+        _map.Show(_map.Paint([.. _lamps.Where(OnGround)]));
         _changed = false;
     }
 
@@ -66,11 +67,14 @@ public sealed partial class LampLight(DayLight day, float mapSize) : Node3D
         }
         if (_changed && _painting is null)
         {
-            var lamps = _lamps;
+            var lamps = _lamps.Where(OnGround).ToArray();
             _painting = Task.Run(() => _map.Paint(lamps));
             _changed = false;
         }
     }
+
+    // The roof keeps the light of a room, so a change there needs no new picture.
+    private static bool OnGround(Lamp lamp) => lamp.Kind is not (LampKind.Room or LampKind.Hearth);
 
     public override void _ExitTree() => _painting?.Wait();
 

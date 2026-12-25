@@ -10,6 +10,7 @@ import {
   trianglesOf,
   type Model,
 } from "../../../scripts/lib/models.ts";
+import { topBelow } from "../../../scripts/lib/model-faces.ts";
 import { Walk } from "../../../scripts/lib/walk.ts";
 
 const root = join(import.meta.dirname, "..", "..", "..");
@@ -17,7 +18,7 @@ const models = join(root, "src", "Game", "Buildings", "Models");
 const art = join(root, "art", "buildings");
 const all = allModels(art);
 const roads = all.filter((name) => name.startsWith("road-"));
-// `graves.test.ts` looks at the graves.
+// `graves.test.ts` looks at the graves, and `model-lights.test.ts` at the fires and the lamps.
 const names = all.filter(
   (name) => !roads.includes(name) && !name.endsWith("bridge") && !name.endsWith("grave"),
 );
@@ -39,18 +40,6 @@ const roomless = [
   ...["aksum/reservoir", "maya/reservoir"],
 ];
 const withRooms = names.filter((name) => !roomless.includes(name));
-// Each home has a fire, and it can go out.
-const homes = [
-  ...["hut", "brick-house", "egypt/house", "egypt/villa"],
-  ...["carthage/house", "carthage/mansion", "greece/house", "greece/porch-house"],
-  ...["celts/house", "celts/hall"],
-  ...["kush/hut", "kush/house"],
-  ...["persia/house", "persia/mansion"],
-  ...["china/farm-home", "china/courtyard-house"],
-  ...["india/village-home", "india/rich-home"],
-  ...["aksum/hut", "aksum/town-house"],
-  ...["maya/house", "maya/palace"],
-];
 const markersOf = (name: string): Model["markers"] =>
   readModel(readFileSync(join(models, `${name}.glb`))).markers;
 const withFire = names.filter((name) => /Fire1/.test(Object.keys(markersOf(name)).join()));
@@ -181,38 +170,6 @@ test.each(names)("%s fits the game", (name) => {
   expect(model.sources).toBe(sourcesMark(sourcesOf(name)));
 });
 
-// It does not know which thing is the hearth, so it does not see a fire on a table.
-test.each(homes)("the fire of %s lies on something, and no floor is over it", (name) => {
-  const bytes = readFileSync(join(models, `${name}.glb`));
-  const flame = trianglesOf(bytes, ["Flame"]);
-  const [body, things] = [trianglesOf(bytes, ["Body"]), trianglesOf(bytes, ["Body", "Interior"])];
-  expect(fireFaults(flame, body, things)).toEqual([]);
-  // The same fire at two heights over its place: at most one of them can find a new support, such as a pot.
-  const moved = (up: number) => flame.map((v, i) => (i % 3 === 1 ? v + up : v));
-  const faults = [0.3, 0.7].flatMap((up) => fireFaults(moved(up), body, things));
-  expect(faults).toContain("in the air");
-});
-
-test("each home has a fire", () => {
-  expect(homes.filter((name) => !withFire.includes(name))).toEqual([]);
-});
-
-test.each(names)("each lamp of %s stands or hangs on something", (name) => {
-  const bytes = readFileSync(join(models, `${name}.glb`));
-  const places = trianglesOf(bytes, ["Body", "Interior"]);
-  const markers = Object.entries(markersOf(name));
-  for (const [lamp, [x, y, z]] of markers.filter(([marker]) => /^(Room)?Lamp/.test(marker)))
-    expect([lamp, y - topBelow(places, x, z, y + 0.03) < 0.08]).toEqual([lamp, true]);
-
-  // A house with windows is lit in the evening, so somebody needs a lamp to find its door.
-  if (markers.some(([marker]) => marker === "Window1") || name in sleepers) {
-    const [door, lamp] = [markersOf(name)["Door"]!, markersOf(name)["Lamp1"]];
-    expect(lamp).toBeDefined();
-    expect(Math.hypot(lamp![0] - door[0], lamp![2] - door[2])).toBeLessThan(4.5);
-  }
-  if (name in sleepers) expect(markersOf(name)["RoomLamp1"]).toBeDefined();
-});
-
 test.each(names)("a person can walk to each place of work of %s", (name) => {
   const bytes = readFileSync(join(models, `${name}.glb`));
   const { markers } = readModel(bytes);
@@ -261,55 +218,6 @@ test.each(roads)("the pieces of %s fit after each other in any order", (name) =>
   expect(edges[0]!.length).toBeGreaterThan(5);
   for (const edge of edges) expect(edge).toEqual(edges[0]!);
 });
-
-/** The highest face at a place that is lower than a height. */
-function topBelow(places: Float32Array, x: number, z: number, most: number): number {
-  let top = -Infinity;
-  for (let i = 0; i < places.length; i += 9) {
-    const [ax, ay, az, bx, by, bz, cx, cy, cz] = places.subarray(i, i + 9) as unknown as number[] & {
-      length: 9;
-    };
-    const area = (bz! - cz!) * (ax! - cx!) + (cx! - bx!) * (az! - cz!);
-    if (Math.abs(area) < 1e-9) continue;
-    const u = ((bz! - cz!) * (x - cx!) + (cx! - bx!) * (z - cz!)) / area;
-    const v = ((cz! - az!) * (x - cx!) + (ax! - cx!) * (z - cz!)) / area;
-    const y = u * ay! + v * by! + (1 - u - v) * cy!;
-    if (u >= 0 && v >= 0 && u + v <= 1 && y < most) top = Math.max(top, y);
-  }
-  return top;
-}
-
-/** What is wrong with a fire. Each of its flames is a few triangles, and the lowest point of a triangle can be high. */
-function fireFaults(flame: ArrayLike<number>, body: ArrayLike<number>, things: ArrayLike<number>): string[] {
-  const faults = new Set<string>();
-  const points = Array.from({ length: flame.length / 3 }, (_, i) => [0, 1, 2].map((k) => flame[i * 3 + k]!));
-  for (const [x, y, z] of points as [number, number, number][]) {
-    // A floor has large faces. The lid of an oven is small.
-    if (facesAt(body, x, z, 0.3).some((height) => height > y && height < y + 0.5))
-      faults.add("under a floor");
-    const lowest = Math.min(
-      ...points.filter((p) => Math.hypot(p[0]! - x, p[2]! - z) < 0.5).map((p) => p[1]!),
-    );
-    if (y > lowest + 0.01) continue;
-    const under = facesAt(things, x, z, 0).filter((height) => height < y + 0.05);
-    if (y - Math.max(0, ...under) > 0.12) faults.add("in the air");
-  }
-  return [...faults];
-}
-
-/** The heights of the faces over and under a point that look up and have at least this area, in square metres. */
-function facesAt(triangles: ArrayLike<number>, x: number, z: number, area: number): number[] {
-  const found: number[] = [];
-  for (let i = 0; i < triangles.length; i += 9) {
-    const [ax, ay, az, bx, by, bz, cx, cy, cz] = Array.from({ length: 9 }, (_, k) => triangles[i + k]!);
-    const double = (bz! - az!) * (cx! - ax!) - (bx! - ax!) * (cz! - az!);
-    if (double < Math.max(1e-6, area * 2)) continue; // it is small, or it looks down or to a side
-    const u = ((bz! - az!) * (x - ax!) - (bx! - ax!) * (z - az!)) / double;
-    const v = ((z - az!) * (cx! - ax!) - (x - ax!) * (cz! - az!)) / double;
-    if (u >= 0 && v >= 0 && u + v <= 1) found.push(ay! + (cy! - ay!) * u + (by! - ay!) * v);
-  }
-  return found;
-}
 
 function sourcesOf(name: string): Record<string, string> {
   return Object.fromEntries(

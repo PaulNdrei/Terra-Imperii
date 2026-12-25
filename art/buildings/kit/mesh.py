@@ -39,7 +39,7 @@ class Part:
         self.inside = inside
         self.piece = None  # the number of the piece that is drawn now
         self.windows = []  # the middle, the direction to the outside, the width and the height of each
-        self.fires = []  # the middle of the flames of each fire
+        self.fires = []  # the middle of the flames of each fire, and whether it burns in a room
         self.lamps = []  # the foot of the flame of each lamp, and the direction away from its wall
         self.flame = None  # the part for the flames of the fires in this part
 
@@ -66,8 +66,14 @@ class Part:
     @contextmanager
     def burning(self, x, y, z):
         """Draws flames into the part that the game hides while the fire is out. x, y, z is the middle of the light."""
+        self.fires.append((self.frame @ Vector((x, y, z)), self.inside))
+        with self.glowing() as fire:
+            yield fire
+
+    @contextmanager
+    def glowing(self):
+        """Draws coal or hot iron: it is a part of a fire, but it needs no light of its own."""
         fire = self.flame or self
-        self.fires.append(self.frame @ Vector((x, y, z)))
         before, fire.frame = fire.frame, self.frame
         yield fire
         fire.frame = before

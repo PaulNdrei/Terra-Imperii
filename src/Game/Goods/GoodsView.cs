@@ -61,6 +61,7 @@ internal sealed partial class GoodsView : Node3D
         var one = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = GoodLooks.Wood.Mesh, InstanceCount = 1 };
         AddChild(new WarmUp(
             new MeshInstance3D { Mesh = one.Mesh, MaterialOverride = paints.Fading },
+            new MeshInstance3D { Mesh = one.Mesh, MaterialOverride = paints.Fire },
             new MultiMeshInstance3D { Multimesh = one, MaterialOverride = paints.Fading }));
     }
 

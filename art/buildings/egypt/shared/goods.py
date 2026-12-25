@@ -102,11 +102,14 @@ def oven(part, x, y, z, size=0.9, turn=0.0, fire=None):
     s = size
     with part.placed(x, y, z, turn=turn):
         part.lathe(0, 0, 0, [(0.5 * s, 0), (0.49 * s, 0.3 * s), (0.4 * s, 0.85 * s), (0.36 * s, 0.98 * s), (0.27 * s, 0.98 * s), (0.27 * s, 0.7 * s)], e.WET_BRICKS, sides=10, top=False, wobble=0.02)
-        part.lathe(0, 0, 0.72 * s, [(0.28 * s, 0), (0.1 * s, 0.02)], lambda *_: e.EMBER, sides=8)
+        part.lathe(0, 0, 0.72 * s, [(0.28 * s, 0), (0.1 * s, 0.02)], e.SOOT, sides=8)
         part.box(0, -0.45 * s, 0, 0.42 * s, 0.22 * s, 0.36 * s, e.MUD_DARK, bevel=0.03)
         part.box(0, -0.53 * s, 0.03, 0.26 * s, 0.1 * s, 0.25 * s, e.SOOT, bevel=0.0)
     if fire:
         flames(part, x, y, z + 0.72 * s, 0.34 * s)
+        # The coal goes dark with the fire.
+        with part.placed(x, y, z, turn=turn), part.glowing() as coal:
+            coal.lathe(0, 0, 0.72 * s + 0.012, [(0.27 * s, 0), (0.1 * s, 0.02)], lambda *_: e.EMBER, sides=8)
 
 
 def flames(part, x, y, z, size):

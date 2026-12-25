@@ -19,6 +19,7 @@ internal sealed class CityLamps(SimWorld world, CityView city, LampLight light)
     private readonly Dictionary<int, float> _burning = [];
     private long _lookedAt = -TicksOfStep;
     private bool _isFirst = true;
+    private bool _isNew;
 
     /// <summary>Reads the world again after a tick.</summary>
     public void Follow()
@@ -28,19 +29,22 @@ internal sealed class CityLamps(SimWorld world, CityView city, LampLight light)
             return;
         }
         _lookedAt = world.Now;
-        var hasChanged = Follow(_shown, HouseLights.Lit(world)) | Follow(_burning, city.Burning);
-        _isFirst = false;
-        if (hasChanged)
+        _isNew |= Follow(_shown, HouseLights.Lit(world)) | Follow(_burning, city.Burning);
+
+        // By day no lamp shows, and people come and go all the time. So the list waits for the evening.
+        if (_isNew && (_isFirst || light.On > 0))
         {
+            _isNew = false;
             light.Show(_shown.Keys.Union(_burning.Keys).Order().SelectMany(Of), _shown);
         }
+        _isFirst = false;
     }
 
     private IEnumerable<Lamp> Of(int id)
     {
         var (view, lit, burning) = (city.Views[id], _shown.GetValueOrDefault(id), _burning.GetValueOrDefault(id));
-        return Lamp.OfBuilding(view.Model.Places.All, view.Transform, burning > 0)
-            .Select(lamp => lamp with { Strength = lamp.Strength * (lamp.Kind is LampKind.Fire or LampKind.Hearth ? burning : lit) }).Where(lamp => lamp.Strength > 0);
+        return Lamp.OfBuilding(view.Model.Places.All, view.Transform, burning)
+            .Select(lamp => lamp with { Strength = lamp.Strength * (lamp.Kind is LampKind.Fire or LampKind.Hearth ? 1 : lit) }).Where(lamp => lamp.Strength > 0);
     }
 
     private bool Follow(Dictionary<int, float> shown, IReadOnlySet<int> lit)

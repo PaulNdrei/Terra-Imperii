@@ -6,7 +6,8 @@ namespace Terra.Game.Lamps;
 
 /// <summary>
 /// The light of the fires and the small lamps in the open rooms near the camera. These are the only real lights at night.
-/// They have no shadow, and they touch only open buildings and people, so no light goes through a wall to the street.
+/// They have no shadow. So the shaders of the houses, the people and the goods take them only inside an open building, and
+/// no light goes through a wall to the street.
 /// </summary>
 internal sealed partial class RoomLights(CityView city, LampLight lamps, DayLight day) : Node3D
 {
@@ -21,7 +22,11 @@ internal sealed partial class RoomLights(CityView city, LampLight lamps, DayLigh
 
     // By day the sun is stronger, but a fire still warms the wall behind it.
     private const float ByDay = 0.3f;
-    private const float FadeSeconds = 0.6f;
+    // As fast as a roof opens and closes.
+    private const float FadeSeconds = 0.35f;
+
+    // The walls and their frames belong to the room.
+    private const float Walls = 0.1f;
 
     private static readonly Color OfFire = new("ff9440");
     private static readonly Color OfLamp = new("ffb060");
@@ -29,6 +34,8 @@ internal sealed partial class RoomLights(CityView city, LampLight lamps, DayLigh
     private readonly OmniLight3D[] _lights = new OmniLight3D[Most];
     private readonly (int Building, string Marker)[] _places = new (int, string)[Most];
     private readonly float[] _strength = new float[Most];
+    private readonly StringName[] _rooms = [.. Enumerable.Range(1, Most).Select(number => new StringName($"room_{number}"))];
+    private readonly Vector4[] _boxes = new Vector4[Most];
     private double _time;
 
     public RoomLights()
@@ -78,7 +85,7 @@ internal sealed partial class RoomLights(CityView city, LampLight lamps, DayLigh
                     continue;
                 }
                 var place = view.Transform * (marker.Origin + (Vector3.Up * (isFire ? 0.35f : 0.12f)));
-                all.Add((eye.DistanceSquaredTo(place), (id, name), new(place, isFire, isFire ? 1 : lampOn)));
+                all.Add((eye.DistanceSquaredTo(place), (id, name), new(place, isFire, isFire ? 1 : lampOn, BoxOf(view))));
             }
         }
         return all.OrderBy(item => item.Far).Take(Most).ToDictionary(item => item.Key, item => item.Glow);
@@ -97,11 +104,17 @@ internal sealed partial class RoomLights(CityView city, LampLight lamps, DayLigh
         light.Visible = _strength[i] > 0;
         if (!light.Visible)
         {
+            Close(i);
             return;
         }
         if (isWanted)
         {
             light.Position = glow.Place;
+            if (_boxes[i] != glow.Box)
+            {
+                _boxes[i] = glow.Box;
+                RenderingServer.GlobalShaderParameterSet(_rooms[i], glow.Box);
+            }
             (light.OmniRange, light.LightColor) = glow.IsFire ? (FireReach, OfFire) : (LampReach, OfLamp);
         }
         // A slow, small movement. A fast one makes the eye tired.
@@ -111,5 +124,30 @@ internal sealed partial class RoomLights(CityView city, LampLight lamps, DayLigh
         light.LightEnergy = (isFire ? FireEnergy * Mathf.Lerp(ByDay, 1, day.Night) : LampEnergy) * _strength[i] * beat;
     }
 
-    private readonly record struct Glow(Vector3 Place, bool IsFire, float Strength);
+    public override void _ExitTree()
+    {
+        for (var i = 0; i < Most; i++)
+        {
+            Close(i);
+        }
+    }
+
+    private void Close(int i)
+    {
+        if (_boxes[i] != default)
+        {
+            _boxes[i] = default;
+            RenderingServer.GlobalShaderParameterSet(_rooms[i], default(Vector4));
+        }
+    }
+
+    // A building stands along the grid of the land, so a straight box is exact.
+    private static Vector4 BoxOf(BuildingView view)
+    {
+        var box = view.Transform * new Aabb(new(view.Model.Ground.Position.X, 0, view.Model.Ground.Position.Y), new(view.Model.Ground.Size.X, 1, view.Model.Ground.Size.Y));
+        var middle = box.GetCenter();
+        return new(middle.X, middle.Z, (box.Size.X / 2) + Walls, (box.Size.Z / 2) + Walls);
+    }
+
+    private readonly record struct Glow(Vector3 Place, bool IsFire, float Strength, Vector4 Box);
 }

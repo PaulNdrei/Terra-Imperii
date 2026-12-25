@@ -108,7 +108,8 @@ def _room(i):
             i.box(0, 0, -0.13, 0.12, 0.26, 0.26, c.BRICK, bevel=0.0, bottom=True)
     i.box(X1 + 0.05, y, 0.95, 0.3, 1.0, 0.04, c.SOOT, bevel=0.0)
     furniture.fire(i, X1 - 0.02, y, 0.98, 0.42)
-    i.flame.face([(X1 + 0.02, y + 0.5, 0.95), (X1 + 0.02, y - 0.5, 0.95), (X1 + 0.02, y - 0.5, 1.7), (X1 + 0.02, y + 0.5, 1.7)], c.EMBER)
+    with i.glowing() as coal:
+        coal.face([(X1 + 0.02, y + 0.5, 0.95), (X1 + 0.02, y - 0.5, 0.95), (X1 + 0.02, y - 0.5, 1.7), (X1 + 0.02, y + 0.5, 1.7)], c.EMBER)
     # The long table with dough, and the kneading trough.
     furniture.table(i, -0.6, 0.15, 0.12, 2.6, 0.95, 0.82, color=c.PALE_WOOD)
     for k in range(5):

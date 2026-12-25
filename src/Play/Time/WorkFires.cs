@@ -13,7 +13,7 @@ public static class WorkFires
 {
     public static HashSet<int> Lit(World world)
     {
-        HashSet<int> places = [.. world.All<Building>().Where(item => item.Component.Type == BuildingType.Temple).Select(item => item.Entity.Id)];
+        HashSet<int> places = [.. TempleFires.Lit(world)];
         foreach (var (person, job) in world.All<Job>())
         {
             if (!places.Contains(job.Workplace)

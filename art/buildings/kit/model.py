@@ -54,16 +54,15 @@ class Model:
     def lights(self):
         """The names, the places and the directions of the flames that the game lights.
 
-        A `YardFire` has the open sky over it, so it lights the ground around it. A `Fire` lights its room.
+        A `YardFire` burns outside or under the open sky, so it lights the ground around it. A `Fire` lights its room.
         """
         over, up, fires = bake.tree_of([self.body, self.roof]), Vector((0, 0, 1)), []
-        for fire in (fire for part in self.drawn() for fire in part.fires):
-            if all((fire - other).length > 0.9 for other in fires):  # two flames of one fire
-                fires.append(fire)
-        in_yard = [over.ray_cast(fire + up * 0.7, up)[0] is None for fire in fires]
+        for fire, in_room in (fire for part in self.drawn() for fire in part.fires):
+            if all((fire - other).length > 0.9 for other, _ in fires):  # two flames of one fire
+                fires.append((fire, in_room and over.ray_cast(fire + up * 0.7, up)[0] is not None))
         kinds = {
-            "Fire": [(fire, up) for fire, is_free in zip(fires, in_yard) if not is_free],
-            "YardFire": [(fire, up) for fire, is_free in zip(fires, in_yard) if is_free],
+            "Fire": [(fire, up) for fire, in_room in fires if in_room],
+            "YardFire": [(fire, up) for fire, in_room in fires if not in_room],
             "Lamp": self.porch.lamps,
             "RoomLamp": self.lamps(),
         }
@@ -77,7 +76,7 @@ class Model:
                 face.normals = [Vector((-n.x, n.y, n.z)) for n in reversed(face.normals)]
                 face.colors = face.colors[::-1]
             part.windows = [(Vector((-p.x, p.y, p.z)), Vector((-n.x, n.y, n.z)), w, h) for p, n, w, h in part.windows]
-            part.fires = [Vector((-p.x, p.y, p.z)) for p in part.fires]
+            part.fires = [(Vector((-p.x, p.y, p.z)), in_room) for p, in_room in part.fires]
             part.lamps = [(Vector((-p.x, p.y, p.z)), Vector((-n.x, n.y, n.z))) for p, n in part.lamps]
         self.markers = {name: (-x, y, z, -turn) for name, (x, y, z, turn) in self.markers.items()}
 

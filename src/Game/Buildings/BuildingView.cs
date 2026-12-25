@@ -66,6 +66,7 @@ internal sealed partial class BuildingView : Node3D
     private float _staked;
     private float _glow;
     private float _burning;
+    private float _flameShown = -1;
     private float _furnished;
     private bool _isFirst = true;
 
@@ -217,7 +218,7 @@ internal sealed partial class BuildingView : Node3D
         SetPart(_interior, Mathf.Min(_furnished, inside));
         var burning = IsLit && Stands(Whole) >= 1 ? 1f : 0f;
         _burning = _isFirst ? burning : Mathf.MoveToward(_burning, burning, (float)delta / FireSeconds);
-        SetPart(_flame, Mathf.Min(_burning, inside));
+        SetPart(_flame, Mathf.Min(_burning, Mathf.Min(_furnished, inside)));
 
         // The first stage has its own stakes. These ones wait until they stand.
         var isStaked = _hasStakes || (!IsGone && _change is { Before: 0, Risen: < 1 });
@@ -225,7 +226,7 @@ internal sealed partial class BuildingView : Node3D
         SetPart(_stakes, Mathf.Min(_staked, _small.Follow(far, (float)delta)));
 
         // The light of the fire reaches only an open room, so a closed house never glows through its wall.
-        var layers = IsOpen ? 1 | RoomLights.Layer : 1u;
+        var layers = IsOpen || _roofShown < 1 ? 1 | RoomLights.Layer : 1u;
         if (_body.Layers != layers)
         {
             _body.Layers = _interior.Layers = layers;
@@ -331,10 +332,15 @@ internal sealed partial class BuildingView : Node3D
         var isSoft = shown < 1 || stands < 1 || goes;
         var isFire = part == _flame;
         var paint = isFire ? _paints.Fire : isSoft ? _paints.Fading : _paints.Solid;
-        if (part.Visible && (isSoft || isFire || part.MaterialOverride != paint))
+        if (part.Visible && (isSoft || (isFire && _flameShown != shown) || part.MaterialOverride != paint))
         {
             part.MaterialOverride = paint;
             part.SetInstanceShaderParameter("shown", shown);
+            if (isFire)
+            {
+                _flameShown = shown;
+                return;
+            }
             part.SetInstanceShaderParameter("built", stands < 1 ? Mathf.Lerp(-Soft, Top(part) + Soft, stands) : Everything);
             part.SetInstanceShaderParameter("inward", goes ? Inward : 0);
         }

@@ -41,8 +41,8 @@ public readonly record struct Lamp(LampKind Kind, Transform3D Place, Vector2 Siz
     /// </summary>
     /// <param name="markers">The markers of the model.</param>
     /// <param name="building">The place of the building in the world.</param>
-    /// <param name="isBurning">Its fire burns. Then its windows are warmer, and their light moves.</param>
-    public static IEnumerable<Lamp> OfBuilding(IEnumerable<KeyValuePair<string, Transform3D>> markers, Transform3D building, bool isBurning)
+    /// <param name="burning">How strong its fire burns, from 0 to 1. A fire makes the windows warmer, and their light moves.</param>
+    public static IEnumerable<Lamp> OfBuilding(IEnumerable<KeyValuePair<string, Transform3D>> markers, Transform3D building, float burning)
     {
         foreach (var (name, marker) in markers)
         {
@@ -55,7 +55,7 @@ public readonly record struct Lamp(LampKind Kind, Transform3D Place, Vector2 Siz
             switch (name.TrimEnd(Digits.ToCharArray()))
             {
                 case "Window":
-                    yield return new(LampKind.Window, straight, new(hole.X, hole.Y), isBurning ? OfWarmWindow : OfWindow, isBurning ? 0.55f : 0.42f, 4.6f, isBurning ? 0.3f : 0.08f);
+                    yield return new(LampKind.Window, straight, new(hole.X, hole.Y), OfWindow.Lerp(OfWarmWindow, burning), Mathf.Lerp(0.42f, 0.55f, burning), 4.6f, Mathf.Lerp(0.08f, 0.3f, burning));
                     break;
                 case "Lamp":
                     yield return new(LampKind.Oil, flame, Vector2.One * Flame, OfOil, 0.85f, 6.2f, 0.3f);
@@ -63,11 +63,11 @@ public readonly record struct Lamp(LampKind Kind, Transform3D Place, Vector2 Siz
                 case "RoomLamp":
                     yield return new(LampKind.Room, flame, Vector2.One * Flame * 0.8f, OfOil, 0.7f, 2.6f, 0.2f);
                     break;
-                case "Fire" when isBurning:
-                    yield return new(LampKind.Hearth, straight, Vector2.One * 0.3f, OfFire, 0.8f, 3.4f, 0.4f);
+                case "Fire" when burning > 0:
+                    yield return new(LampKind.Hearth, straight, Vector2.One * 0.3f, OfFire, 0.8f * burning, 3.4f, 0.4f);
                     break;
-                case "YardFire" when isBurning:
-                    yield return new(LampKind.Fire, straight, Vector2.One * 0.3f, OfFire, 0.9f, 6.2f, 0.4f);
+                case "YardFire" when burning > 0:
+                    yield return new(LampKind.Fire, straight, Vector2.One * 0.3f, OfFire, 0.9f * burning, 6.2f, 0.4f);
                     break;
             }
         }

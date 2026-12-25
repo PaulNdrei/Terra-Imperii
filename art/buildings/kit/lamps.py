@@ -83,11 +83,12 @@ def at_door(model):
                 return
     for shift in (1.05, -1.05, 1.4, -1.4):
         foot = Vector((x + shift, y + 0.45, 1.3))
-        if not any(tree.ray_cast(foot + Vector((0, 0, 0.6)), Vector((math.cos(a), math.sin(a), 0)), 0.3)[0] for a in (math.tau * k / 8 for k in range(8))):
-            floor = tree.ray_cast(foot, Vector((0, 0, -1)), 1.5)[0]
-            low = floor.z if floor else 0.0
+        floor = tree.ray_cast(foot, Vector((0, 0, -1)), 1.5)[0]
+        low = floor.z if floor else 0.0
+        around = [Vector((math.cos(a), math.sin(a), 0)) for a in (math.tau * k / 8 for k in range(8))]
+        if low < 0.4 and not any(tree.ray_cast(Vector((foot.x, foot.y, low + height)), way, 0.27)[0] for way in around for height in (0.3, 0.8, 1.2)):
             with model.porch.placed(foot.x, foot.y, low):
-                model.porch.light(*stand(model.porch, 0.95), way=(0, -1, 0))
+                model.porch.light(*stand(model.porch, 0.95))
             return
     raise ValueError(f"{model.name} has no place for a lamp at its door. Draw one into `model.porch`.")
 
@@ -97,7 +98,7 @@ def in_room(model):
     if not (model.body.windows or "Bed1" in model.markers) or model.lamps():
         return
     tree = tree_of([model.body, model.interior])
-    fires = [fire for part in model.drawn() for fire in part.fires]
+    fires = [fire for part in model.drawn() for fire, _in_room in part.fires]
     # The lamp hangs where the family sits, or beside the work.
     kinds = ("Seat", "Bed", "Mat", "Work", "Store")
     spots = sorted((kinds.index(name.rstrip("0123456789")), name) for name in model.markers if name.rstrip("0123456789") in kinds)

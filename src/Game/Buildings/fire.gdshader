@@ -9,7 +9,7 @@ void vertex() {
 	over = place.y - MODEL_MATRIX[3].y;
 	float time = TIME * 4.0 + MODEL_MATRIX[3].x * 1.7 + MODEL_MATRIX[3].z * 2.3;
 	// Each flame is some triangles, so a soft wave through the place bends it as one piece.
-	VERTEX.xz += vec2(sin(time + VERTEX.y * 14.0), cos(time * 0.8 + VERTEX.y * 11.0)) * 0.014 * smoothstep(0.1, 0.5, fract(over));
+	VERTEX.xz += vec2(sin(time + VERTEX.y * 14.0), cos(time * 0.8 + VERTEX.y * 11.0)) * 0.012;
 	cloud = 0.94 + 0.06 * sin(time * 0.9) * sin(time * 1.7);
 }
 

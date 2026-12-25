@@ -8,12 +8,12 @@ namespace Terra.Game.Tests;
 public sealed class LampTests
 {
     [Fact]
-    public void A_building_with_no_lamp_has_no_light() => Assert.Empty(Of(false, "Door", "Work1", "Smoke"));
+    public void A_building_with_no_lamp_has_no_light() => Assert.Empty(Of(0, "Door", "Work1", "Smoke"));
 
     [Fact]
     public void Each_lamp_gives_one_light_a_little_over_its_marker()
     {
-        var lamp = Assert.Single(Of(false, "Door", "Lamp1"));
+        var lamp = Assert.Single(Of(0, "Door", "Lamp1"));
         Assert.Equal(LampKind.Oil, lamp.Kind);
         Assert.InRange(lamp.Place.Origin.Y, 2.01f, 2.2f);
     }
@@ -21,18 +21,22 @@ public sealed class LampTests
     [Fact]
     public void A_fire_gives_light_only_while_it_burns()
     {
-        Assert.Empty(Of(false, "Fire1", "YardFire1"));
-        Assert.Equal([LampKind.Hearth, LampKind.Fire], Of(true, "Fire1", "YardFire1").Select(lamp => lamp.Kind));
+        Assert.Empty(Of(0, "Fire1", "YardFire1"));
+        Assert.Equal([LampKind.Hearth, LampKind.Fire], Of(1, "Fire1", "YardFire1").Select(lamp => lamp.Kind));
     }
 
     [Fact]
     public void The_windows_of_a_home_with_a_fire_are_warmer_and_move_more()
     {
-        var (cold, warm) = (Assert.Single(Of(false, "Window1")), Assert.Single(Of(true, "Window1")));
+        var (cold, warm) = (Assert.Single(Of(0, "Window1")), Assert.Single(Of(1, "Window1")));
         Assert.True(warm.Color.G < cold.Color.G);
         Assert.True(warm.Flicker > cold.Flicker);
+
+        // The first small flame changes it only a little, so the window never jumps.
+        var first = Assert.Single(Of(0.1f, "Window1"));
+        Assert.InRange(first.Strength - cold.Strength, 0.001f, 0.02f);
     }
 
-    private static Lamp[] Of(bool isBurning, params string[] markers) =>
-        [.. Lamp.OfBuilding(markers.Select(name => KeyValuePair.Create(name, new Transform3D(Basis.Identity, new(1, 2, 3)))), Transform3D.Identity, isBurning)];
+    private static Lamp[] Of(float burning, params string[] markers) =>
+        [.. Lamp.OfBuilding(markers.Select(name => KeyValuePair.Create(name, new Transform3D(Basis.Identity, new(1, 2, 3)))), Transform3D.Identity, burning)];
 }

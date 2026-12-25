@@ -132,6 +132,30 @@ lamp_map={
 "type": "sampler2D",
 "value": ""
 }
+room_1={
+"type": "vec4",
+"value": Vector4(0, 0, -1, -1)
+}
+room_2={
+"type": "vec4",
+"value": Vector4(0, 0, -1, -1)
+}
+room_3={
+"type": "vec4",
+"value": Vector4(0, 0, -1, -1)
+}
+room_4={
+"type": "vec4",
+"value": Vector4(0, 0, -1, -1)
+}
+room_5={
+"type": "vec4",
+"value": Vector4(0, 0, -1, -1)
+}
+room_6={
+"type": "vec4",
+"value": Vector4(0, 0, -1, -1)
+}
 lamp_area={
 "type": "vec4",
 "value": Vector4(0, 0, 1024, 0)

@@ -4,6 +4,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.History;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
@@ -36,6 +37,10 @@ public sealed class CivilizationTests
             {
                 copy.Remove<Culture>(entity);
             }
+            foreach (var (entity, _) in copy.All<CityKnowledge>())
+            {
+                copy.Remove<CityKnowledge>(entity);
+            }
             foreach (var (person, _) in copy.All<Life>())
             {
                 copy.Remove<Life>(person);
@@ -56,7 +61,7 @@ public sealed class CivilizationTests
         {
             world.Tick();
         }
-        Assert.Equal(502959111756356923UL, WithoutCulture());
+        Assert.Equal(14334110728845152519UL, WithoutCulture());
     }
 
     [Fact]
@@ -103,6 +108,7 @@ public sealed class CivilizationTests
 
         // A Roman house in an Egyptian city, such as one that the city took over.
         var foreign = town.Building(BuildingType.Hut, 45, 45);
+        town.Know(BuildingType.BrickHouse);
         town.Order(new Replace(foreign.Id, BuildingType.BrickHouse));
         town.Run(1);
         Assert.Equal(Civilization.Rome, town.World.Get<Building>(foreign).Builders);
@@ -129,6 +135,7 @@ public sealed class CivilizationTests
         var town = Egyptian();
         var house = Construction.Found(town.World, Culture.Plan(town.World, BuildingType.Hut, 30, 30, 0), true);
         var entrance = town.World.Get<Building>(house).Entrance;
+        town.Know(BuildingType.BrickHouse);
         town.Order(new Replace(house.Id, BuildingType.BrickHouse));
         town.Run(1);
         var villa = town.World.Get<Demolition>(house).Next!;

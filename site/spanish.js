@@ -32,7 +32,7 @@ window.spanish = {
   "family.text":
     "La gente vive junta, tiene hijos y se hace mayor. Pasa hambre, sed, sueño y frío, así que una noche de invierno pide fuego y leña suficiente.",
   "family.alt":
-    "Una cabaña con el tejado abierto en una noche de invierno. La familia se acuesta en dos camas junto al fuego y fuera hay nieve.",
+    "Una cabaña con el tejado abierto en una noche de invierno. Dos personas duermen en una cama, otras dos están sentadas cerca del fuego y fuera hay nieve.",
   "market.title": "Después del trabajo, la gente vive",
   "market.text":
     "En su tiempo libre, la gente va al mercado, reza en el templo o charla junto al pozo, y los niños juegan. Ir al mercado o al templo la hace más feliz, así que un mercado cerca de las casas vale su sitio.",
@@ -95,6 +95,11 @@ window.spanish = {
     "Una página cuenta cómo cambian tu gente, su comida, su trabajo y su ánimo. Una frase sobre cada gráfico dice lo que significa, y así ves un problema cuando aún hay tiempo.",
   "life.alt":
     "La página sobre la vida de la ciudad, con gráficos de la comida, el pan, el grano y la madera, y una frase sobre cada uno.",
+  "knowledge.title": "Tu gente aprende",
+  "knowledge.text":
+    "Los panaderos descubren un horno mejor mientras trabajan, un pueblo amigo comparte lo que sabe y una escuela enseña lo que tú deseas. Así llegan la casa de ladrillo, el mercado y el templo.",
+  "knowledge.alt":
+    "La página de los conocimientos, con cuatro familias: tierra, piedra, manos y gente. El ladrillo cocido tiene una estrella, y la página dice qué permite construir y cómo aprenderlo.",
   "person.alt":
     "Una mujer siembra un campo junto al río. El panel muestra su nombre, su edad, su trabajo y su ánimo, y retratos pequeños de su familia.",
   "grave.alt":

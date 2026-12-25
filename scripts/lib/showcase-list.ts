@@ -34,6 +34,8 @@ export interface Item {
   readonly mostKilobytes: number;
   /** For a loop or a trailer. `rate` is in kilobits for each second. */
   readonly video?: { readonly seconds: number; readonly rate: number; readonly mostKilobytes: number };
+  /** For a loop that fills the first screen: 1920 wide, and `<name>-phone.mp4` with the part that an upright phone shows. */
+  readonly isWide?: boolean;
   /** One file for each language, such as `citizen-en.webp`. Only these show the panels and their words. */
   readonly languages?: readonly string[];
   /** Shows only the middle of the film, 1.5 times larger. An animal runs away from a camera that is really so near. */
@@ -123,12 +125,14 @@ export const showcase: readonly Item[] = [
     ...loop,
     name: "hero",
     // The low sun lights the trees at the river and the whole town behind them.
-    options: [...town, "--time=18.3"],
+    options: [...town, "--time=17.3"],
     steps: ["view ground:-48,-30 67 303 14", "wait 11"],
-    width: 1600,
-    quality: 70,
-    // The first view of the page stays under 1 MB.
-    video: { seconds: 10, rate: 470, mostKilobytes: 650 },
+    width: 1920,
+    quality: 80,
+    mostKilobytes: 600,
+    // The first thing that a visitor sees must be sharp on a large screen. It loads after the page.
+    video: { seconds: 10, rate: 3600, mostKilobytes: 5000 },
+    isWide: true,
     isShared: true,
   },
   {
@@ -195,8 +199,8 @@ export const showcase: readonly Item[] = [
     ...loop,
     name: "family",
     options: winterNight,
-    steps: ["until together:4 300", "view family 6.8 200 64", "wait 7.5"],
-    video: { seconds: 6.5, rate: 800, mostKilobytes: 900 },
+    steps: ["until together:4 300", "view family 6.5 200 74", "wait 7.5"],
+    video: { seconds: 6.5, rate: 2400, mostKilobytes: 2300 },
   },
   {
     ...loop,
@@ -211,7 +215,7 @@ export const showcase: readonly Item[] = [
     options: crossing,
     // A man stands a long pile up in the river and hits it in.
     steps: ["roofs closed", "view bridge:0,1.5 14 300 20", "until doing:Build 200", "wait 10.4"],
-    video: { seconds: 3.8, rate: 1000, mostKilobytes: 1300 },
+    video: { seconds: 3.8, rate: 2600, mostKilobytes: 1500 },
   },
   {
     ...loop,
@@ -326,6 +330,35 @@ export const showcase: readonly Item[] = [
     languages: ["en", "es"],
   },
   {
+    ...picture,
+    name: "knowledge",
+    // A young city that works, so the page has known pieces, half learned ones and a wish.
+    options: [
+      "--scene=hamlet",
+      "--citizens=30",
+      "--knows=Mortar,Millstones,Wedges",
+      "--play-for=600",
+      "--time=16.5",
+      "--size=1280x720",
+    ],
+    steps: [
+      "notices closed",
+      "wait 1",
+      "key K",
+      "wait 0.5",
+      "click part:PieceBricks",
+      "expect piece:Bricks",
+      "wait 0.5",
+      "click part:Wish",
+      "move 1100,400",
+      // The words about the music key go away.
+      "wait 5",
+      "expect study:Bricks",
+    ],
+    width: 1400,
+    languages: ["en", "es"],
+  },
+  {
     ...loop,
     name: "flock",
     options: flock,
@@ -385,6 +418,7 @@ export function outputs(item: Item): Output[] {
     ...names.flatMap((id) =>
       item.video === undefined ? [] : [{ file: `${id}.mp4`, mostKilobytes: item.video.mostKilobytes }],
     ),
+    ...(item.isWide === true ? [{ file: `${name}-phone.mp4`, mostKilobytes: 1800 }] : []),
     ...(item.isShared === true ? [{ file: "share.jpg", mostKilobytes: 250 }] : []),
   ];
 }

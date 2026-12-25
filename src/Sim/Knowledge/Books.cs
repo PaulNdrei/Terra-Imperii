@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 
@@ -6,6 +7,9 @@ namespace Terra.Sim.Knowledge;
 /// <summary>What the books of all peoples say together.</summary>
 public static class Books
 {
+    // Each city asks who can build what many times, so each answer is made once.
+    private static readonly ConcurrentDictionary<(Civilization People, BuildingType Type, Civilization Builders), PieceKind[]> Known = [];
+
     /// <summary>
     /// How this people learns a piece. A piece from outside its book has the row of the first people that has one, and
     /// then only the trade and the needs count.
@@ -25,12 +29,33 @@ public static class Books
     /// <param name="people">The people of the city.</param>
     /// <param name="type">The type.</param>
     /// <param name="builders">Whose way to build it.</param>
-    public static IReadOnlyList<PieceKind> Openers(Civilization people, BuildingType type, Civilization builders)
+    public static IReadOnlyList<PieceKind> Openers(Civilization people, BuildingType type, Civilization builders) =>
+        Known.GetOrAdd((people, type, builders), static asked => Find(asked.People, asked.Type, asked.Builders));
+
+    private static PieceKind[] Find(Civilization people, BuildingType type, Civilization builders)
     {
         // The own way is open from the start when the own book has no piece for it. So nothing is closed for ever.
         var wanted = new Design(type, builders == people ? null : builders);
         return [.. PieceKinds.All.Where(kind => kind.Opens?.Type == type && Opens(people, kind) == wanted
             && (builders != people || PeopleKinds.Of(people).Row(kind.Piece) is not null))];
+    }
+
+    /// <summary>These pieces and all that this people must learn before them, in the order of the list.</summary>
+    internal static IReadOnlyList<Piece> WithNeeds(Civilization people, IEnumerable<Piece> pieces)
+    {
+        SortedSet<Piece> all = [];
+        var open = new Stack<Piece>(pieces);
+        while (open.TryPop(out var piece))
+        {
+            if (all.Add(piece))
+            {
+                foreach (var need in Row(people, piece).Needs)
+                {
+                    open.Push(need);
+                }
+            }
+        }
+        return [.. all];
     }
 
     /// <summary>The piece gives something to this people, or it is a step to a piece that does.</summary>

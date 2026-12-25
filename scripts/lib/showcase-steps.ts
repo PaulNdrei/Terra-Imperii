@@ -12,7 +12,7 @@ export function gameWords(item: Item, movie: string, script: string, language: s
   if (item.kind === "trailer") return [...words.slice(2), "--size=1920x1080", ...item.options];
   // An item for each language shows the panels. Any other one shows only the world.
   const panels = language === undefined ? ["--panels=no"] : [`--language=${language}`];
-  const size = item.isMiddle === true ? ["--size=1920x1080"] : [];
+  const size = item.isMiddle === true || item.isWide === true ? ["--size=1920x1080"] : [];
   return [...words, `--robot=${script}`, ...panels, ...size, ...item.options];
 }
 
@@ -35,21 +35,30 @@ export function shareWords(from: string, at: number, to: string): string[] {
   ];
 }
 
+/** The part of the first screen that an upright phone shows. The style of the page has its middle at 45% of the width. */
+const phone = { size: "crop=720:1080:(iw-ow)*0.45:0", rate: 1100 };
+
 /** The last part of the video. Its last moments fade into the moments before its start, so nobody sees the cut. */
-export function loopWords(item: Item, movie: string, length: number, to: string): string[] {
-  const { seconds, rate } = item.video!;
+export function loopWords(item: Item, movie: string, length: number, to: string, isPhone = false): string[] {
+  const { seconds } = item.video!;
+  const rate = isPhone ? phone.rate : item.video!.rate;
+  const size = isPhone
+    ? phone.size
+    : item.isMiddle === true
+      ? middle
+      : `scale=${item.isWide === true ? "1920:1080" : "1280:720"}:flags=lanczos`;
   const start = length - lastFrame - seconds - fadeSeconds;
   if (start < 0)
     throw new Error(`The game gave ${length.toFixed(1)} s for the loop ${item.name}. It is too short.`);
   const filter = [
-    `[0:v]${item.isMiddle === true ? middle : "scale=1280:720:flags=lanczos"},fps=24,split[a][b]`,
+    `[0:v]${size},fps=30,split[a][b]`,
     `[a]trim=0:${fadeSeconds},setpts=PTS-STARTPTS[start]`,
     `[b]trim=${fadeSeconds}:${(seconds + fadeSeconds).toFixed(2)},setpts=PTS-STARTPTS[rest]`,
     `[rest][start]xfade=transition=fade:duration=${fadeSeconds}:offset=${(seconds - fadeSeconds).toFixed(2)},format=yuv420p[v]`,
   ].join(";");
   return [
     ...["-ss", start.toFixed(3), "-i", movie, "-filter_complex", filter, "-map", "[v]", "-an"],
-    ...["-c:v", "libx264", "-preset", "veryslow", "-crf", "24"],
+    ...["-c:v", "libx264", "-preset", "veryslow", "-crf", "21"],
     ...["-maxrate", `${rate}k`, "-bufsize", `${rate * 2}k`],
     ...["-map_metadata", "-1", "-movflags", "+faststart", to],
   ];

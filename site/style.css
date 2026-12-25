@@ -305,8 +305,8 @@ section {
 }
 
 .trailer video {
-  width: min(100%, 72rem, 125vh);
-  margin-top: 2rem;
+  width: min(100%, 150vh);
+  margin: 2rem auto 0;
   border-radius: 4px;
   background: #000;
 }

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { showcase } from "../../../scripts/lib/showcase-list.ts";
+import { outputs, showcase } from "../../../scripts/lib/showcase-list.ts";
 import { change, contrast } from "../../../scripts/lib/showcase-look.ts";
 import { refusal } from "../../../scripts/lib/showcase-publish.ts";
 import { gameWords, loopWords, pictureWords, trailerWords } from "../../../scripts/lib/showcase-steps.ts";
@@ -32,6 +32,14 @@ test("an entry of the middle films a larger picture and cuts it to the size of t
   expect(gameWords(land, "game.avi", "robot.txt", undefined)).toContain("--size=1920x1080");
   expect(pictureWords(land, "game.avi", 3, "land.webp").join(" ")).toContain("crop=1280:720,scale=1280");
   expect(loopWords(land, "game.avi", 20, "land.mp4").join(" ")).toContain("[0:v]crop=1280:720,fps");
+});
+
+test("the film of the first screen is large, and a phone gets only the part that it shows", () => {
+  const hero = showcase.find(({ name }) => name === "hero")!;
+  expect(gameWords(hero, "game.avi", "robot.txt", undefined)).toContain("--size=1920x1080");
+  expect(loopWords(hero, "game.avi", 20, "hero.mp4").join(" ")).toContain("scale=1920:1080");
+  expect(loopWords(hero, "game.avi", 20, "hero-phone.mp4", true).join(" ")).toContain("crop=720:1080");
+  expect(outputs(hero).map(({ file }) => file)).toContain("hero-phone.mp4");
 });
 
 test("the scenes of the trailer lie over the trip, and nobody sees the trip between two of them", () => {

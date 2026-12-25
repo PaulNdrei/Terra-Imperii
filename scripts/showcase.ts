@@ -117,6 +117,8 @@ function make(item: Item): void {
       const isLoop = item.kind === "loop";
       const scenes = filmScenes(item);
       ffmpeg(isLoop ? loopWords(item, movie, length, video) : trailerWords(item, movie, video, scenes));
+      if (item.isWide === true)
+        ffmpeg(loopWords(item, movie, length, join(results, `${id}-phone.mp4`), true));
       for (const { file } of scenes) rmSync(file);
       // A loop begins with this picture, so nothing jumps when it starts. The trailer begins dark.
       const at = isLoop ? length - item.video.seconds - 1 / 30 : 3 + posterOfTrailer;

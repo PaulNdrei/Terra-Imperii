@@ -13,6 +13,7 @@ using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 using Xunit;
 using Act = Terra.Play.Life.Act;
+using Choice = Terra.Play.Direct.Choice;
 using Order = Terra.Sim.Actions.Act;
 
 namespace Terra.Play.Tests.Pets;
@@ -111,5 +112,21 @@ public sealed class PetPlayTests
         Assert.Equal(click.At([_owner], 0, ground)!.Orders, response!.Orders);
         Assert.NotEmpty(response.Orders);
         Assert.Null(click.At([_pet.Id], 0, ground));
+    }
+
+    [Fact]
+    public void The_words_over_a_pet_are_the_words_over_the_ground_below_it()
+    {
+        var ground = _world.Get<Position>(new(_owner));
+        var click = new SmartClick(_world);
+        var words = click.Words(English);
+        var response = click.At([_owner], _pet.Id, ground)!;
+        Assert.True(words.Of(response, _pet.Id).Says(words.Of(response, 0)));
+        Assert.Equal(words.Of(response, 0).IsQuiet, words.Of(response, _pet.Id).IsQuiet);
+        Assert.Equal(click.All([_owner], 0, ground).Select(choice => choice.Key), click.All([_owner], _pet.Id, ground).Select(choice => choice.Key));
+        Assert.Equal(click.Attack([_owner], 0, ground)!.Text, click.Attack([_owner], _pet.Id, ground)!.Text);
+
+        var portion = new Portion(0, Good.Wood, 1);
+        Assert.Equal(words.Of(portion, null, 0).Result, words.Of(portion, Response.No("order.bring-where"), _pet.Id).Result);
     }
 }

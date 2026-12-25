@@ -1,3 +1,5 @@
+using System.Globalization;
+using Godot;
 using Terra.Play.Cities;
 using Terra.Play.Words;
 using Terra.Sim.Actions;
@@ -6,6 +8,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Living;
 using Terra.Sim.Pastimes;
+using Terra.Sim.Wilds;
 using Terra.Sim.Work;
 
 namespace Terra.Game.Play;
@@ -37,4 +40,9 @@ internal sealed partial class Robot
     }
 
     private IEnumerable<Entity> Those(Func<Entity, bool> isWanted) => play.World.Ours<Citizen>().Select(item => item.Entity).Where(isWanted);
+
+    // `wild:BerryBush` is the nearest one to the start, and `wild:BerryBush:2` the third one.
+    private Vector2 Wild(string[] parts, Vector2 middle) => play.World.All<Wild>().Where(item => item.Component.Type == Enum.Parse<WildType>(parts[1]))
+        .Select(item => play.World.Get<Position>(item.Entity)).Select(at => new Vector2(at.X / 1000f, at.Z / 1000f)).OrderBy(at => at.DistanceTo(middle))
+        .ElementAt(parts.Length > 2 ? int.Parse(parts[2], CultureInfo.InvariantCulture) : 0);
 }

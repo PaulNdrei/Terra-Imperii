@@ -42,6 +42,8 @@ public sealed class GatherWordTests
         Assert.Equal(Thing.Wild, Kind.Of(World, first.Id).Thing);
         var response = Click(first, me, other, third);
         Assert.Equal((Answer.Carry, "order.gather.BerryBush"), (response.Answer, response.Text));
+        var words = new SmartClick(World).Words(English).Of(response, first.Id);
+        Assert.Equal(("Pick the berries", "Berries for the store"), (words.Title, words.Result));
         Assert.Equal([first.Id, second.Id], response.Orders.Cast<Send>().Select(order => order.Errand.To));
         Assert.All(response.Orders.Cast<Send>(), order => Assert.Equal(ErrandKind.Gather, order.Errand.Kind));
         Assert.DoesNotContain(far.Id, response.Orders.Cast<Send>().Select(order => order.Errand.To));

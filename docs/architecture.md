@@ -23,7 +23,7 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 ## From a click to the picture
 
 1. `Game/Play/Controls` gets the mouse, and `Pointer` finds the thing under it. A left click only selects. `Shortcuts` gets the keys, and `Play/Keys` says which action each one is. Both call `PlayState`, which has one method for each thing that a player can do.
-2. A command becomes an **order**, which is only data (`Sim/Orders/Order.cs`). `Play/Orders` chooses the order that fits, such as "chop this tree". The screen never changes the world in another way.
+2. A command becomes an **order**, which is only data (`Sim/Orders/Order.cs`). `Play/Orders` chooses the order that fits, such as "chop this tree". The screen never changes the world in another way. The same function answers before the click: `DeedWords` makes the words from the orders, and `Preview` says when they come. `SmartClick.All` has every action of a place, and `DeedMenu` is the list of a long right click. So a new answer needs its words in `DeedWords.Rows`.
 3. In the next tick, `OrderCheck` accepts or refuses it. A refusal has a reason, and the player reads that reason.
 4. The world runs ten ticks in a second. Its **systems** run one after another and change **components** of entities.
 5. `GameClock` keeps the last two ticks. The views (`CityView`, `PeopleView`, `GoodsView`) draw a moment between both, so movement is smooth. People move in each picture. The other views look at `world.Revision<T>()` and work only after a change.
@@ -79,7 +79,7 @@ One entity has the whole life of a tree (`Sim/Forests`): `Tree`, then `Stump` wi
 
 A thing that people gather by hand is one entity with a `Wild` (`Sim/Wilds`): a row of `WildKinds` says the good, the amount, the seasons and how it comes back. No system runs for it. `WildRules` finds what is left from the clock and the last harvest, so many of them cost nothing. `WildStage` puts them on a new land with the noise of the land. `Foraging` finds the next one for a person. `Game/Land/WildView.cs` draws each one in parts, and a part goes away with each unit.
 
-A tree has five details (`Game/Land/TreeMeshes.cs`), and `ForestView` has their distances. The two nearest ones have many leaves, from `NearLeaves`: one row says the form of the leaves of each kind. The leaves lie on the faces of the crown. The second detail has about half of them, at the same places and in a simple form. So the outline stays the same when the detail changes. A dense wood is near the limit of triangles in `scripts/capture.ts`: when a near tree gets more, the second detail must get less. `TreeTests` checks the sum. A tree that falls asks `ForestView.DetailOf` for the detail that it had.
+A tree has seven details and two simple shapes for its shadow (`Game/Land/TreeMeshes.cs`), and `ForestView` has their distances. It draws them in four layers with tiles of their own size: near trees, far trees and the shadows of both. The card gets only the copies that somebody can see: `ViewSpace` has the space of the picture and the larger one of the shadows, `SeenCopies` chooses the copies in it, and `LowGround` says where a shadow ends (`Play/Details`). The two nearest ones have many leaves, from `NearLeaves`: one row says the form of the leaves of each kind. The leaves lie on the faces of the crown. The second detail has about half of them, at the same places and in a simple form. So the outline stays the same when the detail changes. A dense wood is near the limit of triangles in `scripts/capture.ts`: when a near tree gets more, the second detail must get less. `TreeTests` checks the sum. A tree that falls asks `ForestView.DetailOf` for the detail that it had.
 
 ## The paths in the grass
 
@@ -207,6 +207,8 @@ Three things are different in a shared city (`GameClock.IsShared`): the speed is
 ## The start of a game
 
 `GameChoices` in `src/Sim` holds all that somebody chose before a game. `NewGame.Create` takes it, and nothing else begins a game: the page, the options of the program, the tests and a shared city all fill it. The land keeps it, so a rule can read it with `GameChoices.Of(world)`, and each save has it.
+
+`GameChoices.Scale` is the size of a new land. `LandDraft.Scale` gives it to each stage of the generator: the number of rivers and fords, the hills, the woods and the far zones of a material. A small land never changes, because its number must always give the same land. The page offers fewer sizes than the rules know, and `GameSetup` says why. Before you offer a larger one, measure it with `bun run benchmark --measure=8 --land=verylarge --neighbor=3 --scene=town --citizens=100 --view=1536,1536,900,0,60`.
 
 To add a choice:
 

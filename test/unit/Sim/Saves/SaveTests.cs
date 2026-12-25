@@ -20,7 +20,7 @@ public sealed partial class SaveTests
     // The rows of `Mayor`, `Plans` and `Wish` are tables of the program. Who leads a city comes from the caller, as the list of systems.
     private static readonly string[] Caches =
     [
-        "ActionSystem._territory", "ActionSystem.ways", "Blocks.*", "CombatSystem.ways", "CostMap.*", "DiplomacySystem._land", "DiplomacySystem.ways", "Eyes.*", "FightSystem.ways", "FlockSystem.ways", "FlowField.*", "Foraging._borders", "Foraging._map", "Foraging.ways",
+        "ActionSystem._territory", "ActionSystem.ways", "Blocks.*", "CombatSystem.ways", "CostMap.*", "DiplomacySystem._land", "DiplomacySystem.ways", "Eyes.*", "FightSystem.ways", "FlockSystem.ways", "FlowField.*", "Foraging._borders", "Foraging._map", "Foraging.ways", "ForestSystem.ways",
         "GraveSystem._territory", "GraveSystem.ways", "HireSystem._foraging", "HireSystem._woods", "HomeSystem._springs", "KnownBorders.*", "LandWatch._borders", "MapSystem.ways", "Mayor.*", "MayorSystem._borders", "MayorSystem._woods", "MayorSystem.leaders", "MayorSystem.ways", "MigrationSystem.ways",
         "NoticeSystem._territory", "NoticeSystem._woods", "OrderSystem.ways", "Pastures.*", "PlanSystem._borders", "PlanSystem._foraging", "PlanSystem._pastures", "PlanSystem._springs", "PlanSystem._trees", "PlanSystem.ways",
         "Plans.*", "SightSystem._eyes", "SitePlanSystem.ways",

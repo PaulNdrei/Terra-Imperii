@@ -15,14 +15,20 @@ internal sealed partial class Outcrops : Node3D
     private const float BreakSeconds = 6;
     private const int Shapes = 3;
 
-    private readonly List<(MultiMesh Many, int Number, int Entity, Copy Copy, float Radius)> _rocks = [];
+    // From here, a rock is less than 30 pixels high, and a quarter of the triangles shows the same cuts.
+    private const float FarFrom = 150;
+
+    // From here, it is less than 15 pixels high.
+    private const float FarthestFrom = 400;
+
+    private readonly List<(Drawn Many, int Number, int Entity, Copy Copy, float Radius)> _rocks = [];
     private readonly HashSet<int> _gone = [];
 
     // The large rocks of each zone, in the order in which people break them.
     private readonly Dictionary<int, List<int>> _zones = [];
-    private readonly List<(MultiMesh Many, int Number, Transform3D Whole, float Age)> _broken = [];
+    private readonly List<(Drawn Many, int Number, Copy Whole, float Age)> _broken = [];
 
-    public Outcrops(SimWorld world, Relief relief, Material stone)
+    public Outcrops(SimWorld world, Relief relief, DetailWatch watch, Material stone)
     {
         var rocks = new Dictionary<(int Zone, int Shape), List<(int Entity, Copy Copy)>>();
         foreach (var (entity, outcrop) in world.All<StoneOutcrop>())
@@ -50,13 +56,22 @@ internal sealed partial class Outcrops : Node3D
             }
         }
         // Each zone has its own groups, so the card leaves out the zones that the player does not see.
-        var shapes = Enumerable.Range(0, Shapes).Select(i => SmallMeshes.Rock(21 + i, 2, 9)).ToArray();
+        // The shadow of a rock comes from its next simpler shape, which has the same corners and lies inside it.
+        var shapes = Enumerable.Range(0, Shapes).Select(i => Enumerable.Range(0, 3).Select(detail => SmallMeshes.Rock(21 + i, detail, 9)).ToArray()).ToArray();
         foreach (var ((_, shape), copies) in rocks)
         {
-            var drawn = Scatter.Make(shapes[shape], stone, [.. copies.Select(rock => rock.Copy)], GeometryInstance3D.ShadowCastingSetting.On);
-            AddChild(drawn);
+            var meshes = shapes[shape];
+            DetailCopies Make(GeometryInstance3D.ShadowCastingSetting shadow, params Mesh[] details)
+            {
+                var made = new DetailCopies(watch, [.. copies.Select(rock => rock.Copy)], [.. details.Select(mesh => (DetailShape[])[new(mesh, stone, Shadow: shadow)])], [FarFrom, FarthestFrom], meshes[2]);
+                AddChild(made);
+                return made;
+            }
+            var drawn = new Drawn(
+                Make(GeometryInstance3D.ShadowCastingSetting.Off, meshes[2], meshes[1], meshes[0]),
+                Make(GeometryInstance3D.ShadowCastingSetting.ShadowsOnly, meshes[1], meshes[0], meshes[0]));
             _rocks.AddRange(copies.Select((rock, number) => (
-                drawn.Multimesh, number, rock.Entity, rock.Copy, Mathf.Max(rock.Copy.Size.X, rock.Copy.Size.Z) * Side)));
+                drawn, number, rock.Entity, rock.Copy, Mathf.Max(rock.Copy.Size.X, rock.Copy.Size.Z) * Side)));
         }
     }
 
@@ -77,7 +92,7 @@ internal sealed partial class Outcrops : Node3D
             {
                 foreach (var rock in _rocks.Where(rock => rock.Entity == entity))
                 {
-                    _broken.Add((rock.Many, rock.Number, rock.Many.GetInstanceTransform(rock.Number), atOnce ? BreakSeconds : 0));
+                    _broken.Add((rock.Many, rock.Number, rock.Copy, atOnce ? BreakSeconds : 0));
                 }
                 _rocks.RemoveAll(rock => rock.Entity == entity);
             }
@@ -92,7 +107,7 @@ internal sealed partial class Outcrops : Node3D
             var (many, number, whole, age) = _broken[i];
             age += (float)delta;
             var rest = 1 - Mathf.SmoothStep(0, BreakSeconds, age);
-            many.SetInstanceTransform(number, new(whole.Basis.Scaled(Vector3.One * rest), whole.Origin));
+            many.Change(number, whole with { Size = whole.Size * rest });
             _broken[i] = (many, number, whole, age);
             if (rest <= 0)
             {
@@ -110,7 +125,7 @@ internal sealed partial class Outcrops : Node3D
             var place = new Vector2(copy.Place.X, copy.Place.Z);
             if (Touches(outline, place, radius))
             {
-                many.SetInstanceTransform(number, new(Basis.FromScale(Vector3.Zero), new(place.X, 0, place.Y)));
+                many.Change(number, new(new(place.X, 0, place.Y), 0, Vector3.Zero, Colors.White));
                 _gone.Add(entity);
                 _rocks.RemoveAt(i);
             }
@@ -145,6 +160,16 @@ internal sealed partial class Outcrops : Node3D
             _ = (to - from).Cross(place - from) > 0 ? left++ : right++;
         }
         return left == 0 || right == 0;
+    }
+
+    // What the eye sees of some rocks, and their shadows.
+    private sealed record Drawn(DetailCopies Seen, DetailCopies Shadow)
+    {
+        public void Change(int number, Copy now)
+        {
+            Seen.Change(number, now);
+            Shadow.Change(number, now);
+        }
     }
 
     private static Vector2 Nearest(Vector2 from, Vector2 to, Vector2 place)

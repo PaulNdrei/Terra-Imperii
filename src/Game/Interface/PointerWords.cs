@@ -26,18 +26,21 @@ internal sealed partial class PointerWords : Control
     private readonly Controls _controls;
     private readonly Placer _placer;
     private readonly Func<Vector2, float> _height;
-    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(12) { Visible = false });
+    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(12) { Name = "PointerWords", Visible = false });
     private readonly Label _title = Style.Text("", Style.Name, Style.TerracottaDark, true);
     private readonly Label _state = Style.Text("", Style.Body);
     private readonly Label _ground = Style.Text("", Style.Body);
     private readonly Label _left = Style.Text("", Style.Small, Style.SoftInk);
+    private readonly DeedLines _deed = new();
+    private readonly VBoxContainer _plan;
     private readonly GoodTable _price;
     private readonly Label _wait = Style.Text("", Style.Small, Style.SoftInk);
     private readonly Label _help = Style.Text("", Style.Small, Style.SoftInk);
     private readonly List<(PanelContainer Plate, Vector2 Place, float Age, float Life)> _answers = [];
 
+    private (Mode Mode, Portion? Portion, string Help, Foreseen Asks)? _asked;
     private Draft? _counted;
-    private (int, long, string) _foretold;
+    private (int Source, long Now, Foreseen Words)? _wild;
     private int _trees;
     private string? _water;
 
@@ -47,7 +50,8 @@ internal sealed partial class PointerWords : Control
         _price = new(studio, MostWide);
         Style.Quiet(this);
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        _plate.AddChild(Style.Column(1, _title, _state, _ground, _left, _price, _wait, _help));
+        _plan = Style.Column(1, _title, _state, _ground, _left, _price, _wait, _help);
+        _plate.AddChild(Style.Column(0, _plan, _deed));
         AddChild(_plate);
         play.Answered += Rise;
     }
@@ -86,52 +90,67 @@ internal sealed partial class PointerWords : Control
 
     private bool Fill()
     {
-        (_ground.Text, _left.Text) = ("", "");
-        switch (_play.Mode)
+        var mode = Choosing();
+        var seen = _play.Foreseen is { } now && (!now.Deed.IsQuiet || _play.Mode is Mode.Normal or Mode.Menu) ? now : mode?.Asks ?? Growing();
+        var draft = seen is null && _play.Mode == Mode.Placing ? _placer.Draft : null;
+        if (seen is null && draft is null)
         {
-            case Mode.GivingWork:
-                (_title.Text, _state.Text, _wait.Text, _help.Text) = (Texts["command.GiveWork"], Texts["work.pick"], "", Texts["work.help"]);
-                _price.Set([]);
-                _state.AddThemeColorOverride("font_color", Style.Ink);
-                break;
-            case Mode.Attacking:
-                (_title.Text, _state.Text, _wait.Text, _help.Text) = (Texts["command.Attack"], Texts["attack.pick"], "", Texts["attack.help"]);
-                _price.Set([]);
-                _state.AddThemeColorOverride("font_color", Style.Ink);
-                break;
-            case Mode.Placing when _placer.Draft is { } draft:
-                Describe(draft);
-                break;
-            case Mode.Normal when _play.World.Has<Wild>(new(_controls.Aim.Target)):
-                Foretell(_controls.Aim.Target);
-                break;
-            default:
-                _foretold = default;
-                return false;
+            // The plate fades with its last words, and not as an empty box.
+            return false;
         }
-        _price.Visible = _play.Mode == Mode.Placing;
-        foreach (var line in (Label[])[_wait, _ground, _left])
+        _deed.Visible = seen is not null;
+        _plan.Visible = !_deed.Visible;
+        if (seen is not null)
+        {
+            _deed.Show(Texts, seen, _play.TeachesHold, mode?.Help ?? (seen == _wild?.Words ? Texts["wild.select"] : ""));
+            return true;
+        }
+        (_ground.Text, _left.Text) = ("", "");
+        Describe(draft!);
+        foreach (var line in (Label[])[_state, _wait, _ground, _left])
         {
             line.Visible = line.Text.Length > 0;
         }
         return true;
     }
 
-    // A bush looks like the other plants, so it says what it is, and where the goods go before anybody clicks.
-    private void Foretell(int source)
+    // A bush looks like the other plants. So it says what it is, also when nobody is selected.
+    private Foreseen? Growing()
     {
-        var now = (source, _play.World.Now, string.Join(',', _play.Selection.Items));
-        if (now == _foretold)
+        var source = new Entity(_controls.Aim.Target);
+        if (_play.Mode != Mode.Normal || _play.HasOrders || !_play.World.TryGet<Wild>(source, out var wild))
         {
-            return;
+            _wild = null;
+            return null;
         }
-        _foretold = now;
-        var response = _play.SmartClick.At(_play.Selection.Active(_play.World), source, _play.World.Get<Position>(new(source)));
-        _title.Text = Texts[$"wild.{_play.World.Get<Wild>(new(source)).Type}"];
-        _state.Text = response is null ? WildWords.State(_play.World, Texts, source) : Texts[response.Text];
-        _state.AddThemeColorOverride("font_color", response?.Answer == Answer.No ? Style.Bad : Style.Ink);
-        (_wait.Text, _help.Text) = ("", response is null ? Texts["order.gather.select"] : response.Answer == Answer.No ? "" : Texts["order.gather.help"]);
-        _price.Set([]);
+        if (_wild is not { } known || (known.Source, known.Now) != (source.Id, _play.World.Now))
+        {
+            known = (source.Id, _play.World.Now, new(new(Answer.Carry, Texts[$"wild.{wild.Type}"], WildWords.State(_play.World, Texts, source.Id), Lasts.Once, []), 0));
+            _wild = known;
+        }
+        return known.Words;
+    }
+
+    // What a mode asks for while the pointer is over nothing useful. The deeds have the same lines, so the plate keeps its form.
+    private (Foreseen Asks, string Help)? Choosing()
+    {
+        if (_play.Mode is not (Mode.GivingWork or Mode.Attacking or Mode.Bringing))
+        {
+            return null;
+        }
+        var help = Texts[_play.Mode switch { Mode.GivingWork => "work.help", Mode.Attacking => "attack.help", _ => "deed.bring-to.help" }];
+        if (_asked is not { } asked || (asked.Mode, asked.Portion, asked.Help) != (_play.Mode, _play.Portion, help))
+        {
+            var (sign, title, result) = _play.Mode switch
+            {
+                Mode.GivingWork => (Answer.Build, Texts["command.GiveWork"], Texts["work.pick"]),
+                Mode.Attacking => (Answer.Fight, Texts["command.Attack"], Texts["attack.pick"]),
+                _ => (Answer.Carry, _play.Portion is { } portion ? Texts["deed.bring-to", Texts[$"units.{portion.Good}", portion.Each]] : "", ""),
+            };
+            asked = (_play.Mode, _play.Portion, help, new(new(sign, title, result, Lasts.Once, []), 0));
+            _asked = asked;
+        }
+        return (asked.Asks, help);
     }
 
     private void Describe(Draft draft)
@@ -174,8 +193,7 @@ internal sealed partial class PointerWords : Control
         box.SetContentMarginAll(4);
         box.ContentMarginLeft = box.ContentMarginRight = 10;
         plate.AddThemeStyleboxOverride("panel", box);
-        var sign = answer switch { Answer.No => Sign.Warning, Answer.Go => Sign.Center, Answer.Carry => Sign.PutDown, Answer.Fight => Sign.Attack, Answer.Guard => Sign.Hold, _ => Sign.Build };
-        plate.AddChild(Style.Row(6, new Glyph(sign, 17, isNo ? Style.Bad : Style.Good), Style.Text(Texts[text], Style.Body, isNo ? Style.Bad : Style.Ink)));
+        plate.AddChild(Style.Row(6, new Glyph(DeedLines.SignOf(answer), 17, isNo ? Style.Bad : Style.Good), Style.Text(Texts[text], Style.Body, isNo ? Style.Bad : Style.Ink)));
         AddChild(plate);
 
         // A new answer replaces an old one, because the player reads only the last one.

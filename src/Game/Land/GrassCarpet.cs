@@ -15,6 +15,9 @@ internal sealed partial class GrassCarpet : Node3D
     private const int Side = (2 * Reach) + 1;
     private const int Tufts = 420;
 
+    // The ground of a tile is at most this much higher or lower than its middle.
+    private const float Slope = 6;
+
     /// <summary>Over this height the grass is too small to see.</summary>
     private const float Highest = 45;
 
@@ -60,12 +63,21 @@ internal sealed partial class GrassCarpet : Node3D
             var c = column - Reach + Mathf.PosMod((i % Side) - column, Side);
             var r = row - Reach + Mathf.PosMod((i / Side) - row, Side);
             var (x, z) = (c * Tile, r * Tile);
-            _tiles[i].Visible = Math.Max(Math.Abs(c - column), Math.Abs(r - row)) <= Mathf.CeilToInt(Reach * _far);
+            var ground = _relief.HeightAt(x + (Tile / 2), z + (Tile / 2));
+            _tiles[i].Visible = IsNear(eye - new Vector3(x, ground, z));
             if (_tiles[i].Position.X != x || _tiles[i].Position.Z != z || _tiles[i].Position.Y == 0)
             {
-                _tiles[i].Position = new(x, _relief.HeightAt(x + (Tile / 2), z + (Tile / 2)), z);
+                _tiles[i].Position = new(x, ground, z);
             }
         }
+    }
+
+    // The shader makes a tuft smaller with the distance. It is gone at the reach, so a tile past it would only cost time.
+    private bool IsNear(Vector3 eye)
+    {
+        var aside = new Vector3(Past(eye.X, 0, Tile), Past(eye.Y, -Slope, Slope), Past(eye.Z, 0, Tile));
+        return aside.Length() < (Reach * Tile * _far) - 1;
+        static float Past(float at, float low, float high) => Mathf.Max(0, Mathf.Max(low - at, at - high));
     }
 
     // The quality of the picture can change at each moment.

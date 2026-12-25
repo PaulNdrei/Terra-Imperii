@@ -40,6 +40,7 @@ public sealed partial class LandView : Node3D
         _kinds = new GroundKinds(_relief, look);
         _textures = new LandTextures(_relief, _kinds, look);
         _ditches = new DitchHoles(_relief);
+        Watch = new(() => Light(), new(_relief.HeightAt, -Relief.Border * Relief.Cell, _relief.MapSize + (Relief.Border * Relief.Cell)));
     }
 
     /// <summary>The strength of the winter now, from 0 to 1. Some trees lose their leaves with it.</summary>
@@ -47,6 +48,12 @@ public sealed partial class LandView : Node3D
 
     /// <summary>The gold of the leaves that fall, now, from 0 to 1.</summary>
     public Func<float> Gilded { get; init; } = () => 0;
+
+    /// <summary>
+    /// The direction from the ground to the sun or the moon, and the distance from the camera that has shadows. A tree
+    /// beside the picture can throw its shadow into it.
+    /// </summary>
+    public Func<(Vector3 To, float Reach)> Light { get; init; } = () => (Vector3.Up, float.MaxValue);
 
     /// <summary>The length of each side of the map, in metres.</summary>
     public float MapSize => _relief.MapSize;
@@ -165,7 +172,7 @@ public sealed partial class LandView : Node3D
     }
 
     /// <summary>It gives the camera to all groups of copies.</summary>
-    internal DetailWatch Watch { get; } = new();
+    internal DetailWatch Watch { get; }
 
     /// <summary>The large rocks of the land around a place: see <see cref="Outcrops.Near"/>.</summary>
     internal IEnumerable<Transform3D> RocksNear(Vector2 place, float reach) => _outcrops?.Near(place, reach) ?? [];
@@ -228,15 +235,23 @@ public sealed partial class LandView : Node3D
         var waters = Task.Run(() => new WaterView(_relief, water, WaterLook.Of(NewGame.MapOf(_relief.Land))));
         var wet = Task.Run(() => new WetGround(_world, _relief, [ground, dug, grass]).Prepare());
         var trails = Task.Run(() => new TrailView(_world, _relief.Land.Columns, _relief.Fords).Prepare());
-        var rocks = Task.Run(() => new Outcrops(_world, _relief, stone));
+        var rocks = Task.Run(() => new Outcrops(_world, _relief, Watch, stone));
         var digs = Task.Run(async () => new DugView(_world, [ground, dug], await rocks.ConfigureAwait(false)));
         var carpet = Task.Run(() => new GrassCarpet(_relief, grass));
         var fords = Task.Run(() => new FordStones(_relief, stone));
 
         AddChild(Watch);
         AddChild(new WarmUp(new MeshInstance3D { Mesh = new PlaneMesh(), MaterialOverride = dug }));
-        AddChild(new WarmUp([.. ((ShaderMaterial[])[changing, thinning]).Select(paint =>
-            Scatter.Make(SmallMeshes.Bush(3), paint, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.Off))]));
+        // The flat crown of a far tree has its own form of points. The shadow of a near tree changes with the soft look.
+        var (bush, flat) = (SmallMeshes.Bush(3), TreeMeshes.Make(TreeShape.Oak, TreeMeshes.Far + 1));
+        MultiMeshInstance3D One(Mesh mesh, Material paint, GeometryInstance3D.ShadowCastingSetting shadow = GeometryInstance3D.ShadowCastingSetting.Off) =>
+            Scatter.Make(mesh, paint, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], shadow);
+        AddChild(new WarmUp(
+            One(bush, changing),
+            One(bush, thinning),
+            One(bush, changing, GeometryInstance3D.ShadowCastingSetting.ShadowsOnly),
+            One(flat, foliage),
+            One(flat, changing)));
         yield return new(part, trails);
         AddChild(_trails = trails.Result);
         yield return new(part, terrain);

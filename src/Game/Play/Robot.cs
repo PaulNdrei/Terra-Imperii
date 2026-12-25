@@ -181,7 +181,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 await Until(words[1], Number(words[2]));
                 break;
             default:
-                if (!await DoFilm(words) && !await DoBody(words) && !await DoSave(words) && !await DoFight(words) && !await DoLife(words))
+                if (!await DoFilm(words) && !await DoBody(words) && !await DoSave(words) && !await DoFight(words) && !await DoLife(words) && !await DoDeeds(words))
                 {
                     throw new FormatException($"The robot does not know \"{words[0]}\".");
                 }
@@ -238,7 +238,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "clear" => _heads == 0,
             "led" => !_isPulled,
             "see-through" => _ghosts > 0 && _solids == 0 ? true : throw new InvalidOperationException($"The held building was see-through in {_ghosts} pictures and solid in {_solids}."),
-            _ when (War(parts, number) ?? Followed(parts, number) ?? InBody(parts, number) ?? IsCart(parts, number) ?? Life(parts, number) ?? Story(parts, number) ?? Plate(parts, number) ?? Knowledge(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
+            _ when (War(parts, number) ?? Followed(parts, number) ?? InBody(parts, number) ?? IsCart(parts, number) ?? Life(parts, number) ?? Story(parts, number) ?? Plate(parts, number) ?? Knowledge(parts, number) ?? Neighbor(parts, number) ?? Deeds(parts, number)) is { } answer => answer,
             _ => IsSaveTrue(parts[0], parts[^1], number) ?? throw new FormatException($"The robot cannot ask \"{what}\"."),
         };
     }
@@ -274,11 +274,10 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         {
             Thing.Adult => 0.9f,
             Thing.Tree => 1.5f,
-            Thing.Pet => 0.2f,
-            Thing.Wild => 0.3f,
+            Thing.Pet or Thing.Wild => 0.2f,
             _ when text == "wheels" => 0.7f,
             _ when text == "grave" => 0.5f,
-            _ => text.Split(':')[0] is "ground" or "place" or "theirs" or "their-place" or "bridge" or "shore" or "bank" ? 0 : 1.2f,
+            _ => text.Split(':')[0] is "ground" or "place" or "theirs" or "their-place" or "bridge" or "shore" or "bank" or "Road" ? 0 : 1.2f,
         };
         var floor = Kinds(text) is Thing.Adult or Thing.Pet ? _floor : land.SurfaceAt(at.X, at.Y);
         var pixel = GetViewport().GetCamera3D().UnprojectPosition(new(at.X, floor + high, at.Y));
@@ -334,9 +333,9 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "tree":
                 return world.All<Tree>().Select(item => Of(item.Entity)).OrderBy(at => at.DistanceTo(middle)).ElementAt(number);
             case "wild":
-                // `wild:BerryBush` is the nearest one to the start, and `wild:BerryBush:2` the third one.
-                return world.All<Wild>().Where(item => item.Component.Type == Enum.Parse<WildType>(parts[1])).Select(item => Of(item.Entity))
-                    .OrderBy(at => at.DistanceTo(middle)).ElementAt(parts.Length > 2 ? int.Parse(parts[2], CultureInfo.InvariantCulture) : 0);
+                return Wild(parts, middle);
+            case "newest-site":
+                return Of(world.Ours<Site>()[^1].Entity);
             case "waiting":
                 var plan = Waiting.Drafts(world)[0].Building.Middle;
                 return new(plan.X / 1000f, plan.Z / 1000f);
@@ -371,7 +370,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 var wish = Pair(parts[2]);
                 var draft = Demo.Near(world, Enum.Parse<BuildingType>(parts[1]), (int)wish.X, (int)wish.Y, 0) ?? throw new InvalidOperationException("Nothing fits.");
                 return new(draft.Building.Middle.X / 1000f, draft.Building.Middle.Z / 1000f);
-            case "traveller" or "messenger" or "theirs" or "their-place" or "their-person" or "their-tree" or "cart" or "wheels":
+            case "traveller" or "messenger" or "theirs" or "their-place" or "their-person" or "their-house" or "their-tree" or "cart" or "wheels":
                 return Abroad(parts);
             case var who when who is "small-child" or "told" or "grave" || Who(who) is not null:
                 return LifePlace(parts[0]) ?? throw new InvalidOperationException($"No {parts[0]} here.");

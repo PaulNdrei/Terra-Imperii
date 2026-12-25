@@ -95,7 +95,7 @@ public sealed partial class Main : Node3D
             CutTrees(int.Parse(count, CultureInfo.InvariantCulture), float.Parse(Arguments.Value("cut-ago") ?? "0", CultureInfo.InvariantCulture));
         }
         var clock = Task.Run(() => GameView.ClockOf(_start, veil));
-        var reading = Task.Run(() => new LandView(World) { Winter = () => dayLight.Winter, Gilded = () => dayLight.Gilded });
+        var reading = Task.Run(() => new LandView(World) { Winter = () => dayLight.Winter, Gilded = () => dayLight.Gilded, Light = () => dayLight.Light });
         yield return new(LoadingBar.Land, reading);
         var land = reading.Result;
         AddChild(land);

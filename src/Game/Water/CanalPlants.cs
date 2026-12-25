@@ -27,7 +27,7 @@ internal sealed partial class CanalPlants : Node3D
         foreach (var group in found.GroupBy(plant => plant.Kind))
         {
             var plants = group.ToList();
-            var details = small.Shapes[group.Key];
+            var details = small.Shapes.Kinds[group.Key];
             var copies = new DetailCopies(small.Watch, [.. plants.Select(plant => plant.Copy)], details, [130], details[0][0].Mesh);
             AddChild(copies);
             for (var i = 0; i < plants.Count; i++)

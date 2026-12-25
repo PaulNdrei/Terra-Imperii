@@ -1,18 +1,28 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Orders;
 
 namespace Terra.Sim.Cities;
 
-/// <summary>A mayor answers each messenger who waits, with the order of a player.</summary>
+/// <summary>A mayor answers each messenger who waits, with the order of a player. It counts a deal as each neighbor does.</summary>
 internal static class MayorAnswers
 {
     public static void Give(World world, int city)
     {
         foreach (var (messenger, journey) in world.All<Journey>())
         {
-            if (journey.Host == city && journey is { Stage: Stage.Wait, Answer: Choice.None } && journey.Choices.Count > 0)
+            if (journey.Host != city || journey is not { Stage: Stage.Wait, Answer: Choice.None } || journey.Choices.Count == 0)
+            {
+                continue;
+            }
+            if (journey.Purpose == Purpose.Propose)
+            {
+                // The other city must also hear the reason and the price, and not only yes or no.
+                DealTalks.Hear(world, messenger, journey);
+            }
+            else
             {
                 OrderSystem.Give(world, new AnswerMessenger(messenger.Id, Choose(world, city, journey)), 0, city);
             }

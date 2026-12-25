@@ -140,6 +140,11 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
         {
             return;
         }
+        if (play.IsDealsOpen)
+        {
+            play.CloseDeals();
+            return;
+        }
         if (play.IsPageOpen)
         {
             play.ClosePages();

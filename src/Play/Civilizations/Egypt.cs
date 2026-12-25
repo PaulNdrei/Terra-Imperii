@@ -1,4 +1,5 @@
 using Terra.Play.Maps.Drawing;
+using Terra.Play.Pets;
 using Terra.Sim.Buildings;
 
 namespace Terra.Play.Civilizations;
@@ -27,6 +28,16 @@ internal static class Egypt
     {
         Clothes = Clothes.Egyptian,
         Map = MapStyle.Papyrus,
+
+        // The dogs of old inscriptions. Only two cats have a known name, so the others are words such as "gold".
+        Pets = new(50, [(PetKind.Cat, 3), (PetKind.SlenderDog, 1)])
+        {
+            Names = new Dictionary<PetKind, IReadOnlyList<string>>
+            {
+                [PetKind.Cat] = ["Nedjem", "Tamiu", "Miu", "Nefer", "Nub"],
+                [PetKind.SlenderDog] = ["Behkai", "Abaqer", "Pehtes", "Tekru", "Abuwtiyuw"],
+            },
+        },
         SpecialGoods = ["Papyrus", "Linen"],
         SpecialKnowledge = ["Shaduf", "FinestLinen", "GreatStoneTemples", "PapyrusSheets"],
     };

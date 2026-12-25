@@ -6,6 +6,7 @@ using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Homes;
+using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -14,7 +15,7 @@ namespace Terra.Play.Tests.Pets;
 /// <summary>Which family has which pet. The rules do not know it, so it must follow from the world alone.</summary>
 public sealed class PetsTests
 {
-    private static World Game(int land = 12, Civilization people = Civilization.Rome) =>
+    private static World Game(ulong land = 12, Civilization people = Civilization.Rome) =>
         NewGame.Create(GameChoices.Land(land) with { People = people }, GameRules.Systems());
 
     // Many families, each with one home. The numbers of the homes are high, so they are never the ones of the people.
@@ -51,7 +52,7 @@ public sealed class PetsTests
     [InlineData(Civilization.Egypt, PetKind.Cat)]
     public void The_first_family_of_a_new_city_has_the_pet_of_its_people(Civilization people, PetKind kind)
     {
-        foreach (var land in Enumerable.Range(1, 3))
+        foreach (var land in (ulong[])[1, 2, 12])
         {
             var world = Game(land, people);
             for (var i = 0; i < 200; i++)

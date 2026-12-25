@@ -57,6 +57,18 @@ A tree has five details (`Game/Land/TreeMeshes.cs`), and `ForestView` has their 
 
 `Sim/Herding` knows only the place of a flock and its wool. `Play/Herding` makes twelve sheep from it: they follow the trail of the shepherd, go through the gate one after another, and keep out of walls, fields and water. No rule reads them and no save has them. `Game/Life/FlockView` draws them. `Pen` has the plan of `art/buildings/sheepfold.py` in numbers: change them together.
 
+## The pets
+
+No rule knows a pet. `Play/Pets/PetList` finds the pets of a world from its families and from the `Pets` row of each people, so every computer finds the same ones. The number of a pet is below zero, and it belongs to the oldest couple of the family. `Kind.Of` knows it as `Thing.Pet`, and no order takes it.
+
+- **The mind:** `DogMind` and `CatMind` give a wish and a way. They read only a `PetScene`: the hour, the home, the family, the strangers and where the ground is free. So a test needs no picture.
+- **The body:** `PetBody` goes over the way, turns, jumps and falls. `PetHabit` finds the acts between, so a dog that lies sits before it stands.
+- **The walls:** `ClimbMap` reads the triangles of a building once and finds where a cat can lie, with a way of steps and jumps. `Game/Pets/PetHouses` does that beside the picture. A new building needs nothing.
+- **The picture:** `Game/Pets/PetsView` gives the people and the houses to the minds and draws the nearest 16 of each kind.
+- **The hand:** `Game/Play/DirectControlPets` offers to stroke a pet after all real work. The rules get no act.
+
+`--robot` knows `pet`, `pet:Cat:high` and `dog-friend` as places, and `tell` lists all pets.
+
 ## Bridges and other floors over the ground
 
 A bridge is a building with a `Deck` in its row of `BuildingKinds`, and with a `Length` in the world. No rule asks for the type, so a new kind of bridge is a new row with a model. `Crossings.Plan` finds the banks from any cell before the water. The order, the plan at the pointer and the tests all use it.

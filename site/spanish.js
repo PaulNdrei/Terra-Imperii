@@ -75,6 +75,10 @@ window.spanish = {
   "flock.text":
     "Un pastor lleva el rebaño a la hierba fresca y lo trae a casa antes de la noche. En primavera las ovejas dan su lana, y con ella se teje ropa de abrigo. En invierno ves quién lleva ya una capa.",
   "flock.alt": "Un pastor guía doce ovejas blancas por la hierba, junto al pueblo.",
+  "pets.title": "Un perro en la puerta, un gato en el muro",
+  "pets.text":
+    "Los perros romanos van al trabajo con su gente y ladran a los extraños. Los gatos egipcios duermen al sol y cazan al anochecer. Cada uno tiene nombre y familia, y puedes arrodillarte y acariciarlo.",
+  "pets.alt": "En un camino entre cabañas de paja, una mujer se arrodilla y pone la mano en la cabeza de un perro oscuro con collar rojo.",
   "wish.title": "Siempre hay un próximo deseo",
   "wish.text":
     "Cuando tu ciudad tiene pan y un hogar cálido para todos, su gente te cuenta lo que sueña: un pozo, un mercado, una casa mejor. Sigue un deseo o ninguno. Cuando se cumple, lo celebran.",

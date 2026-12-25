@@ -26,6 +26,14 @@ internal sealed partial class Robot
         return new(place.X, place.Z);
     }
 
+    // The body on the screen can stand beside the place of the rules, so the click goes there.
+    private Vector2 FriendOfDog()
+    {
+        var feet = play.Pets.All.Select(pet => shown((pet.Mind as DogMind)?.Friend ?? 0)).First(place => place is not null)!.Value;
+        _floor = feet.Y;
+        return new(feet.X, feet.Z);
+    }
+
     private void TellPets()
     {
         foreach (var pet in play.Pets.All)

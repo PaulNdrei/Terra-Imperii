@@ -19,6 +19,7 @@ expect leading
 wait 2
 until pet:friend 60
 wait 3
+walk pet:friend 1.1
 aim pet:friend
 choose Pet
 key E

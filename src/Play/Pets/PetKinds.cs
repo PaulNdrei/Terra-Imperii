@@ -14,7 +14,7 @@ public static class PetKinds
     private static readonly Dictionary<PetKind, PetKindRow> Rows = new()
     {
         [PetKind.WatchDog] = new(false, 1.2f, 3.0f, 0.45f, 0.82f),
-        [PetKind.HouseDog] = new(false, 0.7f, 1.8f, 0.22f, 0.60f),
+        [PetKind.HouseDog] = new(false, 0.7f, 2.6f, 0.22f, 0.60f),
         [PetKind.SlenderDog] = new(false, 1.4f, 3.6f, 0.45f, 0.80f),
         [PetKind.Cat] = new(true, 0.8f, 1.8f, 0.22f, 0.60f),
     };

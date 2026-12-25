@@ -4,7 +4,6 @@ using Terra.Game.Camera;
 using Terra.Game.Interface;
 using Terra.Game.Land;
 using Terra.Game.Shell;
-using Terra.Play.Pets;
 using Terra.Play.Build;
 using Terra.Play.Cities;
 using Terra.Play.Selections;
@@ -298,7 +297,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "pet":
                 return PlaceOfPet(parts);
             case "dog-friend":
-                return At(play.Pets.All.Select(pet => (pet.Mind as DogMind)?.Friend ?? 0).First(friend => friend > 0));
+                return FriendOfDog();
             case "flock":
                 return Flock();
             case "family":

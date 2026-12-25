@@ -42,7 +42,7 @@ public static class HomeWords
             Season.Winter when Hearth.IsLit(world, new(home)) => (texts["fire.lit"], Level.Good),
             Season.Winter when logs > 0 => (texts["fire.waits"], Level.Good),
             Season.Winter => (texts["fire.none"], Level.Bad),
-            Season.Autumn when logs < Pantry.WinterLogs => (texts["fire.fills", Pantry.WinterLogs], Level.Low),
+            Season.Autumn when logs < Pantry.WinterLogs => (texts["fire.fills"], Level.Low),
             Season.Autumn => (texts["fire.ready"], Level.Good),
             _ => (texts["fire.later"], Level.Good),
         };

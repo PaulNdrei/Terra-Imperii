@@ -2,10 +2,10 @@ using Godot;
 using Terra.Game.Play;
 using Terra.Play.Build;
 using Terra.Play.Diplomacy;
+using Terra.Play.Goods;
 using Terra.Play.Orders;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
-using Terra.Sim.Civilizations;
 
 namespace Terra.Game.Interface;
 
@@ -16,6 +16,7 @@ namespace Terra.Game.Interface;
 internal sealed partial class PointerWords : Control
 {
     private const float AnswerSeconds = 1.5f;
+    private const float MostWide = 290;
     private const float RefusalSeconds = 3.2f;
 
     private readonly PlayState _play;
@@ -25,7 +26,8 @@ internal sealed partial class PointerWords : Control
     private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(12) { Visible = false });
     private readonly Label _title = Style.Text("", Style.Name, Style.TerracottaDark, true);
     private readonly Label _state = Style.Text("", Style.Body);
-    private readonly Label _price = Style.Text("", Style.Small, Style.SoftInk);
+    private readonly GoodTable _price;
+    private readonly Label _wait = Style.Text("", Style.Small, Style.SoftInk);
     private readonly Label _help = Style.Text("", Style.Small, Style.SoftInk);
     private readonly List<(PanelContainer Plate, Vector2 Place, float Age, float Life)> _answers = [];
 
@@ -33,18 +35,19 @@ internal sealed partial class PointerWords : Control
     private int _trees;
     private string? _water;
 
-    public PointerWords(PlayState play, Controls controls, Placer placer, Func<Vector2, float> height)
+    public PointerWords(PlayState play, IconStudio studio, Controls controls, Placer placer, Func<Vector2, float> height)
     {
         (_play, _controls, _placer, _height) = (play, controls, placer, height);
+        _price = new(studio, MostWide);
         Style.Quiet(this);
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        _plate.AddChild(Style.Column(1, _title, _state, _price, _help));
+        _plate.AddChild(Style.Column(1, _title, _state, _price, _wait, _help));
         AddChild(_plate);
         play.Answered += Rise;
     }
 
     public PointerWords()
-        : this(null!, null!, null!, _ => 0)
+        : this(null!, null!, null!, null!, _ => 0)
     {
     }
 
@@ -80,7 +83,8 @@ internal sealed partial class PointerWords : Control
         switch (_play.Mode)
         {
             case Mode.GivingWork:
-                (_title.Text, _state.Text, _price.Text, _help.Text) = (Texts["command.GiveWork"], Texts["work.pick"], "", Texts["work.help"]);
+                (_title.Text, _state.Text, _wait.Text, _help.Text) = (Texts["command.GiveWork"], Texts["work.pick"], "", Texts["work.help"]);
+                _price.Set([]);
                 _state.AddThemeColorOverride("font_color", Style.Ink);
                 break;
             case Mode.Attacking:
@@ -93,7 +97,8 @@ internal sealed partial class PointerWords : Control
             default:
                 return false;
         }
-        _price.Visible = _price.Text.Length > 0;
+        _price.Visible = _play.Mode == Mode.Placing;
+        _wait.Visible = _wait.Text.Length > 0;
         return true;
     }
 
@@ -114,11 +119,12 @@ internal sealed partial class PointerWords : Control
             : _trees > 0 ? Texts["place.trees", _trees]
             : Texts["place.fits"];
         _state.AddThemeColorOverride("font_color", !draft.Fits ? Style.Bad : _placer.Host is null ? Style.Good : Style.Care);
-        var cost = draft.Building.Kind.Cost;
-        var all = Terra.Sim.Goods.GoodKinds.All.Aggregate(Terra.Sim.Goods.Amounts.Empty, (sum, good) => sum.With(good, cost[good] * Math.Max(1, draft.Copies)));
-        var missing = BuildMenu.Missing(_play.World, Culture.DesignOf(_play.World, draft.Building), Math.Max(1, draft.Copies));
-        _price.Text = missing.Total > 0 ? Texts["missing", BuildingWords.Price(Texts, missing)] : BuildingWords.Costs(Texts, all);
-        _price.AddThemeColorOverride("font_color", missing.Total > 0 ? Style.Terracotta : Style.SoftInk);
+
+        // The price of this plan, because a longer bridge needs more.
+        var cost = draft.Building.Kind.Cost.Times(Math.Max(1, draft.Copies));
+        var missing = BuildMenu.Missing(_play.World, cost);
+        _price.Set([GoodLines.Costs(Texts, cost, missing)]);
+        _wait.Text = missing.Total > 0 ? Texts["missing.wait"] : "";
         _help.Text = (_water is null ? "" : $"{_water}\n") + Texts[Placer.HasDrag(type) ? "place.help-drag" : "place.help"];
     }
 

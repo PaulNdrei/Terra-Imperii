@@ -90,12 +90,12 @@ internal static class GoodLooks
 
         // In the world both are a sack. On a small button, the two sacks would look the same.
         [Good.Grain] = Sack(Linen, new("e8b64c"), GoodMeshes.Ears),
-        [Good.Flour] = Sack(White, new("fffdf4"), GoodMeshes.OpenSack),
+        [Good.Flour] = Sack(White, new("fffdf4"), GoodSigns.FlourSack, 0.2f),
         [Good.Bread] = Basket(GoodMeshes.RomanBread),
         [Good.Water] = new(GoodMeshes.Jar, new(0.47f, 0.62f, 0.44f), new(3, 3, 1), Load.Amphora, Sound.JarDown) { Photo = GoodMeshes.Drop, Tilt = 0.2f },
 
         // It has its own place in the hands, and it is no load.
-        [Good.Tool] = new(GoodMeshes.Tool, new(1.02f, 0.06f, 0.37f), new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.12f },
+        [Good.Tool] = new(GoodMeshes.Tool, new(1.02f, 0.06f, 0.37f), new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.12f, Photo = GoodSigns.CrossedTools, Tilt = 0.2f },
 
         // The arms of a soldier. The body holds them, so they are no load either.
         [Good.Spear] = new(ArmMeshes.Spear, new(2, 0.055f, 0.2f), new(1, 10, 1), Load.None, Sound.Tool) { Turn = 0.03f },
@@ -104,8 +104,8 @@ internal static class GoodLooks
         [Good.Shield] = new(ArmMeshes.Shield, new(0.74f, 0.085f, 0.74f), new(2, 1, 6), Load.None, Sound.Tool),
 
         // A village knows nothing of wool, and the bar at the top has little room.
-        [Good.Wool] = new(GoodMeshes.Bundle, Soft, new(3, 2, 2), Load.Sack, Sound.SackDown) { Turn = 0.12f, IsLate = true },
-        [Good.Clothes] = new(GoodMeshes.Folded, Soft, new(3, 2, 2), Load.Basket, Sound.SackDown) { Units = 5, Turn = 0.05f, IsLate = true },
+        [Good.Wool] = new(GoodMeshes.Bundle, Soft, new(3, 2, 2), Load.Sack, Sound.SackDown) { Turn = 0.12f, IsLate = true, Photo = GoodSigns.WoolBall, Tilt = 0.2f },
+        [Good.Clothes] = new(GoodMeshes.Folded, Soft, new(3, 2, 2), Load.Basket, Sound.SackDown) { Units = 5, Turn = 0.05f, IsLate = true, Photo = GoodSigns.Tunic, Tilt = 0.2f },
     };
 
     private static readonly Dictionary<(Civilization, Good), GoodLook> Own = new()
@@ -123,8 +123,8 @@ internal static class GoodLooks
 
     /// <summary>A sack of any crop or meal.</summary>
     /// <param name="content">The color of what the open neck shows.</param>
-    private static GoodLook Sack(Color cloth, Color content, Action<Sculpt> photo) =>
-        new(sculpt => GoodMeshes.Sack(sculpt, cloth, content), Soft, new(3, 2, 2), Load.Sack, Sound.SackDown) { Heap = Heap.Sacks, Photo = photo };
+    private static GoodLook Sack(Color cloth, Color content, Action<Sculpt> photo, float tilt = 0.55f) =>
+        new(sculpt => GoodMeshes.Sack(sculpt, cloth, content), Soft, new(3, 2, 2), Load.Sack, Sound.SackDown) { Heap = Heap.Sacks, Photo = photo, Tilt = tilt };
 
     /// <summary>A basket with six units of a food.</summary>
     private static GoodLook Basket(Action<Sculpt> content, Action<Sculpt>? photo = null) =>

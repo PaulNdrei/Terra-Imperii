@@ -49,7 +49,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         _selection = new SelectionPanel(play, _studio);
         _commands = new CommandCard(play, _studio);
         _notes = new SideNotes(play, _studio);
-        _words = new PointerWords(play, controls, placer, height);
+        _words = new PointerWords(play, _studio, controls, placer, height);
         _hand = new HandPrompt(play, direct);
         _relation = new RelationPage(play, _studio);
         _life = new LifePanel(play);
@@ -85,7 +85,7 @@ internal sealed partial class PlayInterface : CanvasLayer
 
         // Above the card of an achievement, which comes at any moment, also while the player reads a tip.
         var tips = new CanvasLayer { Layer = 3 };
-        tips.AddChild(new TipLayer { IsOfCity = true });
+        tips.AddChild(new TipLayer { IsOfCity = true, Studio = _studio });
         AddChild(tips);
     }
 

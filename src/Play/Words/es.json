@@ -244,6 +244,8 @@
   "hands.title": "Lleva",
   "hands.no-tool": "sin herramienta",
   "hands.weight": "{0} de {1} kg",
+  "hands.on-cart": "en el carro",
+  "hands.cart.help": "La carga del carro",
   "hands.load.help": "La carga que lleva en las manos",
   "hands.tool.help": "La herramienta o el escudo",
   "work.title": "Trabajo",

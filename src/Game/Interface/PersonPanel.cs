@@ -17,7 +17,11 @@ internal sealed partial class SelectionPanel
 {
     private const float NowWide = 366;
     private const float NowHigh = 132;
+    private const float YearsWide = 100;
     private const float MindWide = 270;
+
+    // In metres. Who is nearer is almost there, and the number would only count down.
+    private const int Near = 2;
     private const float GoalPicture = 26;
     private const int MostReasons = 3;
 
@@ -46,9 +50,10 @@ internal sealed partial class SelectionPanel
         var entity = new Entity(id);
         var years = Live(Style.Text("", Style.Small, Style.SoftInk), () => World.TryGet<Citizen>(entity, out var citizen) ? Texts["years", Body.Age(citizen, World.Now)] : "");
         years.SizeFlagsVertical = SizeFlags.ShrinkEnd;
-        var name = Style.Text(PersonWords.Name(World, Texts, id), Style.Part, Style.TerracottaDark, true);
-        name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        // An Egyptian child has a long name, with the name of the father. It gets a second line, and not a wider panel.
+        var called = PersonWords.Name(World, Texts, id);
+        var wide = Style.Title.GetStringSize(called, fontSize: Style.Part).X + 1;
+        var name = Style.Paragraph(called, Mathf.Min(wide, NowWide - YearsWide), Style.Part, Style.TerracottaDark, true);
         var doing = Style.Paragraph("", NowWide, Style.Lead);
         var why = Style.Paragraph("", NowWide, Style.Body, Style.SoftInk);
         var way = Style.Row(10);
@@ -81,11 +86,11 @@ internal sealed partial class SelectionPanel
     // The button of the goal stays while only the metres change, because the finger of the player can be on it.
     private void Way(HBoxContainer row, PersonNow now, PersonNow? before)
     {
-        string Far() => now.Metres > 0 ? Texts["now.metres", now.Metres] : "";
+        string Far() => now.Metres > Near ? Texts["now.metres", now.Metres] : "";
         if (before is not null && (now.Goal, now.Place, now.Then) == (before.Goal, before.Place, before.Then) && row.FindChild("Metres", true, false) is Label metres)
         {
             metres.Text = Far();
-            metres.Visible = now.Metres > 0;
+            metres.Visible = now.Metres > Near;
             return;
         }
         Style.Clear(row);
@@ -99,7 +104,7 @@ internal sealed partial class SelectionPanel
             }
             inside.AddChild(Style.Text(TopBar.Capital(now.Place), Style.Body));
             var far = Style.Text(Far(), Style.Small, Style.SoftInk);
-            (far.Name, far.Visible) = ("Metres", now.Metres > 0);
+            (far.Name, far.Visible) = ("Metres", now.Metres > Near);
             inside.AddChild(far);
             row.AddChild(TipLayer.For(new WordButton(inside, () => _play.GoTo([goal])) { Name = "Goal" }, () => new(TopBar.Capital(now.Place), Texts["now.goal.help"])));
         }
@@ -151,7 +156,7 @@ internal sealed partial class SelectionPanel
     private VBoxContainer Mind(int id)
     {
         var parts = Style.Column(5);
-        parts.CustomMinimumSize = new(MindWide, 0);
+        parts.CustomMinimumSize = new(MindWide, NowHigh);
         void Build()
         {
             Style.Clear(parts);

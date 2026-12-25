@@ -15,7 +15,9 @@ internal sealed partial class SelectionPanel
 {
     private const float LoadWide = 122;
     private const float WorkWide = 158;
-    private const float KinWide = 60;
+    private const float KinWide = 62;
+    private const float NoHomeWide = 82;
+    private const float PartHigh = 82;
     private const int Slot = 42;
     private const int MostRelatives = 4;
 
@@ -33,7 +35,8 @@ internal sealed partial class SelectionPanel
             {
                 return;
             }
-            var cart = Carriers.Led(World, entity);
+            var cart = Carriers.Led(World, entity) is { } led && World.TryGet<Carrier>(led, out var its) ? its : null;
+            var (good, amount) = cart is null ? (hands.Load, hands.Amount) : (cart.Load, cart.Amount);
             var most = Body.MostWeight(citizen, World.Now);
             var now = $"{hands}|{cart}|{most}";
             if (now == before)
@@ -42,13 +45,15 @@ internal sealed partial class SelectionPanel
             }
             before = now;
             Style.Clear(slots);
-            var load = cart is not null ? PersonWords.Hands(World, Texts, id) : hands.Load == Good.None ? Texts["hands.empty"] : Texts[$"units.{hands.Load}", hands.Amount];
-            var tool = hands.Tool == Good.None ? Texts["hands.no-tool"] : PersonWords.Hands(World, Texts, id, isTool: true);
-            slots.AddChild(TipLayer.For(new HandSlot(cart is not null ? _studio.OfCart() : hands.Load == Good.None ? null : _studio.Of(hands.Load)) { Name = "Load" }, () => new(TopBar.Capital(load), Texts["hands.load.help"])));
-            slots.AddChild(TipLayer.For(new HandSlot(hands.Tool == Good.None ? null : _studio.Of(hands.Tool)) { Name = "Tool" }, () => new(TopBar.Capital(tool), Texts["hands.tool.help"])));
+
+            // Who pulls a cart has the load there, and the cart takes the place of the tool.
+            var load = good == Good.None ? Texts["hands.empty"] : Texts[$"units.{good}", amount];
+            var tool = cart is not null ? Texts["now.cart"] : hands.Tool == Good.None ? Texts["hands.no-tool"] : PersonWords.Hands(World, Texts, id, isTool: true);
+            slots.AddChild(TipLayer.For(new HandSlot(good == Good.None ? null : _studio.Of(good)) { Name = "Load" }, () => new(TopBar.Capital(load), Texts[cart is null ? "hands.load.help" : "hands.cart.help"])));
+            slots.AddChild(TipLayer.For(new HandSlot(cart is not null ? _studio.OfCart() : hands.Tool == Good.None ? null : _studio.Of(hands.Tool)) { Name = "Tool" }, () => new(TopBar.Capital(tool), Texts["hands.tool.help"])));
             text.Text = TopBar.Capital(load);
-            text.AddThemeColorOverride("font_color", cart is null && hands.Load == Good.None ? Style.SoftInk : Style.Ink);
-            (weight.Text, weight.Visible) = (Texts["hands.weight", hands.Weight, most], cart is null);
+            text.AddThemeColorOverride("font_color", good == Good.None ? Style.SoftInk : Style.Ink);
+            weight.Text = cart is null ? Texts["hands.weight", hands.Weight, most] : Texts["hands.on-cart"];
         });
         return Titled("hands.title", Style.Row(Style.Near, slots, Style.Column(0, text, weight)));
     }
@@ -68,6 +73,7 @@ internal sealed partial class SelectionPanel
             }
             before = workplace;
             Style.Clear(place);
+            place.Visible = workplace != 0;
             if (workplace != 0 && World.TryGet<Building>(new(workplace), out var building))
             {
                 place.AddChild(new SlotButton(Slot, "", () => Visit(workplace), _studio.Of(building))
@@ -84,7 +90,7 @@ internal sealed partial class SelectionPanel
         TipLayer.For(words, () => World.TryGet<Citizen>(entity, out var citizen)
             ? new(Texts["body"], Texts["body.values", citizen.Strength, citizen.Speed, citizen.Fitness, Body.MostWeight(citizen, World.Now)], Texts[PersonWords.BestSkill(World, id)?.Skill == Skill.Fighting ? "skill.help.Fighting" : "skill.help"])
             : new(""));
-        return Titled("work.title", Style.Row(Style.Near, place, words));
+        return Titled("work.title", Style.Row(Style.Near, place, words), Slot + Style.Near + WorkWide);
     }
 
     // The home first, and then a face for each relative with the word for the kin. A click goes there.
@@ -114,7 +120,7 @@ internal sealed partial class SelectionPanel
             }
             else
             {
-                row.AddChild(Style.Row(5, new Glyph(Sign.Bed, 20, Style.Bad), Style.Text(Texts["home.none"], Style.Body, Style.Bad)));
+                row.AddChild(Style.Row(5, new Glyph(Sign.Bed, 20, Style.Bad), Style.Paragraph(Texts["home.none"], NoHomeWide, Style.Body, Style.Bad)));
             }
             foreach (var (relative, number) in family.Take(MostRelatives).Select((relative, number) => (relative, number)))
             {
@@ -133,10 +139,10 @@ internal sealed partial class SelectionPanel
             }
             else if (family.Count == 0)
             {
-                row.AddChild(Style.Text(Texts["kin.none"], Style.Small, Style.SoftInk));
+                row.AddChild(Style.Paragraph(Texts["kin.none"], KinWide * 2, Style.Small, Style.SoftInk));
             }
         });
-        return Titled("kin.title", row);
+        return Titled("kin.title", row, Slot + ((KinWide + Style.Tight) * MostRelatives));
     }
 
     // The player wants to see the place or the person, and not only its panel.
@@ -146,5 +152,11 @@ internal sealed partial class SelectionPanel
         _play.GoTo([thing]);
     }
 
-    private VBoxContainer Titled(string key, Control part) => Style.Column(3, Style.Text(Texts[key], Style.Small, Style.TerracottaDark), part);
+    // Each part keeps its room, so the panel has the same size for each person.
+    private VBoxContainer Titled(string key, Control part, float wide = 0)
+    {
+        var column = Style.Column(3, Style.Text(Texts[key], Style.Small, Style.TerracottaDark), part);
+        column.CustomMinimumSize = new(wide, PartHigh);
+        return column;
+    }
 }

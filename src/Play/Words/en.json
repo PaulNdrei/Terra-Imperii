@@ -244,6 +244,8 @@
   "hands.title": "Carries",
   "hands.no-tool": "no tool",
   "hands.weight": "{0} of {1} kg",
+  "hands.on-cart": "on the cart",
+  "hands.cart.help": "The load of the cart",
   "hands.load.help": "The load in the hands",
   "hands.tool.help": "The tool or the shield",
   "work.title": "Work",

@@ -38,8 +38,10 @@ internal sealed class CanalTimes
 
     /// <param name="ready">The ready canals of now.</param>
     /// <param name="order">How far a cell is from the river, in cells.</param>
-    public void Follow(IReadOnlyDictionary<Cell, Channel> ready, Func<Cell, int> order)
+    /// <returns>True when a time changed.</returns>
+    public bool Follow(IReadOnlyDictionary<Cell, Channel> ready, Func<Cell, int> order)
     {
+        var before = _known.ToDictionary();
         foreach (var gone in _known.Keys.Where(cell => !ready.ContainsKey(cell)).ToList())
         {
             _known.Remove(gone);
@@ -58,6 +60,7 @@ internal sealed class CanalTimes
             _known[cell] = _known[cell] with { Wet = Begin(DigFirst + (place++ * SecondsForCell)) };
         }
         _isFirst = false;
+        return before.Count != _known.Count || before.Any(item => !_known.TryGetValue(item.Key, out var times) || times != item.Value);
     }
 
     // The canals of the first picture are old.

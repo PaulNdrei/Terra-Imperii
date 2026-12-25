@@ -105,9 +105,11 @@ internal sealed partial class CanalView : Node3D
         var firm = buildings.SelectMany(item => item.Component.Cells()).ToHashSet();
         var plan = new ChannelPlan { Planned = sites, Firm = firm, Since = _times.Of };
         var shape = new ChannelShape(_land.Ground, ready, plan);
-        _times.Follow(ready, shape.OrderOf);
-        // The water needs the order of the cells first, and then the shape gets the times.
-        shape = new ChannelShape(_land.Ground, ready, plan);
+        if (_times.Follow(ready, shape.OrderOf))
+        {
+            // The times need the order of the cells first, and then the shape needs the times.
+            shape = new ChannelShape(_land.Ground, ready, plan);
+        }
         _opened = [.. shape.Cells.Select(item => item.Cell)];
         var bridges = ready.Keys.Where(roads.Contains).ToHashSet();
         _land.Dig(shape, bridges);

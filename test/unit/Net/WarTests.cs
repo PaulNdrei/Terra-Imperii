@@ -87,7 +87,7 @@ public sealed class WarTests
     // Everybody has a spear and a shield. The soldiers of the neighbor gather at once.
     private static World Raided()
     {
-        var world = NewGame.Create(new() { Number = 12, Neighbor = Civilization.Rome }, []);
+        var world = NewGame.Create(new() { Number = 12, Neighbors = [Civilization.Rome] }, []);
         var them = world.All<City>()[0].Entity.Id;
         foreach (var (person, _) in world.All<Citizen>())
         {

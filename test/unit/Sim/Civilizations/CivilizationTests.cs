@@ -70,7 +70,7 @@ public sealed class CivilizationTests
     [Fact]
     public void Each_city_builds_in_its_own_way()
     {
-        var world = NewGame.Create(GameChoices.Land(12) with { Neighbor = Civilization.Egypt }, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(12) with { Neighbors = [Civilization.Egypt] }, GameRules.Systems());
         var city = Assert.Single(world.All<City>()).Entity.Id;
         Assert.Equal((Civilization.Rome, Civilization.Egypt), (Culture.Of(world), Culture.Of(world, city)));
 

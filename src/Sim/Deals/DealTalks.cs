@@ -119,7 +119,7 @@ public static class DealTalks
         world.Destroy(entity);
         if (deal.From == Ownership.FirstCity)
         {
-            News.Report(world, NoticeKind.DealRefused, Severity.Info, DealRules.MiddleOfNeighbor(world, deal));
+            News.Report(world, NoticeKind.DealRefused, Severity.Info, DealRules.MiddleOfNeighbor(world, deal), DealRules.Neighbor(deal));
         }
     }
 

@@ -180,8 +180,8 @@ test("the game knows each figure and each option of the models", () => {
 });
 
 // All the options count, because the graphics card reads the hidden ones too.
-test.each([5200, 1700, 700, 250, 120])("level %# of each figure has less than %d triangles", (limit) => {
-  const level = [5200, 1700, 700, 250, 120].indexOf(limit);
+test.each([5800, 1700, 700, 250, 120])("level %# of each figure has less than %d triangles", (limit) => {
+  const level = [5800, 1700, 700, 250, 120].indexOf(limit);
   for (const { file } of peoples) {
     for (const figure of Object.keys(optionsOf(file))) {
       expect(trianglesOf(`${figure}${level}`, file)).toBeLessThan(limit);

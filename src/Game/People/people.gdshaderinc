@@ -15,6 +15,9 @@ const int RIGHT_ARM = 17;
 const int LAST = 5;
 const vec3 SHOULDER = vec3(0.169, 1.307, -0.050);
 
+// How far the iris goes for one radian: a little less than the radius of the eye, so it stays between the lids.
+const vec2 IRIS = vec2(0.0105, 0.0075);
+
 varying flat vec3 tint;
 varying float cloud;
 varying vec3 place;
@@ -46,6 +49,11 @@ void vertex() {
 		float shut = closed ? 1.0 : UV.x > 0.2 ? blink(row) : 0.0;
 		tint = mix(tint, texelFetch(bones, ivec2(BONE_TEXELS, row), 0).rgb, shut);
 		COLOR.rgb = mix(COLOR.rgb, UV.x > 0.2 ? vec3(0.92, 0.82, 0.79) : vec3(0.80, 0.66, 0.61), shut);
+	}
+	if (slot == 0 && UV.x > 0.35) {
+		// The iris, the pupil and the light in it slide over the ball of the eye. The normal keeps them on it.
+		vec3 look = vec3(vec2(texelFetch(bones, ivec2(BONE_TEXELS, row), 0).a, texelFetch(bones, ivec2(BONE_TEXELS + 1, row), 0).a) * IRIS, 0.0);
+		VERTEX += look - NORMAL * dot(NORMAL, look);
 	}
 	// The water makes the clothes, the hair and the skin darker, up to the height where it was. The body stands straight here.
 	float line = texelFetch(bones, ivec2(BONE_TEXELS + 2, row), 0).a;

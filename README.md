@@ -6,19 +6,19 @@
 
 [**See the trailer and more pictures**](https://triunitystudios.com/Terra-Imperii/) (in English and Spanish / en inglés y español)
 
-![The town at sunset, beside the sea](site/media/hero.webp)
+![The town beside the river, in the warm light before sunset](site/media/hero.webp)
 
 Each person has a name, an age, a body and a trade. Someone carries each log and each stone, by hand or with a cart. People live in families, and they get hungry, cold and tired. You can become anyone in the town and work with your own hands. The town goes through the day, the night and the seasons, and nobody rushes you.
 
-| ![One citizen is selected, and a panel shows who he is](site/media/citizen-en.webp) |    ![A baker works in a bakery with an open roof](site/media/bakery.webp)    |
-| :---------------------------------------------------------------------------------: | :--------------------------------------------------------------------------: |
-|                                Everybody has a name.                                |                        Come near, and the roof opens.                        |
-|     ![A person carries a log along a street of the town](site/media/body.webp)      | ![A family sleeps around the fire on a winter night](site/media/family.webp) |
-|                     Live as one of them and walk your streets.                      |                         A winter night needs a fire.                         |
+| ![One citizen is selected, and a panel shows who she is](site/media/citizen-en.webp) |            ![A baker works in a bakery with an open roof](site/media/bakery.webp)            |
+| :----------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------: |
+|                                Everybody has a name.                                 |                                Come near, and the roof opens.                                |
+|    ![A person walks over a wooden bridge to the other bank](site/media/body.webp)    | ![A family sleeps and sits near the fire in a hut on a winter night](site/media/family.webp) |
+|                     Live as one of them and cross your bridges.                      |                                 A winter night needs a fire.                                 |
 
 ![The town in winter, with snow on the roofs](site/media/winter.webp)
 
-A new city has a neighbor with its own character. It sends messengers, makes deals with you and guards its borders. When you refuse each talk, its soldiers can come, and you defend the city with orders or in the body of one of your people. Your people learn from their work, from trade and in a school, and what they know opens new buildings.
+A new city has a neighbor with its own character, and up to five share the land with you. They send messengers, trade with each other, make deals with you and guard their borders. You choose how well they plan, from easy to very hard. When you refuse each talk, their soldiers can come, and you defend the city with orders or in the body of one of your people. Your people learn from their work, from trade and in a school, and what they know opens new buildings.
 
 The game is young. Later come other peoples, from old Egypt to Mali and the Aztecs, between 2000 BC and AD 1500. The game updates itself, so it arrives on its own.
 

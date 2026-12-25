@@ -96,6 +96,12 @@ public enum Move : byte
     /// <summary>Bends over a table, points at a thing and thinks about it.</summary>
     Browse,
 
+    /// <summary>On one knee, with a hand on the head of a dog that is as high as the knee of a person.</summary>
+    Stroke,
+
+    /// <summary>The same for a cat or a small dog.</summary>
+    StrokeLow,
+
     // --- In deep water. The feet are `Swimmers.Surface` below the surface.
 
     /// <summary>Swims with the head over the water. A tool lies on the back.</summary>

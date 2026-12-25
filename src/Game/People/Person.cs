@@ -5,7 +5,7 @@ using Terra.Play.Direct;
 namespace Terra.Game.People;
 
 /// <summary>What the crowd remembers of one person between two pictures.</summary>
-internal sealed class Person
+internal sealed partial class Person
 {
     /// <summary>The height of the figures in the file.</summary>
     public const float ModelHeight = 1.70f;
@@ -47,6 +47,7 @@ internal sealed class Person
         Place = Plain(view.Place);
         var random = (uint)view.Id * 2654435761u;
         Chance = ChanceOf(view.Id);
+        Attention = new(Chance);
         _rate = 0.93f + (0.14f * ((random >> 5) & 255) / 255);
         _manner = Manners.Of(view.Look.Figure, view.Id);
         _ways = models.Clips(_manner);
@@ -229,6 +230,7 @@ internal sealed class Person
         }
         var across = OnShoulder && !IsOnShoulder ? 1f : 0f;
         Across += (across - Across) * Math.Min(1, _blend * 0.5f);
+        TurnHead();
     }
 
     private bool HasShield => _to.Left == LeftHand.LargeShield && _to.Load == Load.None && !_clip.Fights;
@@ -240,6 +242,7 @@ internal sealed class Person
         {
             _before.Turns[i] = Pose.Turns[i];
         }
+        (_before.Turns[Bones.Neck], _before.Turns[Bones.Head]) = _straight;
         Pose.Places.CopyTo(_before.Places, 0);
         (_gripBefore, _fightBefore) = (Grip, Fights);
         _blendSeconds = BlendSeconds;

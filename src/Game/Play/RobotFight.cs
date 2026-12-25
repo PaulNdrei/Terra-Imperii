@@ -68,7 +68,7 @@ internal sealed partial class Robot
     private void TellWar()
     {
         var world = play.World;
-        var raid = play.Neighbor is { } city ? Raids.Of(world, city, Ownership.FirstCity) : null;
+        var raid = world.All<Raid>().Select(item => item.Component).FirstOrDefault(raid => raid.Victim == Ownership.FirstCity);
         GD.Print($"WAR tick {world.Now}, {raid}");
         foreach (var (person, duty) in world.All<Duty>())
         {
@@ -80,7 +80,7 @@ internal sealed partial class Robot
     private bool? War(string[] parts, int number)
     {
         var world = play.World;
-        var raid = play.Neighbor is { } city ? Raids.Of(world, city, Ownership.FirstCity) : null;
+        var raid = world.All<Raid>().Select(item => item.Component).FirstOrDefault(raid => raid.Victim == Ownership.FirstCity);
         return parts[0] switch
         {
             "raid" => parts[1] == "0" ? raid is null : raid is not null && $"{raid.Stage}" == parts[1],

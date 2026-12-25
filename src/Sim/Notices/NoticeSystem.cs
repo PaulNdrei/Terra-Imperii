@@ -28,7 +28,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
     private const int Interval = 100;
 
     // The food of the city, in hundredths of a day. A notice ends a little later than it starts, so it does not blink.
-    private const int LittleFood = 250;
+    internal const int LittleFood = 250;
     private const int VeryLittleFood = 140;
     private const int Relief = 40;
 
@@ -276,7 +276,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         var homeless = people.Where(item => !world.Has<Resident>(item.Entity)).ToArray();
         if (Relations.IsShunned(world, Ownership.FirstCity))
         {
-            add(NoticeKind.NoFamilies, Severity.Warning, Placement.TheLand(world).Start, people.Length, 0);
+            add(NoticeKind.NoFamilies, Severity.Warning, Placement.TheLand(world).Start, people.Length, Relations.ClosedTo(world, Ownership.FirstCity)[0]);
         }
         if (homeless.Length > 0)
         {

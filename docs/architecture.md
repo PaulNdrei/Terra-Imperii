@@ -41,6 +41,14 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 
 A dead person becomes an entity with a `Grave` and the same `Life`. `Graveyard` finds the place, `GraveSystem` invites the family, and `Game/Graves` draws it.
 
+## What a building costs
+
+`Sim/Costs/CostEstimates` says the work of a building before anybody begins it: to carry, to build and to cut the trees. The pointer, the menu and the sites ask it, and a mind of a computer city can ask it too. It changes nothing in the world. Goods that somebody already brings are not missing. `SitePlanSystem` keeps the plan of each new site before the first carrier leaves. `SiteWorkSystem` counts the true work of each site in ticks of the people, and the ready building keeps it as `SiteWork`, beside the plan. A cell of a road or a canal has no plan and forgets its work. `Play/Words/WorkWords` says the ticks as the time of two people. Coins (#353) are the same ticks in other words, so they need no second count.
+
+`bun run measure-rules --costs=20` plays 20 cities and compares the plan with the truth. Do it after a change of the walks, of the carriers or of the builders, and correct the constants of `CostEstimates`.
+
+`FirstSite` marks the one site that the player wants before all others. `SiteOrder.IsBefore` says which site gets its goods first. The task board, the estimate and the words of a site ask it.
+
 ## Carts, animals and boats
 
 `Sim/Transport/CarrierKinds.cs` has one row for each carrier, and `PeopleKind.Carriers` says who has it. The hand cart is the only row today. `Carrier` is the only component: it holds the load, the leader and the place of the poles. Nobody else keeps a copy, so nothing can get lost when the leader dies. An errand names its carrier in `By`, and the same `Haul`, `Take` and `Put` work with hands and with a cart. `Haulage` chooses between both. `Ways.For(Travel.Wheels)` is a second map of the same land, where steep ground, trees and houses are closed. `Hitch` moves the wheels behind the leader, and the screen uses it too for the person whom the player leads (`Puppet.Wheels`).
@@ -65,9 +73,23 @@ A tree has five details (`Game/Land/TreeMeshes.cs`), and `ForestView` has their 
 
 ## The paths in the grass
 
-`Sim/Trails` remembers where people walk, as a component of the land. Once in a second, `TrailSystem` adds a little to the cell of each walker with an aim, or to the worn cell beside it, so that many equal ways become one path. The squares heal in turns. No rule reads it, so a path never makes a walk faster: each change of the speed would repair the ways of everybody. `Play/Trails` makes one picture of the whole map, and `Game/Land/TrailView` gives it to the shaders. `worn_at` in `common.gdshaderinc` is the wear of a place. With fog, `Veil` keeps the paths as they were at the last look.
+`Sim/Trails` remembers where people walk, as a component of the land. Once in a second, `TrailSystem` adds a little to the cell of each walker with an aim, or to the worn cell beside it, so that many equal ways become one path. The squares heal in turns. A path never makes a walk faster: each change of the speed would repair the ways of everybody. Only the computer cities read it, for the places of their buildings and roads. `Play/Trails` makes one picture of the whole map, and `Game/Land/TrailView` gives it to the shaders. `worn_at` in `common.gdshaderinc` is the wear of a place. With fog, `Veil` keeps the paths as they were at the last look.
 
 `Sim/Herding` knows only the place of a flock and its wool. `Play/Herding` makes twelve sheep from it: they follow the trail of the shepherd, go through the gate one after another, and keep out of walls, fields and water. No rule reads them and no save has them. `Game/Life/FlockView` draws them. `Pen` has the plan of `art/buildings/sheepfold.py` in numbers: change them together.
+
+## The pets
+
+No rule knows a pet. `Play/Pets/PetList` finds the pets of a world from its families and from the `Pets` row of each people, so every computer finds the same ones. The number of a pet is below zero, and it is the one of the mother who founded the family. Her husband, her children and her grave know this number for ever, so nothing that happens to other families, and no fog, changes a pet. Only the first family of the city of the player always has one. The lot decides for all others. `Kind.Of` knows it as `Thing.Pet`, and no order takes it.
+
+- **The mind:** `DogMind` and `CatMind` give a wish and a way. They read only a `PetScene`: the hour, the home, the family, the strangers and where the ground is free. So a test needs no picture.
+- **The body:** `PetBody` goes over the way, turns, jumps and falls. `PetHabit` finds the acts between, so a dog that lies sits before it stands.
+- **The people:** `GiveWay` puts a corner into the way of a pet when it would meet somebody.
+- **The fire:** `Game/Pets/FirePlaces` finds free places beside the fire of each model, away from the beds, the seats and the stock.
+- **The walls:** `ClimbMap` reads the triangles of a building once and finds where a cat can lie, with a way of steps and jumps. `Game/Pets/PetHouses` does that beside the picture. A new building needs nothing.
+- **The picture:** `Game/Pets/PetsView` gives the people and the houses to the minds and draws the nearest 16 of each kind.
+- **The hand:** `Game/Play/DirectControlPets` offers to stroke a pet after all real work. The rules get no act.
+
+`--robot` knows `pet`, `pet:Cat:high` and `dog-friend` as places, and `tell` lists all pets.
 
 ## Bridges and other floors over the ground
 
@@ -91,6 +113,15 @@ A bridge is a building with a `Deck` in its row of `BuildingKinds`, and with a `
 - `Play/Fights/FightPoses` turns the rules into one `FightPose` for each picture: the movement, how far it is, and where the body leans. It only reads the rules, so nothing on the screen can change a fight. A blow knows its target before it lands, so the weapon stops at the body or at the shield. `Game/Play/FightView` only shows that, with the sounds, the stones in the air and the people who fall.
 - `Play/Direct/FightHand` says what the hand of a led fighter can do now. `--duel` shows one movement between two people, for a picture of it.
 
+## The computer cities
+
+`MayorSystem` gives the orders of a player for each city that has no player. `Mayors` has one row of numbers for each version, and the last four rows are the skills. `Sim/Cities/Planning` decides in this order:
+
+1. `Prospect` says how the city is in some days: people, food, winter wood, the forest and the way to the water. A `Fear` is a number from 0 to 100.
+2. `PlanTable` gives the points of each `Wish`. A fear or the character of the city makes a wish louder. Nothing asks for a mill or a bakery by name. See "Add a wish of a computer city".
+3. `CityPlanner` takes the wish on top. When the goods are not there, it saves for it: `CityPlan` keeps the goal in the state. It also chooses what the school teaches: first what a closed wish needs, then what the character likes.
+4. `Places` compares some allowed places by the walks of the people. `Paving` puts roads on the worn paths.
+
 ## The deals
 
 `Sim/Deals` has the deals between two cities. A `Deal` has two lists of `DealPart`. After a yes, each part becomes a `Promise`, and the deal ends when all promises are kept. `DealJudge` says what a neighbor thinks of a deal and what it wants in its place. The page asks it too, so the hint and the answer agree. `Proposals` has the wishes of the neighbor. An `OldWrong` keeps a grievance as it was before a peace settled it, until the price is paid.
@@ -112,7 +143,7 @@ To add a kind of part:
 - A canal is one building of one cell, and it lies open like a road. `Canals` finds the height of its water from the river. `CanalRoute` finds the way for a drag of the player and for a mayor. `WaterSystem` keeps the result: the `Channel` of each canal and the water of each `Plot`.
 - The growth stays a rule of the clock. A plot remembers what it grew before its water changed (`Kept`).
 - `Play/Water/ChannelShape` makes soft lines from the cells, with the height of the bed and the water. A test proves that the water has no step.
-- `Game/Water` draws it. The mesh of the land never changes: the shader leaves out the ground of a ditch, and `CanalView` puts the ditch there. `ditch.gdshaderinc` has the same lines as `ChannelShape`, so change both. `WetGround` gives the wetness to the shaders of the ground.
+- `Game/Water` draws it. The mesh of the land never changes: the shader leaves out the ground of a ditch, and `CanalView` puts the ditch there. `Play/Water/ChannelLines` makes the soft line of a canal from its cells, only for the picture. `ChannelShape` gives the form around it to the mesh, to the feet of the people and to `DitchMap`, the small picture of the distance that the shaders read. `Play/Water/CanalCity` says when something at a canal changed, so a house far away makes nothing new. `CanalTimes` says when each cell got its hole and its water, `CanalPlants` puts the reeds and stones on the banks, and `FurrowMesh` brings the water into a field. `WetGround` gives the wetness to the shaders of the ground.
 
 ## What each city sees
 
@@ -236,6 +267,8 @@ What the parts do:
 
 - `Culture` is the component of the city, and `Building.Builders` says who built a building. Make each new building with `Culture.Plan`, so that it has the look and the size of the city.
 - Each city has its own `Culture`, also a neighbor. Ask for the one of a city, or with `Culture.OfThing` for the one of a person or a building. `Culture.PeopleOf` gives what the people of a city build, with their prices.
+- `Play/Cities/CityFlag.cs` holds the color, the form and the figure of the flag of each neighbor, and `Game/People/Livery.cs` the clothes. A sixth neighbor needs a new entry in both, and a higher `GameChoices.MostNeighbors`.
+- `Sim/Diplomacy/Rhythm.cs` says when a city may speak: all neighbors share the time of the player. `Replies.cs` alone answers the messengers at a computer city. `MayorAnswers.cs` answers only when a mayor leads the city of the player, in the rival games.
 - `Play/Setup/GameSetup.cs` offers each civilization with no gap on the page of a new game.
 - `Game/Shell/CityLook.cs` gives the definition to the screen when a scene begins.
 
@@ -283,6 +316,20 @@ A piece that is not in the book of a people comes to it only by trade. Then it h
 
 1. `Play/Wishes/PeopleWishes.cs`: a row in `Kinds` (the building, the reason of the mood that it gives, and how many homes must ask), its line in `Has` and in `Helps`. The search asks `Placement.Check`, so a people never wishes for a building that it does not know.
 2. `Play/Words/en.json` and `es.json`: `wish.<building>`, `.words` and `.thanks`. `PeopleWishTests` names a missing one.
+
+## Add a wish of a computer city
+
+A computer city builds only what its table asks for. `CityPlannerTests` fails when a people has a building with no wish.
+
+- **A building:** one row in `Sim/Cities/Planning/PlanTable.cs`, such as `new(BuildingType.Temple, 48) { From = 30 }`. The number is its points. `From` is the number of people, and `PeopleForOne` gives a larger city more of them.
+- **A good:** one row such as `new(Good.Clothes, 22) { From = 55 }`. The city then builds each workplace from the first step on, so the steps need no rows.
+- **A good that only a building costs** needs no row. The city builds its workplaces when it wants that building. A good for each day, such as oil, does need a row.
+- **A home** needs no row. The city takes the home with the most `Comfort` in `HomeKinds` that it knows and can pay.
+- **A building that waits for knowledge** needs nothing more. The city learns its piece in the school, the wish with the most points first.
+- **A character:** `Taste` names the trait that wants it more and earlier.
+- **A new kind of place,** such as a harbor, needs a line in `Places.Find`. A workplace on stone finds its place already.
+
+Then play `bun run rivals mayor-5-normal` and `bun run rivals skills`: each new building takes hands from the food.
 
 ## Add an achievement
 

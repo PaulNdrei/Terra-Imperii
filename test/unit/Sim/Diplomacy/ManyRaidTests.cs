@@ -60,5 +60,18 @@ public sealed class ManyRaidTests : RaidTown
     }
 
     [Fact]
+    public void A_city_that_died_out_in_its_raid_gives_no_peace_from_the_others()
+    {
+        Raids.Plan(World, _city, Ownership.FirstCity, _wrong.Id);
+        foreach (var (person, _) in Ownership.All<Citizens.Citizen>(World, _city))
+        {
+            World.Destroy(person);
+        }
+        var (entity, raid) = Assert.Single(World.All<Raid>());
+        Raids.End(World, entity, raid, true);
+        Assert.True(Threatens(_second));
+    }
+
+    [Fact]
     public void No_army_goes_from_one_neighbor_to_another_one() => Assert.False(Raids.CanThreaten(World, _second, _city));
 }

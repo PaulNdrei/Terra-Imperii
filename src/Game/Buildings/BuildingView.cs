@@ -1,8 +1,10 @@
 using Godot;
 using Terra.Game.Farms;
+using Terra.Game.Lamps;
 using Terra.Game.Land;
 using Terra.Play.Build;
 using Terra.Play.Details;
+using Terra.Play.Cities;
 using Terra.Sim.Buildings;
 
 namespace Terra.Game.Buildings;
@@ -26,6 +28,9 @@ internal sealed partial class BuildingView : Node3D
 
     // A pennant is higher than its house.
     private const float Everything = 1000;
+
+    // A fire needs some time to catch and to die down.
+    private const float FireSeconds = 1.8f;
 
     // Farther than this, nobody can see a pot on a shelf.
     private const float InteriorRange = 95;
@@ -62,12 +67,13 @@ internal sealed partial class BuildingView : Node3D
     private float _staked;
     private float _glow;
     private float _burning;
+    private float _flameShown = -1;
     private float _furnished;
     private bool _isFirst = true;
 
-    public BuildingView(LandView land, Paints paints, Building building, bool isForeign = false, bool isNew = false)
+    public BuildingView(LandView land, Paints paints, Building building, CityFlag? flag = null, bool isNew = false)
     {
-        (_paints, Building, IsForeign) = (paints, building, isForeign);
+        (_paints, Building, IsForeign) = (paints, building, flag is not null);
         _ground = _staked = isNew ? 0 : 1;
         Model = BuildingModel.Of(building.Type, building.Builders);
         var middle = building.Middle;
@@ -91,9 +97,9 @@ internal sealed partial class BuildingView : Node3D
         {
             part.Transform = Model.Fit;
         }
-        if (isForeign)
+        if (flag is not null)
         {
-            _pennant.Mesh = Pennant.At(Model.Ground, Model.Height);
+            _pennant.Mesh = Pennant.At(flag, Model.Ground, Model.Height);
         }
         _interior.CastShadow = _flame.CastShadow = _stakes.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
     }
@@ -109,7 +115,7 @@ internal sealed partial class BuildingView : Node3D
 
     public bool IsHovered { get; set; }
 
-    /// <summary>The fire of the home burns.</summary>
+    /// <summary>The fire of the home or of the work burns.</summary>
     public bool IsLit { get; set; }
 
     public bool IsReady => _stageShown == Whole;
@@ -217,13 +223,20 @@ internal sealed partial class BuildingView : Node3D
         _furnished = _isFirst ? furnished : Mathf.MoveToward(_furnished, furnished, step * Math.Max(1, Speed));
         SetPart(_interior, Mathf.Min(_furnished, inside));
         var burning = IsLit && Stands(Whole) >= 1 ? 1f : 0f;
-        _burning = _isFirst ? burning : Mathf.MoveToward(_burning, burning, step);
-        SetPart(_flame, Mathf.Min(_burning, inside));
+        _burning = _isFirst ? burning : Mathf.MoveToward(_burning, burning, (float)delta / FireSeconds);
+        SetPart(_flame, Mathf.Min(_burning, Mathf.Min(_furnished, inside)));
 
         // The first stage has its own stakes. These ones wait until they stand.
         var isStaked = _hasStakes || (!IsGone && _change is { Before: 0, Risen: < 1 });
         _staked = Mathf.MoveToward(_staked, isStaked ? 1 : 0, step);
         SetPart(_stakes, Mathf.Min(_staked, _small.Follow(far, (float)delta)));
+
+        // The light of the fire reaches only an open room, so a closed house never glows through its wall.
+        var layers = IsOpen || _roofShown < 1 ? 1 | RoomLights.Layer : 1u;
+        if (_body.Layers != layers)
+        {
+            _body.Layers = _interior.Layers = layers;
+        }
 
         // An open roof does not come back while the walls below it go away.
         var roof = IsOpen && IsReady ? 0f : IsGone || (_change.Now != Whole && Stands(Whole) > 0) ? _roofShown : 1f;
@@ -323,11 +336,17 @@ internal sealed partial class BuildingView : Node3D
         shown *= _found;
         part.Visible = shown > 0 && stands > 0;
         var isSoft = shown < 1 || stands < 1 || goes;
-        var paint = isSoft ? _paints.Fading : _paints.Solid;
-        if (part.Visible && (isSoft || part.MaterialOverride != paint))
+        var isFire = part == _flame;
+        var paint = isFire ? _paints.Fire : isSoft ? _paints.Fading : _paints.Solid;
+        if (part.Visible && (isSoft || (isFire && _flameShown != shown) || part.MaterialOverride != paint))
         {
             part.MaterialOverride = paint;
             part.SetInstanceShaderParameter("shown", shown);
+            if (isFire)
+            {
+                _flameShown = shown;
+                return;
+            }
             part.SetInstanceShaderParameter("built", stands < 1 ? Mathf.Lerp(-Soft, Top(part) + Soft, stands) : Everything);
             part.SetInstanceShaderParameter("inward", goes ? Inward : 0);
         }

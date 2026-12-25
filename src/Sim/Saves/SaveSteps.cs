@@ -119,7 +119,48 @@ internal static class SaveSteps
 
         // 23: carts. In an old city, everybody still carries by hand, and each store gets its cart when the game goes on.
         saved => saved.AddField("Terra.Sim.Work.Errand", "By", _ => 0L),
+
+        // 24: soldiers of a neighbor who come, and the words before it. An old city has none.
+        saved =>
+        {
+            const string Weapon = "Terra.Sim.Combat.Weapon";
+            if (saved.Kinds.Any(kind => kind.Name == Weapon))
+            {
+                saved.AddField(Weapon, "Shorter", _ => 0L);
+                saved.AddField(Weapon, "Slides", _ => 0L);
+            }
+        },
+
+        // 25: zones of materials. An old land has none, so its stone never ends.
+        saved =>
+        {
+            saved.AddField("Terra.Sim.Terrain.Land", "_zone", _ => null);
+            saved.AddField("Terra.Sim.Terrain.Land", "_rich", _ => null);
+            Add(saved, "Terra.Sim.Terrain.GameChoices", "Materials", "Plenty");
+            Add(saved, "Terra.Sim.Diplomacy.Relation", "NextDig", 0L);
+        },
+
+        // 26: a game can have several neighbors, so the people of the one neighbor became a list.
+        saved =>
+        {
+            const string Choices = "Terra.Sim.Terrain.GameChoices";
+            if (saved.Kinds.Any(kind => kind.Name == Choices))
+            {
+                saved.AddField(Choices, "Neighbors", choices => saved.MakeList(
+                    "Terra.Sim.Civilizations.PeopleList", "_items", choices["Neighbor"] is { } one ? [one] : []));
+                saved.DropField(Choices, "Neighbor");
+            }
+        },
     ];
+
+    // Not each old save has the kind.
+    private static void Add(SavedWorld saved, string kind, string field, object value)
+    {
+        if (saved.Kinds.Any(known => known.Name == kind))
+        {
+            saved.AddField(kind, field, _ => value);
+        }
+    }
 
     /// <summary>The format that this game writes.</summary>
     public static int Newest => All.Count + 1;

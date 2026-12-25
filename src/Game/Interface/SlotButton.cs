@@ -1,4 +1,6 @@
 using Godot;
+using Terra.Play.Cities;
+using Terra.Play.Goods;
 
 namespace Terra.Game.Interface;
 
@@ -7,6 +9,9 @@ internal sealed record Tip(string Title, string Body = "", string Price = "", st
 {
     /// <summary>Conditions with their signs, below the body.</summary>
     public TipList Conditions { get; init; } = new([]);
+
+    /// <summary>What it makes and costs, as signs.</summary>
+    public TipGoods Goods { get; init; } = new([]);
 }
 
 /// <summary>One line of a list in a tooltip: a title, a condition with its sign, or a remark.</summary>
@@ -16,6 +21,14 @@ internal sealed record TipLine(string Text, bool? IsMet = null, bool IsTitle = f
 internal sealed record TipList(IReadOnlyList<TipLine> Lines)
 {
     public bool Equals(TipList? other) => other is not null && Lines.SequenceEqual(other.Lines);
+
+    public override int GetHashCode() => Lines.Count;
+}
+
+/// <summary>The lines of goods in a tooltip. They are equal when they show the same.</summary>
+internal sealed record TipGoods(IReadOnlyList<GoodLine> Lines)
+{
+    public bool Equals(TipGoods? other) => other is not null && Lines.SequenceEqual(other.Lines);
 
     public override int GetHashCode() => Lines.Count;
 }
@@ -38,7 +51,7 @@ internal sealed partial class SlotButton : Control
     {
     }
 
-    public SlotButton(float size, string key, Action press, Texture2D? picture = null, Sign sign = Sign.None)
+    public SlotButton(float size, string key, Action press, Texture2D? picture = null, Sign sign = Sign.None, CityFlag? flag = null)
     {
         (_key, _press, _picture) = (key, press, picture);
         CustomMinimumSize = new(size, size);
@@ -48,6 +61,11 @@ internal sealed partial class SlotButton : Control
         {
             var inner = Vector2.One * size * (key.Length > 0 ? 0.5f : 0.62f);
             AddChild(new Glyph(sign, inner.X) { Size = inner, Position = ((Vector2.One * size) - inner) / 2 });
+        }
+        if (flag is not null)
+        {
+            var inner = Vector2.One * size * 0.7f;
+            AddChild(new FlagSign(flag, inner.X) { Size = inner, Position = ((Vector2.One * size) - inner) / 2 });
         }
         MouseEntered += () => Hover(true);
         MouseExited += () => Hover(false);
@@ -108,6 +126,28 @@ internal sealed partial class SlotButton : Control
                     GetNodeOrNull("Scroll")?.QueueFree();
                 }
                 QueueRedraw();
+            }
+        }
+    }
+
+    /// <summary>Somebody waits for the player there. A small person stands on the corner.</summary>
+    public bool HasGuest
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                if (value)
+                {
+                    var side = Size.X * 0.42f;
+                    AddChild(Style.Quiet(new Glyph(Sign.Person, side, Style.Terracotta) { Name = "Guest", Position = new(Size.X - side - 1, Size.Y - side - 2) }));
+                }
+                else
+                {
+                    GetNodeOrNull("Guest")?.QueueFree();
+                }
             }
         }
     }

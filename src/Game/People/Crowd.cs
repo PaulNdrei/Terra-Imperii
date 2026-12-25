@@ -200,6 +200,7 @@ public sealed partial class Crowd : Node3D
         MakeRoom();
         var sight = new Sight(camera, GetViewport());
         var floats = Width * 4;
+        TurnHeads((float)delta);
         var eye = new Vector3(camera.GlobalPosition.X, camera.GlobalPosition.Y, camera.GlobalPosition.Z);
         Parallel.For(0, _people.Count, i =>
         {
@@ -217,6 +218,9 @@ public sealed partial class Crowd : Node3D
             var look = person.View.Look;
             ReadOnlySpan<Color> colors = [look.Skin, look.Hair, look.Cloth, look.Trim];
             MemoryMarshal.Cast<Color, float>(colors).CopyTo(row[Rig.FloatsForBones..]);
+
+            // The shader reads no alpha of a color, so two of them say where the eyes look.
+            (row[Rig.FloatsForBones + 3], row[Rig.FloatsForBones + 7]) = (person.Neck.Eyes.X, person.Neck.Eyes.Y);
         });
         ShowOwnArms(floats);
         foreach (var person in _people)
@@ -329,7 +333,7 @@ public sealed partial class Crowd : Node3D
             if (person.Pixels > SmallestTool || isAtEyes)
             {
                 AddTool(person, seen, seenTurn);
-                _gear.AddLeft(person, seen, seenTurn, person.Scale * Grown(person, SmallestTool));
+                _gear.AddLeft(person, isAtEyes ? seen + Vector3.Transform(Gear.ShieldBeforeEyes(person) * person.Scale, seenTurn) : seen, seenTurn, person.Scale * Grown(person, SmallestTool));
             }
             if (person.Pixels > SmallestLoad)
             {
@@ -356,7 +360,8 @@ public sealed partial class Crowd : Node3D
         {
             var joint = person.Joints[Bones.Tool];
             var way = turn * joint.Turn;
-            tools.Add(person, place + Vector3.Transform(joint.Place * person.Scale, turn), tool == Tool.Bucket ? Hanging(way) : way, size);
+            var grip = joint.Place - Vector3.Transform(Vector3.UnitY * view.Slip, joint.Turn);
+            tools.Add(person, place + Vector3.Transform(grip * person.Scale, turn), tool == Tool.Bucket ? Hanging(way) : way, size);
         }
     }
 

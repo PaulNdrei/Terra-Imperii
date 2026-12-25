@@ -37,6 +37,19 @@ internal static class ForestStage
         }
     }
 
+    /// <summary>How many of the places for a tree get one around here, in thousandths. The stages before the trees can ask it.</summary>
+    public static int Thickness(LandDraft draft, FixedNoise noise, Position at, int around, Position start)
+    {
+        var sum = 0L;
+        for (var i = 0; i < 9; i++)
+        {
+            var (x, z) = (at.X + (((i % 3) - 1) * around), at.Z + (((i / 3) - 1) * around));
+            var index = draft.Nearest(x, z);
+            sum += Chance(noise, x, z, start, draft.Real?.PlantsAt(index % (draft.Columns + 1), index / (draft.Columns + 1)).Forest ?? Usual);
+        }
+        return (int)(sum / 9);
+    }
+
     // Pines like the company of pines. A place with none, or with nothing else, stays so.
     private static long PinesNear(FixedNoise noise, int x, int z, int share) =>
         share + ((long)noise.At(47, x, z, 60_000) * share * (1000 - share) / (1000L * One));

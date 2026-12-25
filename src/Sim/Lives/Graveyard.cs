@@ -157,6 +157,11 @@ internal sealed class Graveyard
                 }
             }
         }
+        // A grave stays for ever, and nobody could dig there any more.
+        if (_land.ZoneAt(cell.Center.X, cell.Center.Z) > 0)
+        {
+            return false;
+        }
         var (low, high) = _land.HeightRange(cell.C * Land.CellSize, cell.R * Land.CellSize, Land.CellSize, Land.CellSize);
         return high - low <= MostRise && (_territory.At(_world, cell) ?? _city) == _city;
     }

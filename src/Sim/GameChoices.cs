@@ -1,5 +1,6 @@
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Sight;
 
 namespace Terra.Sim.Terrain;
@@ -10,6 +11,9 @@ namespace Terra.Sim.Terrain;
 /// </summary>
 public sealed record GameChoices
 {
+    /// <summary>More would need larger lands, and the calm of the player ends.</summary>
+    public const int MostNeighbors = 5;
+
     /// <summary>The name of a real place, such as "latium", or nothing for a new land.</summary>
     public string Place { get; init; } = "";
 
@@ -18,8 +22,13 @@ public sealed record GameChoices
 
     public Civilization People { get; init; } = Civilization.Rome;
 
-    /// <summary>The people of the other city, or null for a land with only one city.</summary>
-    public Civilization? Neighbor { get; init; }
+    /// <summary>
+    /// The people of each city that the computer leads. A land with less room has fewer cities: the first ones of the list.
+    /// </summary>
+    public PeopleList Neighbors { get; init; } = [];
+
+    /// <summary>How much of each material the zones have.</summary>
+    public Materials Materials { get; init; }
 
     /// <summary>
     /// What the cities see. Until the picture (#162) follows the fog, a game without a choice has none.

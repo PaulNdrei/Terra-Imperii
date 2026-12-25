@@ -37,6 +37,10 @@ public sealed class FightSystem(Ways ways) : ISystem
 
     /// <summary>A friend who already fights the same enemy makes this enemy look so much farther.</summary>
     private const int Crowd = 1_500;
+
+    /// <summary>The screen moves a striker by up to this way, so that the weapon meets the body.</summary>
+    private const int Slack = 150;
+    private const int StepsBack = 6;
     private const int JustNow = 5 * World.TicksPerSecond;
     private const int Elbow = 1_000;
     private const int Group = 8_000;
@@ -51,6 +55,7 @@ public sealed class FightSystem(Ways ways) : ISystem
     /// <summary>Between two blows, a fighter looks for the right moment.</summary>
     private const int MostPause = 9;
 
+    /// <param name="Fights">Nobody attacks somebody who only works, except by an order.</param>
     private sealed record Body(Entity Entity, Position At, int City, bool Fights);
 
     public void Tick(World world)
@@ -67,20 +72,27 @@ public sealed class FightSystem(Ways ways) : ISystem
         List<(Entity Person, Duty Duty)> soldiers = [];
         foreach (var (person, duty) in duties)
         {
-            if (world.Has<Leaving>(person) || Duties.IsOver(world, person, duty))
+            if (world.Has<Leaving>(person))
             {
                 Leave(world, person);
+                continue;
             }
-            else
+            if (Duties.IsOver(world, person, duty))
             {
-                soldiers.Add((person, duty));
+                Duties.Hold(world, person);
+                if (!Fighting.IsBusy(world, person))
+                {
+                    world.Remove<Doing>(person);
+                }
             }
+            soldiers.Add((person, world.Get<Duty>(person)));
         }
         // In peace, soldiers cost nothing more.
         if (world.All<War>().Count == 0 && world.All<Aggressor>().Count == 0 && soldiers.All(item => item.Duty.Kind != DutyKind.Attack))
         {
             return;
         }
+        Alarm.Spread(world);
         var bodies = Bodies(world);
         var chosen = new Dictionary<int, int>();
         foreach (var (person, duty) in soldiers)
@@ -124,7 +136,8 @@ public sealed class FightSystem(Ways ways) : ISystem
             var at = world.Get<Position>(person);
             if (Citizens.Body.IsAdult(world.Get<Citizen>(person), world.Now) && !world.Has<Flight>(person) && !IsIndoors(world, at))
             {
-                all.Add(new(person, at, Ownership.Of(world, person), world.Has<Duty>(person) || world.Has<Fighter>(person)));
+                all.Add(new(person, at, Ownership.Of(world, person), world.Has<Duty>(person) || world.Has<Fighter>(person)
+                    || world.Has<Controlled>(person) || world.Get<Hands>(person).Weapon != Good.None));
             }
         }
         return all;
@@ -178,14 +191,17 @@ public sealed class FightSystem(Ways ways) : ISystem
         {
             return;
         }
-        var apart = Aim.Apart(me.At, foe.At);
-        if (apart > (weapon.IsThrown ? GoodThrow : weapon.Reach - 150) || !IsFree(world, weapon, me.At, foe.At))
+        var (apart, room) = (Aim.Apart(me.At, foe.At), Elbows.Room(world, person, foe.Entity));
+        // Too near, a weapon has no room. Most of the time the fighter strikes all the same: with a step back each time, a
+        // shorter weapon would only walk after a longer one, for ever.
+        var isTooNear = !weapon.IsThrown && apart < Math.Max(AttackTimes.Nearest(weapon), room) - Slack && world.Random.Next(StepsBack) == 0;
+        if (isTooNear || apart > (weapon.IsThrown ? GoodThrow : AttackTimes.Farthest(weapon) + Slack) || !IsFree(world, weapon, me.At, foe.At))
         {
             Approach(world, me, foe, weapon, apart, doing, bodies);
         }
         else if (Fighting.Breath(world, person) >= Math.Min(weapon.Effort + Reserve, Fighting.MostBreath(world, person)) && world.Random.Next(MostPause) == 0)
         {
-            var attack = weapon.Attacks[world.Random.Next(weapon.Attacks.Length)];
+            var attack = AttackTimes.Fitting(weapon, Math.Max(apart, room)) is var fitting ? fitting[world.Random.Next(fitting.Length)] : default;
             ActionRules.Start(world, person, Act.Strike(attack, foe.At, foe.Entity));
         }
         else if (doing is not { Act.Deed: Deed.Wait } || doing.Until > world.Now + 1)
@@ -213,7 +229,7 @@ public sealed class FightSystem(Ways ways) : ISystem
             var range = isTarget ? sight : duty.Kind is DutyKind.Attack or DutyKind.Follow ? SelfDefence : sight;
             var danger = body.Fights && Weapons.Of(world.Get<Hands>(body.Entity)).IsThrown ? Stones : SelfDefence;
             if (body.City == me.City || (!Reach.Near(me.At, body.At, danger) && (!Reach.Near(me.At, body.At, range) || !Reach.Near(post, body.At, leash)))
-                || (!isTarget && !Targets.IsEnemy(world, me.City, body.Entity)))
+                || (!isTarget && (!body.Fights || !Targets.IsEnemy(world, me.City, body.Entity))))
             {
                 continue;
             }
@@ -278,7 +294,7 @@ public sealed class FightSystem(Ways ways) : ISystem
             }
             return;
         }
-        var stand = Aim.From(foe.At, me.At).Ahead(foe.At, Math.Min(weapon.Reach, Straight) - 400);
+        var stand = Aim.From(foe.At, me.At).Ahead(foe.At, weapon.IsThrown ? Straight - 400 : Math.Max(AttackTimes.Stand(weapon), Elbows.Room(world, me.Entity, foe.Entity)));
         // No two friends stand in one place: the one with the higher number goes around.
         if (bodies.Any(body => body.City == me.City && body.Entity.Id < me.Entity.Id && Reach.Near(body.At, me.At, Elbow)))
         {

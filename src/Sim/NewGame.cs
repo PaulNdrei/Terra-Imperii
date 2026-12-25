@@ -21,8 +21,8 @@ public static class NewGame
     public static string? MapOf(Land land) => RealMap.NameOf(land);
 
     /// <summary>
-    /// A world with its land and its first village, and with a neighbor if somebody chose one. The choices decide all of
-    /// it. A land with no good second place has no neighbor.
+    /// A world with its land and its first village, and with the neighbors that somebody chose. The choices decide all of
+    /// it. A land with too few good places has fewer neighbors.
     /// </summary>
     public static World Create(GameChoices choices, IReadOnlyList<ISystem> systems)
     {
@@ -31,22 +31,25 @@ public static class NewGame
         var world = new World(seed, systems);
         if (place is not null)
         {
-            LandGenerator.Fill(world, place);
+            LandGenerator.Fill(world, place, choices.Materials);
         }
         else
         {
-            LandGenerator.Fill(world, seed);
+            LandGenerator.Fill(world, seed, choices.Materials);
         }
         world.Set(world.All<Land>()[0].Entity, choices);
         world.Set(world.All<Land>()[0].Entity, Climate.For(place is null ? null : choices.Place, seed));
         Culture.Settle(world, choices.People);
         Village.Settle(world, seed);
-        if (choices.Neighbor is { } neighbor && NeighborSite.Find(world) is { } site)
+        // All places before the first hut, so that a village never changes the place of the next one.
+        PeopleList neighbors = [.. choices.Neighbors.Take(GameChoices.MostNeighbors)];
+        var names = NeighborSite.Names(neighbors, seed);
+        foreach (var (at, site) in NeighborSite.Find(world, neighbors.Count).Index())
         {
             var city = world.Create();
-            world.Set(city, new City(NeighborSite.Name(PeopleKinds.Of(neighbor), seed), site));
-            world.Set(city, Character.Create(seed));
-            Culture.Settle(world, neighbor, city.Id);
+            world.Set(city, new City(names[at], site));
+            world.Set(city, Character.Create(seed, at));
+            Culture.Settle(world, neighbors[at], city.Id);
             Village.Settle(world, seed, city.Id);
         }
         Sights.Begin(world, choices.Vision);

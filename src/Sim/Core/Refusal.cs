@@ -9,6 +9,8 @@ public enum Refusal : byte
     OutsideTheMap,
     Water,
     TooSteep,
+
+    /// <summary>The ground has nothing that this building digs, such as stone for a quarry.</summary>
     NeedsStone,
     NotFertile,
     SomethingInTheWay,
@@ -55,6 +57,9 @@ public enum Refusal : byte
     /// <summary>The person has too little breath for this movement of combat.</summary>
     OutOfBreath,
 
+    /// <summary>People already took all that this ground had.</summary>
+    DugOut,
+
     /// <summary>The city never saw it, or it is out of sight now. See <c>Sim.Sight</c>.</summary>
     NotSeen,
 
@@ -87,4 +92,10 @@ public enum Refusal : byte
 
     /// <summary>Nobody builds on a grave.</summary>
     GraveInTheWay,
+
+    /// <summary>A messenger with another deal is not home yet.</summary>
+    MessengerOnTheWay,
+
+    /// <summary>The two cities have as many deals as the page can show. See <c>Sim.Deals</c>.</summary>
+    EnoughDeals,
 }

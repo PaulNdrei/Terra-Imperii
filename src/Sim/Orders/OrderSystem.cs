@@ -5,6 +5,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Farming;
@@ -117,10 +118,13 @@ public sealed class OrderSystem(Ways ways) : ISystem
         ReleaseControl release => Release(world, new(release.Person)),
         StartDuty duty => Duties.Start(world, new(duty.Person), duty),
         EndDuty duty => Duties.End(world, new(duty.Person)),
+        GiveIn give => Raids.GiveIn(world, give.City, city),
         Remember remember => LifeBook.Mark(world, new(remember.Person), remember.IsOn),
         AnswerMessenger answer => Outcomes.Answer(world, city, new(answer.Messenger), answer.Choice),
-        SendGift gift => Gift(world, gift, city),
-        EndAgreement end => End(world, new(end.Agreement), city),
+        SendGift gift => NeighborOrders.Gift(world, gift, city),
+        EndAgreement end => NeighborOrders.End(world, new(end.Agreement), city),
+        ProposeDeal deal => DealTalks.Propose(world, city, deal.City, deal.Gives, deal.Gets),
+        EndDeal end => DealRules.End(world, new(end.Deal), city),
         ChooseEffort choose => Choose(world, city, choose),
         Study study => KnowledgeRules.Choose(world, city, study.Piece),
         _ => throw new NotSupportedException(order.ToString()),
@@ -134,54 +138,6 @@ public sealed class OrderSystem(Ways ways) : ISystem
             return Refusal.Malformed;
         }
         Efforts.Choose(world, city, choose.Type, choose.Effort);
-        return Refusal.None;
-    }
-
-    private static Refusal Gift(World world, SendGift gift, int city)
-    {
-        if (gift.City == city || !Ownership.Cities(world).Contains(gift.City))
-        {
-            return Refusal.Gone;
-        }
-        if (!Sights.Knows(world, city, gift.City))
-        {
-            return Refusal.NotMet;
-        }
-        var goods = new Load(gift.Good, gift.Amount);
-        if (JourneySteps.InStores(world, city, gift.Good) < gift.Amount)
-        {
-            return Refusal.NothingThere;
-        }
-        return Envoys.Send(world, city, new(gift.City, Purpose.BringGift, 0, Stage.Load, world.Now, goods, Load.None))
-            ? Refusal.None
-            : Refusal.NobodyCanGo;
-    }
-
-    private static Refusal End(World world, Entity entity, int city)
-    {
-        if (world.TryGet<SharedView>(entity, out var view) && view.IsOf(city))
-        {
-            world.Destroy(entity);
-            if (view.From != city)
-            {
-                Relations.Remember(world, view.From, city, RelationPart.Trust, RelationCause.EndedAgreement, -2);
-            }
-            return Refusal.None;
-        }
-        if (!world.TryGet<Agreement>(entity, out var agreement) || (agreement.Carrier != city && agreement.Partner != city))
-        {
-            return Refusal.Gone;
-        }
-        // A payment is not a trade: the city gave its word.
-        if (agreement.Owed > 0)
-        {
-            return Refusal.WrongPlace;
-        }
-        world.Destroy(entity);
-        if (agreement.Carrier != city)
-        {
-            Relations.Remember(world, agreement.Carrier, city, RelationPart.Trust, RelationCause.EndedAgreement, -2);
-        }
         return Refusal.None;
     }
 

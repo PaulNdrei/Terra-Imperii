@@ -20,8 +20,12 @@ internal sealed partial class PlayInterface : CanvasLayer
     // A page that ends higher than this over the bottom leaves the message its place in the middle.
     private const float MessageRoom = 70;
 
+    private const float ComeWay = 260;
+    private const double ComeSeconds = 0.7;
+
     private readonly PlayState _play;
     private readonly IconStudio _studio;
+    private readonly HealthBars _bars;
     private readonly TopBar _top;
     private readonly SelectionPanel _selection;
     private readonly CommandCard _commands;
@@ -29,6 +33,7 @@ internal sealed partial class PlayInterface : CanvasLayer
     private readonly PointerWords _words;
     private readonly HandPrompt _hand;
     private readonly RelationPage _relation;
+    private readonly DealPage _deals;
     private readonly LifePanel _life;
     private readonly KnowledgePanel _knowledge;
     private int _visitor;
@@ -39,23 +44,25 @@ internal sealed partial class PlayInterface : CanvasLayer
     private Mode _seenMode;
     private bool _isHalfDone;
 
-    public PlayInterface(PlayState play, Controls controls, Placer placer, DirectControl direct, IconStudio studio, Func<Vector2, float> height)
+    public PlayInterface(PlayState play, Controls controls, Placer placer, DirectControl direct, PeopleView people, IconStudio studio, Func<Vector2, float> height)
     {
         _play = play;
         _studio = studio;
+        _bars = new HealthBars(play, people);
         _top = new TopBar(play, _studio);
         _selection = new SelectionPanel(play, _studio);
         _commands = new CommandCard(play, _studio);
         _notes = new SideNotes(play, _studio);
-        _words = new PointerWords(play, controls, placer, height);
+        _words = new PointerWords(play, _studio, controls, placer, height);
         _hand = new HandPrompt(play, direct);
         _relation = new RelationPage(play, _studio);
+        _deals = new DealPage(play, _studio);
         _life = new LifePanel(play);
         _knowledge = new KnowledgePanel(play);
     }
 
     public PlayInterface()
-        : this(null!, null!, null!, null!, null!, _ => 0)
+        : this(null!, null!, null!, null!, null!, null!, _ => 0)
     {
     }
 
@@ -64,9 +71,11 @@ internal sealed partial class PlayInterface : CanvasLayer
     {
         const string part = LoadingBar.City;
         Visible = Arguments.HasPanels;
+        // Behind the start menu, the panels sleep, but their photos already come.
+        _studio.ProcessMode = ProcessModeEnum.Always;
         AddChild(_studio);
         yield return part;
-        foreach (var panel in (Control[])[_top, _notes, _selection, _commands, _words, _hand, _relation, _life, _knowledge])
+        foreach (var panel in (Control[])[_bars, _top, _notes, _selection, _commands, _words, _hand, _relation, _deals, _life, _knowledge])
         {
             AddChild(panel);
             yield return part;
@@ -83,8 +92,27 @@ internal sealed partial class PlayInterface : CanvasLayer
 
         // Above the card of an achievement, which comes at any moment, also while the player reads a tip.
         var tips = new CanvasLayer { Layer = 3 };
-        tips.AddChild(new TipLayer { IsOfCity = true });
+        tips.AddChild(new TipLayer { IsOfCity = true, Studio = _studio });
         AddChild(tips);
+    }
+
+    /// <summary>
+    /// The panels come in from the nearest edge of the screen, after the start menu. Only their picture moves, so each one
+    /// already has its place.
+    /// </summary>
+    public void ComeIn()
+    {
+        var screen = _top.GetViewportRect().Size;
+        foreach (var panel in GetChildren().OfType<Control>())
+        {
+            var middle = panel.GetGlobalRect().GetCenter() / screen;
+            var isTop = panel == _top || middle.Y < 0.2f;
+            var from = isTop ? new Vector2(0, -ComeWay) : middle.Y > 0.7f ? new(0, ComeWay) : new(middle.X < 0.5f ? -ComeWay : ComeWay, 0);
+            (panel.OffsetTransformEnabled, panel.OffsetTransformPosition) = (true, from);
+            var way = panel.CreateTween();
+            way.TweenProperty(panel, "offset_transform_position", Vector2.Zero, ComeSeconds).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+            way.TweenCallback(Callable.From(() => panel.OffsetTransformEnabled = false));
+        }
     }
 
     // One soft horn when a messenger arrives. The notice stays, so the player can finish the work first.
@@ -129,6 +157,7 @@ internal sealed partial class PlayInterface : CanvasLayer
 
         // A new selection closes the page of the city, so the pages come first.
         _relation.Refresh();
+        _deals.Refresh();
         _life.Refresh();
         _knowledge.Refresh();
         _selection.Refresh();
@@ -143,7 +172,7 @@ internal sealed partial class PlayInterface : CanvasLayer
     {
         _isHalfDone = false;
         var (width, height) = _top.GetViewportRect().Size;
-        var page = ((MarblePlate[])[_relation, _life, _knowledge]).FirstOrDefault(page => page.IsOpen);
+        var page = ((MarblePlate[])[_relation, _deals, _life, _knowledge]).FirstOrDefault(page => page.IsOpen);
         _words.Cover = page;
         var pageEnd = page is null ? 0 : page.Position.X + (page.Size.X * page.Scale.X);
         _commands.Room = width - (page is not null ? pageEnd : _selection.IsOpen ? _selection.Position.X + _selection.Size.X : 0);

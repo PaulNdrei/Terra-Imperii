@@ -56,12 +56,12 @@ public sealed class CivilizationTests
         }
         Assert.Equal(Civilization.Rome, Culture.Of(world));
         Assert.Single(world.All<Culture>());
-        Assert.Equal(4041273253360067386UL, WithoutCulture());
+        Assert.Equal(8164352439246100270UL, WithoutCulture());
         for (var i = 0; i < 1_500; i++)
         {
             world.Tick();
         }
-        Assert.Equal(14334110728845152519UL, WithoutCulture());
+        Assert.Equal(924719798127411513UL, WithoutCulture());
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public sealed class CivilizationTests
     [Fact]
     public void Each_city_builds_in_its_own_way()
     {
-        var world = NewGame.Create(GameChoices.Land(12) with { Neighbor = Civilization.Egypt }, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(12) with { Neighbors = [Civilization.Egypt] }, GameRules.Systems());
         var city = Assert.Single(world.All<City>()).Entity.Id;
         Assert.Equal((Civilization.Rome, Civilization.Egypt), (Culture.Of(world), Culture.Of(world, city)));
 

@@ -15,6 +15,9 @@ const int RIGHT_ARM = 17;
 const int LAST = 5;
 const vec3 SHOULDER = vec3(0.169, 1.307, -0.050);
 
+// How far the iris goes for one radian: a little less than the radius of the eye, so it stays between the lids.
+const vec2 IRIS = vec2(0.0105, 0.0075);
+
 varying flat vec3 tint;
 varying float cloud;
 varying vec3 place;
@@ -45,6 +48,11 @@ void vertex() {
 		float shut = closed ? 1.0 : UV.x > 0.2 ? blink(row) : 0.0;
 		tint = mix(tint, texelFetch(bones, ivec2(BONE_TEXELS, row), 0).rgb, shut);
 		COLOR.rgb = mix(COLOR.rgb, UV.x > 0.2 ? vec3(0.92, 0.82, 0.79) : vec3(0.80, 0.66, 0.61), shut);
+	}
+	if (slot == 0 && UV.x > 0.35) {
+		// The iris, the pupil and the light in it slide over the ball of the eye. The normal keeps them on it.
+		vec3 look = vec3(vec2(texelFetch(bones, ivec2(BONE_TEXELS, row), 0).a, texelFetch(bones, ivec2(BONE_TEXELS + 1, row), 0).a) * IRIS, 0.0);
+		VERTEX += look - NORMAL * dot(NORMAL, look);
 	}
 	cloud = cloud_light(MODEL_MATRIX[3].xz);
 	if (option > 0 && ((int(INSTANCE_CUSTOM.y + 0.5) >> (option - 1)) & 1) == 0) {
@@ -104,5 +112,5 @@ void fragment() {
 }
 
 void light() {
-	DIFFUSE_LIGHT += soft_light(NORMAL, LIGHT) * ATTENUATION * cloud * LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += soft_light(NORMAL, LIGHT) * ATTENUATION * (LIGHT_IS_DIRECTIONAL ? cloud : room_light(place.xz)) * LIGHT_COLOR / PI;
 }

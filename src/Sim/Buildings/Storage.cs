@@ -1,6 +1,7 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
 using Terra.Sim.Homes;
@@ -17,6 +18,17 @@ public static class Storage
 
     /// <summary>The most units of each weapon, and of the shield, in a training ground.</summary>
     private const int Rack = 4;
+
+    /// <summary>What a new training ground has: the arms that the city lacks for all its training grounds.</summary>
+    internal static Stock NewRack(World world, int city)
+    {
+        var grounds = Ownership.All<Building>(world, city).Count(item => item.Component.Type == BuildingType.TrainingGround && !world.Has<Site>(item.Entity));
+        return new(Amounts.Of([.. GoodKinds.All.Where(GoodKinds.IsArm).Select(good => (good, Math.Clamp((grounds * Rack) - Owned(good), 0, Rack)))]));
+
+        int Owned(Good good) => Ownership.All<Stock>(world, city).Sum(item => item.Component.Held[good])
+            + Ownership.All<Pile>(world, city).Sum(item => item.Component.Good == good ? item.Component.Amount : 0)
+            + Ownership.All<Citizens.Hands>(world, city).Sum(item => item.Component.Holds(good));
+    }
 
     /// <summary>The most units of the good that the building or the site takes.</summary>
     public static int Limit(World world, Entity entity, Good good)
@@ -94,12 +106,14 @@ public static class Storage
     /// <summary>The building is open: nobody builds it or takes it down.</summary>
     public static bool IsReady(World world, Entity entity) => !world.Has<Site>(entity) && !world.Has<Demolition>(entity);
 
-    /// <summary>The goods for one batch are here, and the batch has room. A lesson also needs pupils, and wool needs a sheep.</summary>
+    /// <summary>The goods for one batch are here, and the batch has room. A lesson also needs pupils, wool needs a sheep, and a
+    /// quarry needs stone in the ground.</summary>
     public static bool CanCraft(World world, Entity entity) =>
         HasGoods(world, entity) && world.Get<Building>(entity).Kind.Recipe!.Deed switch
         {
             Deed.Teach => Schools.CanTeach(world, entity),
             Deed.Shear => Flocks.CanShear(world, entity),
+            Deed.Dig => Digging.HasLeft(world, world.Get<Building>(entity)),
             _ => true,
         };
 

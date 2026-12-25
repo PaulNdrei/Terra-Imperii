@@ -4,9 +4,9 @@
 // src/Game/Play/Robot.cs), and Godot writes a video with a fixed step for each picture. A picture is the last moment of
 // that video. A loop is its last `seconds`, and its end fades into its start.
 
-import type { Item } from "./showcase-item.ts";
+import { picture, town, type Item } from "./showcase-item.ts";
+import { year } from "./showcase-year.ts";
 
-const town = ["--scene=town", "--citizens=100", "--play-for=60"];
 const crossing = ["--scene=crossing", "--bridge=350", "--citizens=16", "--time=16"];
 // The second day, when the sheep eat on the free grass and the shepherd watches them.
 const flock = ["--scene=town", "--citizens=100", "--play-for=718", "--time=16"];
@@ -16,7 +16,6 @@ const market = ["--scene=town", "--citizens=100", "--seed=1", "--play-for=360", 
 const winterNight = ["--scene=town", "--citizens=60", "--play-for=2195"];
 // The plate of the first steps covers the town.
 const noPlate = ["click part:HintSkip", "wait 1", "click part:WishClose"];
-const picture = { kind: "picture", width: 1280, quality: 78, mostKilobytes: 200 } as const;
 const loop = { kind: "loop", width: 1280, quality: 74, mostKilobytes: 200 } as const;
 
 export const showcase: readonly Item[] = [
@@ -213,9 +212,53 @@ export const showcase: readonly Item[] = [
     name: "lands",
     // The page of a new game. The large map and its marks need a moment.
     options: ["--menu=1", "--time=16"],
-    steps: ["click menu.new", "wait 2", "click menu.place.athens", "wait 12"],
+    steps: [
+      "click menu.new",
+      "wait 2",
+      "click menu.setup.neighbors.next",
+      "click menu.setup.neighbors.next",
+      // In the fog, the map does not tell where the neighbors start.
+      "wheel -8",
+      "wait 0.3",
+      "click setup.more",
+      "wait 0.3",
+      "click menu.setup.sight.next",
+      "wheel 20",
+      "click menu.place.athens",
+      "wait 12",
+    ],
     width: 1400,
     quality: 72,
+    languages: ["en", "es"],
+  },
+  {
+    ...picture,
+    name: "neighbors",
+    // More than one year, so the towns met each other. A longer time would win the game and show another page.
+    options: ["--scene=town", "--citizens=60", "--neighbor=3", "--play-for=3600", "--time=16.5"],
+    steps: [
+      "wait 1",
+      "key N",
+      "wait 0.5",
+      "click part:SeeCity",
+      "wait 1.5",
+      // The houses go to the right, beside the page.
+      "hold A 0.45",
+      "wait 0.6",
+      "key N",
+      "wait 1",
+    ],
+    width: 1400,
+    quality: 72,
+    languages: ["en", "es"],
+  },
+  {
+    ...picture,
+    name: "zones",
+    // A quarry in the hand over the rich heart of a zone, so the ground shines and the plate says the speed.
+    options: ["--time=16", "--neighbor=0", "--size=1280x720"],
+    steps: ["wait 1", "key B", "key S", "view ground:256,152 100 20 46", "move ground:256,152", "wait 3"],
+    width: 1400,
     languages: ["en", "es"],
   },
   {
@@ -256,6 +299,13 @@ export const showcase: readonly Item[] = [
     ],
     video: { seconds: 7, rate: 1000, mostKilobytes: 1300 },
     languages: ["en", "es"],
+  },
+  {
+    ...picture,
+    name: "defend",
+    // Two people fight with the rules of the game, and one of them holds up the shield.
+    options: ["--duel=Fight", "--time=17.2", "--size=1280x720"],
+    steps: ["wait 2.7"],
   },
   {
     ...picture,
@@ -327,41 +377,5 @@ export const showcase: readonly Item[] = [
     steps: ["roofs closed", "wait 1", "view flock 10.5 60 14", "wait 11"],
     video: { seconds: 9, rate: 1000, mostKilobytes: 1300 },
   },
-  {
-    ...picture,
-    name: "autumn",
-    options: [...town, "--time=17.6", "--season=0.62", "--look=-20,0,55,110,22"],
-    steps: ["wait 3"],
-  },
-  {
-    ...picture,
-    name: "dawn",
-    // The mist is strong at sunrise.
-    options: ["--time=6.3", "--look=0,0,58,340,16"],
-    steps: ["wait 3"],
-  },
-  {
-    ...picture,
-    name: "bakery",
-    options: ["--scene=town", "--citizens=100", "--play-for=200", "--time=16.5"],
-    steps: ["speed 4", "until doing:Bake 240", "speed 1", "view doing:Bake 11.5 292 42", "wait 3"],
-  },
-  {
-    ...picture,
-    name: "people",
-    options: [...town, "--time=9.5"],
-    steps: ["roofs closed", "wait 24", "view ground:0,-1.5 12.4 60 13", "wait 3"],
-  },
-  {
-    ...picture,
-    name: "night",
-    options: [...town, "--time=21.8", "--look=0,0,50,20,32"],
-    steps: ["wait 3"],
-  },
-  {
-    ...picture,
-    name: "winter",
-    options: [...town, "--time=11", "--season=0.87", "--look=-10,-2,38,30,18"],
-    steps: ["wait 3"],
-  },
+  ...year,
 ];

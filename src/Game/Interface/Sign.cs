@@ -43,7 +43,7 @@ internal enum Sign
     Up,
     Down,
 
-    /// <summary>The flag on the houses of another city.</summary>
+    /// <summary>The flag on the seal of our city.</summary>
     Pennant,
     Trust,
     Fear,
@@ -61,6 +61,13 @@ internal enum Sign
     Fields,
     Woods,
     Rock,
+
+    // Of a fight.
+    Attack,
+    Hold,
+
+    /// <summary>Three lines of wind.</summary>
+    Breath,
 
     /// <summary>A scroll that is half open.</summary>
     Knowledge,

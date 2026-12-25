@@ -58,3 +58,7 @@ export function outputs(item: Item): Output[] {
     ...(item.isShared === true ? [{ file: "share.jpg", mostKilobytes: 250 }] : []),
   ];
 }
+
+// Values that entries of more than one file of the list use.
+export const town = ["--scene=town", "--citizens=100", "--play-for=60"];
+export const picture = { kind: "picture", width: 1280, quality: 78, mostKilobytes: 200 } as const;

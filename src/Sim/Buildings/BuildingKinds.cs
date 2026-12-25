@@ -73,7 +73,8 @@ public sealed record BuildingKind(int Width, int Depth, Amounts Cost, int Work, 
     /// <summary>For a store: the most units of each good.</summary>
     public int ShelfLimit { get; init; }
 
-    public bool OnStone { get; init; }
+    /// <summary>What it takes out of the ground, or nothing. It stands only in a zone that has it.</summary>
+    public Good Digs => Recipe is { Deed: Deed.Dig } recipe ? recipe.Out : Good.None;
 
     /// <summary>People walk over it.</summary>
     public bool Open { get; init; }
@@ -109,7 +110,6 @@ public static class BuildingKinds
             Jobs = 3,
             Skill = Skill.Quarrying,
             NeedsTool = true,
-            OnStone = true,
             Recipe = new(Deed.Dig, Amounts.Empty, Good.Stone, 1, 40_000),
             OutputLimit = 12,
         },

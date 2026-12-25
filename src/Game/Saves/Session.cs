@@ -8,6 +8,7 @@ using Terra.Play.Civilizations;
 using Terra.Play.Saves;
 using Terra.Play.Setup;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Deposits;
 using Terra.Sim.Orders;
 using Terra.Sim.Saves;
 using Terra.Sim.Sight;
@@ -24,7 +25,13 @@ namespace Terra.Game.Saves;
 /// <param name="IsTrip">The camera trip of the benchmark goes through it.</param>
 /// <param name="Turns">The other players of a shared city, or null.</param>
 /// <param name="SavedWish">The wish that is on the disk, when the header already has a newer one.</param>
-public sealed record Start(SimWorld World, SaveHeader Header, bool IsMenu = false, FileMark? File = null, bool IsTrip = false, ITurns? Turns = null, string? SavedWish = null);
+public sealed record Start(SimWorld World, SaveHeader Header, bool IsMenu = false, FileMark? File = null, bool IsTrip = false, ITurns? Turns = null, string? SavedWish = null)
+{
+    /// <summary>
+    /// A saved city behind the start menu. Its rules stand still, so "Continue" goes on from the moment on the screen.
+    /// </summary>
+    public bool Waits => IsMenu && File is not null;
+}
 
 /// <summary>
 /// Makes and opens the games, and holds the one of the next scene. <see cref="Terra.Game.Curtains.Passage"/> leads there. Each game is a new scene, so nothing of the old city can stay. `--menu=1` shows
@@ -99,19 +106,31 @@ internal static class Session
     };
 
     // `--map=latium` is a real place, and `--seed=2` a new land. `--civilization=egypt` also opens a civilization that is not
-    // ready for a player. `--neighbor=egypt` chooses the people of the other city, and `--neighbor=0` leaves it out.
+    // ready for a player. `--neighbor=egypt,rome` chooses the people of the other cities,
+    // `--neighbor=3` takes three by surprise, and `--neighbor=0` leaves them out.
+    // `--materials=scarce` or `--materials=endless` changes what the ground has.
     private static GameChoices OfOptions()
     {
         var people = Arguments.Value("civilization") is { } name ? Enum.Parse<Civilization>(name, true) : Civilization.Rome;
-        Civilization? wished = Enum.TryParse<Civilization>(Arguments.Value("neighbor"), true, out var found) ? found : null;
         var land = Arguments.Value("map") is { } map
             ? GameChoices.At(map)
             : GameChoices.Land(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap);
-        return land with { People = people, Vision = VisionOfOptions(), Neighbor = NeighborOf(people, land.Number, wished) };
+        return land with { People = people, Vision = VisionOfOptions(), Neighbors = NeighborsOf(people, land.Number), Materials = Enum.TryParse<Materials>(Arguments.Value("materials"), true, out var materials) ? materials : Materials.Plenty };
     }
 
-    private static Civilization? NeighborOf(Civilization people, ulong number, Civilization? wished = null) =>
-        Arguments.Value("neighbor") == "0" ? null : wished ?? CivilizationKinds.NeighborOf(people, Offered, number);
+    private static PeopleList NeighborsOf(Civilization people, ulong number)
+    {
+        if (Arguments.Value("neighbor") is { } wished && !int.TryParse(wished, CultureInfo.InvariantCulture, out _))
+        {
+            return [.. wished.Split(',').Select(name => Enum.Parse<Civilization>(name, true))];
+        }
+        List<Civilization> there = [people];
+        for (var i = 0; i < int.Parse(Arguments.Value("neighbor") ?? "1", CultureInfo.InvariantCulture); i++)
+        {
+            there.Add(CivilizationKinds.NeighborOf(there, Offered, number));
+        }
+        return [.. there.Skip(1)];
+    }
 
     /// <summary>
     /// The town of the benchmark, and a neighbor that grew as much as in a long game. It is the same each time.
@@ -120,8 +139,8 @@ internal static class Session
     public static Start ForTrip()
     {
         var land = GameChoices.Land(Trip.Map);
-        var world = NewGame.Create(land with { Neighbor = NeighborOf(land.People, land.Number) }, []);
-        Demo.GrowNeighbor(world, Trip.Neighbors);
+        var world = NewGame.Create(land with { Neighbors = NeighborsOf(land.People, land.Number) }, []);
+        Demo.GrowNeighbors(world, Trip.Neighbors);
         Demo.Prepare(world, "town", Trip.People, Trip.SecondsBefore);
         return new(world, new SaveHeader { Speed = 1 }, true, IsTrip: true);
     }
@@ -157,10 +176,11 @@ internal static class Session
     {
         var start = Arguments.Value("save") is { } save ? Open(save) : New(OfOptions());
         Demo.Prepare(start.World);
+        DuelScene.Prepare(start.World);
         start = Arguments.Value("shared") is null ? start : Together.Host(start);
 
         // The check of the motion needs a city with no player and with no tick of the rules, so that only its camera moves.
-        return Arguments.Value("motion") is null ? start : start with { IsMenu = true, Header = start.Header with { Speed = 0 } };
+        return Arguments.Value("motion") is null ? start : start with { IsMenu = true, File = null, Header = start.Header with { Speed = 0 } };
     }
 
     // Each robot has its own folder. So it never sees the saves of the player, and two robots at the same time never
@@ -183,6 +203,6 @@ internal static class Session
 
     /// <summary>The start menu. The last city of the player lives behind it.</summary>
     public static Start Menu() => Folder.OpenNewest([]) is { } save
-        ? new(save.World, save.Header with { Speed = 1 }, true)
+        ? new(save.World, save.Header, true, save.Mark)
         : New(OfOptions()) with { IsMenu = true };
 }

@@ -1,0 +1,153 @@
+using Terra.Play.Words;
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
+using Terra.Sim.Goods;
+using Terra.Sim.Herding;
+using Terra.Sim.Knowledge;
+using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
+
+namespace Terra.Play.Goods;
+
+/// <summary>Says with pictures and numbers what a thing costs, makes and holds.</summary>
+public static class GoodLines
+{
+    /// <summary>A price. A good that the city lacks shows how much of it is there.</summary>
+    /// <param name="texts">The words.</param>
+    /// <param name="cost">The whole price.</param>
+    /// <param name="missing">The part of the price that the city does not have.</param>
+    /// <param name="each">What the price is for, such as "for each 2 m". It is empty for the whole thing.</param>
+    public static GoodLine Costs(Texts texts, Amounts cost, Amounts missing, string each = "") =>
+        new(texts["goods.costs"], [.. Used(cost).Select(good => missing[good] > 0
+            ? Of(texts, good, cost[good] - missing[good], cost[good], true)
+            : Of(texts, good, cost[good]))])
+        {
+            Words = cost.Total == 0 ? texts["goods.work"] : each,
+            Name = $"{BuildingWords.Costs(texts, cost)} {each}".TrimEnd() + (missing.Total == 0 ? "" : $". {texts["missing", BuildingWords.Price(texts, missing)]}"),
+        };
+
+    /// <summary>The price of a building of the menu.</summary>
+    public static GoodLine Costs(Texts texts, BuildingKind kind, int copies, Amounts missing) =>
+        Costs(texts, kind.Cost.Times(copies), missing, kind.Deck is null ? "" : texts["goods.each-piece", Land.CellSize / 1000]);
+
+    /// <summary>What one piece of work makes from what, or null when the building makes nothing.</summary>
+    public static GoodLine? Recipe(World world, Texts texts, BuildingKind kind)
+    {
+        if (BuildingWords.Recipe(world, texts, kind) is not { } name)
+        {
+            return null;
+        }
+        var title = texts["goods.makes"];
+        if (kind.Recipe is not { } recipe)
+        {
+            // The number depends on the field or on the trees.
+            return new(title, [new(kind.Gathers, texts[$"good.{kind.Gathers}"], "")]) { Name = name };
+        }
+        GoodSign[] from = [.. Used(recipe.In).Select(good => Of(texts, good, recipe.In[good]))];
+        if (recipe.Out == Good.None)
+        {
+            return new(title, from) { Words = texts["goods.lesson"], MakesWords = true, Name = name };
+        }
+        GoodSign[] made = [Of(texts, recipe.Out, Gains.Batch(world, Ownership.FirstCity, recipe))];
+        return from.Length == 0 ? new(title, made) { Name = name } : new(title, from) { Into = made, Name = name };
+    }
+
+    /// <summary>
+    /// What is in a site, a store or a workplace, and how much fits. It is empty for a building that holds nothing. A home
+    /// has its own lines.
+    /// </summary>
+    public static IReadOnlyList<GoodLine> Inside(World world, Texts texts, Entity building)
+    {
+        if (!world.TryGet<Building>(building, out var place))
+        {
+            return [];
+        }
+        var held = world.TryGet<Stock>(building, out var stock) ? stock.Held : Amounts.Empty;
+        int Limit(Good good) => Storage.Limit(world, building, good);
+        if (world.Has<Site>(building))
+        {
+            var stored = SiteWords.There(world);
+            var lacks = SiteWords.Lacks(world, building, stored);
+            bool IsBehind(Good good) => SiteWords.IsBehind(world, building, good, stored, lacks);
+            var comes = SiteWords.Comes(world, building);
+            string More(Good good) => held[good] >= Limit(good) ? texts["site.good.all"]
+                : lacks[good] > 0 ? texts[IsBehind(good) ? "site.good.behind" : "site.good.lacks", texts[$"units.{good}", lacks[good]]]
+                : comes[good] > 0 ? texts["site.good.comes", texts[$"units.{good}", comes[good]]]
+                : texts["site.good.soon"];
+            GoodSign[] there = [.. Used(place.Kind.Cost).Select(good => Of(texts, good, held[good], Limit(good)) with { More = More(good) })];
+
+            // What the city lacks has a line of its own. A warning beside "0 of 30" would look as if the city had no stone.
+            GoodSign[] missing = [.. Used(lacks).Select(good => Of(texts, good, lacks[good], isMissing: true) with { More = More(good) })];
+            return [.. new GoodLine[] { new(texts["goods.at-site"], there), new(texts[Used(lacks).Any(IsBehind) ? "goods.still-missing" : "goods.city-lacks"], missing) }.Where(line => line.Signs.Count > 0)];
+        }
+        var goesAway = world.Has<Demolition>(building);
+        if (place.Kind.ShelfLimit > 0 || goesAway)
+        {
+            GoodSign[] all = [.. Used(held).Select(good => Of(texts, good, held[good], Limit(good)))];
+            if (all.Length == 0 && goesAway)
+            {
+                return [];
+            }
+            return [new(texts["goods.inside"], all) { Words = all.Length == 0 ? texts["goods.nothing"] : "" }];
+        }
+        var recipe = place.Kind.Recipe;
+        List<GoodLine> lines = [];
+        void Add(string title, IEnumerable<Good> goods, string words = "")
+        {
+            GoodSign[] signs = [.. goods.Select(good => Of(texts, good, held[good], Limit(good), held[good] < (recipe?.In[good] ?? 0)))];
+            if (signs.Length > 0 || words.Length > 0)
+            {
+                lines.Add(new(texts[title], signs) { Words = words });
+            }
+        }
+        bool IsNeeded(Good good) => recipe?.In[good] > 0;
+        bool IsMade(Good good) => recipe?.Out == good || place.Kind.Gathers == good;
+        Add("goods.needs", GoodKinds.All.Where(IsNeeded));
+        Add("goods.makes", GoodKinds.All.Where(good => !IsNeeded(good) && IsMade(good)), recipe is { Out: Good.None } ? texts["goods.lessons"] : "");
+        Add("goods.keeps", GoodKinds.All.Where(good => !IsNeeded(good) && !IsMade(good) && (held[good] > 0 || Limit(good) > 0)));
+        if (world.TryGet<Flock>(building, out var flock) && Flocks.Wool(flock) is var wool and > 0)
+        {
+            lines.Add(new(texts["goods.spring"], [Of(texts, Good.Wool, wool)]));
+        }
+        return lines;
+    }
+
+    /// <summary>The pantry and the wood of a home. What these numbers mean stays in words, such as "Food for 3 days".</summary>
+    public static (GoodLine Food, GoodLine Wood) Home(World world, Texts texts, Entity home)
+    {
+        var held = world.TryGet<Stock>(home, out var stock) ? stock.Held : Amounts.Empty;
+        int Limit(Good good) => world.Has<Building>(home) ? Storage.Limit(world, home, good) : 0;
+        var (fire, level) = world.Has<Building>(home) ? HomeWords.Firewood(world, texts, home.Id) : ("", Level.Good);
+
+        // Food with nobody to eat it lasts for no time, and it is no empty pantry.
+        var hasMeaning = world.Has<Building>(home) && (HomeWords.People(world, home.Id).Count > 0 || GoodKinds.Foods.All(good => held[good] == 0));
+        return (
+            new("", [.. GoodKinds.Foods.Where(good => held[good] > 0 || Limit(good) > 0).Select(good => Of(texts, good, held[good], Limit(good)))])
+            {
+                Words = hasMeaning ? HomeWords.Food(world, texts, home.Id) : "",
+            },
+            new("", [Of(texts, Good.Wood, held[Good.Wood], Limit(Good.Wood))]) { Words = fire, Level = level });
+    }
+
+    /// <summary>What lies on a cart, and how much of it fits.</summary>
+    public static GoodLine Cart(World world, Texts texts, Entity cart) =>
+        world.TryGet<Carrier>(cart, out var carrier) && carrier.Load != Good.None
+            ? new("", [Of(texts, carrier.Load, carrier.Amount, carrier.Kind.Capacity(carrier.Load))]) { Name = CartWords.Load(world, texts, cart.Id) }
+            : new("", []) { Words = texts["cart.empty"] };
+
+    /// <summary>What each carrier of a trade brings, and what goes away with them.</summary>
+    public static IReadOnlyList<GoodLine> Trade(Texts texts, Load brings, Load takes) =>
+        [.. new[] { Of(texts, "goods.brings", brings), Of(texts, "goods.takes", takes) }.OfType<GoodLine>()];
+
+    /// <summary>One load behind a word, or null for no load.</summary>
+    public static GoodLine? Of(Texts texts, string title, Load load) =>
+        load.Amount == 0 ? null : new(texts[title], [Of(texts, load.Good, load.Amount)]);
+
+    private static IEnumerable<Good> Used(Amounts amounts) => GoodKinds.All.Where(good => amounts[good] > 0);
+
+    // A home keeps its wood in spring, when it has no limit. "6 of 0" would be nonsense.
+    private static GoodSign Of(Texts texts, Good good, int amount, int limit = 0, bool isMissing = false) =>
+        new(good, texts[$"good.{good}"], limit > 0 && amount <= limit ? texts["goods.of", amount, limit] : $"{amount}", isMissing);
+}

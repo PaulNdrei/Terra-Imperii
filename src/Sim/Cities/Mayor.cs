@@ -53,6 +53,14 @@ public sealed class Mayor(string name)
     /// farmers have no time for more. With 0, the mayor counts the farms and does not look at their soil.
     /// </summary>
     public int SoilPerPerson { get; init; }
+
+    /// <summary>
+    /// A new building is only a little farther from the stores on foot than it looks: this much, at most. 10 is one cell of
+    /// flat grass. A camp may be so much farther than its trees, and a building near the middle so much farther than the
+    /// edge of the town. When no place is so near, the mayor takes a farther one. The camp and the quarry also look for the
+    /// shortest walk. With 0, the mayor counts only the straight line, and that can lead over a river.
+    /// </summary>
+    public int MostDetour { get; init; }
 }
 
 /// <summary>All versions of the intelligence. The old ones stay, so that a new one can play against them.</summary>
@@ -64,8 +72,9 @@ public static class Mayors
         new("mayor-1"),
         new("mayor-2") { DigsCanals = true },
         new("mayor-3") { DigsCanals = true, SoilPerPerson = 130 },
+        new("mayor-4") { DigsCanals = true, SoilPerPerson = 130, MostDetour = 200 },
     ];
 
     /// <summary>The version that leads the neighbors in the game.</summary>
-    public static Mayor Now { get; } = All.Single(mayor => mayor.Name == "mayor-3");
+    public static Mayor Now { get; } = All.Single(mayor => mayor.Name == "mayor-4");
 }

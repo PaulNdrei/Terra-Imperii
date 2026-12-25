@@ -334,6 +334,9 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - The page remembers only a choice that is not the first option. So a player who never chose follows a better first option. [A]
 - One click starts a good game, and the page remembers the choices of the last one. It does not remember the number of a new land, so each new game is another land. [A]
 - A curtain leads from the menu into a city. It enters from left to right, shows progress and a tip, and leaves in the same direction. [P] (#328)
+- The same curtain comes for each change of the city: a saved game, the start menu, another language, the speed test and a game with friends. When the program starts, it is already closed. [A]
+- The time of the city begins when the curtain opens. A shared city does not wait, because the other players would wait too. [A]
+- The curtain never waits for the player to read. [A]
 - The last city lives behind the start menu, and "Continue" enters it with no break. [P] Behind the menu, nobody gets hungry, no goods change and no time passes. Only the game moves this camera. [A] (#334, #302)
 - "Surprise me" can choose a civilization. It appears when there are two or more. [A]
 - Friends who play together begin a new city on the same page. [A]

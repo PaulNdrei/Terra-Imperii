@@ -239,7 +239,7 @@ public sealed class SwimTests
         var person = town.Person(20, 30);
         town.Order(new Perform(person.Id, Act.WalkTo(SmallTown.At(44, 30))));
         town.Until(() => IsIn(town, person), 1_000);
-        var loaded = town.World.Copy(GameRules.Systems(false));
+        var loaded = town.World.Copy(GameRules.Systems());
         for (var i = 0; i < 400; i++)
         {
             town.World.Tick();

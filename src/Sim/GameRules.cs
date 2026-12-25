@@ -28,17 +28,13 @@ namespace Terra.Sim;
 public static class GameRules
 {
     /// <summary>All systems of one world, in the order in which they run. Each world needs its own list.</summary>
-    public static IReadOnlyList<ISystem> Systems() => Systems(KnowledgeRules.IsOn);
-
-    /// <summary>The same, with or without the rules of the knowledge. A test turns them on here.</summary>
-    /// <param name="hasKnowledge">The rules of the knowledge are on.</param>
     /// <param name="leaders">Who leads each city: see <see cref="MayorSystem"/>.</param>
-    public static IReadOnlyList<ISystem> Systems(bool hasKnowledge, Func<int, Mayor?>? leaders = null)
+    public static IReadOnlyList<ISystem> Systems(Func<int, Mayor?>? leaders = null)
     {
         var ways = new Ways();
         return
         [
-            new MapSystem(ways), .. hasKnowledge ? [new KnowledgeSystem()] : Array.Empty<ISystem>(), new HardTimesSystem(), new MayorSystem(ways, leaders), new DiplomacySystem(ways), new RelationDiary(),
+            new MapSystem(ways), new KnowledgeSystem(), new HardTimesSystem(), new MayorSystem(ways, leaders), new DiplomacySystem(ways), new RelationDiary(),
             new OrderSystem(ways), new WaterSystem(), new HireSystem(ways),
             new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new TravellerSystem(ways), new HomeSystem(ways), new MoodSystem(), new NoticeSystem(ways), new GraveSystem(ways),
             new FightSystem(ways), new PlanSystem(ways), new ActionSystem(ways), new CombatSystem(ways), new TransportSystem(ways), new WetSystem(ways), new FlockSystem(ways), new ForestSystem(),

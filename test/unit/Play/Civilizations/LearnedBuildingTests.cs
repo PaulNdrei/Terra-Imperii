@@ -26,7 +26,7 @@ public sealed class LearnedBuildingTests
 {
     private static readonly Texts English = Texts.Load("en");
     private static readonly Design Villa = new(BuildingType.BrickHouse, Civilization.Egypt);
-    private readonly SmallTown _town = new(hasKnowledge: true);
+    private readonly SmallTown _town = new();
 
     public LearnedBuildingTests() => _town.Run(1);
 
@@ -152,7 +152,7 @@ public sealed class LearnedBuildingTests
     }
 
     [Fact]
-    public void A_full_family_gets_no_advice_to_build_a_home_that_the_city_does_not_know()
+    public void The_villa_of_others_does_not_open_the_own_house_for_a_full_family()
     {
         _town.Building(BuildingType.Hut, 20, 28);
         _town.Building(BuildingType.Store, 34, 28, 0, (Good.Bread, 80), (Good.Wood, 20));
@@ -162,11 +162,12 @@ public sealed class LearnedBuildingTests
             _town.Child(26 + i, 36, 5 + i, couple);
         }
         _town.Until(() => World.All<Resident>().Count == 5, Calendar.TicksPerDay);
-        Assert.Equal(("No young couple has a free bed at home", null), Beds());
+        const string learn = "No young couple has a free bed at home. A brick house has one more bed. First the city must learn: Fired bricks";
+        Assert.Equal((learn, BuildingType.BrickHouse), Beds());
 
-        // The villa of others does not open the own house, so the words must not name it.
+        // The villa of others does not open the own house, so the words do not change.
         Teach(Piece.WalledGarden);
-        Assert.Equal(("No young couple has a free bed at home", null), Beds());
+        Assert.Equal((learn, BuildingType.BrickHouse), Beds());
         Teach(Piece.Bricks);
         Assert.Equal(("No young couple has a free bed at home. A brick house has one more bed", BuildingType.BrickHouse), Beds());
 
@@ -193,7 +194,7 @@ public sealed class LearnedBuildingTests
         Assert.Equal("It opens: Egyptian villa", card.Gives);
         Assert.StartsWith("The city does not know this yet: The walled garden.", KnowledgeWords.Missing(World, English, Villa));
 
-        var egypt = new SmallTown(hasKnowledge: true);
+        var egypt = new SmallTown();
         Culture.Settle(egypt.World, Civilization.Egypt);
         egypt.Run(1);
         var pages = KnowledgeWords.Page(egypt.World, English.In(Civilization.Egypt));

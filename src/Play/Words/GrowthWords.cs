@@ -1,6 +1,7 @@
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
 using Terra.Play.Goods;
+using Terra.Play.Knowledge;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
@@ -89,10 +90,15 @@ public static class GrowthWords
         }
         // A person who suffers shows more than a place: the panel has the reasons.
         var (advice, build, target, people) = Repair(world, texts, need, who == "birth");
-        if (build is { } type && (!Culture.PeopleOf(world).Builds(type) || KnowledgeRules.Check(world, type, Ownership.FirstCity) != Refusal.None))
+        if (build is { } type && !Culture.PeopleOf(world).Builds(type))
         {
-            // These people never make it, or do not know how. The advice would send the player to look for nothing.
+            // These people never make it. The advice would send the player to look for nothing.
             (advice, build) = ("", null);
+        }
+        else if (build is { } wish && KnowledgeRules.Lacks(world, wish) is { } lack)
+        {
+            // A click then opens the page of the knowledge at this piece.
+            advice = $"{advice}. {texts["growth.advice.learn", KnowledgeWords.Name(texts, lack.Piece)]}";
         }
         var text = $"{texts[key, now, wanted]}{(advice.Length > 0 ? $". {advice}" : "")}";
         return new(need.Part, false, text, new(text, target, build, Severity.Warning, Key: key), people);

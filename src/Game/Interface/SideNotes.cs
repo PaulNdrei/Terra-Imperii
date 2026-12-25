@@ -176,7 +176,7 @@ internal sealed partial class SideNotes : Control
         var reached = _goals.Update(_play.World);
         if (reached >= 0)
         {
-            Say(Texts[_goals.Current < 0 ? "goal.all" : "goal.done", Goals.Name(_play.World, Texts, reached)]);
+            Say(Texts[_goals.IsOver ? "goal.all" : "goal.done", Goals.Name(_play.World, Texts, reached)]);
             Sounds.Play(CityLook.GoodNews);
         }
         if (_goals.Current is not (>= 0 and var goal))

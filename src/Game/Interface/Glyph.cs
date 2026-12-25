@@ -2,71 +2,6 @@ using Godot;
 
 namespace Terra.Game.Interface;
 
-internal enum Sign
-{
-    None,
-    Pause,
-    Slow,
-    Middle,
-    Fast,
-    Person,
-    Free,
-    Idle,
-    Build,
-    Close,
-    GiveWork,
-    LeaveJob,
-    PutDown,
-    ShowWorkers,
-    BuildAnother,
-    CancelSite,
-    Replace,
-    Demolish,
-    KeepBuilding,
-    ChangeEffort,
-    Center,
-    TakeControl,
-    Remember,
-    Warning,
-    Done,
-
-    /// <summary>A danger. Its shape differs from a warning too, for a player who does not see the red.</summary>
-    Danger,
-    News,
-    Food,
-    Water,
-    Sleep,
-    Warmth,
-    Bed,
-    Happy,
-    Calm,
-    Sad,
-    Up,
-    Down,
-
-    /// <summary>The flag on the houses of another city.</summary>
-    Pennant,
-    Trust,
-    Fear,
-    Trade,
-    Grievances,
-
-    /// <summary>A line that goes up and down.</summary>
-    Chart,
-    Left,
-    Right,
-    More,
-    Less,
-
-    /// <summary>What a land has: grain, a tree and rock. The river is the sign of the water.</summary>
-    Fields,
-    Woods,
-    Rock,
-
-    /// <summary>A star for the next wish.</summary>
-    Wish,
-}
-
 /// <summary>A small drawing for a button. It is made of lines, so it is sharp at each size.</summary>
 internal sealed partial class Glyph : Control
 {
@@ -278,6 +213,12 @@ internal sealed partial class Glyph : Control
             case Sign.Chart:
                 Line(2, new(3, 3), new(3, 21), new(22, 21));
                 Line(2.4f, new(6, 16), new(10.5f, 10), new(15, 13.5f), new(21, 5));
+                break;
+            case Sign.Knowledge:
+                Fill(new(5, 5), new(19, 5), new(19, 19), new(5, 19));
+                Line(4.2f, new(2.5f, 4.5f), new(21.5f, 4.5f));
+                Line(4.2f, new(2.5f, 19.5f), new(21.5f, 19.5f));
+                DrawMultiline([new(8, 9.5f), new(16, 9.5f), new(8, 12.5f), new(16, 12.5f), new(8, 15.5f), new(13, 15.5f)], Style.Marble, 1.7f, true);
                 break;
             case Sign.Left:
                 Line(2.4f, new(15, 5), new(8, 12), new(15, 19));

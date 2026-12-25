@@ -897,6 +897,9 @@ record Terra.Sim.Swimming.Swim
   Goal Thing Terra.Sim.Terrain.Cell
   IsOnTheWay Number
   To Thing Terra.Sim.Terrain.Cell
+record Terra.Sim.Swimming.Wet
+  IsWhole Number
+  Until Number
 record Terra.Sim.Terrain.Cell
   C Number
   R Number

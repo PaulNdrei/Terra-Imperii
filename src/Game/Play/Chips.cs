@@ -86,7 +86,7 @@ internal sealed partial class Chips : MultiMeshInstance3D
         }
 
         // The card prepares the material in the first pictures, not at the first blow.
-        Visible = some || Engine.GetProcessFrames() < DayLight.WarmFrames;
+        Visible = some || WarmUp.IsOn;
     }
 
     private readonly record struct Chip(Vector3 From, Vector3 Speed, float Floor, float Size, float Turn, float Age);

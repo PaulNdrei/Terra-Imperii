@@ -77,9 +77,15 @@ public sealed partial class Picture(Action<string, Quality> say) : Node
         if (@event is InputEventKey { Pressed: true, Echo: false } key && Keyboard.IsScreen(key))
         {
             GetViewport().SetInputAsHandled();
-            Change(Choice with { IsFullScreen = !Choice.IsFullScreen });
-            ScreenSwitched?.Invoke();
+            SwitchScreen();
         }
+    }
+
+    /// <summary>The key of the full screen. The way between two cities also hears it.</summary>
+    public static void SwitchScreen()
+    {
+        Change(Choice with { IsFullScreen = !Choice.IsFullScreen });
+        ScreenSwitched?.Invoke();
     }
 
     // The first start has the high quality. A computer that is too slow for it gets a lower one after some seconds.

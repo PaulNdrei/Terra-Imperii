@@ -15,6 +15,9 @@ public sealed class PhotoOrder<T>
 
     public int Count => _waiting.Count;
 
+    /// <summary>A part of the screen waits for a photo.</summary>
+    public bool IsAsked => _waiting.Values.Any(place => place.Moment > Never);
+
     /// <summary>
     /// A part of the screen shows this photo at a moment, such as the number of the frame. A page that opens again asks
     /// again, so its photos go before those of the page that the player left.

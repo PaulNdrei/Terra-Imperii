@@ -92,7 +92,7 @@ internal sealed partial class GoodTable : Container
             List<Control> parts = [.. line.Signs.Select(Sign)];
             if (line.Into.Count > 0)
             {
-                parts.Add(new Glyph(Interface.Sign.Right, WarningSide, Style.SoftInk));
+                parts.Add(Style.Text("→", Style.Body, Style.SoftInk));
                 parts.AddRange(line.Into.Select(Sign));
             }
             if (line.Words.Length > 0)

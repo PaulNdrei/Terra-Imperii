@@ -400,7 +400,7 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - The benchmark is never a merge requirement, because work can run on a cloud machine. [P]
 - The `optimize-game` skill uses the benchmark on a real computer to improve speed. It changes no feature and no rule of play. [P]
 - The speed test is on the page of the picture settings, because there the player wants to know if the game runs well. [P]
-- The game opens in full screen. [P] (#312)
+- The game opens in full screen. [P] F11 or Alt+Enter changes to a window and back, everywhere, and the game keeps the choice. The player cannot change these two keys. [A] (#312)
 - A panel opens at once. Its pictures can come later, with a gray sign in their place. [P] (#301)
 - The page has few settings in plain words: one quality, full screen or window, and a limit of pictures in a second. The high quality is the full picture and the default. When a computer stays under 27 FPS, the game takes the next lower one until it closes, and says so. After two such starts in a row, the lower one stays. A choice of the player always wins. [A]
 - The player can start the speed test during a game. The city is saved first, and it comes back at the same moment. [A]

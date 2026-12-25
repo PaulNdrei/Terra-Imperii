@@ -52,7 +52,7 @@ internal sealed partial class SelectionPanel
         }
         foreach (var (command, button) in _commands)
         {
-            button.KeyName = _play.HasMenu ? "" : Texts.KeyOf(KeyActions.Of(command));
+            button.KeyName = KeyOf(command);
             button.IsOff = !line.CanUse(command);
             button.IsActive = command switch
             {
@@ -65,16 +65,19 @@ internal sealed partial class SelectionPanel
         }
     }
 
+    // The menu of buildings has the letters while it is open.
+    private string KeyOf(Command command) => _play.HasMenu ? "" : Texts.KeyOf(KeyActions.Of(command));
+
     private Tip TipOf(Command command)
     {
         if (command == Command.ShowWorkers && !_play.Offered.Contains(command))
         {
-            return new(Texts["command.ShowWorkers"], Texts["command.ShowWorkers.none"], Key: Texts.KeyOf(KeyActions.Of(command)));
+            return new(Texts["command.ShowWorkers"], Texts["command.ShowWorkers.none"], Key: KeyOf(command));
         }
         var (title, body) = command == Command.Center
             ? _play.Following.Words(World, Texts, _play.Selection.Active(World))
             : (Texts[$"command.{command}"], Texts[$"command.{command}.help"]);
-        return new(title, body, Key: Texts.KeyOf(KeyActions.Of(command)));
+        return new(title, body, Key: KeyOf(command));
     }
 
     // Nothing is selected, but the camera still goes with somebody.

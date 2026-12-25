@@ -353,6 +353,8 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
                 Center(selected);
                 break;
             case Command.ShowWorkers:
+                // The menu can wait for another type of the building, and the workers are none.
+                SetMode(Mode.Normal);
                 Selection.Set([.. selected.SelectMany(id => HireSystem.Workers(world, new(id))).Select(worker => worker.Id)]);
                 break;
             case Command.TakeControl:

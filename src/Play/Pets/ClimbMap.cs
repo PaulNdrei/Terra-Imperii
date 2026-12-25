@@ -22,19 +22,29 @@ public sealed class ClimbMap
     private const float Cell = 0.2f;
     private const float Margin = 1;
     private const float Walks = 0.28f;
-    private const float JumpsUp = 1.7f;
+    private const float JumpsUp = 2.1f; // a strong cat reaches this without a step between
     private const int JumpsFar = 4; // squares
     private const float Flat = 0.07f;
     private const float LeastHigh = 0.7f;
     private const float Apart = 1.6f;
     private const float JumpCost = 3;
 
-    private readonly Vector2 _corner;
+    // The body of a cat that lies, with its feet, and the air beside it.
+    private const float Fine = 0.05f;
+    private const float HalfLong = 0.26f;
+    private const float HalfWide = 0.055f;
+    private const float Beside = 0.13f;
+    private const float Level = 0.035f;
+
     private readonly int _wide;
     private readonly int _deep;
-    private readonly float[] _tops;
+    private readonly HeightMap _tops;
+    private readonly HeightMap _fine;
     private readonly bool[] _closed;
     private readonly int[] _before;
+
+    // Where the cat stands in each square, or null on the ground and where no foot has a place.
+    private readonly Vector3?[] _feet;
 
     /// <param name="corners">The three corners of each triangle of the walls, around the middle of the site.</param>
     /// <param name="cover">The same for the parts that go away when the player looks inside. No cat goes there.</param>
@@ -45,16 +55,16 @@ public sealed class ClimbMap
         {
             (least, most) = (Vector2.Min(least, new(corner.X, corner.Z)), Vector2.Max(most, new(corner.X, corner.Z)));
         }
-        _corner = least - new Vector2(Margin);
-        (_wide, _deep) = ((int)((most.X - _corner.X + Margin) / Cell) + 1, (int)((most.Y - _corner.Y + Margin) / Cell) + 1);
-        (_tops, _closed, _before) = (new float[_wide * _deep], new bool[_wide * _deep], new int[_wide * _deep]);
-        Fill(corners, _tops);
-        var over = new float[_wide * _deep];
-        Fill(cover, over);
-        for (var i = 0; i < over.Length; i++)
+        (least, most) = (least - new Vector2(Margin), most + new Vector2(Margin));
+        (_tops, _fine) = (new(least, most, Cell, corners), new(least, most, Fine, corners));
+        var over = new HeightMap(least, most, Cell, cover);
+        (_wide, _deep) = (_tops.Wide, _tops.Deep);
+        (_closed, _before) = (new bool[_tops.Count], new int[_tops.Count]);
+        for (var i = 0; i < over.Count; i++)
         {
             _closed[i] = over[i] > _tops[i] + 0.05f;
         }
+        _feet = [.. Enumerable.Range(0, _tops.Count).Select(cell => _tops[cell] < 0.02f ? null : Foot(cell))];
         Array.Fill(_before, -1);
         Climb();
         Perches = [.. Find()];
@@ -64,17 +74,20 @@ public sealed class ClimbMap
     public IReadOnlyList<Perch> Perches { get; }
 
     /// <summary>The height of the highest thing at a place, or 0 on the ground.</summary>
-    public float TopAt(Vector2 at) => _tops[(Math.Clamp((int)((at.X - _corner.X) / Cell), 0, _wide - 1) * _deep) + Math.Clamp((int)((at.Y - _corner.Y) / Cell), 0, _deep - 1)];
+    public float TopAt(Vector2 at) => _tops.At(at);
+
+    /// <summary>The same with squares of 5 centimetres.</summary>
+    public float FineTopAt(Vector2 at) => _fine.At(at);
 
     private bool IsRim(int cell) => cell / _deep is var x && cell % _deep is var z && (x == 0 || z == 0 || x == _wide - 1 || z == _deep - 1);
 
     // The shortest way from the free ground around the building to each square.
     private void Climb()
     {
-        var cost = new float[_tops.Length];
+        var cost = new float[_tops.Count];
         Array.Fill(cost, float.MaxValue);
         var open = new PriorityQueue<int, float>();
-        for (var i = 0; i < _tops.Length; i++)
+        for (var i = 0; i < _tops.Count; i++)
         {
             if (IsRim(i))
             {
@@ -88,7 +101,7 @@ public sealed class ClimbMap
             {
                 continue;
             }
-            foreach (var (next, far, jumps) in Beside(cell))
+            foreach (var (next, far, jumps) in Next(cell))
             {
                 var total = reached + far + (jumps ? JumpCost : 0);
                 if (total < cost[next])
@@ -100,7 +113,7 @@ public sealed class ClimbMap
         }
     }
 
-    private IEnumerable<(int Cell, float Far, bool Jumps)> Beside(int cell)
+    private IEnumerable<(int Cell, float Far, bool Jumps)> Next(int cell)
     {
         var (x, z) = (cell / _deep, cell % _deep);
         for (var dx = -JumpsFar; dx <= JumpsFar; dx++)
@@ -114,7 +127,7 @@ public sealed class ClimbMap
                 }
                 var next = (nx * _deep) + nz;
                 var (up, far) = (_tops[next] - _tops[cell], MathF.Sqrt((dx * dx) + (dz * dz)));
-                if (_closed[next])
+                if (_closed[next] || (_tops[next] >= 0.02f && _feet[next] is null))
                 {
                     continue;
                 }
@@ -134,14 +147,7 @@ public sealed class ClimbMap
     private bool IsNear(int cell, int beside) => !_closed[beside] && Math.Abs(_tops[beside] - _tops[cell]) <= Walks;
 
     // A cat needs a flat place for its four feet, at least along one side.
-    private bool Stands(int cell) => SideOf(cell) is not null;
-
-    private Vector2? SideOf(int cell)
-    {
-        var (x, z) = (cell / _deep, cell % _deep);
-        var (alongX, alongZ) = (Runs(x, z, 1, 0), Runs(x, z, 0, 1));
-        return alongX < 3 && alongZ < 3 ? null : alongX >= alongZ ? Vector2.UnitX : Vector2.UnitY;
-    }
+    private bool Stands(int cell) => _tops[cell] < 0.02f || (_feet[cell] is not null && (Runs(cell / _deep, cell % _deep, 1, 0) >= 3 || Runs(cell / _deep, cell % _deep, 0, 1) >= 3));
 
     // How many squares in a line have the same height.
     private int Runs(int x, int z, int dx, int dz)
@@ -181,19 +187,92 @@ public sealed class ClimbMap
     private IEnumerable<Perch> Find()
     {
         List<Vector2> chosen = [];
-        foreach (var cell in Enumerable.Range(0, _tops.Length).Where(cell => _tops[cell] >= LeastHigh && _before[cell] >= 0 && !_closed[cell])
+        foreach (var cell in Enumerable.Range(0, _tops.Count).Where(cell => _tops[cell] >= LeastHigh && _before[cell] >= 0 && !_closed[cell])
             .OrderByDescending(cell => MathF.Round(_tops[cell])).ThenByDescending(cell => Runs(cell / _deep, cell % _deep, 1, 0) + Runs(cell / _deep, cell % _deep, 0, 1)))
         {
-            var place = Middle(cell);
-            if (chosen.Count >= 8 || SideOf(cell) is not { } side || Math.Max(Runs(cell / _deep, cell % _deep, 1, 0), Runs(cell / _deep, cell % _deep, 0, 1)) < 5
-                || chosen.Any(other => Vector2.Distance(other, place) < Apart))
+            if (chosen.Count >= 8 || chosen.Any(other => Vector2.Distance(other, Middle(cell)) < Apart) || Bed(cell) is not var (bed, side))
             {
                 continue;
             }
-            chosen.Add(place);
+            chosen.Add(bed.Flat);
             var (start, way) = WayTo(cell);
+            way[^1] = bed with { Jump = way[^1].Jump };
             yield return new(start, way, side);
         }
+    }
+
+    // The place in this square, or just beside it, where the whole body lies on the thing and touches nothing higher.
+    private (Spot Spot, Vector2 Side)? Bed(int cell)
+    {
+        foreach (var at in Around(cell))
+        {
+            foreach (var side in (ReadOnlySpan<Vector2>)[Vector2.UnitX, Vector2.UnitY])
+            {
+                if (Lies(at, side, _tops[cell]))
+                {
+                    return (new(new(at.X, _fine.At(at), at.Y), true), side);
+                }
+            }
+        }
+        return null;
+    }
+
+    private bool Lies(Vector2 at, Vector2 side, float tall)
+    {
+        var (high, across) = (_fine.At(at), new Vector2(side.Y, side.X));
+        if (high < LeastHigh || Math.Abs(high - tall) > Walks / 2)
+        {
+            return false;
+        }
+        for (var x = -HalfLong; x <= HalfLong + 0.01f; x += Fine)
+        {
+            for (var z = -Beside; z <= Beside + 0.01f; z += Fine)
+            {
+                var up = _fine.At(at + (side * x) + (across * z)) - high;
+                if (up > Level || (up < -Level && Math.Abs(z) <= HalfWide))
+                {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    // The middle of the square first, and then the places around it.
+    private IEnumerable<Vector2> Around(int cell)
+    {
+        var steps = Enumerable.Range(-2, 5).SelectMany(x => Enumerable.Range(-2, 5).Select(z => new Vector2(x, z) * Fine));
+        return steps.OrderBy(step => step.LengthSquared()).Select(step => Middle(cell) + step);
+    }
+
+    // The place in this square, or just beside it, that has the most ground for the feet, or null when they would hang in the air.
+    private Vector3? Foot(int cell)
+    {
+        int Holds(Vector2 at)
+        {
+            if (Math.Abs(_fine.At(at) - _tops[cell]) > Walks / 2)
+            {
+                return 0;
+            }
+            var count = 0;
+            for (var x = -1; x <= 1; x++)
+            {
+                for (var z = -1; z <= 1; z++)
+                {
+                    count += Math.Abs(_fine.At(at + (new Vector2(x, z) * Fine)) - _tops[cell]) < Walks / 2 ? 1 : 0;
+                }
+            }
+            return count;
+        }
+        var (best, most) = (default(Vector2), 5);
+        foreach (var at in Around(cell))
+        {
+            if (Holds(at) is var count && count > most)
+            {
+                (best, most) = (at, count);
+            }
+        }
+        return most == 5 ? null : new(best.X, _fine.At(best), best.Y);
     }
 
     private (Spot Start, List<Spot> Way) WayTo(int goal)
@@ -238,7 +317,7 @@ public sealed class ClimbMap
         {
             var share = i / (float)steps;
             var place = Vector2.Lerp(a, b, share);
-            var cell = ((int)((place.X - _corner.X) / Cell) * _deep) + (int)((place.Y - _corner.Y) / Cell);
+            var cell = _tops.CellAt(place);
             if (_closed[cell] || Math.Abs(_tops[cell] - float.Lerp(low, high, share)) > 0.12f)
             {
                 return false;
@@ -247,35 +326,7 @@ public sealed class ClimbMap
         return true;
     }
 
-    private Spot SpotOf(int cell) => new(new(Middle(cell).X, _tops[cell], Middle(cell).Y), _tops[cell] > 0.02f);
+    private Spot SpotOf(int cell) => _feet[cell] is { } foot ? new(foot, true) : new(new(Middle(cell).X, _tops[cell], Middle(cell).Y));
 
-    private Vector2 Middle(int cell) => _corner + (new Vector2((cell / _deep) + 0.5f, (cell % _deep) + 0.5f) * Cell);
-
-    private void Fill(IReadOnlyList<Vector3> corners, float[] tops)
-    {
-        for (var i = 0; i < corners.Count; i += 3)
-        {
-            Add(tops, corners[i], corners[i + 1], corners[i + 2]);
-        }
-    }
-
-    // Small pieces of the triangle, each one in the square below it.
-    private void Add(float[] tops, Vector3 a, Vector3 b, Vector3 c)
-    {
-        static float Far(Vector3 p, Vector3 q) => new Vector2(p.X - q.X, p.Z - q.Z).Length();
-        var longest = Math.Max(Far(a, b), Math.Max(Far(b, c), Far(c, a)));
-        if (longest > Cell * 0.9f)
-        {
-            var (p, q, r) = longest == Far(a, b) ? (a, b, c) : longest == Far(b, c) ? (b, c, a) : (c, a, b);
-            var middle = (p + q) / 2;
-            Add(tops, p, middle, r);
-            Add(tops, middle, q, r);
-            return;
-        }
-        foreach (var point in (ReadOnlySpan<Vector3>)[a, b, c, (a + b + c) / 3])
-        {
-            var cell = (Math.Clamp((int)((point.X - _corner.X) / Cell), 0, _wide - 1) * _deep) + Math.Clamp((int)((point.Z - _corner.Y) / Cell), 0, _deep - 1);
-            tops[cell] = Math.Max(tops[cell], point.Y);
-        }
-    }
+    private Vector2 Middle(int cell) => _tops.Middle(cell);
 }

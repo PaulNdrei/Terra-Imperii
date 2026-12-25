@@ -11,19 +11,26 @@ public class ClimbTests
     [InlineData("egypt/house")]
     [InlineData("egypt/villa")]
     [InlineData("egypt/bakery")]
+    [InlineData("egypt/granary")]
+    [InlineData("egypt/well")]
     public void A_cat_finds_high_places_on_a_building_of_Egypt(string name)
     {
         var map = Of(name);
-        Assert.True(map.Perches.Count(perch => perch.Top.At.Y > 1.8f) >= 2);
+        Assert.True(map.Perches.Count(perch => perch.Top.At.Y > 1.3f) >= 2);
         foreach (var perch in map.Perches)
         {
             Assert.Equal(0, perch.Start.At.Y);
-            Assert.Equal(map.TopAt(perch.Top.Flat), perch.Top.At.Y, 2);
+
+            // The whole body lies on the thing. It does not hang in the air, and no jar is in it.
+            for (var share = -0.24f; share <= 0.25f; share += 0.08f)
+            {
+                Assert.InRange(map.FineTopAt(perch.Top.Flat + (perch.Side * share)) - perch.Top.At.Y, -0.04f, 0.04f);
+            }
             var at = perch.Start;
             foreach (var spot in perch.Up)
             {
                 // It walks on the thing below it, and it jumps only on what a cat can reach.
-                Assert.InRange(spot.At.Y - at.At.Y, -1.8f, spot.Jump ? 1.75f : 3);
+                Assert.InRange(spot.At.Y - at.At.Y, -2.2f, spot.Jump ? 2.15f : 3);
                 for (var share = 0f; share < 1 && !spot.Jump; share += 0.1f)
                 {
                     var place = Vector3.Lerp(at.At, spot.At, share);

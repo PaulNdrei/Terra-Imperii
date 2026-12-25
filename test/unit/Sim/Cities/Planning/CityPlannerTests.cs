@@ -199,6 +199,15 @@ public sealed class CityPlannerTests
     }
 
     [Fact]
+    public void A_city_that_wants_beds_learns_the_better_home_too()
+    {
+        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60)]);
+        Learned(town);
+        var study = Decide(town, Plans(Beds), city).OfType<Study>().Single();
+        Assert.Equal(KnowledgeRules.Lacks(town.World, new(BuildingType.BrickHouse), city)!.Piece, study.Piece);
+    }
+
+    [Fact]
     public void A_proud_city_wants_its_temple_earlier_than_a_greedy_one()
     {
         var wishes = Plans(new Wish(Role.Temple, 45) { From = 10, Taste = Trait.Proud }, new Wish(Role.Market, 50));

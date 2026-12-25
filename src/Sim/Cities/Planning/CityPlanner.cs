@@ -235,7 +235,7 @@ internal sealed class CityPlanner
     // The wishes for everybody, such as the quarry, have their own points.
     private void AddMakers(List<(Want Want, BuildingType Type, int Points)> all, CityPlan plan)
     {
-        var usual = _plans.Wishes.Where(wish => wish.From == 0).SelectMany(wish => WishTypes.Of(_people, wish)).ToArray();
+        var usual = _plans.Wishes.Where(wish => wish.From == 0).SelectMany(wish => WishTypes.Of(_people, wish)).SelectMany(_people.Alike).ToArray();
         foreach (var (_, wanted, points) in all.ToArray())
         {
             foreach (var type in WishTypes.ForCost(_people, wanted, good => Spare(good) < _people.Of(wanted).Cost[good]))
@@ -261,7 +261,7 @@ internal sealed class CityPlanner
             return;
         }
         var piece = _plans.Wishes.OrderByDescending(wish => wish.Points + TasteOf(wish))
-            .SelectMany(wish => WishTypes.Of(_people, wish)).SelectMany(type => WishTypes.ForCost(_people, type).Prepend(type)).Where(_people.Builds)
+            .SelectMany(wish => WishTypes.Of(_people, wish)).SelectMany(_people.Alike).SelectMany(type => WishTypes.ForCost(_people, type).Prepend(type)).Where(_people.Builds)
             .Select(type => KnowledgeRules.Lacks(_world, new(type), _city)?.Piece).FirstOrDefault(piece => piece is not null)
             ?? KnowledgeRules.Near(_world, known).Where(row => row.Kind.Realm == Interest && Books.Helps(Culture.Of(_world, _city), row.Piece))
                 .OrderBy(row => row.Lessons).ThenBy(row => row.Piece).FirstOrDefault()?.Piece;

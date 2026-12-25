@@ -1143,7 +1143,7 @@
   "setup.size": "Tamaño de la tierra",
   "setup.size.help": "Hasta dónde llega la tierra.",
   "setup.size.large": "Grande",
-  "setup.size.large.help": "Hay sitio para vivir en un segundo lugar, con piedra rica lejos. Los vecinos viven a medio día de camino.",
+  "setup.size.large.help": "Hay sitio para vivir en un segundo lugar, con piedra rica lejos. Los vecinos viven más lejos.",
   "setup.size.small": "Pequeña",
   "setup.size.small.help": "Todo está cerca, también los vecinos.",
   "setup.people": "Tú",

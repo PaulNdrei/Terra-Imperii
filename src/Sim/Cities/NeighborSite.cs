@@ -47,8 +47,8 @@ internal static class NeighborSite
     private static readonly Plan[] Plans = [new(Nearest, Wished, 50), new(Nearest, Nearest, 100), new(Nearest, Nearest, 300), new(80, 80, 1_000)];
 
     /// <summary>
-    /// A larger land has room for a quiet country between two cities. The wish is half a day there and back, so a messenger
-    /// still comes home on the same day. The last plans are for a land with few good places.
+    /// A larger land has room for a quiet country between two cities. The wish is three quarters of a day there and
+    /// back, so a messenger still comes home on the same day. The last plans are for a land with few good places.
     /// </summary>
     private static readonly Plan[] WidePlans = [new(170, 250, 50), new(170, 170, 100), new(120, 120, 300), .. Plans[2..]];
 

@@ -94,6 +94,29 @@ internal static class GoodSigns
         Bar(sculpt, new(-0.25f, 0.45f, 0.05f), new(0.25f, 0.45f, 0.05f), 0.034f, Rope);
     }
 
+    /// <summary>An open crate with a sack and a jar: things of many kinds.</summary>
+    public static void Crate(Sculpt sculpt)
+    {
+        var (wood, dark) = (new Color("b07c45"), new Color("5b3a1e"));
+        void Board(float x, float y, float z, float wide, float high, float deep, Color color) =>
+            Block(sculpt, new Transform3D(Front, Front * new Vector3(x, y, z)), new(wide, high, deep), color);
+        Board(0, 0.27f, 0, 0.44f, 0.25f, 0.28f, dark);
+        foreach (var y in (float[])[0.1f, 0.28f, 0.46f])
+        {
+            Board(0, y, 0.3f, 0.46f, 0.075f, 0.025f, wood);
+            Board(0.46f, y, 0, 0.025f, 0.075f, 0.3f, wood.Darkened(0.12f));
+        }
+        foreach (var x in (float[])[-0.4f, 0.4f])
+        {
+            Board(x, 0.28f, 0.34f, 0.06f, 0.28f, 0.025f, wood.Darkened(0.25f));
+        }
+        var (cloth, clay) = (new Color("f0e2c2"), new Color("c4623a"));
+        sculpt.Lump(Front * new Vector3(-0.17f, 0.6f, 0), new(0.21f, 0.2f, 0.19f), 2, 0.02f, 3, (_, normal) => (cloth.Darkened(0.25f).Lerp(cloth, Mathf.Clamp(0.5f + normal.Y, 0, 1)), normal, 0));
+        sculpt.Tube(Front * new Vector3(0.2f, 0.45f, 0), Front * new Vector3(0.2f, 0.72f, 0), 0.17f, 0.13f, 14, clay.Darkened(0.1f), clay);
+        sculpt.Tube(Front * new Vector3(0.2f, 0.72f, 0), Front * new Vector3(0.2f, 0.82f, 0), 0.09f, 0.14f, 14, clay, clay.Lightened(0.15f));
+        GoodMeshes.Disc(sculpt, Front * new Vector3(0.2f, 0.82f, 0), Vector3.Up, 0.14f, 14, dark, clay);
+    }
+
     private static void Bar(Sculpt sculpt, Vector3 from, Vector3 to, float thick, Color color) =>
         sculpt.Tube(Front * from, Front * to, thick, thick, 8, color.Darkened(0.1f), color);
 

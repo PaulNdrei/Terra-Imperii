@@ -22,10 +22,10 @@ def torch(part, z=0.0):
     part.box(0, -0.012, z - 0.36, 0.09, 0.03, 0.3, c.IRON, bevel=0.0, bottom=True)
     for height, far in ((z - 0.32, 0.075), (z - 0.12, 0.13)):
         part.beam((0, -0.02, height), (0, -far, height), 0.03, 0.025, c.IRON)
-        ring = [(math.cos(a) * 0.05, -far - 0.035 + math.sin(a) * 0.05, height) for a in (math.tau * k / 8 for k in range(8))]
-        part.bar(ring, 0.014, c.IRON, sides=4, closed=True)
-    part.rod((0, -0.09, z - 0.46), (0, -0.2, z - 0.02), 0.026, c.DARK_WOOD, sides=6, radius_b=0.036)
-    part.rod((0, -0.18, z - 0.1), (0, -0.2, z), 0.05, c.SOOT, sides=7, radius_b=0.055)
+        ring = [(math.cos(a) * 0.05, -far - 0.035 + math.sin(a) * 0.05, height) for a in (math.tau * k / 6 for k in range(6))]
+        part.bar(ring, 0.016, c.IRON, sides=3, closed=True)
+    part.rod((0, -0.09, z - 0.46), (0, -0.2, z - 0.02), 0.026, c.DARK_WOOD, sides=5, radius_b=0.036)
+    part.rod((0, -0.18, z - 0.1), (0, -0.2, z), 0.05, c.SOOT, sides=6, radius_b=0.055)
     return (0, -0.2, z)
 
 
@@ -34,7 +34,7 @@ def bowl(part, z=0.0, color=c.CLAY):
     part.box(0, -0.015, z - 0.34, 0.08, 0.035, 0.32, c.DARK_WOOD, bevel=0.0, bottom=True)
     part.beam((0, -0.02, z - 0.1), (0, -0.3, z - 0.1), 0.06, 0.04, c.DARK_WOOD)
     part.beam((0, -0.03, z - 0.3), (0, -0.22, z - 0.11), 0.045, 0.035, c.DARK_WOOD)
-    part.lathe(0, -0.2, z - 0.082, [(0.045, 0), (0.09, 0.045), (0.1, 0.075), (0.082, 0.075), (0.04, 0.05)], color, sides=9)
+    part.lathe(0, -0.2, z - 0.082, [(0.045, 0), (0.09, 0.045), (0.1, 0.075), (0.082, 0.075), (0.04, 0.05)], color, sides=7)
     return (0, -0.2, z - 0.01)
 
 
@@ -98,15 +98,16 @@ def at_door(model):
 
 
 def in_room(model):
-    """A small lamp for the family in the evening, in a home with no other lamp."""
-    if "Bed1" not in model.markers or model.lamps():
+    """A small lamp for the evening, in each home and each workshop with windows that has no other lamp."""
+    if not (model.body.windows or "Bed1" in model.markers) or model.lamps():
         return
     tree = tree_of([model.body, model.interior])
     fires = [fire for part in model.drawn() for fire in part.fires]
-    starts = [Vector((x, y, 0)) for name, (x, y, _z, _turn) in model.markers.items() if name[:4] in ("Seat", "Work", "Bed1", "Mat1", "Stor")]
-    if fires:
-        starts.insert(0, Vector((fires[0].x, fires[0].y, 0)))
-    floor = model.markers["Bed1"][2] - 0.5
+    # The lamp hangs where the family sits, or beside the work.
+    kinds = ("Seat", "Work", "Bed", "Mat", "Store")
+    spots = sorted((kinds.index(name.rstrip("0123456789")), name) for name in model.markers if name.rstrip("0123456789") in kinds)
+    starts = [Vector((*model.markers[name][:2], 0)) for _kind, name in spots]
+    floor = model.markers["Bed1"][2] - 0.5 if "Bed1" in model.markers else min(model.markers[name][2] for _kind, name in spots)
     for height in (1.65, 1.45, 1.25):
         for start in starts:
             for k in range(16):

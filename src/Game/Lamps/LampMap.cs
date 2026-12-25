@@ -41,7 +41,7 @@ internal sealed class LampMap
                 continue;
             }
             // The light of a window falls in front of it.
-            var out1 = lamp.Kind == LampKind.Window ? lamp.Place.Basis.Z * lamp.Reach * 0.4f : Vector3.Zero;
+            var out1 = lamp.Kind == LampKind.Window ? lamp.Place.Basis.Z * lamp.Reach * 0.24f : Vector3.Zero;
             var middle = (new Vector2(lamp.Place.Origin.X + out1.X, lamp.Place.Origin.Z + out1.Z) - _corner) / step;
             var reach = lamp.Reach / step;
             var color = lamp.Color.SrgbToLinear();

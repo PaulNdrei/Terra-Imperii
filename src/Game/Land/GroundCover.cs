@@ -33,7 +33,7 @@ internal sealed partial class GroundCover : Node3D
     private readonly Relief _relief;
     private readonly GroundKinds _kinds;
     private readonly IReadOnlyList<PlantedTree> _country;
-    private readonly ShaderMaterial[] _painted;
+    private readonly List<ShaderMaterial> _painted;
     private readonly DetailWatch _watch;
     private readonly IReadOnlyList<Vector2> _flow;
     private bool _isRich = true;
@@ -62,7 +62,7 @@ internal sealed partial class GroundCover : Node3D
     /// <param name="shapes">The shapes of the plants: see <see cref="Undergrowth.Shapes"/>.</param>
     /// <param name="flow">The direction of the river at each corner. The foam of a stone follows it.</param>
     public GroundCover(
-        Relief relief, GroundKinds kinds, IReadOnlyList<PlantedTree> trees, IReadOnlyList<PlantedTree> country, ShaderMaterial[] painted, DetailWatch watch, IReadOnlyDictionary<PlantKind, DetailShape[][]> shapes, IReadOnlyList<Vector2> flow)
+        Relief relief, GroundKinds kinds, IReadOnlyList<PlantedTree> trees, IReadOnlyList<PlantedTree> country, List<ShaderMaterial> painted, DetailWatch watch, IReadOnlyDictionary<PlantKind, DetailShape[][]> shapes, IReadOnlyList<Vector2> flow)
     {
         (_relief, _kinds, _country, _painted, _watch, _shapes, _trees, _flow) = (relief, kinds, country, painted, watch, shapes, trees, flow);
         var none = new float[relief.Size * relief.Size];
@@ -81,9 +81,7 @@ internal sealed partial class GroundCover : Node3D
         _foam = ImageTexture.CreateFromImage(Image.CreateFromData(size, size, false, Image.Format.R8, first.Foam));
         foreach (var material in _painted)
         {
-            material.SetShaderParameter("wood_map", _picture);
-            material.SetShaderParameter("foam_map", _foam);
-            material.SetShaderParameter("wood_change", 1f);
+            Give(material, 1);
         }
         foreach (var (tile, found) in first.Tiles)
         {
@@ -99,6 +97,23 @@ internal sealed partial class GroundCover : Node3D
 
     /// <summary>The same for a place with water. No feet wear the ground around it, so it stays green.</summary>
     public void ClearForWater(Vector2[] outline) => _newAreas.Add((outline, Water));
+
+    /// <summary>One more material that shows the wood and the worn places of the ground.</summary>
+    public void Paint(ShaderMaterial material)
+    {
+        _painted.Add(material);
+        if (_picture is not null)
+        {
+            Give(material, Mathf.SmoothStep(0, 1, _change));
+        }
+    }
+
+    private void Give(ShaderMaterial material, float change)
+    {
+        material.SetShaderParameter("wood_map", _picture!);
+        material.SetShaderParameter("foam_map", _foam!);
+        material.SetShaderParameter("wood_change", change);
+    }
 
     /// <summary>The river makes foam at these places too, in metres. The next call of an owner replaces its places.</summary>
     public void StirAt(object owner, IReadOnlyList<Vector2> places)

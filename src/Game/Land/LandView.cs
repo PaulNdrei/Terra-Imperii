@@ -181,6 +181,15 @@ public sealed partial class LandView : Node3D
         return material;
     }
 
+    /// <summary>A material that shows the same ground as the land: wet or dry, in a wood, or worn by feet.</summary>
+    internal ShaderMaterial PaintAsGround(string shader)
+    {
+        var material = Paint(shader);
+        Wet.Paint(material);
+        _cover?.Paint(material);
+        return material;
+    }
+
     public override void _Ready()
     {
         _textures.Share();

@@ -45,6 +45,15 @@ vec3 meadow_at(float far) {
 	color *= mix(vec3(0.95, 0.96, 0.96), vec3(1.07, 1.05, 0.98), smoothstep(0.32, 0.68, middle.g * 0.6 + texture(noise_map, place.zx / 830.0 + 0.4).b * 0.4));
 	color = thirsty(color, place.xz, middle.g, 1.0);
 	color *= mix(1.0, 0.68 + kind.b * 0.58 - kind.b * kind.b * 0.10, 0.6 + 0.4 * smoothstep(60.0, 400.0, far));
+	// Feet wear the bank as they wear the ground beside it.
+	vec3 thin = mix(dry_color, meadow_color, 0.5) * 0.96;
+	vec3 soil = in_low_sun(earth_color, 0.5) * (0.93 + wide.r * 0.14);
+	float verge = verge_at(texture(wood_map, map_place(bent)));
+	color = mix(color, thin, smoothstep(0.08, 0.40, verge + brush * 0.25) * 0.35);
+	color = mix(color, soil, smoothstep(0.28, 0.62, verge + brush * 0.45) * 0.85);
+	float worn = worn_at(place.xz + (middle.gb - 0.5) * 2.0 + (wide.rb - 0.5) * 1.6);
+	color = mix(color, thin, smoothstep(0.04, 0.30, worn + brush * 0.06) * 0.5);
+	color = mix(color, soil, smoothstep(0.23, 0.55, worn + brush * 0.16) * 0.9);
 	// The bank of the river is earth and sand.
 	float beach = smoothstep(0.4, 0.6, ground.r + brush * 0.25);
 	color = mix(color, SAND, beach);

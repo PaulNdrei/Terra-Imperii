@@ -42,13 +42,12 @@ internal sealed partial class CanalView : Node3D
     public CanalView(SimWorld world, LandView land, Paints paints)
     {
         (_world, _land, _paints) = (world, land, paints);
-        (_bank, _water, _furrow) = (land.Paint("res://Water/bank.gdshader"), land.Paint("res://Water/canal_water.gdshader"), land.Paint("res://Water/furrow.gdshader"));
+        (_bank, _water, _furrow) = (land.PaintAsGround("res://Water/bank.gdshader"), land.Paint("res://Water/canal_water.gdshader"), land.Paint("res://Water/furrow.gdshader"));
         var look = WaterLook.Of(NewGame.MapOf(land.Ground));
         WaterView.Paint(_water, look);
         WaterView.Paint(_furrow, look);
         // The two waters share one height at the mouth, so the order of the drawing must not change with the camera.
         (_water.RenderPriority, _furrow.RenderPriority) = (1, 2);
-        land.Wet.Paint(_bank);
         AddChild(new WarmUp([.. ((ShaderMaterial[])[_bank, _water, _furrow]).Select(paint => new MeshInstance3D { Mesh = new PlaneMesh(), MaterialOverride = paint })]));
     }
 

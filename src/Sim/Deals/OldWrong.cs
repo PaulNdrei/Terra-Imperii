@@ -37,13 +37,30 @@ internal static class OldWrongs
     /// <param name="debtors">The cities that did not pay.</param>
     public static void Close(World world, Entity deal, params int[] debtors)
     {
+        foreach (var debtor in debtors)
+        {
+            Restore(world, deal, debtor);
+        }
         foreach (var (entity, old) in world.All<OldWrong>())
         {
-            if (old.Deal != deal.Id)
+            if (old.Deal == deal.Id)
+            {
+                world.Destroy(entity);
+            }
+        }
+    }
+
+    /// <summary>This city did not pay, so what it did is an open matter again.</summary>
+    public static void Restore(World world, Entity deal, int debtor)
+    {
+        foreach (var (entity, old) in world.All<OldWrong>())
+        {
+            if (old.Deal != deal.Id || old.Before.Offender != debtor)
             {
                 continue;
             }
-            if (debtors.Contains(old.Before.Offender) && world.TryGet<Grievance>(new(old.Wrong), out var now))
+            // During the peace, new trees or blows can make the same wrong larger than before.
+            if (world.TryGet<Grievance>(new(old.Wrong), out var now) && (now.Talks == Talks.Settled || now.Points < old.Before.Points))
             {
                 // A house that went away meanwhile stays an old story.
                 world.Set(new(old.Wrong), old.Before with { Place = now.Place, IsBuilt = now.IsBuilt, Since = world.Now });

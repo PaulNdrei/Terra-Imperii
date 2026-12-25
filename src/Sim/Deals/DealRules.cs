@@ -146,6 +146,7 @@ public static class DealRules
                 Raids.End(world, known.Entity, known.Raid, false);
             }
         }
+        Raids.StopFights(world, a, b);
         Wars.End(world, a, b);
     }
 
@@ -157,11 +158,16 @@ public static class DealRules
         EndIfKept(world, deal);
     }
 
-    /// <summary>A part cannot come any more, and it is nobody's fault. Nobody gets trust or blame for it.</summary>
+    /// <summary>
+    /// A part cannot come any more, and it is nobody's fault. Nobody gets trust or blame for it. But when it was a part of
+    /// the price for a peace, nobody paid, so the old wrongs are open again.
+    /// </summary>
     internal static void Forget(World world, Entity promise)
     {
-        var deal = new Entity(world.Get<Promise>(promise).Deal);
-        Promises.End(world, promise, world.Get<Promise>(promise));
+        var known = world.Get<Promise>(promise);
+        var deal = new Entity(known.Deal);
+        Promises.End(world, promise, known);
+        OldWrongs.Restore(world, deal, known.Giver);
         var cut = world.Get<Deal>(deal) with { IsCut = true };
         world.Set(deal, cut);
         News.Report(world, NoticeKind.PartLapsed, Severity.Info, MiddleOfNeighbor(world, cut), 0, 1, Reader(cut));

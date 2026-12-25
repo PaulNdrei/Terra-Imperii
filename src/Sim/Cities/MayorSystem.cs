@@ -160,11 +160,14 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
         private bool CanPay(BuildingType type)
         {
             var cost = _people.Of(type).Cost;
+            var homes = _buildings.Select(item => item.Building.Type).Append(type).Count(home => HomeKinds.Of(home) != null);
             return _people.Builds(type) && IsFree(Good.Wood) && Pantry.Wood(world, city) >= cost[Good.Wood] + mayor.WoodReserve
                 && GoodKinds.All.All(good => good == Good.Wood || cost[good] == 0 || (IsFree(good) && Pantry.Count(world, city, good) >= cost[good]));
 
-            // The goods that a deal gives to another city are not for the own houses. It keeps its own winter wood too, as when it agreed.
-            bool IsFree(Good good) => DealRules.Owed(world, city, good, DealParts.None, true) is var promised && (promised == 0 || Market.Spare(world, city, good, 100) >= promised + cost[good]);
+            // The goods that a deal gives to another city are not for the own houses. Each home also burns wood in winter,
+            // and one that waits for its family will do it too.
+            bool IsFree(Good good) => DealRules.Owed(world, city, good, DealParts.None, true) is var promised && (promised == 0
+                || Supply.Spare(world, city, good) >= promised + cost[good] + (good == Good.Wood ? mayor.WoodReserve + (homes * Pantry.LogsPerWinterDay) : 0));
         }
 
         private bool Build(BuildingType type, int from)

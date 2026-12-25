@@ -66,7 +66,13 @@ public sealed record Demolish(int Building) : Order;
 public sealed record Replace(int Building, BuildingType Type, Civilization? Builders = null) : Order;
 
 /// <summary>Gives a job. When the workplace is full, a person whom the player did not choose leaves.</summary>
-public sealed record AssignJob(int Person, int Workplace) : Order;
+/// <param name="Person">The adult.</param>
+/// <param name="Workplace">The building.</param>
+/// <param name="IsFixed">The person stays there always. Else something urgent can call the person away.</param>
+public sealed record AssignJob(int Person, int Workplace, bool IsFixed = false) : Order;
+
+/// <summary>Locks a person in the job of now, or opens the lock.</summary>
+public sealed record FixJob(int Person, bool IsFixed) : Order;
 
 public sealed record LeaveJob(int Person) : Order;
 

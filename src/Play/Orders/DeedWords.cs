@@ -79,8 +79,8 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
         ["order.enough-builders"] = (Lasts.Once, (words, _, target) => (words.Named("deed.build.come", target), words.Say("order.enough-builders"))),
         ["order.on-the-way"] = (Lasts.Once, (words, _, target) => (words.Named("deed.build.come", target), words.Say("deed.build.wait"))),
         ["order.demolish"] = (Lasts.Once, (words, _, target) => (words.Named("deed.demolish", target), words.Say("deed.demolish.then"))),
-        ["order.work"] = (Lasts.FromNowOn, (words, response, target) => (words.Named("deed.work", target), words.Work(response, target))),
-        ["order.work-some"] = (Lasts.FromNowOn, (words, response, target) => (words.Named("deed.work", target), words.Work(response, target))),
+        ["order.work"] = (Lasts.FromNowOn, (words, response, target) => words.Work(response, target)),
+        ["order.work-some"] = (Lasts.FromNowOn, (words, response, target) => words.Work(response, target)),
         ["order.carry"] = (Lasts.Once, (words, response, _) => words.Carry(response)),
         ["order.cart-home"] = (Lasts.Once, (words, _, _) => (words.Say("deed.cart-home"), words.Say("deed.cart-home.then"))),
         ["order.mourn"] = (Lasts.Once, (words, response, _) => (words.Say("deed.mourn"), words.Say("deed.mourn.then", response))),
@@ -290,20 +290,32 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
     private int Brings(Send send) => send.Errand is { By: not 0, From: 0 } cart ? Storage.Held(world, new(cart.By), cart.Good)
         : HasIt(send) ? world.Get<Hands>(new(send.Person)).Holds(send.Errand.Good) : send.Errand.Amount;
 
-    private string Work(Response response, int workplace)
+    private (string Title, string Result) Work(Response response, int workplace)
     {
-        int[] people = [.. response.Orders.Cast<AssignJob>().Select(order => order.Person)];
+        AssignJob[] orders = [.. response.Orders.Cast<AssignJob>()];
+        int[] people = [.. orders.Select(order => order.Person)];
+        var isFixed = orders.All(order => order.IsFixed);
+        var title = Named(isFixed ? "deed.work.always" : "deed.work", workplace);
+
+        // How long it counts. The same rule decides it after the click.
+        var stays = isFixed ? texts["deed.work.fixed", people.Length]
+            : HireSystem.Urgent(world, Ownership.Of(world, new(workplace))) is not Urgency.None and var urgent
+                ? Supply.UrgencyOf(world.Get<Building>(new(workplace)).Role) == urgent ? texts[$"deed.work.helps.{urgent}"] : texts[$"deed.work.day.{urgent}", people.Length]
+            : texts["deed.work.stays", people.Length];
         Job?[] jobs = [.. people.Select(person => world.TryGet<Job>(new(person), out var job) ? job : null)];
         if (jobs.All(job => job?.Workplace == workplace))
         {
-            return Sentences(texts["deed.work.already", people.Length], jobs.All(job => job!.ByOrder) ? "" : texts["deed.work.stays"]);
+            return (title, isFixed ? stays
+                : jobs.All(job => job!.IsFixed) ? texts["deed.work.already.fixed", people.Length]
+                : Sentences(texts["deed.work.already", people.Length], stays));
         }
         var left = Left(people, workplace);
         var leavers = HireSystem.Leavers(world, new(workplace), people);
-        return left.Length + leavers.Count == 0 ? texts["deed.work.stays"] : Sentences(
+        return (title, Sentences(
+            stays,
             left is [var old] && old.Type == world.Get<Building>(new(workplace)).Type ? texts["deed.work.leaves.same"]
             : left.Length > 0 ? Leaves(left) : "",
-            leavers.Count > 0 ? texts["deed.work.goes", leavers.Count, PersonWords.Name(world, texts, leavers[0].Id)] : "");
+            leavers.Count > 0 ? texts["deed.work.goes", leavers.Count, PersonWords.Name(world, texts, leavers[0].Id)] : ""));
     }
 
     private (string Title, string Result) Carry(Response response)

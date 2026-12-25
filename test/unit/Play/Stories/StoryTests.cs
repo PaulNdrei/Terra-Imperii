@@ -3,6 +3,7 @@ using Terra.Play.Selections;
 using Terra.Play.Stories;
 using Terra.Play.Words;
 using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
@@ -51,6 +52,8 @@ public sealed class StoryTests
             new(LifeEvent.LostPartner, 9, Man),
             new(LifeEvent.LostParent, 9, Woman),
             new(LifeEvent.Came, 2 * Year),
+            new(LifeEvent.Called, 9, Place: BuildingType.Farm),
+            new(LifeEvent.Called, 9, Place: BuildingType.WoodCamp),
         ];
         var person = Person(lines);
         Assert.Equal(
@@ -64,10 +67,12 @@ public sealed class StoryTests
             "Lost her husband, Decimus",
             "Lost her mother, Fabia",
             "Came to the city in the spring of year 3",
+            "Went to the farm, because food was short",
+            "Went to the wood camp, because wood was short",
         ], StoryWords.All(World, English, person.Id));
         Assert.Equal("Nació en el primer invierno, hija de Decimus y Fabia", StoryWords.All(World, Spanish, person.Id)[0]);
         Assert.Equal("Ha trabajado en la construcción durante 3 estaciones, y aprendió junto a Fabia", StoryWords.All(World, Spanish, person.Id)[2]);
-        Assert.Equal("Year 3: Came to the city in the spring of year 3", StoryWords.WithYears(World, English, person.Id)[^1]);
+        Assert.Equal("Year 3: Came to the city in the spring of year 3", StoryWords.WithYears(World, English, person.Id)[^3]);
     }
 
     [Fact]
@@ -77,7 +82,7 @@ public sealed class StoryTests
         {
             foreach (var sex in Enum.GetValues<Sex>())
             {
-                var lines = Enum.GetValues<LifeEvent>().SelectMany(what => (LifeLine[])[new(what, 0, Man, Woman, Skill.Baking, 1), new(what, 5, Woman, Man, Skill.Baking, 9)])
+                var lines = Enum.GetValues<LifeEvent>().SelectMany(what => (LifeLine[])[new(what, 0, Man, Woman, Skill.Baking, 1, Place: BuildingType.Mill), new(what, 5, Woman, Man, Skill.Baking, 9, Place: BuildingType.Mill)])
                     .Concat(Enum.GetValues<Skill>().Where(skill => skill != Skill.None).Select(skill => new LifeLine(LifeEvent.Worked, 0, null, null, skill, 5)));
                 var person = Person([.. lines]);
                 World.Set(person, World.Get<Citizen>(person) with { Sex = sex });

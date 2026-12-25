@@ -120,7 +120,7 @@ public sealed class EffortWordTests
         }
         for (var i = 0; i < sent; i++)
         {
-            _town.Order(new AssignJob(_town.Settler(8 + i, 16).Id, bare.Id));
+            _town.Order(new AssignJob(_town.Settler(8 + i, 16).Id, bare.Id, true));
         }
         for (var i = 0; i < free; i++)
         {

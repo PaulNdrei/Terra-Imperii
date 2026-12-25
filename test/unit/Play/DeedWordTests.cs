@@ -9,6 +9,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
+using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -62,17 +63,24 @@ public sealed class DeedWordTests
     {
         var (camp, mill) = (_town.Building(BuildingType.WoodCamp, 30, 30), _town.Building(BuildingType.Mill, 20, 30));
         var people = People(3);
+        Assert.Equal("Food is short, and this work helps", Ask([people[0]], mill).Result);
+        Assert.Equal("Food is short: works here for one day, then can go to help", Ask([people[0]], camp).Result);
+        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Bread, 300), (Good.Wood, 90));
+        _town.Settler(50, 50);
         var deed = Ask([people[0]], mill);
-        Assert.Equal(("Mill: work here from now on", "Until you change it", Lasts.FromNowOn), (deed.Title, deed.Result, deed.Lasts));
+        Assert.Equal(("Mill: work here", "Works here, until something urgent is short", Lasts.FromNowOn), (deed.Title, deed.Result, deed.Lasts));
         _town.World.Set(new(people[0]), new Job(camp.Id, false));
         _town.World.Set(new(people[1]), new Job(mill.Id, false));
         var name = PersonWords.Name(_town.World, English, people[1]);
-        Assert.Equal($"Leaves the old work: Wood camp. {name} loses the job here", Ask([people[0]], mill).Result);
+        Assert.Equal($"Works here, until something urgent is short. Leaves the old work: Wood camp. {name} loses the job here", Ask([people[0]], mill).Result);
         Assert.Contains("Only 1 of 2 can do this", Ask([people[0], people[2]], mill).Result, StringComparison.Ordinal);
         _town.Order(new AssignJob(people[0], mill.Id));
         _town.Run(1);
         Assert.False(_town.World.TryGet<Job>(new(people[1]), out var job) && job.Workplace == mill.Id);
-        Assert.Equal("Already works here", Ask([people[0]], mill).Result);
+        Assert.Equal("Already works here. Works here, until something urgent is short", Ask([people[0]], mill).Result);
+        _town.Order(new FixJob(people[0], true));
+        _town.Run(1);
+        Assert.Equal("Already works here, and always stays", Ask([people[0]], mill).Result);
     }
 
     [Fact]

@@ -59,6 +59,12 @@ internal sealed partial class PlayState
         Say(texts[$"said.effort.{effort}", texts[$"building.{type}"]]);
     }
 
+    /// <summary>Who chose the job of this person.</summary>
+    public JobHold HoldOf(int person) => JobWords.Of(world, clock.Waiting, person);
+
+    /// <summary>Locks the person in the job, or opens the lock.</summary>
+    public void TurnLock(int person) => Give([new FixJob(person, HoldOf(person) != JobHold.Fixed)]);
+
     /// <summary>What a store or a workplace holds, wants and takes, with the orders that still wait.</summary>
     public IReadOnlyList<ShelfRow> ShelvesOf(Entity place) => ShelfRows.Of(world, texts, clock.Waiting, place);
 

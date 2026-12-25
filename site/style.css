@@ -166,6 +166,11 @@ a {
   width: min(33rem, 100%);
 }
 
+.mark {
+  width: 6rem;
+  margin-bottom: 0.7rem;
+}
+
 .welcome h1 {
   font-size: clamp(2.5rem, 1.6rem + 4vw, 4.2rem);
 }

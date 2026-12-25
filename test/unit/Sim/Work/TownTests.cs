@@ -9,6 +9,7 @@ using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -98,7 +99,9 @@ public sealed class TownTests
                 var there = town.World.TryGet<Pile>(from, out var pile)
                     ? pile.Amount
                     : town.World.TryGet<Stock>(from, out var stock) ? stock.Held[group.Key.Good] : 0;
-                Assert.True(group.Sum(item => item.Component.Amount) <= there, $"tick {i}: {group.Key}");
+                // A cart gets its load in several movements, so a part of the promise is on it already.
+                var loaded = group.Where(item => item.Component.By != 0).Sum(item => town.World.Get<Carrier>(new(item.Component.By)).Amount);
+                Assert.True(group.Sum(item => item.Component.Amount) - loaded <= there, $"tick {i}: {group.Key}");
             }
             Assert.DoesNotContain(
                 town.World.All<Errand>().Where(item => item.Component.Kind == ErrandKind.Chop).GroupBy(item => item.Component.To),

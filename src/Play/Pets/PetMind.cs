@@ -46,6 +46,9 @@ public abstract class PetMind(PetBody body, PetKindRow kind, Random random)
     /// <summary>It comes to a hand, or a hand is on it.</summary>
     public bool IsAnswering => _answers > 0;
 
+    /// <summary>It stands before the hand now.</summary>
+    public bool IsAtHand => _answers > 0 && _comes <= 0;
+
     /// <summary>Puts it where it is at this hour, for the first picture.</summary>
     public void Begin(PetScene scene)
     {
@@ -102,7 +105,7 @@ public abstract class PetMind(PetBody body, PetKindRow kind, Random random)
         {
             _goesToHand = true;
             body.Way.Add(new(new(goal.X, body.At.Y, goal.Y), body.OnFloor));
-            body.Live(PetWish.Stand, kind.Walk * 0.7f, seconds);
+            body.Live(PetWish.Stand, kind.Walk, seconds);
             return;
         }
         (_goesToHand, _comes) = (false, 0);

@@ -2,18 +2,13 @@ using System.Numerics;
 using Terra.Play.Life;
 using Terra.Play.Pets;
 using Xunit;
+using static Terra.Play.Tests.Pets.PetGame;
 
 namespace Terra.Play.Tests.Pets;
 
 /// <summary>How a dog and a cat live a day in the picture: no jump, no wall in the body, and the right place at each hour.</summary>
 public class PetLifeTests
 {
-    private const float Step = 0.05f;
-
-    // A house of 6 by 6 metres. Its door is at the south.
-    private static readonly Vector2 Low = new(20, 20);
-    private static readonly Vector2 High = new(26, 26);
-
     [Fact]
     public void A_pet_that_lies_sits_before_it_gets_up_and_goes()
     {
@@ -65,7 +60,7 @@ public class PetLifeTests
     [Fact]
     public void A_dog_goes_behind_its_friend_waits_there_and_sits()
     {
-        var game = new Game(PetKind.WatchDog, new DogRun());
+        var game = new PetGame(PetKind.WatchDog);
         var walked = new Vector2(30, 23);
         game.People[7] = new(7, On(walked), false, false, true, false);
         game.Begin(10);
@@ -87,7 +82,7 @@ public class PetLifeTests
     [Fact]
     public void A_dog_waits_outside_of_the_work_and_sleeps_at_the_fire_of_its_home()
     {
-        var game = new Game(PetKind.HouseDog, new DogRun());
+        var game = new PetGame(PetKind.HouseDog);
         game.People[7] = new(7, On(new(40, 23)), false, false, false, false);
         game.Begin(10);
         var waits = game.Body.Flat;
@@ -115,7 +110,7 @@ public class PetLifeTests
     [Fact]
     public void A_dog_barks_at_a_stranger_and_greets_a_friend_who_was_away()
     {
-        var game = new Game(PetKind.WatchDog, new DogRun());
+        var game = new PetGame(PetKind.WatchDog);
         game.People[7] = new(7, On(new(40, 23)), false, false, false, false);
         game.People[8] = new(8, On(new(41, 23)), false, false, false, false);
         game.Begin(10);
@@ -132,7 +127,7 @@ public class PetLifeTests
     [Fact]
     public void A_hand_gets_an_answer()
     {
-        var game = new Game(PetKind.Cat, new CatRun());
+        var game = new PetGame(PetKind.Cat);
         game.Begin(6.5);
         game.Run(6.5, 1);
         game.Mind.Answer(new(23, 30), 3);
@@ -144,7 +139,7 @@ public class PetLifeTests
     [InlineData(1.0f)]
     public void It_comes_to_the_hand_and_looks_at_the_person(float apart)
     {
-        var game = new Game(PetKind.WatchDog, new DogRun());
+        var game = new PetGame(PetKind.WatchDog);
         game.Begin(12);
         game.Run(12, 1);
         var friend = game.Body.Flat + new Vector2(apart, 0);
@@ -161,7 +156,7 @@ public class PetLifeTests
     [Fact]
     public void A_cat_lies_on_a_wall_in_the_day_creeps_at_dusk_and_sleeps_at_home()
     {
-        var game = new Game(PetKind.Cat, new CatRun());
+        var game = new PetGame(PetKind.Cat);
         game.Begin(12);
         Assert.Equal(2, game.Body.At.Y);
         var acts = game.Run(12, 600);
@@ -178,7 +173,7 @@ public class PetLifeTests
     [Fact]
     public void A_cat_that_climbed_up_lies_along_the_wall()
     {
-        var game = new Game(PetKind.Cat, new CatRun());
+        var game = new PetGame(PetKind.Cat);
         game.Begin(6.5);
         var times = 0;
         for (var i = 0; i < 40_000; i++)
@@ -196,7 +191,7 @@ public class PetLifeTests
     [Fact]
     public void A_cat_whose_family_moves_leaves_the_old_wall_on_its_own_feet()
     {
-        var game = new Game(PetKind.Cat, new CatRun());
+        var game = new PetGame(PetKind.Cat);
         game.Begin(12);
         Assert.Equal(5, game.Mind.Building);
         game.Move(6);
@@ -221,92 +216,5 @@ public class PetLifeTests
 
         // A roof over it goes away when the player looks inside, so no cat is there.
         Assert.DoesNotContain(new ClimbMap([.. wall, .. Box(new(0, 0, 0.7f), new(1.4f, 1.2f, 1.7f))], Box(new(0, 2.7f, 0), new(4, 3, 0.6f))).Perches, perch => perch.Top.At.Y > 2);
-    }
-
-    private static Turn Turns(Act act) => act switch
-    {
-        Act.Walk => new(0.8f, 0.6f),
-        Act.Trot => new(0.45f, 0.9f),
-        Act.Gallop => new(0.4f, 1.6f),
-        Act.Creep => new(1.1f, 0.25f),
-        Act.Jump => new(0.9f),
-        Act.Stand or Act.Sit or Act.Rest => new(6),
-        Act.Wash => new(5),
-        _ => new(1),
-    };
-
-    private static Vector3 On(Vector2 at) => new(at.X, 0, at.Y);
-
-    private static bool IsFree(Vector2 at) => at.X < Low.X - 0.3f || at.Y < Low.Y - 0.3f || at.X > High.X + 0.3f || at.Y > High.Y + 0.3f;
-
-    private static bool IsWall(Vector2 at) => at.X > Low.X && at.Y > Low.Y && at.X < High.X && at.Y < High.Y;
-
-    private static List<Vector3> Box(Vector3 low, Vector3 high)
-    {
-        Vector3 At(int i) => new((i & 1) == 0 ? low.X : high.X, (i & 2) == 0 ? low.Y : high.Y, (i & 4) == 0 ? low.Z : high.Z);
-        return [.. ((int[])[2, 3, 7, 2, 7, 6, 0, 1, 3, 0, 3, 2, 4, 5, 7, 4, 7, 6, 0, 4, 6, 0, 6, 2, 1, 5, 7, 1, 7, 3]).Select(At)];
-    }
-
-    private interface IRun
-    {
-        PetMind Make(PetBody body, PetKindRow kind);
-    }
-
-    private sealed class DogRun : IRun
-    {
-        public PetMind Make(PetBody body, PetKindRow kind) => new DogMind(body, kind, new Random(1));
-    }
-
-    private sealed class CatRun : IRun
-    {
-        public PetMind Make(PetBody body, PetKindRow kind) => new CatMind(body, kind, new Random(1));
-    }
-
-    /// <summary>The picture of one pet. In each step it proves that nothing jumps and that no wall is in the body.</summary>
-    private sealed class Game
-    {
-        private PetHouse _house = new(5, new(new(23, 0, 27)), [new(new(23, 0.1f, 25.5f), true), new(new(23, 0.1f, 23), true)],
-            [new(new(new(18.5f, 0, 23)), [new(new(19.6f, 1.2f, 23), true, true), new(new(20.2f, 2, 23), true, true)], Vector2.UnitY, 5)]);
-
-        public Game(PetKind kind, IRun run)
-        {
-            Body = new(PetKinds.Of(kind), Turns);
-            Mind = run.Make(Body, PetKinds.Of(kind));
-        }
-
-        public PetBody Body { get; }
-
-        public PetMind Mind { get; }
-
-        public Dictionary<int, PetPerson> People { get; } = [];
-
-        public List<PetPerson> Strangers { get; } = [];
-
-        // The new house stands where the old one did, so the ways are the same.
-        public void Move(int home) => _house = _house with { Id = home };
-
-        public void Begin(double hour) => Mind.Begin(Scene(hour));
-
-        public void Live(double hour)
-        {
-            var before = Body.At;
-            Mind.Live(Scene(hour), Step);
-            Assert.False(Mind.IsLost);
-            Assert.InRange(Vector3.Distance(before, Body.At), 0, 7 * Step);
-            Assert.True(Body.OnFloor || !IsWall(Body.Flat), $"In a wall at {Body.At}");
-        }
-
-        public HashSet<Act> Run(double hour, float seconds)
-        {
-            HashSet<Act> acts = [];
-            for (var i = 0; i < seconds / Step; i++)
-            {
-                Live(hour);
-                acts.Add(Body.Habit.Act);
-            }
-            return acts;
-        }
-
-        private PetScene Scene(double hour) => new(hour, _house, [.. People.Values], Strangers, IsFree, _ => 0);
     }
 }

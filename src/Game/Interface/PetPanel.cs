@@ -20,7 +20,7 @@ internal sealed partial class SelectionPanel
         return Card(
             _studio.Of(first.Kind),
             () => first.Name,
-            () => _play.Pets.Find(id) is { } pet ? PetWords.Doing(World, Texts, pet.Body.Habit.Act, (pet.Mind as DogMind)?.Friend ?? 0, pet.Mind.IsHigh) : "",
+            () => _play.Pets.Find(id) is { } pet ? PetWords.Doing(World, Texts, pet.Body.Habit.Act, (pet.Mind as DogMind)?.Friend ?? 0, pet.Mind.IsHigh, pet.Mind.IsAnswering) : "",
             PersonWide,
             Live(Style.Paragraph("", PersonWide, Style.Body, Style.SoftInk), () => PetWords.Kind(Texts, first)),
             Live(Style.Paragraph("", PersonWide, Style.Body, Style.SoftInk), () => PetWords.Family(World, Texts, Now())),

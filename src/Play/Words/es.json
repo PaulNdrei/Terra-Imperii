@@ -419,9 +419,10 @@
   "pet.doing.washes": "Se lava",
   "pet.doing.barks": "Ladra a un extraño",
   "pet.doing.greets": "Se alegra de verte",
+  "pet.doing.welcomes": "Saluda a su familia",
   "pet.doing.sun": "Está en lo alto, al aire libre",
   "pet.doing.rests": "Descansa",
-  "pet.doing.sits": "Está sentado y mira a su alrededor",
+  "pet.doing.sits": "Mira a su alrededor",
 
   "many.Adult": "{0} personas",
   "many.Adult.one": "{0} persona",

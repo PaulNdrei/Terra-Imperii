@@ -71,7 +71,19 @@ internal sealed class Pointer(SimWorld world, LandView land, CityView city, Peop
         {
             // A small body gets the same help as a person, but a person beside it comes first.
             var hit = Ball(from, way, pet.Place + (Vector3.Up * 0.2f), 0.3f);
-            See(pet.Pet.Id, hit - (hit < Farthest ? 2.3f : 0));
+            if (hit >= Farthest)
+            {
+                continue;
+            }
+            if (!pet.Mind.IsInside || !city.Views.TryGetValue(pet.Mind.Building, out var home))
+            {
+                See(pet.Pet.Id, hit - 2.3f);
+            }
+            else if (home.IsOpen && best == pet.Mind.Building)
+            {
+                // The player looks into the home from above, so the walls before the pet do not count.
+                (best, at) = (pet.Pet.Id, hit);
+            }
         }
         if (best == 0)
         {

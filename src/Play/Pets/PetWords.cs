@@ -25,7 +25,8 @@ public static class PetWords
     /// <param name="act">The movement of its body.</param>
     /// <param name="friend">The person that it goes with, or 0.</param>
     /// <param name="isHigh">It is on a wall or a roof.</param>
-    public static string Doing(World world, Texts texts, Act act, int friend, bool isHigh)
+    /// <param name="isAtHand">The player strokes it.</param>
+    public static string Doing(World world, Texts texts, Act act, int friend, bool isHigh, bool isAtHand = false)
     {
         var name = friend != 0 && world.Has<Citizen>(new(friend)) ? PersonWords.Name(world, texts, friend) : null;
         return act switch
@@ -34,7 +35,7 @@ public static class PetWords
             Act.Creep => texts["pet.doing.hunts"],
             Act.Wash => texts["pet.doing.washes"],
             Act.Bark => texts["pet.doing.barks"],
-            Act.Greet => texts["pet.doing.greets"],
+            Act.Greet => texts[isAtHand ? "pet.doing.greets" : "pet.doing.welcomes"],
             _ when name is not null => texts["pet.doing.waits", name],
             _ when isHigh => texts["pet.doing.sun"],
             Act.Rest => texts["pet.doing.rests"],

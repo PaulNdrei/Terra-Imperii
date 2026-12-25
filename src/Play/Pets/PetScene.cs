@@ -28,13 +28,15 @@ public sealed record PetHouse(int Id, Spot Outside, IReadOnlyList<Spot> In, IRea
 /// <param name="Strangers">Those near it from other cities.</param>
 /// <param name="IsFree">A pet can be at this place of the land.</param>
 /// <param name="Land">The height of the land.</param>
+/// <param name="Near">All people beside it. It goes around them.</param>
 public sealed record PetScene(
     double Hour,
     PetHouse? House,
     IReadOnlyList<PetPerson> Owners,
     IReadOnlyList<PetPerson> Strangers,
     Func<Vector2, bool> IsFree,
-    Func<Vector2, float> Land)
+    Func<Vector2, float> Land,
+    IReadOnlyList<PetPerson>? Near = null)
 {
     public Spot On(Vector2 at) => new(new(at.X, Land(at), at.Y));
 

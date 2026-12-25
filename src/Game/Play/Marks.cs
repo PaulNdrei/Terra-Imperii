@@ -31,6 +31,9 @@ internal sealed partial class Marks : Node3D
     private static readonly Color Foe = new Color(0.95f, 0.25f, 0.16f, 0.95f).SrgbToLinear();
 
     private const float Lift = 0.13f;
+
+    // A cat that lies is only a hand high, so its ring lies lower. Else it would cut through the body.
+    private const float PetLift = 0.03f;
     private const float AnswerSeconds = 0.9f;
 
     private readonly PlayState _play;
@@ -65,11 +68,12 @@ internal sealed partial class Marks : Node3D
         Visible = _play.Mode != Mode.Leading;
         var world = _play.World;
         var count = 0;
-        void Ring(Vector3 place, float radius, Color color)
+        void Ring(Vector3 place, float radius, Color color) => Put(OnGround(place, radius), color);
+        void Put(Transform3D at, Color color)
         {
             if (count < _rings.InstanceCount)
             {
-                _rings.SetInstanceTransform(count, OnGround(place, radius));
+                _rings.SetInstanceTransform(count, at);
                 _rings.SetInstanceColor(count++, color);
             }
         }
@@ -101,7 +105,8 @@ internal sealed partial class Marks : Node3D
         }
         foreach (var pet in _pets.Shown.Where(pet => pet.Pet.Id == Hover || _play.Selection.Has(pet.Pet.Id)))
         {
-            Ring(pet.Place, Mathf.Max(0.4f, eye.DistanceTo(pet.Place) * 0.0085f), _play.Selection.Has(pet.Pet.Id) ? Selected : Hovered);
+            var radius = Mathf.Max(0.4f, eye.DistanceTo(pet.Place) * 0.0085f);
+            Put(pet.Body.OnFloor ? new(Basis.Identity.Scaled(Vector3.One * radius), pet.Place + (Vector3.Up * PetLift)) : OnGround(pet.Place, radius, PetLift), _play.Selection.Has(pet.Pet.Id) ? Selected : Hovered);
         }
         foreach (var (id, place) in _carts.Places)
         {
@@ -165,7 +170,7 @@ internal sealed partial class Marks : Node3D
     }
 
     // A flat ring that leans as the ground does.
-    private Transform3D OnGround(Vector3 place, float radius)
+    private Transform3D OnGround(Vector3 place, float radius, float lift = Lift)
     {
         var high = Mathf.Max(_land.WaterAround(place.X, place.Z), Mathf.Max(_land.FloorAt(place.X, place.Z), place.Y));
         var (east, south) = (
@@ -173,7 +178,7 @@ internal sealed partial class Marks : Node3D
             _land.SurfaceAt(place.X, place.Z + 0.7f) - _land.SurfaceAt(place.X, place.Z - 0.7f));
         var up = new Vector3(-east, 1.4f, -south).Normalized();
         var right = Vector3.Right.Slide(up).Normalized();
-        return new(new Basis(right * radius, up, right.Cross(up) * radius), new(place.X, high + Lift, place.Z));
+        return new(new Basis(right * radius, up, right.Cross(up) * radius), new(place.X, high + lift, place.Z));
     }
 
     private static ArrayMesh Quad() => Band([new(-1, 0, -1), new(-1, 0, 1)], [new(1, 0, -1), new(1, 0, 1)], [new(-1, -1), new(-1, 1)], [new(1, -1), new(1, 1)]);

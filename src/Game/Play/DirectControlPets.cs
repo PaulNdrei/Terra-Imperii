@@ -61,13 +61,14 @@ internal sealed partial class DirectControl
             var way = new Vector2(pet.Place.X, pet.Place.Z) - Place;
 
             // From behind, the back of the person would hide the animal.
-            _camera.Face(_camera.IsFirstPerson ? way : way.Rotated(Aside), _camera.IsFirstPerson ? 0.75f : 0.35f);
+            _camera.Face(_camera.IsFirstPerson ? way : way.Rotated(Aside), _camera.IsFirstPerson ? (IsLow(pet) ? 0.9f : 0.55f) : 0.35f);
         }
     }
 
     // It ends with its time, or when the player goes.
     private void StrokePet(float seconds)
     {
+        _camera.IsDown = false;
         if (_stroked is not { } stroked || people.Led is not { } led)
         {
             return;
@@ -77,11 +78,16 @@ internal sealed partial class DirectControl
             LetPetGo();
             return;
         }
-        stroked.Seconds += seconds;
         var pet = stroked.Pet;
         var way = new Vector2(pet.Place.X, pet.Place.Z) - led.Place;
-        people.Led = led with { Direction = Mathf.Atan2(way.X, way.Y), Does = PetKinds.Of(pet.Pet.Kind).Hand < LowPet ? People.Move.StrokeLow : People.Move.Stroke };
+
+        // Before it comes, the hand would stroke the air.
+        _camera.IsDown = pet.Mind.IsAtHand;
+        stroked.Seconds += _camera.IsDown ? seconds : 0;
+        people.Led = led with { Direction = Mathf.Atan2(way.X, way.Y), Does = !_camera.IsDown ? null : IsLow(pet) ? People.Move.StrokeLow : People.Move.Stroke };
     }
+
+    private static bool IsLow(LivingPet pet) => PetKinds.Of(pet.Pet.Kind).Hand < LowPet;
 
     private void LetPetGo()
     {

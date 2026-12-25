@@ -20,37 +20,38 @@ public enum WaterBelow : byte
 /// </summary>
 public sealed class GroundWater
 {
-    private const int NearFrom = 60;
-    private const int DeepFrom = 30;
+    // In tenths of a point, so that the border of the wet ground is a soft line and no stair.
+    private const int NearFrom = 600;
+    private const int DeepFrom = 300;
 
     // The points of a place: a full river, less for each metre away from it and above it, and more in a hollow.
-    private const int River = 104;
+    private const int River = 1_040;
 
     /// <summary>From so many points on, the river itself fills the ground.</summary>
-    private const int Bank = 70;
-    private const int PointsForTenMetres = 7;
-    private const int RisePoints = 2;
-    private const int HollowPoints = 6;
-    private const int MostHollow = 24;
+    private const int Bank = 700;
+    private const int PointsForMetre = 7;
+    private const int RisePoints = 20;
+    private const int HollowPoints = 60;
+    private const int MostHollow = 240;
     private const int Around = 48_000;
 
     // A place far from a river has no less than this, before the hollow and the hidden streams.
-    private const int Least = -14;
+    private const int Least = -140;
 
     // The rain fills the ground, in points for a land where a field needs no help.
-    private const int RainPoints = 14;
+    private const int RainPoints = 140;
 
     // The hidden streams, in points. No other stage uses these layers.
     private const int WideLayer = 80;
     private const int SmallLayer = 81;
     private const int TurnLayer = 82;
-    private const int WideStreams = 84;
-    private const int SmallStreams = 40;
+    private const int WideStreams = 840;
+    private const int SmallStreams = 400;
 
     // The spring of the start, in millimetres. The first houses stand nearer to the middle.
     private const int Walk = 56_000;
     private const int SpringAway = 38_000;
-    private const int SpringPoints = 118;
+    private const int SpringPoints = 1_180;
 
     private static readonly ConditionalWeakTable<Land, GroundWater> All = [];
 
@@ -128,14 +129,14 @@ public sealed class GroundWater
     {
         var height = _land.HeightAt(at.X, at.Z);
         var corner = Index(at);
-        var away = _land.FreshWaterDistance(at.X, at.Z) / 1000;
+        var away = Math.Min(1_000_000, _land.FreshWaterDistance(at.X, at.Z));
         var rise = _river[corner] == Land.NoWater ? 0 : Math.Max(0, height - _river[corner]) * RisePoints / 1000;
-        var ground = Math.Max(Least, River - (away * PointsForTenMetres / 10) - rise);
+        var ground = Math.Max(Least, River - (away * PointsForMetre / 1000) - rise);
         var hollow = Math.Clamp((Mean(at) - height) * HollowPoints / 1000, -MostHollow, MostHollow);
         var streams = ((_noise.At(WideLayer, at.X, at.Z, 150_000) * WideStreams) + (_noise.At(SmallLayer, at.X, at.Z, 46_000) * SmallStreams)) / WholeMath.One;
         // Beside a river, no dry vein takes the water away.
         var points = ground + hollow + _rain + (ground > Bank ? Math.Max(streams, NearFrom - ground - hollow - _rain) : streams);
-        return _spring is { } spring ? Math.Max(points, SpringPoints - (int)(Apart(at, spring) / 450)) : points;
+        return _spring is { } spring ? Math.Max(points, SpringPoints - (int)(Apart(at, spring) / 45)) : points;
     }
 
     // The height of the land around, so a hollow is lower than it.

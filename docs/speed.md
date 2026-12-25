@@ -1,15 +1,10 @@
----
-name: optimize-game
-description: Make the game faster on this computer with the built-in benchmark, with no change to features or play. Use when the person asks to optimize or speed up the game. Run it only on a real computer with a graphics card.
----
-
 # Optimize the game
 
 The goal is 30 FPS on Intel Arc integrated graphics, and never under 15 FPS in the heaviest scene. The game must look and play the same.
 
 ## Scope
 
-- This skill changes no feature and no rule of play. When a gain needs such a change, stop and ask the person.
+- This work changes no feature and no rule of play. When a gain needs such a change, stop and ask the person.
 - No merge needs the benchmark. Other work does not wait for it.
 
 ## Steps

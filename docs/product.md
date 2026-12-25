@@ -487,7 +487,7 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - The benchmark is a fixed automatic camera trip inside the game. It also works as a trailer. It measures the frames per second (FPS). [P] It goes through a town with a grown neighbor, as in a long game. [A]
 - Target: 30 FPS on the person's laptop (Intel Arc integrated graphics). 15 FPS is the minimum in the heaviest scene. [P]
 - The benchmark is never a merge requirement, because work can run on a cloud machine. [P]
-- The `optimize-game` skill uses the benchmark on a real computer to improve speed. It changes no feature and no rule of play. [P]
+- The guide `docs/speed.md` uses the benchmark on a real computer to improve speed. It changes no feature and no rule of play. [P]
 - The speed test is on the page of the picture settings, because there the player wants to know if the game runs well. [P]
 - The game opens in full screen. [P] F11 or Alt+Enter changes to a window and back, everywhere, and the game keeps the choice. The player cannot change these two keys. [A] (#312)
 - A panel opens at once. Its pictures can come later, with a gray sign in their place. [P] (#301)

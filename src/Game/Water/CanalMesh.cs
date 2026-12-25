@@ -20,8 +20,9 @@ internal static class CanalMesh
     /// <param name="cells">The cells to cover, also the ones beside the ditch.</param>
     /// <param name="ground">The height of the ground at a place.</param>
     /// <param name="roads">The cells of the roads. No bank stands on them.</param>
+    /// <param name="sites">Where people still dig. The strip of earth there lies over the bank.</param>
     /// <param name="now">The clock of <see cref="ChannelTimes"/>.</param>
-    public static (ArrayMesh Banks, ArrayMesh Water) Make(ChannelShape shape, IEnumerable<Cell> cells, Func<float, float, float> ground, HashSet<Cell> roads, float now = 0)
+    public static (ArrayMesh Banks, ArrayMesh Water) Make(ChannelShape shape, IEnumerable<Cell> cells, Func<float, float, float> ground, HashSet<Cell> roads, HashSet<Cell> sites, float now = 0)
     {
         var (banks, water) = (new Sheet(), new Sheet());
         // Up to four squares share a corner, and the search of its line is the slow part.
@@ -55,6 +56,10 @@ internal static class CanalMesh
                     {
                         height = Math.Min(height, high - 0.04f);
                     }
+                    if (IsOn(sites, corners[corner]))
+                    {
+                        height = Math.Min(height, high);
+                    }
                     // An old moment beside a new one would be a jump, so each one that is over counts as just over.
                     var (dug, wet) = ((float)Math.Max(point.DugSince, now - ChannelClock.DigSeconds), (float)Math.Max(point.WetSince, now - ChannelClock.FillSeconds));
                     var level = (float)point.Level;
@@ -75,14 +80,14 @@ internal static class CanalMesh
         return (banks.Build(), water.Build());
     }
 
-    // Also a corner on the border of a road.
-    private static bool IsOn(HashSet<Cell> roads, (int Column, int Row) corner)
+    // Also a corner on the border of one of the cells.
+    private static bool IsOn(HashSet<Cell> cells, (int Column, int Row) corner)
     {
         static int At(int step) => Mathf.FloorToInt(step / (float)Steps);
         var (column, row) = corner;
-        return roads.Count > 0
-            && (roads.Contains(new(At(column), At(row))) || roads.Contains(new(At(column - 1), At(row)))
-                || roads.Contains(new(At(column), At(row - 1))) || roads.Contains(new(At(column - 1), At(row - 1))));
+        return cells.Count > 0
+            && (cells.Contains(new(At(column), At(row))) || cells.Contains(new(At(column - 1), At(row)))
+                || cells.Contains(new(At(column), At(row - 1))) || cells.Contains(new(At(column - 1), At(row - 1))));
     }
 
     /// <summary>A short ditch for the picture of a button.</summary>
@@ -91,7 +96,7 @@ internal static class CanalMesh
         Cell[] cells = [.. Enumerable.Range(-1, 3).Select(r => new Cell(0, r))];
         var shape = new ChannelShape(null, cells.ToDictionary(cell => cell, _ => new Channel(-Bank, true)));
         var around = cells.SelectMany(cell => new[] { cell with { C = -1 }, cell, cell with { C = 1 } });
-        var (banks, water) = Make(shape, around, (_, _) => 0, []);
+        var (banks, water) = Make(shape, around, (_, _) => 0, [], []);
         var node = new Node3D();
         node.AddChild(new MeshInstance3D { Mesh = banks, MaterialOverride = materials[0] });
         node.AddChild(new MeshInstance3D { Mesh = water, MaterialOverride = materials[1] });

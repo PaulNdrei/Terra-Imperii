@@ -106,7 +106,7 @@ internal sealed partial class CanalView : Node3D
         foreach (var key in _tiles.Keys.Union(tiles.Keys).ToList())
         {
             var cells = tiles.GetValueOrDefault(key, []);
-            var mark = cells.Aggregate(cells.Count, (all, cell) => HashCode.Combine(all, cell, shape.MarkOf(cell), firm.Contains(cell), roads.Contains(cell)));
+            var mark = cells.Aggregate(cells.Count, (all, cell) => HashCode.Combine(all, cell, shape.MarkOf(cell), firm.Contains(cell), roads.Contains(cell), sites.Contains(cell)));
             if (_tiles.TryGetValue(key, out var old))
             {
                 if (old.Mark == mark)
@@ -119,7 +119,7 @@ internal sealed partial class CanalView : Node3D
             if (cells.Count > 0)
             {
                 var node = new Node3D();
-                var (banks, water) = CanalMesh.Make(shape, cells, _land.HeightAt, roads, _times.Now);
+                var (banks, water) = CanalMesh.Make(shape, cells, _land.HeightAt, roads, sites, _times.Now);
                 node.AddChild(Flat(banks, _bank));
                 node.AddChild(Flat(water, _water));
                 var plants = new CanalPlants(CanalPlants.Find(shape, cells, _land.HeightAt, firm), _land.Small, _times.Now);

@@ -47,9 +47,9 @@ const crossing = ["--scene=crossing", "--bridge=350", "--citizens=16", "--time=1
 // The second day, when the sheep eat on the free grass and the shepherd watches them.
 const flock = ["--scene=town", "--citizens=100", "--play-for=718", "--time=16"];
 // The work of the day is over, so people come from the whole town.
-const market = ["--scene=town", "--citizens=100", "--seed=1", "--play-for=400", "--time=16.5"];
+const market = ["--scene=town", "--citizens=100", "--seed=1", "--play-for=360", "--time=16.5"];
 // The night of the first winter.
-const winterNight = ["--play-for=2195"];
+const winterNight = ["--scene=town", "--citizens=60", "--play-for=2195"];
 // The plate of the first steps covers the town.
 const noPlate = ["click part:HintSkip", "wait 1", "click part:WishClose"];
 const picture = { kind: "picture", width: 1280, quality: 78, mostKilobytes: 200 } as const;
@@ -66,27 +66,33 @@ export const showcase: readonly Item[] = [
     scenes: [
       {
         at: 25,
-        seconds: 5.5,
+        seconds: 4.5,
         options: crossing,
         steps: [
           "roofs closed",
           "view bridge 16 292 20",
           "until doing:Build 200",
           "wait 4",
-          "glide bridge 12.5 306 18 8.5",
+          "glide bridge 12.5 306 18 6.3",
         ],
       },
       {
-        at: 30,
-        seconds: 5,
+        at: 29,
+        seconds: 6,
         options: flock,
-        steps: ["roofs closed", "wait 6", "view flock 13 52 13", "wait 1", "glide flock 10 66 13 6"],
+        steps: ["roofs closed", "wait 6", "view flock 13 52 13", "wait 1", "glide flock 10 66 13 7"],
       },
       {
         at: 34.5,
         seconds: 5,
         options: market,
-        steps: ["roofs closed", "view Market 15.5 332 17", "wait 14", "glide Market 12.5 345 18 6"],
+        steps: [
+          "roofs closed",
+          "view Market 15.5 332 17",
+          "until guests:6 200",
+          "wait 1",
+          "glide Market 12.5 345 18 6",
+        ],
       },
       {
         at: 39,
@@ -105,7 +111,7 @@ export const showcase: readonly Item[] = [
         at: 50,
         seconds: 5,
         options: winterNight,
-        steps: ["until together:4 300", "view family 7.4 10 62", "wait 1", "glide family 6 22 64 6"],
+        steps: ["until together:4 300", "view family 8 188 60", "wait 0.5", "glide family 6.6 202 64 6"],
       },
     ],
     width: 1280,
@@ -128,17 +134,18 @@ export const showcase: readonly Item[] = [
   {
     ...picture,
     name: "citizen",
-    options: [...town, "--time=16.5", "--look=0,-4,20,60,22"],
+    options: ["--scene=town", "--citizens=100", "--play-for=110", "--time=16.5", "--look=0,-4,20,60,22"],
     steps: [
       ...noPlate,
-      "wait 5",
-      // A parent, because the panel then shows the family too.
+      // A parent, because the panel then shows the family too. This one sows at the river.
+      "until parent 60",
+      "wait 1",
       "click parent:0",
       "expect some:1",
-      "view selected 12.5 62 19",
+      "view selected 13 240 20",
       // Else a ring around a house shows that the mouse is on it.
       "move 800,120",
-      "wait 1",
+      "wait 8",
     ],
     width: 1400,
     quality: 66,
@@ -159,32 +166,32 @@ export const showcase: readonly Item[] = [
       "walk bridge:0,12 0.6",
       "aim bridge:0,-14",
       "wait 0.5",
-      "hold W 9 V 3.6",
+      "hold W 8 V 3.6",
       "expect first-person",
     ],
-    video: { seconds: 8, rate: 1500, mostKilobytes: 1700 },
+    video: { seconds: 7, rate: 1500, mostKilobytes: 1700 },
   },
   {
     ...loop,
     name: "family",
     options: winterNight,
-    steps: ["until together:4 300", "view family 6.1 20 64", "wait 10"],
-    video: { seconds: 7, rate: 800, mostKilobytes: 900 },
+    steps: ["until together:4 300", "view family 6.8 200 64", "wait 7.5"],
+    video: { seconds: 6.5, rate: 800, mostKilobytes: 900 },
   },
   {
     ...loop,
     name: "market",
     options: market,
-    steps: ["roofs closed", "view Market 13.5 340 18", "wait 20"],
+    steps: ["roofs closed", "view Market 13.5 340 18", "until guests:6 200", "wait 9"],
     video: { seconds: 9, rate: 1000, mostKilobytes: 1300 },
   },
   {
     ...loop,
     name: "bridge",
     options: crossing,
-    // A man brings a long pile, stands it up in the river and hits it in.
-    steps: ["roofs closed", "view bridge:0,1.5 14 300 20", "until doing:Build 200", "wait 10.6"],
-    video: { seconds: 8, rate: 1000, mostKilobytes: 1300 },
+    // A man stands a long pile up in the river and hits it in.
+    steps: ["roofs closed", "view bridge:0,1.5 14 300 20", "until doing:Build 200", "wait 10.4"],
+    video: { seconds: 3.8, rate: 1000, mostKilobytes: 1300 },
   },
   {
     ...loop,
@@ -259,9 +266,9 @@ export const showcase: readonly Item[] = [
       // Else a ring around the store shows that the mouse is on it.
       "move 800,740",
       "expect part:AnswerWelcome",
-      "wait 5",
+      "wait 9",
     ],
-    video: { seconds: 9, rate: 1000, mostKilobytes: 1300 },
+    video: { seconds: 7, rate: 1000, mostKilobytes: 1300 },
     languages: ["en", "es"],
   },
   {
@@ -328,7 +335,7 @@ export const showcase: readonly Item[] = [
     ...picture,
     name: "people",
     options: [...town, "--time=9.5"],
-    steps: ["roofs closed", "wait 24", "view ground:0,-1 14 60 13", "wait 3"],
+    steps: ["roofs closed", "wait 24", "view ground:0,-1.5 12.4 60 13", "wait 3"],
   },
   {
     ...picture,

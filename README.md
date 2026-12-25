@@ -8,11 +8,11 @@
 
 Each person has a name, an age, a body and a trade. Someone carries each log and each stone, by hand or with a cart. People live in families, and they get hungry, cold and tired. You can become anyone in the town and work with your own hands. The town goes through the day, the night and the seasons, and nobody rushes you.
 
-| ![One citizen is selected, and a panel shows who he is](site/media/citizen-en.webp) |    ![A baker works in a bakery with an open roof](site/media/bakery.webp)    |
-| :---------------------------------------------------------------------------------: | :--------------------------------------------------------------------------: |
-|                                Everybody has a name.                                |                        Come near, and the roof opens.                        |
-|   ![A person walks over a wooden bridge to the other bank](site/media/body.webp)    | ![A family sleeps around the fire on a winter night](site/media/family.webp) |
-|                     Live as one of them and cross your bridges.                     |                         A winter night needs a fire.                         |
+| ![One citizen is selected, and a panel shows who she is](site/media/citizen-en.webp) |                     ![A baker works in a bakery with an open roof](site/media/bakery.webp)                     |
+| :----------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------: |
+|                                Everybody has a name.                                 |                                         Come near, and the roof opens.                                         |
+|    ![A person walks over a wooden bridge to the other bank](site/media/body.webp)    | ![A family goes to sleep in two beds on a winter night, and a fire burns between them](site/media/family.webp) |
+|                     Live as one of them and cross your bridges.                      |                                          A winter night needs a fire.                                          |
 
 ![The town in winter, with snow on the roofs](site/media/winter.webp)
 

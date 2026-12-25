@@ -29,7 +29,7 @@ window.spanish = {
   "family.text":
     "La gente vive junta, tiene hijos y se hace mayor. Pasa hambre, sed, sueño y frío, así que una noche de invierno pide fuego y leña suficiente.",
   "family.alt":
-    "Una cabaña con el tejado abierto en una noche de invierno. Dos personas duermen, las demás están sentadas cerca del fuego y fuera hay nieve.",
+    "Una cabaña con el tejado abierto en una noche de invierno. La familia se acuesta en dos camas junto al fuego y fuera hay nieve.",
   "market.title": "Después del trabajo, la gente vive",
   "market.text":
     "En su tiempo libre, la gente va al mercado, reza en el templo o charla junto al pozo, y los niños juegan. Ir al mercado o al templo la hace más feliz, así que un mercado cerca de las casas vale su sitio.",
@@ -51,12 +51,12 @@ window.spanish = {
   "land.title": "Una tierra viva",
   "land.text":
     "Los ciervos se acercan al borde del bosque, los pájaros salen de los árboles y los peces saltan en el río. El árbol que cortas cruje, se inclina y cae, y con los años el bosque vuelve a crecer.",
-  "land.alt": "Unos ciervos comen al borde de un bosque, junto al río",
+  "land.alt": "Ciervos y conejos comen hierba al borde de un bosque, cerca del río",
   "places.title": "Empieza en lugares de verdad",
   "places.text":
-    "Funda tu ciudad junto al Tíber, al pie de la Acrópolis o del Vesubio, en el golfo de Túnez o donde el Nilo llega al mar. O elige una tierra nueva que nadie conoce todavía. El mapa enseña dónde empezáis tú y tu vecino, y tú decides si alguien vive a tu lado.",
+    "Funda tu ciudad junto al Tíber, al pie de la Acrópolis o del Vesubio, en el golfo de Túnez o donde el Nilo llega al mar. O elige una tierra nueva que nadie conoce todavía. Un mapa dibujado enseña dónde empiezas y qué hay cerca, y tú decides si alguien vive a tu lado.",
   "places.alt":
-    "La página de una partida nueva. A la izquierda hay seis tierras: una nueva, Lacio, Alejandría, Atenas, Cartago y Nápoles. Un mapa grande de Atenas enseña con banderas dónde empezáis tú y tu vecino. A la derecha eliges a tu vecino.",
+    "La página de una partida nueva. A la izquierda hay seis tierras: una nueva, Lacio, Alejandría, Atenas, Cartago y Nápoles. Un mapa dibujado de Atenas enseña con una bandera dónde empiezas. A la derecha eliges a tu vecino.",
   "canal.title": "Lleva el río hasta tu campo",
   "canal.text":
     "Cada tierra tiene su propia lluvia, y algunos años son secos. Arrastra una línea desde el río hasta tu campo, y tu gente cava el canal. La tierra seca se vuelve verde a su lado.",
@@ -71,17 +71,17 @@ window.spanish = {
   "visitor.text":
     "Un mensajero llega a pie desde el pueblo vecino y tú eliges la respuesta. Hazte su amigo, comercia o manda regalos. Pero no olvidan una casa en sus tierras.",
   "visitor.alt":
-    "Una mujer de azul llega al almacén y espera en la puerta. Se abre una página con sus palabras y tres respuestas: darles la bienvenida, regalar un tronco o echarlos.",
+    "Una mujer de azul espera en la puerta del almacén. Una página muestra sus palabras y tres respuestas: darles la bienvenida, regalar un tronco o echarlos.",
   "flock.title": "De la oveja a la capa",
   "flock.text":
     "Un pastor lleva el rebaño a la hierba fresca y lo trae a casa antes de la noche. En primavera las ovejas dan su lana, y con ella se teje ropa de abrigo. En invierno ves quién lleva ya una capa.",
   "flock.alt":
-    "Un pastor vigila las ovejas blancas en la hierba, junto al pueblo. Detrás están el templo y los campos de trigo maduro.",
+    "Un pastor vigila las ovejas blancas en la hierba, junto a una casa. Detrás hay un campo de trigo maduro.",
   "wish.title": "Siempre hay un próximo deseo",
   "wish.text":
     "Cuando tu ciudad tiene pan y un hogar cálido para todos, su gente te cuenta lo que sueña: un pozo, un mercado, una casa mejor. Sigue un deseo o ninguno. Cuando se cumple, lo celebran.",
   "wish.alt":
-    "Un pueblo junto a un río. Un panel dice que una mujer y sus vecinos llevan el agua desde lejos y desean un pozo cerca de casa, con dos botones: enséñame y otros deseos.",
+    "Un pueblo junto a un río. Un panel dice que una mujer y cuatro casas quieren un mercado cerca, con dos botones: enséñame y otros deseos.",
   "achievements.title": "Gana a tu manera",
   "achievements.text":
     "Gente feliz, familias grandes o buenos talleres: completa una rama de logros y ganas. No hay prisa, y tu ciudad sigue adelante. Tus medallas te acompañan en cada ciudad nueva.",
@@ -93,7 +93,7 @@ window.spanish = {
   "life.alt":
     "La página sobre la vida de la ciudad, con gráficos de la comida, el pan, el grano y la madera, y una frase sobre cada uno.",
   "person.alt":
-    "El juego con un habitante elegido. El panel muestra su nombre, su edad, su trabajo, lo que lleva en las manos y su ánimo.",
+    "Una mujer siembra un campo junto al río. El panel muestra su nombre, su edad, su trabajo y su ánimo, y retratos pequeños de su familia.",
   "different.title": "Un juego de estrategia que te deja respirar",
   "calm.title": "Calma",
   "calm.text":

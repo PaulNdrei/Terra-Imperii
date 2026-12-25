@@ -180,6 +180,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "is" => play.Selection.Items is [var only] && Kind.Of(world, only).Thing == Enum.Parse<Thing>(parts[1]),
             "part" => (Part(parts[1]) is not null) == (number != 0),
             "doing" => At(parts[1]).Any(),
+            // So many people look at the goods of a market now.
+            "guests" => At(nameof(Deed.Browse)).Count() >= number,
             "parent" => Parents().Any(),
             "person" => Adults(false).Any(),
             "idle" => CityWords.Idle(world).Count >= number,
@@ -188,7 +190,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "notice" => CityWords.Notices(world, play.Texts) is [var first, ..] && first.Key == $"notice.{parts[1]}",
 
             // So many people of one family are at home now.
-            "together" => Together().Max(home => home.Count) >= number,
+            "together" => Together().Any(home => home.Count >= number),
             // So many people with a load are on a bridge now.
             "crossing" => world.Ours<Hands>().Count(item => item.Component.Load != Good.None && world.All<Building>().Any(floor => floor.Component.Kind.Deck != null && Crossings.IsOver(floor.Component, Cell.Of(world.Get<Position>(item.Entity))))) >= number,
             "born" => CityLog.Of(world).Born >= number,

@@ -23,6 +23,8 @@ internal sealed class Workplace(Entity entity, Building building, List<Entity> w
     public int Jobs => Effort == Effort.Less ? 1 : Building.Kind.Jobs;
 
     public bool IsShort => Supply == SupplyLevel.Low && Effort != Effort.Less;
+
+    public bool IsUrgent => IsShort && Work.Supply.UrgencyOf(Building.Role) != Urgency.None;
 }
 
 /// <summary>The jobs of one city, and which of them helps most now.</summary>
@@ -78,10 +80,13 @@ internal sealed class Openings
         }
     }
 
+    /// <summary>The next person there helps with something urgent.</summary>
+    public bool IsUrgent(Workplace place) => place.IsUrgent && RankOf(place, place.Workers.Count) <= Rank.Food;
+
     /// <summary>The people who are too many after the player chose less of this work.</summary>
     public IEnumerable<(Entity Person, Workplace Place)> TooMany() =>
         [.. _all.Where(place => place.Effort == Effort.Less && place.Workers.Count > place.Jobs)
-            .SelectMany(place => place.Workers.Where(person => !_world.Get<Job>(person).ByOrder && !_world.Has<Controlled>(person))
+            .SelectMany(place => place.Workers.Where(person => !HireSystem.Stays(_world, person))
                 .TakeLast(place.Workers.Count - place.Jobs).Select(person => (person, place)))];
 
     /// <summary>The workplace that needs the next person most, or null when all are full.</summary>
@@ -92,12 +97,14 @@ internal sealed class Openings
     /// The workplaces that can give a person to that one, the least useful first. Between two equal ones, nobody walks
     /// for a difference of one person.
     /// </summary>
-    public IEnumerable<Workplace> LeastUseful(Workplace needy)
+    /// <param name="needy">The workplace that needs somebody.</param>
+    /// <param name="isStrict">Leave out the places whose work is as useful as there.</param>
+    public IEnumerable<Workplace> LeastUseful(Workplace needy, bool isStrict = false)
     {
         var (rank, count) = (RankOf(needy, needy.Workers.Count), needy.Workers.Count);
         return _all.Where(place => place.Workers.Count > 0 && place != needy)
             .Select(place => (Place: place, Rank: RankOf(place, place.Workers.Count - 1)))
-            .Where(item => item.Rank > rank || (item.Rank == rank && item.Place.Workers.Count - count >= 2))
+            .Where(item => item.Rank > rank || (!isStrict && item.Rank == rank && item.Place.Workers.Count - count >= 2))
             .OrderByDescending(item => item.Rank).ThenByDescending(item => item.Place.Workers.Count).ThenBy(item => item.Place.Entity.Id)
             .Select(item => item.Place);
     }

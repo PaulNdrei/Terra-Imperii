@@ -21,6 +21,7 @@ internal sealed partial class SelectionPanel
     private const float NoHomeWide = 82;
     private const float PartHigh = 79;
     private const int Slot = 42;
+    private const float LockSize = 16;
 
     // From 0 to 1000. A little help once is no skill.
     private const int SomeSkill = 50;
@@ -63,7 +64,7 @@ internal sealed partial class SelectionPanel
         return Titled("hands.title", Style.Row(Style.Near, slots, Style.Column(0, text, weight)));
     }
 
-    // The picture of the workplace leads there. The second line is the skill, and the third says who chose the work.
+    // The picture of the workplace leads there. The second line is the skill.
     private VBoxContainer Work(int id)
     {
         var entity = new Entity(id);
@@ -84,18 +85,44 @@ internal sealed partial class SelectionPanel
                 place.AddChild(new SlotButton(Slot, "", () => Visit(workplace), _studio.Of(building))
                 {
                     Name = "Workplace",
+                    SizeFlagsVertical = SizeFlags.ShrinkBegin,
                     Tip = () => new(BuildingWords.Name(World, Texts, building), BuildingWords.StateBesideGoods(World, Texts, workplace)),
                 });
             }
         });
         var skill = Live(Style.Text("", Style.Small, Style.SoftInk), () => PersonWords.BestSkill(World, id) is { Level: >= SomeSkill } best ? Texts["work.skill", Texts[$"skill.{best.Skill}"], best.Level / 10] : "");
-        var chosen = Live(Style.Text(Texts["work.chosen"], Style.Small, Style.SoftInk), () => World.TryGet<Job>(entity, out var job) && job.ByOrder ? Texts["work.chosen"] : "");
-        _live.Add(() => (skill.Visible, chosen.Visible) = (skill.Text.Length > 0, chosen.Text.Length > 0));
-        var words = Style.Column(0, Live(Style.Paragraph("", WorkWide, Style.Body), () => World.Has<Citizen>(entity) ? PersonWords.Job(World, Texts, id) : ""), skill, chosen);
+        _live.Add(() => skill.Visible = skill.Text.Length > 0);
+        var words = Style.Column(0, Live(Style.Paragraph("", WorkWide, Style.Body), () => World.Has<Citizen>(entity) ? PersonWords.Job(World, Texts, id) : ""), skill);
         TipLayer.For(words, () => World.TryGet<Citizen>(entity, out var citizen)
             ? new(Texts["body"], Texts["body.values", citizen.Strength, citizen.Speed, citizen.Fitness, Body.MostWeight(citizen, World.Now)], Texts[PersonWords.BestSkill(World, id)?.Skill == Skill.Fighting ? "skill.help.Fighting" : "skill.help"])
             : new(""));
-        return Titled("work.title", Style.Row(Style.Near, place, words), Slot + Style.Near + WorkWide);
+        return Titled("work.title", Style.Row(Style.Near, place, words), Slot + Style.Near + WorkWide, Chosen(id));
+    }
+
+    // Beside the title: who chose the work, and the lock. One click fixes the person in it, or opens it again.
+    private HBoxContainer Chosen(int id)
+    {
+        var sign = new Glyph(Sign.Unlock, LockSize);
+        var lockButton = new SlotButton(LockSize + 4, "", () => _play.TurnLock(id))
+        {
+            Name = "Lock",
+            IsBare = true,
+            SizeFlagsVertical = SizeFlags.ShrinkCenter,
+            Tip = () => _play.HoldOf(id) == JobHold.Fixed ? new(Texts["work.unlock"], Texts["work.unlock.help"]) : new(Texts["work.lock"], Texts["work.lock.help"]),
+        };
+        sign.Position = new(2, 2);
+        lockButton.AddChild(sign);
+        var words = Style.Text("", Style.Small, Style.SoftInk);
+        TipLayer.For(words, () => _play.HoldOf(id) is not JobHold.None and var hold ? new(Texts[$"work.{hold}"], JobWords.Help(World, Texts, hold, id)) : new(""));
+        var row = Style.Row(4, lockButton, words);
+        _live.Add(() =>
+        {
+            var hold = _play.HoldOf(id);
+            row.Visible = hold != JobHold.None;
+            words.Text = hold == JobHold.None ? "" : Texts[$"work.{hold}"];
+            (sign.Sign, sign.Color) = hold == JobHold.Fixed ? (Sign.Lock, Style.TerracottaDark) : (Sign.Unlock, Style.SoftInk);
+        });
+        return row;
     }
 
     // The home first, and then a face for each relative with the word for the kin. A click goes there.
@@ -173,9 +200,10 @@ internal sealed partial class SelectionPanel
     }
 
     // Each part keeps its room, so the panel has the same size for each person.
-    private VBoxContainer Titled(string key, Control part, float wide = 0)
+    private VBoxContainer Titled(string key, Control part, float wide = 0, Control? beside = null)
     {
-        var column = Style.Column(3, Style.Text(Texts[key], Style.Small, Style.TerracottaDark), part);
+        var title = Style.Text(Texts[key], Style.Small, Style.TerracottaDark);
+        var column = Style.Column(3, beside is null ? title : Style.Row(Style.Near, title, beside), part);
         column.CustomMinimumSize = new(wide, PartHigh);
         return column;
     }

@@ -84,6 +84,19 @@ public sealed class DeedMenuTests
     }
 
     [Fact]
+    public void A_workplace_offers_the_lock_and_a_locked_person_needs_no_second_one()
+    {
+        var mill = _town.Building(BuildingType.Mill, 30, 30);
+        Open(mill);
+        Assert.Equal(("Mill: always work here", "Always works here, also when food is short"), (Row("always").Title, Row("always").Result));
+        _town.Order(Assert.Single(Choose("always")!.Response!.Orders));
+        _town.Run(1);
+        Assert.True(_town.World.Get<Sim.Work.Job>(new(_me)).IsFixed);
+        Open(mill);
+        Assert.DoesNotContain(_menu.Rows, row => row.Key == "always");
+    }
+
+    [Fact]
     public void Many_goods_turn_their_pages_and_one_action_needs_no_list()
     {
         Assert.False(_menu.Open([_me], 0, SmallTown.At(30, 30)));

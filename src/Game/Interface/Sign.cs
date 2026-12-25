@@ -15,6 +15,12 @@ internal enum Sign
     Close,
     GiveWork,
     LeaveJob,
+
+    /// <summary>A closed lock: the person stays in this job.</summary>
+    Lock,
+
+    /// <summary>An open lock.</summary>
+    Unlock,
     PutDown,
     ShowWorkers,
     BuildAnother,

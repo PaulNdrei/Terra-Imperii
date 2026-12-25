@@ -29,6 +29,7 @@ public sealed partial class SmartClick
 {
     public const int MostChoices = 6;
     public const string First = "first";
+    public const string AlwaysKey = "always";
     public const string TakeKey = "take";
     public const string PutKey = "put";
     public const string WaitKey = "wait";
@@ -54,6 +55,11 @@ public sealed partial class SmartClick
             return choices;
         }
         var entity = new Entity(thing);
+        AssignJob[] jobs = [.. first.Orders.OfType<AssignJob>()];
+        if (jobs.Any(job => !(world.TryGet<Job>(new(job.Person), out var now) && now.Workplace == job.Workplace && now.IsFixed)))
+        {
+            choices.Add(new(AlwaysKey, first with { Orders = [.. jobs.Select(job => job with { IsFixed = true })] }));
+        }
         if (!kind.IsForeign && adults.Count > 0)
         {
             if (kind.Thing == Thing.Building && Storage.IsStore(world, entity) && first.Answer != Answer.Carry)

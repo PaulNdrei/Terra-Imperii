@@ -14,6 +14,15 @@ public sealed record LandWord(string Text, bool IsGood)
     // In percent of the usual speed.
     private const int GoodPace = 90;
 
+    /// <summary>The panel of this building can have such a line.</summary>
+    public static bool HasOne(World world, Building building) =>
+        building.Role == Role.Wood || (building.Role == Role.Water && GroundWater.Of(world) is not null) || building.Kind.Digs != Sim.Goods.Good.None;
+
+    /// <summary>For the panel. A good well and a good camp say nothing there, and the state of a camp already tells that all trees are gone.</summary>
+    public static LandWord? OfBuilding(World world, Texts texts, Building building, WoodAnswers wood, Entity self) =>
+        building.Role == Role.Wood && wood.Of(world, building, self).IsEmpty ? null
+        : Of(world, texts, building, wood, self) is { } word && (!word.IsGood || building.Role is not (Role.Wood or Role.Water)) ? word : null;
+
     /// <summary>For a plan and for a building, or null when each place is equal for it.</summary>
     /// <param name="world">The world.</param>
     /// <param name="texts">The language of the player.</param>

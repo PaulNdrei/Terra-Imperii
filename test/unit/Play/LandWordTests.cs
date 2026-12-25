@@ -37,6 +37,11 @@ public sealed class LandWordTests
         var town = new SmallTown(100);
         Wood(town, trees);
         Assert.Equal((words, isGood), Say(town, Camp));
+
+        // The panel of a ready camp has only what the player should know: the state line tells the rest.
+        var camp = town.Building(Camp.Type, Camp.Column, Camp.Row);
+        Assert.True(LandWord.HasOne(town.World, Camp));
+        Assert.Equal(isGood || trees == 0 ? null : words, LandWord.OfBuilding(town.World, English, Camp, new(), camp)?.Text);
     }
 
     [Fact]

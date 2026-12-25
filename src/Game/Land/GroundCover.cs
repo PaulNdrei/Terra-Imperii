@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Shell;
+using Terra.Play.Loading;
 using Terra.Sim.Terrain;
 
 namespace Terra.Game.Land;
@@ -12,6 +13,10 @@ internal sealed partial class GroundCover : Node3D
 {
     // One tree darkens this much ground, before the blur.
     private const float Shade = 4.2f;
+
+    // The river sees a pile and its foam as a stone of this size.
+    private const float Pile = 0.3f;
+    private const float PilePower = 0.55f;
     private const float ChangeSeconds = 2;
 
     // A small change of the wood in a tile does not make its plants again.
@@ -23,18 +28,24 @@ internal sealed partial class GroundCover : Node3D
     // Between two houses the grass stays, so that the paths of the people are easy to see.
     private const float MostWorn = 0.20f;
 
+    // The value of cleared ground with water. A plant goes away from 0.4, and only 1 is worn.
+    internal const float Water = 0.5f;
+
     private readonly Relief _relief;
     private readonly GroundKinds _kinds;
     private readonly IReadOnlyList<PlantedTree> _country;
-    private readonly ShaderMaterial[] _painted;
+    private readonly List<ShaderMaterial> _painted;
     private readonly DetailWatch _watch;
     private readonly IReadOnlyList<Vector2> _flow;
     private bool _isRich = true;
-    private readonly IReadOnlyDictionary<PlantKind, DetailShape[][]> _shapes;
+    private readonly PlantShapes _shapes;
     private readonly Dictionary<int, Node3D> _tiles = [];
     private readonly Dictionary<int, Vector3[]> _flowers = [];
+    private readonly Dictionary<int, (Vector2 Place, float Radius)[]> _solid = [];
     private readonly Queue<(int Tile, List<(PlantKind Kind, Copy Copy)> Plants)> _toPlant = [];
-    private readonly List<Vector2[]> _newAreas = [];
+    private readonly List<(Vector2[] Outline, float Value)> _newAreas = [];
+    private readonly Dictionary<object, IReadOnlyList<Vector2>> _stirred = [];
+    private bool _isStirNew;
     private Grown _now;
     private ImageTexture? _picture;
     private ImageTexture? _foam;
@@ -52,31 +63,39 @@ internal sealed partial class GroundCover : Node3D
     /// <param name="shapes">The shapes of the plants: see <see cref="Undergrowth.Shapes"/>.</param>
     /// <param name="flow">The direction of the river at each corner. The foam of a stone follows it.</param>
     public GroundCover(
-        Relief relief, GroundKinds kinds, IReadOnlyList<PlantedTree> trees, IReadOnlyList<PlantedTree> country, ShaderMaterial[] painted, DetailWatch watch, IReadOnlyDictionary<PlantKind, DetailShape[][]> shapes, IReadOnlyList<Vector2> flow)
+        Relief relief, GroundKinds kinds, IReadOnlyList<PlantedTree> trees, IReadOnlyList<PlantedTree> country, List<ShaderMaterial> painted, DetailWatch watch, PlantShapes shapes, IReadOnlyList<Vector2> flow)
     {
         (_relief, _kinds, _country, _painted, _watch, _shapes, _trees, _flow) = (relief, kinds, country, painted, watch, shapes, trees, flow);
         var none = new float[relief.Size * relief.Size];
         _now = new(none, none, none);
     }
 
-    // The first picture waits for this. The city is there by now, so no flower stands in a field and then goes away.
-    private void Begin()
+    /// <summary>The first plants. The city is there by now, so no flower stands in a field and then goes away.</summary>
+    public IEnumerable<WorkStep> Begin()
     {
+        const string part = LoadingBar.City;
         var size = _relief.Size;
-        var first = Find(_relief, _kinds, [.. _newTrees ?? _trees, .. _country], _now, [.. _newAreas], _flow, true);
-        (_now, _trees, _newTrees) = (first.Now, _newTrees ?? _trees, null);
+        _trees = _newTrees ?? _trees;
+        PlantedTree[] trees = [.. _trees, .. _country];
+        (Vector2[], float)[] areas = [.. _newAreas];
+        var stirred = Stirred();
+        (_newTrees, _isStirNew) = (null, false);
         _newAreas.Clear();
+        var finding = Task.Run(() => Find(_relief, _kinds, trees, _now, areas, _flow, (stirred, true), true));
+        yield return new(part, finding);
+        var first = finding.Result;
+        _now = first.Now;
         _picture = ImageTexture.CreateFromImage(Image.CreateFromData(size, size, false, Image.Format.Rgba8, first.Picture));
         _foam = ImageTexture.CreateFromImage(Image.CreateFromData(size, size, false, Image.Format.R8, first.Foam));
         foreach (var material in _painted)
         {
-            material.SetShaderParameter("wood_map", _picture);
-            material.SetShaderParameter("foam_map", _foam);
-            material.SetShaderParameter("wood_change", 1f);
+            Give(material, 1);
         }
+        yield return part;
         foreach (var (tile, found) in first.Tiles)
         {
             Plant(tile, found);
+            yield return part;
         }
     }
 
@@ -84,13 +103,53 @@ internal sealed partial class GroundCover : Node3D
     public void Follow(IReadOnlyList<PlantedTree> trees) => _newTrees = trees;
 
     /// <summary>Takes the grass, the flowers and the small stones away inside an outline, in metres.</summary>
-    public void Clear(Vector2[] outline) => _newAreas.Add(outline);
+    public void Clear(Vector2[] outline) => _newAreas.Add((outline, 1));
+
+    /// <summary>The same for a place with water. No feet wear the ground around it, so it stays green.</summary>
+    public void ClearForWater(Vector2[] outline) => _newAreas.Add((outline, Water));
+
+    /// <summary>One more material that shows the wood and the worn places of the ground.</summary>
+    public void Paint(ShaderMaterial material)
+    {
+        _painted.Add(material);
+        if (_picture is not null)
+        {
+            Give(material, Mathf.SmoothStep(0, 1, _change));
+        }
+    }
+
+    private void Give(ShaderMaterial material, float change)
+    {
+        material.SetShaderParameter("wood_map", _picture!);
+        material.SetShaderParameter("foam_map", _foam!);
+        material.SetShaderParameter("wood_change", change);
+    }
+
+    /// <summary>The river makes foam at these places too, in metres. The next call of an owner replaces its places.</summary>
+    public void StirAt(object owner, IReadOnlyList<Vector2> places)
+    {
+        if (places.Count > 0)
+        {
+            _stirred[owner] = places;
+            _isStirNew = true;
+        }
+        else
+        {
+            _isStirNew |= _stirred.Remove(owner);
+        }
+    }
 
     /// <summary>The places with flowers in a circle.</summary>
     public IEnumerable<Vector3> FlowersNear(Vector2 place, float reach) =>
         _flowers.Values.Where(tile => new Vector2(tile[0].X, tile[0].Z).DistanceTo(place) < reach + Undergrowth.TileReach)
             .SelectMany(tile => tile)
             .Where(flower => new Vector2(flower.X, flower.Z).DistanceTo(place) < reach);
+
+    /// <summary>The bushes and the stones, as an animal meets them.</summary>
+    public IEnumerable<(Vector2 Place, float Radius)> Solid => _solid.Values.SelectMany(tile => tile);
+
+    /// <summary>Another number after each change of the plants.</summary>
+    public int Changes { get; private set; }
 
     public override void _Process(double delta)
     {
@@ -101,10 +160,6 @@ internal sealed partial class GroundCover : Node3D
             {
                 Undergrowth.ShowRich(tile, _isRich);
             }
-        }
-        if (_picture is null)
-        {
-            Begin();
         }
         if (_toPlant.TryDequeue(out var next))
         {
@@ -124,17 +179,19 @@ internal sealed partial class GroundCover : Node3D
             }
             return;
         }
-        if (_work is null && _toPlant.Count == 0 && (_newTrees is not null || _newAreas.Count > 0))
+        if (_work is null && _toPlant.Count == 0 && (_newTrees is not null || _newAreas.Count > 0 || _isStirNew))
         {
             _trees = _newTrees ?? _trees;
             PlantedTree[] trees = [.. _trees, .. _country];
-            Vector2[][] areas = [.. _newAreas];
-            var (relief, kinds, before, flow) = (_relief, _kinds, _now, _flow);
-            _newTrees = null;
+            (Vector2[], float)[] areas = [.. _newAreas];
+            var (relief, kinds, before, flow, stirred) = (_relief, _kinds, _now, _flow, (Stirred(), _isStirNew));
+            (_newTrees, _isStirNew) = (null, false);
             _newAreas.Clear();
-            _work = Task.Run(() => Find(relief, kinds, trees, before, areas, flow, false));
+            _work = Closing.Work(() => Find(relief, kinds, trees, before, areas, flow, stirred, false));
         }
     }
+
+    private Vector2[] Stirred() => [.. _stirred.Values.SelectMany(places => places)];
 
     public override void _ExitTree() => _work?.Wait();
 
@@ -167,12 +224,14 @@ internal sealed partial class GroundCover : Node3D
         {
             _flowers[tile] = flowers;
         }
+        _solid[tile] = [.. plants.Select(plant => Undergrowth.SolidOf(plant.Kind, plant.Copy)).OfType<(Vector2, float)>()];
+        Changes++;
         AddChild(_tiles[tile] = Undergrowth.Plant(plants, _shapes, _watch));
         Undergrowth.ShowRich(_tiles[tile], _isRich);
     }
 
     // This runs in a thread. It only reads its input, and it makes new lists.
-    private static Cover Find(Relief relief, GroundKinds kinds, IReadOnlyList<PlantedTree> trees, Grown before, Vector2[][] areas, IReadOnlyList<Vector2> flow, bool all)
+    private static Cover Find(Relief relief, GroundKinds kinds, IReadOnlyList<PlantedTree> trees, Grown before, (Vector2[] Outline, float Value)[] areas, IReadOnlyList<Vector2> flow, (Vector2[] Places, bool AreNew) stirred, bool all)
     {
         var size = relief.Size;
         var wood = new float[size * size];
@@ -189,9 +248,9 @@ internal sealed partial class GroundCover : Node3D
         // Trees fall often and buildings come seldom, so most changes keep the cleared ground, its border and the foam.
         var isCleared = all || areas.Length > 0;
         var cleared = isCleared ? (float[])before.Cleared.Clone() : before.Cleared;
-        foreach (var area in areas)
+        foreach (var (outline, value) in areas)
         {
-            Fill(relief, cleared, area);
+            Fill(relief, cleared, outline, value);
         }
 
         var worn = isCleared ? Around(cleared, size) : before.Worn;
@@ -213,32 +272,41 @@ internal sealed partial class GroundCover : Node3D
             .Select(tile => (tile, Undergrowth.Find(relief, kinds, wood, cleared, tile % side, tile / side)))
             .ToList();
         // The foam goes away together with its stone.
-        return new(new(wood, cleared, worn), picture, isCleared ? LandTextures.Bytes(Foam(relief, cleared, flow)) : null, tiles);
+        return new(new(wood, cleared, worn), picture, isCleared || stirred.AreNew ? LandTextures.Bytes(Foam(relief, cleared, flow, stirred.Places)) : null, tiles);
     }
 
     /// <summary>1 on a cleared place, and softly less beside it, where feet and tools wear the grass down.</summary>
     internal static float[] Around(float[] cleared, int size)
     {
-        var worn = (float[])cleared.Clone();
+        float[] trodden = [.. cleared.Select(value => value > Water ? value : 0)];
+        var worn = (float[])trodden.Clone();
         Distances.Blur(worn, size, Worn);
 
         // The blur of a small hut is weak, but as many feet walk around it.
         for (var i = 0; i < worn.Length; i++)
         {
-            worn[i] = Mathf.Max(Mathf.Min(worn[i] * 1.5f, MostWorn), cleared[i]);
+            worn[i] = Mathf.Max(Mathf.Min(worn[i] * 1.5f, MostWorn), trodden[i]);
         }
         return worn;
     }
 
-    /// <summary>The foam of all stones that still stand in the river.</summary>
-    internal static float[] Foam(Relief relief, float[] cleared, IReadOnlyList<Vector2> flow)
+    /// <summary>The foam of all stones that still stand in the river, and of other things in it.</summary>
+    internal static float[] Foam(Relief relief, float[] cleared, IReadOnlyList<Vector2> flow, IReadOnlyList<Vector2> stirred)
     {
         var foam = new float[relief.Size * relief.Size];
+        void Stir(Vector2 place, float size, float power)
+        {
+            var at = (place / Relief.Cell) + new Vector2(Relief.Border, Relief.Border);
+            var corner = (Mathf.RoundToInt(at.Y) * relief.Size) + Mathf.RoundToInt(at.X);
+            WaterShapes.Stir(foam, relief.Size, at, ((size * 0.8f) + 0.6f) / Relief.Cell, flow[corner], power);
+        }
         foreach (var stone in Undergrowth.StonesLeft(relief, cleared))
         {
-            var at = (new Vector2(stone.Place.X, stone.Place.Z) / Relief.Cell) + new Vector2(Relief.Border, Relief.Border);
-            var corner = (Mathf.RoundToInt(at.Y) * relief.Size) + Mathf.RoundToInt(at.X);
-            WaterShapes.Stir(foam, relief.Size, at, ((stone.Size * 0.8f) + 0.6f) / Relief.Cell, flow[corner]);
+            Stir(new(stone.Place.X, stone.Place.Z), stone.Size, 1);
+        }
+        foreach (var place in stirred)
+        {
+            Stir(place, Pile, PilePower);
         }
         return foam;
     }
@@ -270,7 +338,7 @@ internal sealed partial class GroundCover : Node3D
     private const float ToCorner = Relief.Cell * 0.7072f;
 
     // Marks each corner that a plant inside the outline can read.
-    internal static void Fill(Relief relief, float[] cleared, Vector2[] outline)
+    internal static void Fill(Relief relief, float[] cleared, Vector2[] outline, float value = 1)
     {
         var (left, right) = (outline.Min(point => point.X), outline.Max(point => point.X));
         var (top, bottom) = (outline.Min(point => point.Y), outline.Max(point => point.Y));
@@ -281,7 +349,8 @@ internal sealed partial class GroundCover : Node3D
             {
                 if (Outcrops.Touches(outline, new((column - Relief.Border) * Relief.Cell, (row - Relief.Border) * Relief.Cell), ToCorner))
                 {
-                    cleared[(row * relief.Size) + column] = 1;
+                    ref var here = ref cleared[(row * relief.Size) + column];
+                    here = Mathf.Max(here, value);
                 }
             }
         }

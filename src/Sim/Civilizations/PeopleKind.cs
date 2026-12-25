@@ -2,6 +2,8 @@ using System.Collections;
 using Terra.Sim.Buildings;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Pastimes;
+using Terra.Sim.Transport;
 
 namespace Terra.Sim.Civilizations;
 
@@ -32,42 +34,72 @@ public sealed class PeopleKind
     private readonly bool[] _builds;
     private readonly BookRow?[] _rows;
 
+    // The buildings of each role, and for a role that they lack an empty list.
+    private readonly IReadOnlyList<BuildingType>[] _roles;
+
+    // The chain of each good. Each one is made at the first question.
+    private readonly List<BuildingType>?[] _makers = new List<BuildingType>?[Enum.GetValues<Good>().Length];
+
+    // The rows of a bridge, one for each length.
+    private readonly BuildingKind[]?[] _long;
+
     /// <param name="buildings">Everything that these people build.</param>
     /// <param name="towns">The names of the towns that can be a neighbor.</param>
     /// <param name="book">How they learn each piece that they can find alone.</param>
-    public PeopleKind(BuildingList buildings, IReadOnlyList<string> towns, IReadOnlyList<BookRow> book)
+    /// <param name="carriers">The carts, animals and boats that they have. With none, people carry everything by hand.</param>
+    public PeopleKind(BuildingList buildings, IReadOnlyList<string> towns, IReadOnlyList<BookRow> book, params IReadOnlyList<CarrierType> carriers)
     {
         var types = Enum.GetValues<BuildingType>();
         _builds = [.. types.Select(type => buildings.Find(type) is not null)];
         _kinds = [.. types.Select(type => buildings.Find(type) ?? BuildingKinds.Shared(type))];
-        (Buildings, Towns, Book) = ([.. buildings], towns, book);
+        _long = [.. _kinds.Select(kind => kind.Deck is { } deck
+            ? Enumerable.Range(1, deck.Most + (2 * deck.Ramp)).Select(kind.Along).ToArray()
+            : null)];
+        (Buildings, Towns, Book, Carriers) = ([.. buildings], towns, book, carriers);
+        _roles = [.. Enum.GetValues<Role>().Select(role => (BuildingType[])[.. Buildings.Where(type => BuildingKinds.RoleOf(type) == role).OrderBy(type => Of(type).Stage)])];
         _rows = [.. Enum.GetValues<Piece>().Select(piece => book.SingleOrDefault(row => row.Piece == piece))];
         FoodChain = BestChain();
+        _most = [.. Enum.GetValues<Good>().Select(good => Buildings.Select(type => Of(type).Cost[good]).DefaultIfEmpty().Max())];
     }
+
+    private readonly int[] _most;
 
     /// <summary>In the order of the types.</summary>
     public IReadOnlyList<BuildingType> Buildings { get; }
 
     public IReadOnlyList<string> Towns { get; }
 
+    public IReadOnlyList<CarrierType> Carriers { get; }
+
     /// <summary>What they can find alone. A piece that is not here comes only from another city.</summary>
     public IReadOnlyList<BookRow> Book { get; }
 
+    /// <summary>Where they go in their free time.</summary>
+    public IReadOnlyList<Pastime> Pastimes { get; init; } = PastimeKinds.Shared;
+
     /// <summary>
-    /// The workplaces between the field and the meal, such as the farm, the mill and the bakery. The last one makes the
-    /// food. The well is not one of them, because each city needs it for its people.
+    /// The work between the field and the meal, such as the farm, the mill and the kitchen. The last one makes the food. The well is
+    /// not one of them, because each city needs it for its people.
     /// </summary>
-    public IReadOnlyList<BuildingType> FoodChain { get; private set; }
+    public IReadOnlyList<Role> FoodChain { get; private set; }
+
+    // The buildings that do the work of the food chain. A vineyard is a farm too, and it feeds nobody.
+    private readonly bool[] _food = new bool[Enum.GetValues<BuildingType>().Length];
+
+    /// <summary>It does a step between the field and the meal.</summary>
+    public bool MakesFood(BuildingType type) => _food[(int)type];
 
     /// <summary>The table of the peoples says it once, because the row of a good names the peoples who grow it.</summary>
     internal void Grow(Good crop)
     {
-        var farm = (int)BuildingType.Farm;
-        if (_kinds[farm].Gathers == BuildingKinds.Shared(BuildingType.Farm).Gathers && _kinds[farm].Gathers != crop)
+        // A farm for something else, such as a vineyard, keeps its own crop.
+        var usual = BuildingKinds.Shared(BuildingKinds.Simplest(Role.Farm)).Gathers;
+        foreach (var farm in Enum.GetValues<BuildingType>().Where(type => BuildingKinds.RoleOf(type) == Role.Farm && Of(type).Gathers == usual))
         {
-            _kinds[farm] = _kinds[farm] with { Gathers = crop };
-            FoodChain = BestChain();
+            _kinds[(int)farm] = Of(farm) with { Gathers = crop };
         }
+        Array.Clear(_makers);
+        FoodChain = BestChain();
     }
 
     /// <summary>How they learn the piece, or null when they cannot find it alone.</summary>
@@ -75,27 +107,57 @@ public sealed class PeopleKind
 
     public bool Builds(BuildingType type) => _builds[(int)type];
 
+    /// <summary>Their buildings for this role, the simplest first. Empty when they have none.</summary>
+    public IReadOnlyList<BuildingType> All(Role role) => _roles[(int)role];
+
+    /// <summary>
+    /// The simplest building for this role. When they have none, it is the one of the shared table, and <see cref="Builds"/>
+    /// says no to it.
+    /// </summary>
+    public BuildingType First(Role role) => All(role) is [var first, ..] ? first : BuildingKinds.Simplest(role);
+
+    /// <summary>The buildings that do the same work as this one, the simplest first: the same role and the same good.</summary>
+    public IEnumerable<BuildingType> Alike(BuildingType type) => All(BuildingKinds.RoleOf(type))
+        .Where(other => (Of(other).Recipe?.Out, Of(other).Gathers) == (Of(type).Recipe?.Out, Of(type).Gathers));
+
     /// <summary>
     /// The numbers of a building as these people make it. For one that they never build, it is the shared row, so that a
     /// plan on the screen still has a size when the rules refuse it.
     /// </summary>
     public BuildingKind Of(BuildingType type) => _kinds[(int)type];
 
-    /// <summary>The first workplace that makes the good, or null.</summary>
-    public BuildingType? Maker(Good good) => Buildings.Select(type => (BuildingType?)type).FirstOrDefault(type => Makes(Of(type!.Value), good));
+    /// <summary>The same for a building of this length. One that is too long has the numbers of the longest.</summary>
+    public BuildingKind Of(BuildingType type, int length) =>
+        length > 0 && _long[(int)type] is { } rows ? rows[Math.Min(length, rows.Length) - 1] : _kinds[(int)type];
+
+    /// <summary>The simplest workplace that makes the good, or null.</summary>
+    public BuildingType? Maker(Good good) => Buildings.OrderBy(type => Of(type).Stage).Select(type => (BuildingType?)type).FirstOrDefault(type => Makes(Of(type!.Value), good));
+
+    /// <summary>The makers of the good and of all that it needs, the first work first. Empty when these people cannot make it.</summary>
+    public IReadOnlyList<BuildingType> Makers(Good good) => _makers[(int)good] ??= Chain(good);
 
     /// <summary>They eat, drink or wear it, work with it or build with it. The flour of another people is worth nothing to them.</summary>
     public bool Uses(Good good) => good is Good.Water or Good.Tool || GoodKinds.Of(good).Meal is not null
         || (GoodKinds.Of(good).IsWorn && Maker(good) is not null)
         || Buildings.Any(type => Of(type) is var kind && (kind.Cost[good] > 0 || kind.Recipe?.In[good] > 0));
 
+    /// <summary>The most units of the good that one of their buildings takes.</summary>
+    internal int MostCost(Good good) => _most[(int)good];
+
     private static bool Makes(BuildingKind kind, Good good) => kind.Recipe?.Out == good || kind.Gathers == good;
 
     // The best food that these people make from the field on. Bread is no help when nobody grows its grain.
-    private List<BuildingType> BestChain() =>
-        GoodKinds.Foods.Select(Chain).FirstOrDefault(chain => chain.Contains(BuildingType.Farm)) ?? [];
+    private List<Role> BestChain()
+    {
+        var chain = GoodKinds.Foods.Select(Chain).FirstOrDefault(chain => chain.Any(type => BuildingKinds.RoleOf(type) == Role.Farm)) ?? [];
+        Array.Clear(_food);
+        foreach (var type in chain.SelectMany(Alike))
+        {
+            _food[(int)type] = true;
+        }
+        return [.. chain.Select(BuildingKinds.RoleOf).Distinct()];
+    }
 
-    // The makers of the good and of all that it needs, the first work first.
     private List<BuildingType> Chain(Good good)
     {
         List<BuildingType> chain = [];

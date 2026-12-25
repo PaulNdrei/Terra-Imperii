@@ -7,6 +7,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Sight;
+using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -129,7 +130,38 @@ internal static class Duties
         return Refusal.None;
     }
 
-    /// <summary>The job ends when its target is dead, gone or lost, or when an attacked person runs away.</summary>
+    /// <summary>
+    /// The soldier defends the place where the body is now. With no job, the soldier would be a civilian, and run from the
+    /// other enemies.
+    /// </summary>
+    internal static void Hold(World world, Entity person) =>
+        world.Set(person, new Duty(DutyKind.Defend, 0, new([Cell.Of(world.Get<Position>(person))]), 0, world.Now, 0));
+
+    /// <summary>
+    /// The quarrel is over. Who attacked holds the own place now, and a stone in the air falls. Else the city
+    /// would begin a new quarrel with no order of the player.
+    /// </summary>
+    public static void StopAttacks(World world, int city, int other)
+    {
+        foreach (var (person, duty) in Ownership.All<Duty>(world, city))
+        {
+            if (duty.Kind == DutyKind.Attack && Ownership.Of(world, new(duty.Target)) == other)
+            {
+                Hold(world, person);
+                // Else the way to the enemy goes on.
+                world.Remove<Doing>(person);
+            }
+        }
+        foreach (var (stone, shot) in world.All<Shot>())
+        {
+            if (shot.City == city)
+            {
+                world.Destroy(stone);
+            }
+        }
+    }
+
+    /// <summary>The order ends when its target is dead, gone or lost, or when an attacked person runs away.</summary>
     public static bool IsOver(World world, Entity person, Duty duty)
     {
         if (duty.Target == 0 || (world.Now + person.Id) % WatchEvery != 0)
@@ -176,7 +208,7 @@ internal static class Duties
     }
 
     private static bool IsAtArms(World world, Entity person) => world.TryGet<Doing>(person, out var doing)
-        && world.TryGet<Building>(new(doing.Act.Target), out var building) && building.Type == BuildingType.TrainingGround;
+        && world.TryGet<Building>(new(doing.Act.Target), out var building) && building.Role == Role.Training;
 
     /// <summary>The next action of a soldier with no enemy near, or null for a person with no military job.</summary>
     public static Act? Next(World world, Ways ways, Entity person)
@@ -195,10 +227,10 @@ internal static class Duties
             var target = new Entity(duty.Target);
             var isThere = !world.TryGet<Position>(target, out var place) || Reach.At(world, at, target)
                 || (duty.Kind != DutyKind.Attack && !world.Has<Building>(target) && Reach.Near(at, place, Beside));
-            return isThere || !ways.CanReach(world, Cell.Of(at), Reach.Goal(world, target)) ? Act.Wait(Rest) : Act.WalkTo(target);
+            return isThere || !ways.CanComeTo(world, Cell.Of(at), Reach.Goal(world, target)) ? Act.Wait(Rest) : Act.WalkTo(target);
         }
         var post = Post(world, ways, duty.Route[duty.Leg], person);
-        if (Reach.Near(at, post, Land.CellSize))
+        if (Reach.Near(at, post, Land.CellSize) || (duty.Kind == DutyKind.Defend && IsAlone(world, person, at, duty.Route[0])))
         {
             if (duty.Kind == DutyKind.Patrol)
             {
@@ -211,7 +243,8 @@ internal static class Duties
             }
             return Act.Wait(Rest);
         }
-        if (ways.CanReach(world, Cell.Of(at), Cell.Of(post)))
+        // An order can lead over a river. A patrol goes for ever, so it stays dry.
+        if (duty.Kind == DutyKind.Patrol ? ways.CanReach(world, Cell.Of(at), Cell.Of(post)) : SwimRules.CanReach(world, ways, person, Cell.Of(post)))
         {
             return Act.WalkTo(post);
         }
@@ -222,6 +255,10 @@ internal static class Duties
         }
         return Act.Wait(Rest);
     }
+
+    // Who holds the own place does not go to the place of a group. After a fight, this way went through the beaten enemy.
+    private static bool IsAlone(World world, Entity person, Position at, Cell point) => Reach.Near(at, point.Center, Land.CellSize)
+        && !world.All<Duty>().Any(item => item.Entity.Id < person.Id && Reach.Near(world.Get<Position>(item.Entity), at, Land.CellSize / 2));
 
     /// <summary>
     /// Each soldier has an own place around the point, so that a group does not stand in one spot. A place in a wall gives
@@ -252,7 +289,7 @@ internal static class Duties
         var (best, nearest, good) = (default(Entity), int.MaxValue, Good.None);
         foreach (var (ground, stock) in Ownership.All<Stock>(world, Ownership.Of(world, person)))
         {
-            if (world.Get<Building>(ground).Type != BuildingType.TrainingGround || !Storage.IsReady(world, ground))
+            if (world.Get<Building>(ground).Role != Role.Training || !Storage.IsReady(world, ground))
             {
                 continue;
             }

@@ -9,21 +9,23 @@ namespace Terra.Game.People;
 /// <summary>
 /// A scene to look at the people and to measure them: `--people=1000`. They walk, carry and work around the start with
 /// no rules. `--parade=1` puts them in rows, one row for each move. `--parade=fight` shows only combat, and
-/// `--parade=CutRight,Fall` only some moves. `--parade=street` is a street where they pass each other and talk. They walk as fast as in the rules, and `--on=road` is as fast as on a road. `--eyes=1` looks from the eyes of the first person, and `--aside=2.5` from
-/// that many metres at their side. `--person=9` takes the ninth one for both. `--arms=spear` gives everybody a spear. `--looks=egypt` (or greece, carthage, people)
+/// `--parade=CutRight,Fall` only some moves. `--parade=street` is a street where they pass each other and talk, and `--parade=meet` has pairs who walk toward each other and go on. They walk as fast as in the rules, and `--on=road` is as fast as on a road. `--eyes=1` looks from the eyes of the first person, and `--aside=2.5` from
+/// that many metres at their side. `--at=370,420` puts them at another place. `--person=9` takes the ninth one for both. `--arms=spear` gives everybody a spear. `--looks=egypt` (or greece, carthage, people)
 /// gives them the clothes of another people.
 /// </summary>
 public sealed partial class PeopleDemo(LandView land, Vector2 center, int count, string? parade, Func<Vector2, bool> isBuilt) : Node3D
 {
     private const float Tick = 0.1f;
     private const float StreetLong = 26;
-    private static readonly Move[] Jobs = [Move.Chop, Move.DigStone, Move.Hammer, Move.Hoe, Move.Sow, Move.Harvest, Move.DrawWater, Move.Knead, Move.Talk, Move.Cheer, Move.Sit, Move.Eat, Move.Sleep, Move.Idle, Move.Take, Move.Put, Move.Die, Move.Grind];
+    private const float MeetLong = 14;
+    private static readonly Move[] Jobs = [Move.Chop, Move.DigStone, Move.Hammer, Move.Hoe, Move.Sow, Move.Harvest, Move.DrawWater, Move.Knead, Move.Talk, Move.Cheer, Move.Sit, Move.Eat, Move.Sleep, Move.Idle, Move.Take, Move.Put, Move.Die, Move.Grind, Move.Pray, Move.Browse, Move.Stroke, Move.StrokeLow, Move.Swim, Move.Tread];
     private readonly Clothes _dressed = Looks.OfPicture(Arguments.Value("looks"), CityLook.Kind.Clothes!.Value);
     private readonly Crowd _crowd = new();
     private readonly List<Walker> _people = [];
     private readonly RandomNumberGenerator _random = new() { Seed = 7 };
     private readonly Move[] _shown = MovesOf(parade);
-    private readonly bool _isStreet = parade == "street";
+    private readonly bool _isMeet = parade == "meet";
+    private readonly bool _isStreet = parade is "street" or "meet";
     private Camera3D? _lens;
 
     // The person of the camera.
@@ -100,6 +102,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
         null or "1" => Enum.GetValues<Move>(),
         "fight" => [.. Drill.Moves],
         "street" => [Move.Walk, Move.Walk, Move.Walk, Move.Walk, Move.Talk, Move.Idle],
+        "meet" => [Move.Walk],
         _ => [.. parade.Split(',').Select(Enum.Parse<Move>)],
     };
 
@@ -186,16 +189,16 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
     {
         var move = _isStreet ? _shown[number % _shown.Length] : _random.Randf() < 0.5f ? Move.Walk : _random.Randf() < 0.06f ? Move.Run : Jobs[number % Jobs.Length];
         var person = Make(number, move);
-        person.Place = person.Goal = _isStreet ? center + new Vector2(((number * 0.382f % 1) - 0.5f) * StreetLong, Lane(number)) : FreePlace(null);
+        person.Place = person.Goal = _isMeet ? center + new Vector2((number % 2 == 0 ? -1 : 1) * MeetLong / 2, Lane(number)) : _isStreet ? center + new Vector2(((number * 0.382f % 1) - 0.5f) * StreetLong, Lane(number)) : FreePlace(null);
         person.Turn = _random.Randf() * Mathf.Tau;
         return person;
     }
 
     // Each person has an own lane, so that nobody walks through another one.
-    private float Lane(int number) => ((number + 0.5f) / count * 11) - 5.5f;
+    private float Lane(int number) => _isMeet ? (number / 2 * 3) + (number % 2 * 0.9f) - 0.45f : ((number + 0.5f) / count * 11) - 5.5f;
 
     private Vector2 NextGoal(Walker walker) => !_isStreet ? FreePlace(walker.Place)
-        : center + new Vector2(walker.Place.X > center.X ? -StreetLong / 2 : StreetLong / 2, Lane(walker.Id - 1));
+        : center + new Vector2((walker.Place.X > center.X ? -0.5f : 0.5f) * (_isMeet ? MeetLong : StreetLong), Lane(walker.Id - 1));
 
     /// <summary>A soldier with a sword, a spear or a bow, by the place in the row.</summary>
     private Walker MakeFighter(int number, Move move)
@@ -224,8 +227,8 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
         {
             return MakeFighter(number, move);
         }
-        var age = (_isStreet ? number * 3 % 10 : _random.RandiRange(0, 9)) switch { 0 or 1 => _random.RandiRange(4, 13), 2 => _random.RandiRange(62, 80), _ => _random.RandiRange(15, 54) };
-        var (tool, load) = _isStreet && number % 4 != 0 ? (Tool.None, Load.None) : HeldFor(move, number);
+        var age = (_isMeet ? 5 : _isStreet ? number * 3 % 10 : _random.RandiRange(0, 9)) switch { 0 or 1 => _random.RandiRange(4, 13), 2 => _random.RandiRange(62, 80), _ => _random.RandiRange(15, 54) };
+        var (tool, load) = _isMeet || (_isStreet && number % 4 != 0) ? (Tool.None, Load.None) : HeldFor(move, number);
         var look = Looks.Of(_dressed, number, number % 2 == 0, age);
         if (move is Move.Hoe or Move.Harvest or Move.Sow && number % 3 != 0)
         {

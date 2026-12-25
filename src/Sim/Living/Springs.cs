@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 
@@ -13,6 +14,7 @@ internal sealed class Springs(Ways ways)
     private const int Block = 8;
 
     private readonly List<Cell> _banks = [];
+    private readonly Dictionary<Cell, bool> _floors = [];
     private readonly Dictionary<(int, int), Cell?> _nearest = [];
     private readonly List<(Entity Well, Cell At, int City)> _wells = [];
     private World? _world;
@@ -22,13 +24,17 @@ internal sealed class Springs(Ways ways)
     public static bool IsWater(World world, Position at) => IsBank(Placement.TheLand(world), Cell.Of(at));
 
     /// <summary>The own well or the bank with the shortest walk. The entity is default for a bank.</summary>
-    public (Entity Well, Cell At, int Cost)? Nearest(World world, Cell from, int city)
+    /// <param name="world">The world.</param>
+    /// <param name="from">Where the person is.</param>
+    /// <param name="city">The city of the wells.</param>
+    /// <param name="guests">The city of a guest, who drinks only at a well that the own city saw. Null for the own people.</param>
+    public (Entity Well, Cell At, int Cost)? Nearest(World world, Cell from, int city, int? guests = null)
     {
         Refresh(world);
         var closest = new Closest(world, ways, from);
         foreach (var (well, at, owner) in _wells)
         {
-            if (owner == city)
+            if (owner == city && (guests is not { } other || Outlook.Building(world, other, city, well.Id) != null))
             {
                 closest.See(well, at);
             }
@@ -63,7 +69,7 @@ internal sealed class Springs(Ways ways)
             long dr = bank.R - middle.R;
             var apart = (dc * dc) + (dr * dr);
             // The start decides what is open, not the person who asks: a cache must not depend on who asks first.
-            if (apart < nearest && ways.CanReach(world, start, bank))
+            if (apart < nearest && !_floors.ContainsKey(bank) && ways.CanReach(world, start, bank))
             {
                 (best, nearest) = (bank, apart);
             }
@@ -74,7 +80,7 @@ internal sealed class Springs(Ways ways)
 
     private void Refresh(World world)
     {
-        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Demolition>());
+        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Demolition>() + world.Revision<Barred>());
         if (_world == world && _seen == now)
         {
             return;
@@ -97,9 +103,18 @@ internal sealed class Springs(Ways ways)
         (_world, _seen) = (world, now);
         _nearest.Clear();
         _wells.Clear();
+        _floors.Clear();
         foreach (var (entity, building) in world.All<Building>())
         {
-            if (building.Type == BuildingType.Well && Storage.IsReady(world, entity))
+            if (building.Kind.Deck != null)
+            {
+                // Nobody drinks from a bridge.
+                foreach (var cell in building.Cells())
+                {
+                    _floors[cell] = true;
+                }
+            }
+            if (building.Role == Role.Water && Storage.IsReady(world, entity))
             {
                 _wells.Add((entity, building.Entrance, Ownership.Of(world, entity)));
             }

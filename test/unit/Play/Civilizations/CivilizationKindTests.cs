@@ -74,14 +74,17 @@ public sealed class CivilizationKindTests
     [Fact]
     public void A_neighbor_has_another_civilization_when_there_is_one()
     {
-        Assert.Equal(Civilization.Rome, CivilizationKinds.NeighborOf(Civilization.Rome, [Civilization.Rome], 5));
-        Assert.Equal(Civilization.Egypt, CivilizationKinds.NeighborOf(Civilization.Rome, Enum.GetValues<Civilization>(), 5));
+        Assert.Equal(Civilization.Rome, CivilizationKinds.NeighborOf([Civilization.Rome], [Civilization.Rome], 5));
+        Assert.Equal(Civilization.Egypt, CivilizationKinds.NeighborOf([Civilization.Rome], [Civilization.Rome, Civilization.Egypt], 5));
+
+        // The next one is again a people that this land has the least.
+        Assert.Equal(Civilization.Rome, CivilizationKinds.NeighborOf([Civilization.Rome, Civilization.Egypt, Civilization.Egypt], [Civilization.Rome, Civilization.Egypt], 5));
     }
 
     [Fact]
     public void The_people_of_a_neighbor_have_the_names_of_their_civilization()
     {
-        var world = NewGame.Create(GameChoices.Land(12) with { Neighbor = Civilization.Egypt }, []);
+        var world = NewGame.Create(GameChoices.Land(12) with { Neighbors = [Civilization.Egypt] }, []);
         foreach (var (person, citizen) in world.All<Citizen>())
         {
             var names = CivilizationKinds.Of(world.IsForeign(person.Id) ? Civilization.Egypt : Civilization.Rome).Names;
@@ -158,6 +161,20 @@ public sealed class CivilizationKindTests
                     (colors.ButtonLight, colors.Band), (colors.ButtonLight, colors.BandDark),
                 ],
                 pair => Assert.True(Contrast(pair.Item1, pair.Item2) >= 4.5, $"{pair.Item1} on {pair.Item2}: {Contrast(pair.Item1, pair.Item2):F2}"));
+        }
+    }
+
+    // A sign or a bar has a form of its own, so 3 to 1 is enough for it (WCAG 1.4.11).
+    [Fact]
+    public void The_color_of_a_state_is_easy_to_see_on_each_plate()
+    {
+        foreach (var colors in Enum.GetValues<Civilization>().Select(civilization => CivilizationKinds.Of(civilization).Palette).OfType<Palette>())
+        {
+            foreach (var ground in (string[])[colors.Ground, colors.GroundShade, colors.ButtonLight])
+            {
+                Assert.All(StateColors.Texts, color => Assert.True(Contrast(color, ground) >= 4.5, $"{color} on {ground}: {Contrast(color, ground):F2}"));
+                Assert.All(StateColors.Bars, color => Assert.True(Contrast(color, ground) >= 3, $"{color} on {ground}: {Contrast(color, ground):F2}"));
+            }
         }
     }
 

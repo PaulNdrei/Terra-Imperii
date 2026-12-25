@@ -1,10 +1,12 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Transport;
 
 namespace Terra.Sim.Buildings;
 
@@ -17,8 +19,23 @@ public static class Storage
     /// <summary>The most units of each weapon, and of the shield, in a training ground.</summary>
     private const int Rack = 4;
 
-    /// <summary>The most units of the good that the building or the site takes.</summary>
-    public static int Limit(World world, Entity entity, Good good)
+    /// <summary>What a new training ground has: the arms that the city lacks for all its training grounds.</summary>
+    internal static Stock NewRack(World world, int city)
+    {
+        var grounds = Ownership.All<Building>(world, city).Count(item => item.Component.Role == Role.Training && !world.Has<Site>(item.Entity));
+        return new(Amounts.Of([.. GoodKinds.All.Where(GoodKinds.IsArm).Select(good => (good, Math.Clamp((grounds * Rack) - Owned(good), 0, Rack)))]));
+
+        int Owned(Good good) => Ownership.All<Stock>(world, city).Sum(item => item.Component.Held[good])
+            + Ownership.All<Pile>(world, city).Sum(item => item.Component.Good == good ? item.Component.Amount : 0)
+            + Ownership.All<Citizens.Hands>(world, city).Sum(item => item.Component.Holds(good));
+    }
+
+    /// <summary>The most units of the good that the building or the site takes. The player can set it lower than the room.</summary>
+    public static int Limit(World world, Entity entity, Good good) =>
+        ShelfRules.IsOwn(world, entity, good) ? ShelfRules.Of(world, entity, good).Most : ShelfRules.UsualMost(world, entity, good);
+
+    /// <summary>The units of the good that fit, whatever the player wants.</summary>
+    public static int Capacity(World world, Entity entity, Good good)
     {
         var kind = world.Get<Building>(entity).Kind;
         if (world.Has<Site>(entity))
@@ -39,7 +56,7 @@ public static class Storage
         }
         if (GoodKinds.IsArm(good))
         {
-            return world.Get<Building>(entity).Type == BuildingType.TrainingGround ? Rack : 0;
+            return world.Get<Building>(entity).Role == Role.Training ? Rack : 0;
         }
         if (good == Good.Tool)
         {
@@ -53,9 +70,22 @@ public static class Storage
     }
 
     public static int Room(World world, Entity entity, Good good) =>
-        world.TryGet<Stock>(entity, out var stock) ? Limit(world, entity, good) - stock.Held[good] : 0;
+        world.TryGet<Stock>(entity, out var stock) ? Limit(world, entity, good) - stock.Held[good]
+        : world.TryGet<Carrier>(entity, out var carrier) ? carrier.Room(good) : 0;
 
-    /// <summary>The building asks for the good, because its work needs it. A store asks for nothing.</summary>
+    /// <summary>What still fits in a store, also over the most of the player. A trade that the player wanted always finds this place.</summary>
+    internal static int Space(World world, Entity store, Good good) => Capacity(world, store, good) - world.Get<Stock>(store).Held[good];
+
+    /// <summary>The units of the good at any place that holds goods: a building, a pile or a cart.</summary>
+    public static int Held(World world, Entity place, Good good) =>
+        world.TryGet<Stock>(place, out var stock) ? stock.Held[good]
+        : world.TryGet<Pile>(place, out var pile) ? (pile.Good == good ? pile.Amount : 0)
+        : world.TryGet<Carrier>(place, out var carrier) ? carrier.Holds(good) : 0;
+
+    /// <summary>
+    /// The building asks for the good, because it has less than its least. A store with the numbers of the city asks for
+    /// nothing: it gets what lies outside. Only a number of the player also calls goods from other stores.
+    /// </summary>
     public static bool Wants(World world, Entity entity, Good good)
     {
         if (world.TryGet<Household>(entity, out var household))
@@ -63,9 +93,15 @@ public static class Storage
             return IsReady(world, entity) && Pantry.Wants(household, good, world.Get<Stock>(entity).Held[good], world.Now);
         }
         var kind = world.Get<Building>(entity).Kind;
-        return world.Has<Site>(entity)
-            ? kind.Cost[good] > 0
-            : kind.ShelfLimit == 0 && !IsOutput(kind, good) && Limit(world, entity, good) > 0
+        if (world.Has<Site>(entity))
+        {
+            return kind.Cost[good] > 0;
+        }
+        var isOwn = ShelfRules.IsOwn(world, entity, good);
+        return kind.ShelfLimit > 0
+            ? isOwn && world.Get<Stock>(entity).Held[good] < ShelfRules.OwnLeast(world, entity, good)
+            : !IsOutput(kind, good) && Limit(world, entity, good) > 0
+                && (!isOwn || world.Get<Stock>(entity).Held[good] < ShelfRules.OwnLeast(world, entity, good))
                 && (kind.Recipe?.Deed != Deed.Teach || Schools.MayTake(world, entity, good));
     }
 
@@ -77,21 +113,26 @@ public static class Storage
     {
         var kind = world.Get<Building>(entity).Kind;
         return world.Has<Demolition>(entity) || (!world.Has<Site>(entity) && (kind.ShelfLimit > 0 || IsOutput(kind, good) || IsEmptyHome(world, entity)
-            || (kind.Recipe?.Deed == Deed.Teach && Schools.IsShort(world, good))));
+            || (kind.Recipe?.Deed == Deed.Teach && Schools.IsShort(world, good, Ownership.Of(world, entity)))));
     }
 
+    /// <summary>The work of the building makes the good.</summary>
+    public static bool IsMade(World world, Entity entity, Good good) => IsOutput(world.Get<Building>(entity).Kind, good);
+
     public static bool IsStore(World world, Entity entity) =>
-        IsReady(world, entity) && world.Get<Building>(entity).Kind.ShelfLimit > 0;
+        world.TryGet<Building>(entity, out var building) && building.Kind.ShelfLimit > 0 && IsReady(world, entity);
 
     /// <summary>The building is open: nobody builds it or takes it down.</summary>
     public static bool IsReady(World world, Entity entity) => !world.Has<Site>(entity) && !world.Has<Demolition>(entity);
 
-    /// <summary>The goods for one batch are here, and the batch has room. A lesson also needs pupils, and wool needs a sheep.</summary>
+    /// <summary>The goods for one batch are here, and the batch has room. A lesson also needs pupils, wool needs a sheep, and a
+    /// quarry needs stone in the ground.</summary>
     public static bool CanCraft(World world, Entity entity) =>
         HasGoods(world, entity) && world.Get<Building>(entity).Kind.Recipe!.Deed switch
         {
             Deed.Teach => Schools.CanTeach(world, entity),
             Deed.Shear => Flocks.CanShear(world, entity),
+            Deed.Dig => Digging.HasLeft(world, world.Get<Building>(entity)),
             _ => true,
         };
 
@@ -120,5 +161,5 @@ public static class Storage
         good != Good.None && (kind.Recipe?.Out == good || kind.Gathers == good);
 
     private static bool IsEmptyHome(World world, Entity entity) =>
-        HomeKinds.Of(world.Get<Building>(entity).Type) != null && !world.Has<Household>(entity);
+        world.Get<Building>(entity).Kind.Home != null && !world.Has<Household>(entity);
 }

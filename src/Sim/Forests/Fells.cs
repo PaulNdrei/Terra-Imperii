@@ -47,8 +47,8 @@ public static class Fells
     public static Position PilePlace(World world, Entity entity) =>
         Reach.Ground(world, LogPlace(world, entity, world.Get<Falling>(entity), Logs(world.Get<Stump>(entity))));
 
-    /// <summary>The tree lies, and it is logs now.</summary>
-    internal static void End(World world, Entity entity)
+    /// <summary>The tree lies, and it is logs now. The answer is their pile.</summary>
+    internal static Entity End(World world, Entity entity)
     {
         var (stump, falling) = (world.Get<Stump>(entity), world.Get<Falling>(entity));
         var (logs, place) = (Logs(stump), PilePlace(world, entity));
@@ -65,6 +65,7 @@ public static class Fells
         {
             world.Destroy(entity);
         }
+        return pile;
     }
 
     /// <summary>No tree grows again so near to a building, in cells. Its crown would go through the roof.</summary>
@@ -72,8 +73,8 @@ public static class Fells
 
     /// <summary>The place is in the building or in its yard.</summary>
     internal static bool IsNear(Building building, Cell cell) =>
-        cell.C >= building.Column - Yard && cell.C < building.Column + building.Columns + Yard
-        && cell.R >= building.Row - Yard && cell.R < building.Row + building.Rows + Yard;
+        building.Bounds is var box && cell.C >= box.Column - Yard && cell.C < box.Column + box.Columns + Yard
+        && cell.R >= box.Row - Yard && cell.R < box.Row + box.Rows + Yard;
 
     /// <summary>A new building takes its ground, and people take the young trees out of its yard. A road or a square has no yard.</summary>
     internal static void Clear(World world, Building building) =>
@@ -84,6 +85,7 @@ public static class Fells
 
     private static void Clear(World world, Func<Cell, bool> covers, Func<Cell, bool> isTooNear)
     {
+        Wilds.WildRules.Clear(world, covers);
         foreach (var (entity, _) in world.All<Stump>())
         {
             // The site gets the logs of a tree that still falls. After that, its stump goes away.

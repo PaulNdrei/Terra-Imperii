@@ -27,6 +27,15 @@ public enum Good : byte
 
     /// <summary>A warm tunic and a cloak for one person.</summary>
     Clothes,
+
+    /// <summary>Berries, and the fruit of wild trees.</summary>
+    Berries,
+
+    /// <summary>What the land gives in spring: early leaves, roots and eggs.</summary>
+    Greens,
+
+    /// <summary>Dry high grass or reeds, for roofs and walls.</summary>
+    Straw,
 }
 
 /// <summary>How the homes keep a good.</summary>
@@ -40,8 +49,31 @@ public enum HomeUse : byte
     /// <summary>Food that a home takes only while the city has nothing better.</summary>
     WorseTimes,
 
+    /// <summary>Food that the land gives only for some time. A home has a little of it beside the daily food.</summary>
+    Fresh,
+
     /// <summary>It burns in the fire, so a home fills up in autumn.</summary>
     Winter,
+}
+
+/// <summary>What a good is for. The screen joins the goods of a group, and a store can keep more of one group than of another.</summary>
+public enum GoodGroup : byte
+{
+    None,
+
+    /// <summary>People eat or drink it.</summary>
+    Food,
+
+    /// <summary>The builders use it.</summary>
+    Building,
+
+    /// <summary>A workshop makes something else from it.</summary>
+    Raw,
+
+    /// <summary>A person has it for a long time: tools and clothes.</summary>
+    Tools,
+
+    Arms,
 }
 
 /// <summary>What a soldier does with a good.</summary>
@@ -88,6 +120,8 @@ public sealed class GoodKind(int weight, int hands, int mostInLoad, bool stored)
 
     public bool Stored => stored;
 
+    public GoodGroup Group { get; init; }
+
     /// <summary>What one unit is worth. A full load of each good is worth about the same, so both hands are full on both ways.</summary>
     public int Price { get; init; } = 1;
 
@@ -104,6 +138,9 @@ public sealed class GoodKind(int weight, int hands, int mostInLoad, bool stored)
 
     public Arm Arm { get; init; }
 
+    /// <summary>It comes only for some time in the year. A store takes a little of it, and then people do other work.</summary>
+    public bool IsFresh => Home == HomeUse.Fresh;
+
     /// <summary>People take it from a store and put it on.</summary>
     public bool IsWorn { get; init; }
 }
@@ -115,37 +152,44 @@ public static class GoodKinds
         new(0, 0, 0, false),
 
         // Wood: a log
-        new(20, 2, 2, true) { Price = 6, IsTraded = true, Home = HomeUse.Winter },
+        new(20, 2, 2, true) { Group = GoodGroup.Building, Price = 6, IsTraded = true, Home = HomeUse.Winter },
 
-        // Stone: a block
-        new(20, 2, 2, true) { Price = 7, IsTraded = true },
+        // Stone: small stones in a basket
+        new(10, 2, 2, true) { Group = GoodGroup.Building, Price = 7, IsTraded = true },
 
         // Grain: a sack. It gives more as bread than as porridge.
-        new(15, 1, 3, true) { Price = 4, IsTraded = true, Meal = new(500, MoodCause.Porridge, -5), Home = HomeUse.WorseTimes, Crop = new() },
+        new(15, 1, 3, true) { Group = GoodGroup.Food, Price = 4, IsTraded = true, Meal = new(500, MoodCause.Porridge, -5), Home = HomeUse.WorseTimes, Crop = new() },
 
         // Flour: a sack
-        new(15, 1, 3, true) { Price = 4 },
+        new(15, 1, 3, true) { Group = GoodGroup.Raw, Price = 4 },
 
         // Bread: a loaf, in a basket
-        new(1, 1, 12, true) { IsTraded = true, Meal = new(150, MoodCause.Bread, 10), Home = HomeUse.EachDay },
+        new(1, 1, 12, true) { Group = GoodGroup.Food, IsTraded = true, Meal = new(150, MoodCause.Bread, 10), Home = HomeUse.EachDay },
 
         // Water: a jar
-        new(12, 1, 2, false),
+        new(12, 1, 2, false) { Group = GoodGroup.Food },
 
         // Tool
-        new(4, 1, 1, true) { Price = 15 },
+        new(4, 1, 1, true) { Group = GoodGroup.Tools, Price = 15 },
 
         // Spear, sword, sling and shield: only a training ground keeps the arms.
-        new(2, 1, 1, false) { Arm = Arm.Weapon },
-        new(1, 1, 1, false) { Arm = Arm.Weapon },
-        new(1, 1, 1, false) { Arm = Arm.Weapon },
-        new(6, 1, 1, false) { Arm = Arm.Shield },
+        new(2, 1, 1, false) { Group = GoodGroup.Arms, Arm = Arm.Weapon },
+        new(1, 1, 1, false) { Group = GoodGroup.Arms, Arm = Arm.Weapon },
+        new(1, 1, 1, false) { Group = GoodGroup.Arms, Arm = Arm.Weapon },
+        new(6, 1, 1, false) { Group = GoodGroup.Arms, Arm = Arm.Shield },
 
         // Wool: a bundle
-        new(5, 1, 6, true),
+        new(5, 1, 6, true) { Group = GoodGroup.Raw },
 
         // Clothes: a folded set
-        new(4, 1, 6, true) { IsWorn = true },
+        new(4, 1, 6, true) { Group = GoodGroup.Tools, IsWorn = true },
+
+        // Berries and greens: a bowl, in a basket
+        new(2, 1, 6, true) { Group = GoodGroup.Food, Price = 2, IsTraded = true, Meal = new(300, MoodCause.Berries, 10), Home = HomeUse.Fresh },
+        new(2, 1, 6, true) { Group = GoodGroup.Food, Price = 2, IsTraded = true, Meal = new(300, MoodCause.Greens, 8), Home = HomeUse.Fresh },
+
+        // Straw: a bundle
+        new(5, 2, 4, true) { Group = GoodGroup.Building, Price = 3, IsTraded = true },
     ];
 
     /// <summary>The number of rows, with <see cref="Good.None"/>.</summary>

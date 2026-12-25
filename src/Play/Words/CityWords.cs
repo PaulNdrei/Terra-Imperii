@@ -1,6 +1,7 @@
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
 using Terra.Play.Goods;
+using Terra.Play.Stories;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
@@ -76,11 +77,16 @@ public static class CityWords
     public static IReadOnlyList<Notice> Notices(World world, Texts texts) => [.. AllNotices(world, texts).Take(MostNotices)];
 
     /// <summary>Everything, the most serious first. Of two equal ones, a problem comes before the news.</summary>
-    public static IReadOnlyList<Notice> AllNotices(World world, Texts texts) =>
-    [
-        .. RuleNotices.Problems(world, texts).Concat(Visitors(world, texts)).Concat(Remarks(world, texts)).Concat(RuleNotices.News(world, texts))
-            .DistinctBy(notice => notice.Text).OrderByDescending(notice => notice.Severity),
-    ];
+    public static IReadOnlyList<Notice> AllNotices(World world, Texts texts)
+    {
+        Notice[] news = [.. RuleNotices.News(world, texts)];
+        return
+        [
+            .. RuleNotices.Problems(world, texts).Concat(Visitors(world, texts)).Concat(Remarks(world, texts))
+                .Concat(news).Concat(StoryNews.Of(world, texts, news))
+                .DistinctBy(notice => notice.Text).OrderByDescending(notice => notice.Severity),
+        ];
+    }
 
     // The rules look for a messenger only from time to time. So the calm word before that comes from here, and the first
     // seconds at the store too.
@@ -113,13 +119,13 @@ public static class CityWords
             var lacks = SiteWords.Lacks(world, entity, there ??= SiteWords.There(world));
             foreach (var good in GoodKinds.All.Where(good => lacks[good] > 0).Take(1))
             {
-                var help = Maker(good) is { } maker && Culture.PeopleOf(world).Builds(maker) && !world.Ours<Building>().Any(item => item.Component.Type == maker) ? maker : (BuildingType?)null;
+                var help = Maker(world, good) is { } maker && Culture.PeopleOf(world).Builds(maker) && !world.Ours<Building>().Any(item => item.Component.Role == BuildingKinds.RoleOf(maker)) ? maker : (BuildingType?)null;
 
                 // The camp needs wood itself, so without a first tree nothing goes on.
-                var isStuck = type == BuildingType.WoodCamp && good == Good.Wood && help is null
-                    && !world.Ours<Building>().Any(item => item.Component.Type == BuildingType.WoodCamp && Storage.IsReady(world, item.Entity));
+                var isStuck = building.Role == Role.Wood && good == Good.Wood && help is null
+                    && !world.Ours<Building>().Any(item => item.Component.Role == Role.Wood && Storage.IsReady(world, item.Entity));
                 notices.Add(new(
-                    texts[isStuck ? "notice.needs.Tree" : help is null ? "notice.site-waits" : $"notice.needs.{help}", BuildingWords.Name(world, texts, building), texts[$"good.{good}"]], entity.Id, help));
+                    texts[isStuck ? "notice.needs.Tree" : good == Good.Straw ? "notice.needs.Straw" : help is null ? "notice.site-waits" : $"notice.needs.{help}", BuildingWords.Name(world, texts, building), texts[$"good.{good}"]], entity.Id, help));
             }
         }
         foreach (var (entity, building) in world.Ours<Building>())
@@ -131,7 +137,7 @@ public static class CityWords
             else if (Storage.IsStore(world, entity))
             {
                 // Another store can still have room, and enough logs need no more shelves.
-                foreach (var good in GoodKinds.All.Where(good => GoodKinds.Of(good).Stored && Storage.Room(world, entity, good) <= 0 && NeedsRoom(world, good)).Take(1))
+                foreach (var good in GoodKinds.All.Where(good => GoodKinds.Of(good).Stored && Storage.Held(world, entity, good) >= Storage.Capacity(world, entity, good) && NeedsRoom(world, good)).Take(1))
                 {
                     notices.Add(new(texts["notice.store-full", texts[$"good.{good}"]], entity.Id));
                 }
@@ -142,13 +148,13 @@ public static class CityWords
 
     private static bool NeedsRoom(World world, Good good) =>
         !world.Ours<Building>().Any(item => Storage.IsStore(world, item.Entity) && Storage.Room(world, item.Entity, good) > 0)
-        && (Maker(good) is not { } maker || EffortWords.Enough(world, maker) is null);
+        && (Maker(world, good) is not { } maker || EffortWords.Enough(world, maker) is null);
 
     // Where the material for a site comes from.
-    private static BuildingType? Maker(Good good) => good switch
+    private static BuildingType? Maker(World world, Good good) => good switch
     {
-        Good.Stone => BuildingType.Quarry,
-        Good.Wood => BuildingType.WoodCamp,
+        Good.Stone => Culture.PeopleOf(world).First(Role.Stone),
+        Good.Wood => Culture.PeopleOf(world).First(Role.Wood),
         _ => null,
     };
 

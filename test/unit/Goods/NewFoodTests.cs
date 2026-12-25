@@ -34,8 +34,8 @@ public sealed class NewFoodTests
         Assert.Equal((Good.Grain, Good.Barley), (Gathers(Civilization.Rome), Gathers(Civilization.Egypt)));
 
         // Nobody bakes barley here, so the farm alone feeds these people.
-        Assert.Equal([BuildingType.Farm], PeopleKinds.Of(Civilization.Egypt).FoodChain);
-        Assert.Equal([BuildingType.Farm, BuildingType.Mill, BuildingType.Bakery], PeopleKinds.Of(Civilization.Rome).FoodChain);
+        Assert.Equal([Role.Farm], PeopleKinds.Of(Civilization.Egypt).FoodChain);
+        Assert.Equal([Role.Farm, Role.Mill, Role.Kitchen], PeopleKinds.Of(Civilization.Rome).FoodChain);
 
         static Good Gathers(Civilization people) => new Building(BuildingType.Farm, 0, 0, 0) { Builders = people }.Kind.Gathers;
     }
@@ -88,6 +88,12 @@ public sealed class NewFoodTests
     public void Two_cities_trade_a_new_food()
     {
         var (town, city, ours, _) = Neighbors.Two([(Good.Stone, 80)], [(Good.Barley, 80)]);
+
+        // Three people who are thirsty at the same moment have no messenger. Real people are not so equal.
+        foreach (var ((person, needs), i) in Ownership.All<Needs>(town.World, city).Select((item, i) => (item, i)).ToArray())
+        {
+            town.World.Set(person, needs with { Water = 500 + (i * 200) });
+        }
         town.Meet(city);
         var offer = Market.Offer(town.World, city, Ownership.FirstCity, 0);
         Assert.Equal((Good.Barley, Good.Stone), (offer?.Brings.Good, offer?.Takes.Good));
@@ -104,7 +110,7 @@ public sealed class NewFoodTests
         var loaded = SaveFile.Read(SaveFile.Write(town.World, new() { Version = "1.0.0" }, []), []);
         Assert.Equal(12, loaded.All<Stock>().Single().Component.Held[Good.Barley]);
         Assert.Equal(town.World.StateHash(), loaded.StateHash());
-        Assert.Equal([Good.Bread, Good.Barley, Good.Grain], GoodKinds.Foods);
+        Assert.Equal([Good.Bread, Good.Berries, Good.Greens, Good.Barley, Good.Grain], GoodKinds.Foods);
         Assert.Contains(Good.Barley, GoodKinds.Traded);
     }
 

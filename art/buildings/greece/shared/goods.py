@@ -35,11 +35,14 @@ def vase(part, x, y, z, size=0.6, kind="amphora", wet=False, sides=None, turn=0.
     mouth, top = profile[-1] if kind != "krater" else (0.41, 0.88)
     disc(part, x, y, z + (top - 0.05) * s, mouth * 0.96 * s, g.SOOT if not wet else g.WET_CLAY[1], sides)
     if s > 0.3 and kind != "oil":
-        low, high, out, neck = (0.5, 0.84, 0.44, 0.4) if kind == "krater" else (0.62, 0.92, 0.23, 0.1)
+        low, high, out, neck = {"krater": (0.66, 0.84, 0.42, 0.36), "jug": (0.45, 0.84, 0.23, 0.07)}.get(kind, (0.62, 0.92, 0.23, 0.07))
         for side in ((-1, 1) if kind != "jug" else (1,)):
             with part.placed(x, y, z, turn=turn):
-                part.beam((side * out * s * 0.98, 0, low * s), (side * out * s, 0, high * s), 0.045 * s, 0.045 * s, tones[-1], ends=False)
-                part.beam((side * out * s, 0, high * s), (side * neck * s, 0, high * s), 0.045 * s, 0.045 * s, tones[-1], ends=False)
+                bend = [(out * 0.98, low), (out, high), (neck, high)]
+                if s >= 0.95:  # a large vase has a rounder handle
+                    step = min(0.07, (out - neck) / 2)
+                    bend[1:2] = [(out, high - step * 1.3), (out - step, high)]
+                part.bar([(side * a * s, 0, h * s) for a, h in bend], (0.045 * s, 0.045 * s), tones[-1], up=(0, 1, 0), ends=False)
 
 
 def cup(part, x, y, z, size=0.2):
@@ -209,9 +212,8 @@ def loom(part, x, y, z, turn=0.0, cloth=g.PURPLE):
             part.beam((sx * 0.72, -0.12, 0), (sx * 0.72, 0.16, 1.95), 0.09, 0.09, g.WOOD, up=(0, 1, 0))
         part.rod((-0.86, 0.12, 1.86), (0.86, 0.12, 1.86), 0.06, g.PALE_WOOD, sides=7)
         part.rod((-0.8, -0.06, 0.92), (0.8, -0.06, 0.92), 0.035, g.PALE_WOOD, sides=6)
-        rows = [(1.82, 0.05), (1.62, 0.03), (1.52, 0.02), (1.1, -0.04)]
-        for (z0, y0), (z1, y1), tone in zip(rows, rows[1:], (g.WOOL[0], g.YELLOW, cloth)):
-            part.beam((0, y0, z0), (0, y1, z1), 1.16, 0.035, tone, up=(0, 1, 0))
+        rows, tones = [(1.82, 0.05), (1.62, 0.03), (1.52, 0.02), (1.1, -0.04)], [part.pick(tone) for tone in (g.WOOL[0], g.YELLOW, cloth)]
+        part.bar([(0, b, up) for up, b in rows], (1.16, 0.035), lambda k, _: tones[min(k, 2)], up=(0, 1, 0))
         for k in range(6):
             px = -0.5 + k * 0.2
             part.beam((px, -0.04, 1.1), (px, -0.09, 0.34), 0.025, 0.02, g.WOOL[1], up=(0, 1, 0), ends=False)
@@ -246,7 +248,7 @@ def dome_oven(part, x, y, z, size=1.2):
         part.box(0, -0.68 * s, up - 0.1, 0.6 * s, 0.22 * s, 0.09, g.LIMESTONE, bevel=0.0, bottom=True)
 
 
-def hearth(part, flame, x, y, z, size=0.8):
+def hearth(part, x, y, z, size=0.8):
     """A square of stones on the floor with a fire, and a pot over it on three legs."""
     for sx, sy, w, d in ((0, -1, 1.0, 0.18), (0, 1, 1.0, 0.18), (-1, 0, 0.18, 0.64), (1, 0, 0.18, 0.64)):
         part.box(x + sx * size * 0.41, y + sy * size * 0.41, z, w * size, d * size, 0.17, g.LIMESTONE, bevel=0.0)
@@ -254,9 +256,10 @@ def hearth(part, flame, x, y, z, size=0.8):
     for k in range(3):
         a = k * 1.05
         part.rod((x - math.cos(a) * 0.2, y - math.sin(a) * 0.2, z + 0.08), (x + math.cos(a) * 0.2, y + math.sin(a) * 0.2, z + 0.12), 0.04, g.SOOT, sides=5, end_color=g.EMBER)
-    for k, (h, w) in enumerate(((0.42, 0.13), (0.3, 0.1), (0.34, 0.1))):
-        a = k * 2.1
-        flame.lathe(x + math.cos(a) * 0.08, y + math.sin(a) * 0.08, z + 0.1, [(w * 0.7, 0), (w, h * 0.3), (0.01, h)], (g.EMBER, g.FLAME, g.EMBER)[k], sides=5, smooth=False)
+    with part.burning(x, y, z + 0.28) as fire:
+        for k, (h, w) in enumerate(((0.42, 0.13), (0.3, 0.1), (0.34, 0.1))):
+            a = k * 2.1
+            fire.lathe(x + math.cos(a) * 0.08, y + math.sin(a) * 0.08, z + 0.1, [(w * 0.7, 0), (w, h * 0.3), (0.01, h)], (g.EMBER, g.FLAME, g.EMBER)[k], sides=5, smooth=False)
     for k in range(3):
         a = k * 2.094 + 0.5
         part.beam((x + math.cos(a) * 0.3, y + math.sin(a) * 0.3, z + 0.05), (x + math.cos(a) * 0.17, y + math.sin(a) * 0.17, z + 0.62), 0.04, 0.04, g.BRONZE, ends=False)
@@ -266,7 +269,7 @@ def hearth(part, flame, x, y, z, size=0.8):
 
 def lamp(part, x, y, z, h=1.15):
     part.lathe(x, y, z, [(0.16, 0), (0.05, 0.06), (0.022, 0.12), (0.02, h), (0.12, h + 0.05)], g.BRONZE, sides=6)
-    part.lathe(x, y, z + h + 0.05, [(0.05, 0), (0.05, 0.05), (0.01, 0.17)], g.EMBER, sides=5)
+    part.light(x, y, z + h + 0.05)
 
 
 def shield(part, x, y, z, size=0.88, turn=0.0, tilt=-12.0, color=g.BAND, sign=g.CREAM):

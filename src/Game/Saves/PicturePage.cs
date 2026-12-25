@@ -21,6 +21,15 @@ internal abstract partial class MenuLayer
         ]);
     }
 
+    // The open page must show what the key changed.
+    private void ShowSwitch()
+    {
+        if (IsOpen && _middle.FindChildren("*", owned: false).OfType<Button>().Any(button => RobotName(button) == "screen.full"))
+        {
+            Go(_page);
+        }
+    }
+
     private StoneButton Test()
     {
         var test = Choice("menu.benchmark", TestSpeed, Style.Name);

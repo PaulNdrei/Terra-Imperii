@@ -1,4 +1,6 @@
 using Godot;
+using Terra.Play.Cities;
+using Terra.Play.Goods;
 
 namespace Terra.Game.Interface;
 
@@ -7,6 +9,9 @@ internal sealed record Tip(string Title, string Body = "", string Price = "", st
 {
     /// <summary>Conditions with their signs, below the body.</summary>
     public TipList Conditions { get; init; } = new([]);
+
+    /// <summary>What it makes and costs, as signs.</summary>
+    public TipGoods Goods { get; init; } = new([]);
 }
 
 /// <summary>One line of a list in a tooltip: a title, a condition with its sign, or a remark.</summary>
@@ -20,8 +25,19 @@ internal sealed record TipList(IReadOnlyList<TipLine> Lines)
     public override int GetHashCode() => Lines.Count;
 }
 
-/// <summary>A square bronze button with a picture and the letter of its key.</summary>
-internal sealed partial class SlotButton : Control
+/// <summary>The lines of goods in a tooltip. They are equal when they show the same.</summary>
+internal sealed record TipGoods(IReadOnlyList<GoodLine> Lines)
+{
+    public bool Equals(TipGoods? other) => other is not null && Lines.SequenceEqual(other.Lines);
+
+    public override int GetHashCode() => Lines.Count;
+}
+
+/// <summary>
+/// A square button with a picture and the letter of its key. It is quiet: a soft ground and a fine line. Only the button
+/// whose mode is on has a strong color.
+/// </summary>
+internal sealed partial class SlotButton : Control, IKeyButton
 {
     private readonly Texture2D? _picture;
     private string _key;
@@ -35,7 +51,7 @@ internal sealed partial class SlotButton : Control
     {
     }
 
-    public SlotButton(float size, string key, Action press, Texture2D? picture = null, Sign sign = Sign.None)
+    public SlotButton(float size, string key, Action press, Texture2D? picture = null, Sign sign = Sign.None, CityFlag? flag = null)
     {
         (_key, _press, _picture) = (key, press, picture);
         CustomMinimumSize = new(size, size);
@@ -46,11 +62,22 @@ internal sealed partial class SlotButton : Control
             var inner = Vector2.One * size * (key.Length > 0 ? 0.5f : 0.62f);
             AddChild(new Glyph(sign, inner.X) { Size = inner, Position = ((Vector2.One * size) - inner) / 2 });
         }
+        if (flag is not null)
+        {
+            var inner = Vector2.One * size * 0.7f;
+            AddChild(new FlagSign(flag, inner.X) { Size = inner, Position = ((Vector2.One * size) - inner) / 2 });
+        }
         MouseEntered += () => Hover(true);
         MouseExited += () => Hover(false);
     }
 
     public Func<Tip>? Tip { get; init; }
+
+    /// <summary>It has no ground of its own until the mouse comes, because it shares one with the buttons beside it.</summary>
+    public bool IsBare { get; init; }
+
+    /// <summary>It stands on the world with no plate below it, so nothing shows through it.</summary>
+    public bool IsAlone { get; init; }
 
     /// <summary>The words of its key. The player can change the key while the button is there.</summary>
     public string KeyName
@@ -76,6 +103,51 @@ internal sealed partial class SlotButton : Control
             {
                 _isActive = value;
                 QueueRedraw();
+            }
+        }
+    }
+
+    /// <summary>The city does not know this yet. The picture is pale and has a scroll, but a click still tells the way.</summary>
+    public bool IsUnknown
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                if (value)
+                {
+                    var scroll = Style.Quiet(new Glyph(Sign.Knowledge, Size.X * 0.34f, Style.TerracottaDark) { Name = "Scroll", Position = new(5, 5) });
+                    AddChild(scroll);
+                }
+                else
+                {
+                    GetNodeOrNull("Scroll")?.QueueFree();
+                }
+                QueueRedraw();
+            }
+        }
+    }
+
+    /// <summary>Somebody waits for the player there. A small person stands on the corner.</summary>
+    public bool HasGuest
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                if (value)
+                {
+                    var side = Size.X * 0.42f;
+                    AddChild(Style.Quiet(new Glyph(Sign.Person, side, Style.Terracotta) { Name = "Guest", Position = new(Size.X - side - 1, Size.Y - side - 2) }));
+                }
+                else
+                {
+                    GetNodeOrNull("Guest")?.QueueFree();
+                }
             }
         }
     }
@@ -110,13 +182,15 @@ internal sealed partial class SlotButton : Control
     public override void _Draw()
     {
         var at = new Rect2(Vector2.Zero, Size).Grow(-1);
-        var fill = _isDown ? Style.StoneDown : _isActive ? Style.StoneActive : _isHovered ? Style.StoneLight : Style.Stone;
-        DrawStyleBox(Style.Box(fill, _isActive || _isHovered ? Style.Terracotta : Style.Bronze, 5, _isActive ? 3 : 2), at);
-        DrawLine(new(5, 3.5f), new(Size.X - 5, 3.5f), new Color(1, 1, 1, _isDown ? 0 : 0.7f), 1.2f);
+        if (_isDown || _isActive || _isHovered || !IsBare)
+        {
+            var fill = _isDown ? Style.StoneDown : _isActive ? Style.StoneActive : new Color(Style.StoneLight, _isHovered ? 1 : IsAlone ? 0.95f : 0.45f);
+            DrawStyleBox(Style.Box(fill, _isActive || _isHovered ? Style.Terracotta : Style.Line, Style.Round), at);
+        }
         if (_picture != null)
         {
             var shift = _isDown ? 1.5f : 0;
-            DrawTextureRect(_picture, new Rect2(3, 2 + shift, Size.X - 6, Size.Y - 6), false);
+            DrawTextureRect(_picture, new Rect2(3, 2 + shift, Size.X - 6, Size.Y - 6), false, new Color(1, 1, 1, IsUnknown ? 0.38f : 1));
         }
         if (_key.Length > 0)
         {
@@ -129,8 +203,8 @@ internal sealed partial class SlotButton : Control
                 size--;
             }
             var width = Mathf.Min(Wide(size), Size.X - 4);
-            DrawStyleBox(Style.Box(new Color(Style.Ink, 0.86f), Style.BronzeLight, 3, 1), new Rect2(Size.X - width - 2, Size.Y - 20, width, 18));
-            DrawString(font, new(Size.X - width - 2, Size.Y - 6), _key, HorizontalAlignment.Center, width, size, Style.Marble);
+            DrawStyleBox(Style.Box(new Color(Style.StoneLight, 0.94f), new Color(Style.BronzeDark, 0.45f), 3), new Rect2(Size.X - width - 3, Size.Y - 21, width, 18));
+            DrawString(font, new(Size.X - width - 3, Size.Y - 7), _key, HorizontalAlignment.Center, width, size, Style.SoftInk);
         }
     }
 
@@ -140,5 +214,22 @@ internal sealed partial class SlotButton : Control
         _isDown &= on;
         QueueRedraw();
         TipLayer.Show(on ? Tip : null, this);
+    }
+}
+
+/// <summary>One soft ground for a few buttons that belong together, such as the speeds.</summary>
+internal sealed partial class SlotStrip : PanelContainer
+{
+    public SlotStrip()
+        : this([])
+    {
+    }
+
+    public SlotStrip(IReadOnlyList<Control> buttons)
+    {
+        AddThemeStyleboxOverride("panel", Style.Box(new Color(Style.StoneLight, 0.45f), Style.Line, Style.Round));
+        SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        Style.Quiet(this);
+        AddChild(Style.Row(0, [.. buttons]));
     }
 }

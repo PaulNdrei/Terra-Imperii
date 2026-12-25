@@ -22,8 +22,10 @@ async function run(name: string, command: string[]): Promise<boolean> {
   return ok;
 }
 
-// Only Windows can run this file. Its own check measures it.
-const windowsOnly = process.platform === "win32" ? [] : ["/p:ExcludeByFile=**/StartShortcut.cs"];
+// Only Windows can run these files. Its own check measures them.
+const windowsOnly = process.platform === "win32" ? [] : ["StartShortcut.cs", "ShellLink.cs", "TaskBar.cs"];
+// .NET writes the files in `obj` in each build, so nobody can test them. `%2c` is a comma for MSBuild.
+const unmeasured = ["obj/**/*.cs", ...windowsOnly].map((name) => `**/${name}`).join("%2c");
 
 const test = (area: string): string[] => [
   dotnet,
@@ -31,7 +33,7 @@ const test = (area: string): string[] => [
   `test/unit/${area}`,
   "--no-build",
   ...coverage,
-  ...windowsOnly,
+  `/p:ExcludeByFile=${unmeasured}`,
   `/p:Include=[Terra.${area}]*`,
 ];
 const python = fast ? undefined : pythonWithNumpy();
@@ -39,7 +41,7 @@ const needsMusicTests = process.env["CI"] !== undefined && process.platform === 
 if (!fast && python === undefined) {
   // CI installs numpy on Linux. A silent skip there would hide a broken synthesizer.
   console.log(
-    `${needsMusicTests ? "FAIL" : "skip"} music, map and people tests: no Python with numpy (docs/setup.md)`,
+    `${needsMusicTests ? "FAIL" : "skip"} music, map, people and building tests: no Python with numpy (docs/setup.md)`,
   );
   if (needsMusicTests) process.exit(1);
 }
@@ -58,6 +60,7 @@ const first = await Promise.all([
         run("music tests", [python, "-B", "-m", "unittest", "discover", "-s", "test/unit/music"]),
         run("map tests", [python, "-B", "-m", "unittest", "discover", "-s", "test/unit/maps"]),
         run("people tests", [python, "-B", "-m", "unittest", "discover", "-s", "test/unit/people"]),
+        run("building tests", [python, "-B", "-m", "unittest", "discover", "-s", "test/unit/buildings"]),
         run("animal tests", [python, "-B", "-m", "unittest", "discover", "-s", "test/unit/animals"]),
       ]),
 ]);

@@ -17,18 +17,19 @@ public sealed partial class SaveTests
 
     // What the systems remember between two ticks. All of it is a cache: a loaded game starts without it and goes on in
     // the same way. Something that the rules need after a load must be a component, not a new line here.
-    // The rows of `Mayor` are a table of the program. Who leads a city comes from the caller, as the list of systems.
+    // The rows of `Mayor`, `Plans` and `Wish` are tables of the program. Who leads a city comes from the caller, as the list of systems.
     private static readonly string[] Caches =
     [
-        "ActionSystem._territory", "ActionSystem.ways", "Blocks.*", "CombatSystem.ways", "CostMap.*", "DiplomacySystem._land", "DiplomacySystem.ways", "Eyes.*", "FightSystem.ways", "FlockSystem.ways", "FlowField.*",
-        "HireSystem._woods", "HomeSystem._springs", "KnownBorders.*", "LandWatch._borders", "MapSystem.ways", "Mayor.*", "MayorSystem._borders", "MayorSystem._leaders", "MayorSystem._woods", "MigrationSystem.ways",
-        "NoticeSystem._territory", "NoticeSystem._woods", "Pastures.*", "PlanSystem._borders", "PlanSystem._pastures", "PlanSystem._springs", "PlanSystem._trees", "PlanSystem.ways",
-        "SightSystem._eyes",
-        "Springs._banks", "Springs._nearest", "Springs._seen", "Springs._wells", "Springs._world", "Springs.ways",
+        "ActionSystem._territory", "ActionSystem.ways", "Blocks.*", "CombatSystem.ways", "CostMap.*", "DiplomacySystem._land", "DiplomacySystem.ways", "Eyes.*", "FightSystem.ways", "FlockSystem.ways", "FlowField.*", "Foraging._borders", "Foraging._map", "Foraging.ways", "ForestSystem.ways",
+        "GraveSystem._territory", "GraveSystem.ways", "HireSystem._foraging", "HireSystem._woods", "HomeSystem._springs", "KnownBorders.*", "LandWatch._borders", "MapSystem.ways", "Mayor.*", "MayorSystem._borders", "MayorSystem._woods", "MayorSystem.leaders", "MayorSystem.ways", "MigrationSystem.ways",
+        "NoticeSystem._near", "NoticeSystem._territory", "NoticeSystem._woods", "OrderSystem.ways", "Pastures.*", "PlanSystem._borders", "PlanSystem._foraging", "PlanSystem._pastures", "PlanSystem._springs", "PlanSystem._trees", "PlanSystem.ways",
+        "Plans.*", "SightSystem._eyes", "SitePlanSystem.ways",
+        "Springs._banks", "Springs._floors", "Springs._nearest", "Springs._seen", "Springs._wells", "Springs._world", "Springs.ways",
         "Territory.*",
-        "TrailSystem.ways", "TravellerSystem.ways", "TreeMap._seen", "TreeMap._trees", "TreeMap._world", "WaterSystem._canals", "WaterSystem._seen", "WaterSystem._world", "WaySystem.ways",
-        "Ways._blocks", "Ways._changes", "Ways._cleanedAt", "Ways._fields", "Ways._fresh", "Ways._map", "Ways._pages", "Ways._seen", "Ways._spare", "Ways._told", "Ways._world",
-        "Woods._borders", "Woods._known", "Woods._trees", "Woods.ways",
+        "TrailSystem.ways", "TransportSystem.ways", "TravellerSystem.ways", "TreeMap._seen", "TreeMap._trees", "TreeMap._world", "WaterSystem._canals", "WaterSystem._seen", "WaterSystem._world", "WaySystem.ways", "WetSystem.ways",
+        "WildMap._all", "WildMap._seen", "WildMap._world",
+        "Ways._around", "Ways._blocks", "Ways._changes", "Ways._cleanedAt", "Ways._fields", "Ways._fresh", "Ways._map", "Ways._others", "Ways._pages", "Ways._seen", "Ways._spare", "Ways._swims", "Ways._told", "Ways._world", "Ways.travel",
+        "Wish.*", "WoodNear._borders", "WoodNear._trees", "WoodNear.ways", "Woods._borders", "Woods._known", "Woods._trees", "Woods.ways",
     ];
 
     [GeneratedRegex(@"\b(?:All|Get|TryGet|Has|Remove|Set|Revision)<([\w.]+)>\(")]

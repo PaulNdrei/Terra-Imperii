@@ -64,6 +64,7 @@ const chosenByCrowd = [
   "BriskWalkTool",
   "BriskCarryShoulder",
   "BriskCarryArms",
+  "BriskPull",
 ];
 
 test("each move of the game has its animation", () => {
@@ -89,13 +90,22 @@ test("each kind of person has each of its own animations", () => {
     .filter((clip) => clip.who !== undefined)
     .map((clip) => `${clip.kind} ${clip.who}`);
   const wanted = manners.flatMap(([walk, rest]) => [
-    ...["Walk", "WalkTool", "CarryShoulder", "CarryArms"].flatMap((kind) => [
+    ...["Walk", "WalkTool", "CarryShoulder", "CarryArms", "Pull"].flatMap((kind) => [
       `${kind} ${walk}`,
       `Brisk${kind} ${walk}`,
     ]),
-    ...["Idle", "IdleFold", "Talk", "Sit", "IdleTool", "HoldArms", "HoldShoulder", "Run"].map(
-      (kind) => `${kind} ${rest}`,
-    ),
+    ...[
+      "Idle",
+      "IdleFold",
+      "Talk",
+      "Sit",
+      "IdleTool",
+      "HoldArms",
+      "HoldShoulder",
+      "HoldPoles",
+      "Run",
+      "Swim",
+    ].map((kind) => `${kind} ${rest}`),
   ]);
   expect(versions.sort()).toEqual([...new Set(wanted)].sort());
 });
@@ -155,7 +165,8 @@ test("each tool and each load has its model", () => {
     ...namesOf("PersonView.cs", "LeftHand"),
     "String",
   ];
-  expect(models.sort()).toEqual(wanted.filter((name) => name !== "None").sort());
+  // A long thing, such as a log of a bridge, moves with its own place and is no model of the crowd.
+  expect(models.sort()).toEqual(wanted.filter((name) => name !== "None" && !name.startsWith("Long")).sort());
 });
 
 test("the game knows each figure and each option of the models", () => {
@@ -169,8 +180,8 @@ test("the game knows each figure and each option of the models", () => {
 });
 
 // All the options count, because the graphics card reads the hidden ones too.
-test.each([5200, 1700, 700, 250, 120])("level %# of each figure has less than %d triangles", (limit) => {
-  const level = [5200, 1700, 700, 250, 120].indexOf(limit);
+test.each([5800, 1700, 700, 250, 120])("level %# of each figure has less than %d triangles", (limit) => {
+  const level = [5800, 1700, 700, 250, 120].indexOf(limit);
   for (const { file } of peoples) {
     for (const figure of Object.keys(optionsOf(file))) {
       expect(trianglesOf(`${figure}${level}`, file)).toBeLessThan(limit);

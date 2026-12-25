@@ -1,7 +1,8 @@
 # The panels
 
-Read `docs/look.md` first. The thinking and the texts of a panel are in `src/Play`.
+Read `docs/look.md` and `docs/interface.md` first. The thinking and the texts of a panel are in `src/Play`.
 
+- **Each new panel uses the ten parts of `docs/interface.md`, and no others:** `StateLine`, `Meter`, `Tile`, `Steps`, `CommandRow` and the rest. Never draw a new form for an amount, a choice or a link.
 - **Never choose a color, a font or a box here.** Take them from `Style.cs`.
 - **The look is a museum** (`docs/product.md`): one calm sheet, one fine line, much room, and choices without boxes. Never put a frame in a frame. Separate two parts with room, or with one `PartLine`.
 - **`MarblePlate` is the ground of each panel.** `MenuLayer.Page` (in `Saves`) makes a page of a menu, with its title and one `Ornament`. Its last part is `Footer`, with the way back. Only a page has the fine line inside. `ScrollPart` holds a part that can be longer than its room.
@@ -9,10 +10,15 @@ Read `docs/look.md` first. The thinking and the texts of a panel are in `src/Pla
 - **`Style.Sentence` is for a text of two lines or more.** It balances the lines, so no word stands alone.
 - **Open and close a plate with `IsOpen`,** not with `Visible`. It fades for a moment, and a plate that closes takes no click. Ask `IsOpen` too. A menu has the same property. `Fade` does it for other parts.
 - **Words over the world** (a message, the pause, the keys of a led body) stand on a `WordStrip`. An outline alone is hard to read over grass. `GoTo` glides out of the way of a panel, and `WordPlace` in `src/Play/Panels` finds the place.
-- **Letters:** use the names of the sizes in `Style`, never a number. The title font has thin lines, so it stays at `Name` or larger. Texts use `Ink`, and less important ones `SoftInk`. Both fonts are files in `Fonts`, and a test finds a letter that they lack. Green, amber and red come from `Style.Of(level)`, and only for a state.
+- **Letters:** use the names of the sizes in `Style`, never a number. The title font has thin lines, so it stays at `Name` or larger. Texts use `Ink`, and less important ones `SoftInk`. Both fonts are files in `Fonts`, and a test finds a letter that they lack. Green, amber and red come from `Style.Of(level)` for a text or a sign, and from `Style.BarOf(level)` for a bar. Use them only for a state, and always with a sign or a form.
 - **Quiet first.** Show what the player needs now. Details go in a tip, which appears under the mouse. A panel never hides the middle of the screen during play.
-- **Each button** has a picture, its key and a tip, and it says why it is not possible.
+- **Buttons in play are quiet.** Only the active one has a strong color. Buttons that belong together share one ground: `SlotStrip`, or the plate itself, with `IsBare`.
+- **The top bar has one line.** Its letters, signs and pictures have the same height in each plate. A thin mark hangs below that line and moves nothing. A number there is a `Figure`: it keeps its room, so nothing beside it jumps.
+- **The top bar shows groups and never each good** (`GoodsPlate`). `BarGroups` in `src/Play/Goods` gives each good its group, and `GoodsSheet` says what is short. The mouse opens the `GroupList`, and a click there pins a good. A good that is short takes the place of the picture of its group. So a new good changes nothing here.
+- **Goods are signs with numbers, never a sentence.** `GoodLines` in `src/Play/Goods` makes the lines of a price, a recipe, a stock or a trade, and `GoodTable` draws them. In a price, a missing good shows what the city has, such as "2 of 8", and a warning sign. On a site, "2 of 8" is what lies there, and the lack has its own line. A good that is hard to know at 24 pixels has its own form in `GoodSigns`. `Tip.Goods` puts lines in a tip. The sentence stays as the name of the line for a screen reader.
+- **The work of a building ends its price,** with a hammer: "about 3 hours for two people" (`GoodLine.Work`). Its tip has the parts. Coins will take the same place (#353).
+- **Each button** has a picture, its key and a tip, and it says why it is not possible. A command of the selection also has a verb, `verb.<command>` in the texts. `CommandLine` in `src/Play/Selections` gives its place, so a new command gets a row there.
 - **Let the mouse through** where a panel is empty (`Style.Quiet`). Else the player cannot click the world behind it.
-- **Large letters leave little room:** 1066x600 units, in Spanish too. `--letters=VeryLarge` at 1600x900 shows it. The top bar and the buttons of a selection then use two rows.
+- **Large letters leave little room:** 1066x600 units, in Spanish too. `--letters=VeryLarge` at 1600x900 shows it. The top bar then uses two rows.
 - **Look at it** at 1280x720 and at a large size, in both languages, because Spanish is longer. For a menu or a selection, write a robot game with `shot name.png` (`Play/Robot.cs` lists the steps), and open the picture.
 - **Nothing here may write a file of the player** in a capture or a robot game. Ask `Session.IsForPlayer`.

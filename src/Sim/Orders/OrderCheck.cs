@@ -5,12 +5,15 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Lives;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Orders;
@@ -22,14 +25,16 @@ namespace Terra.Sim.Orders;
 internal static class OrderCheck
 {
     private const int MostUnits = 1_000;
+    private const int FarthestCell = 100_000;
 
     /// <summary>The form of the order: no missing part, no unknown value and no senseless number.</summary>
     public static Refusal Form(Order? order) => order switch
     {
-        PlaceBuilding place => Known(place.Type) && IsPeople(place.Builders) && IsTurn(place.Turn) ? Refusal.None : Refusal.Malformed,
-        PlaceFarm farm => farm.Field != null && IsTurn(farm.Turn) ? Refusal.None : Refusal.Malformed,
+        PlaceBuilding place => Known(place.Type) && IsPeople(place.Builders) && IsTurn(place.Turn) && IsSlant(place.Slant, place.Column, place.Row) ? Refusal.None : Refusal.Malformed,
+        PlaceFarm farm => Known(farm.Type) && farm.Field != null && IsTurn(farm.Turn) && IsSlant(farm.Slant, farm.Column, farm.Row) ? Refusal.None : Refusal.Malformed,
         PlaceRoad { Cells.Count: > 0 } road => road.Cells.Count > PlaceRoad.MostCells ? Refusal.TooLarge : Refusal.None,
         PlaceCanal { Cells.Count: > 0 } canal => canal.Cells.Count > PlaceCanal.MostCells ? Refusal.TooLarge : Refusal.None,
+        PlaceBridge bridge => Known(bridge.Type) && IsTurn(bridge.Turn) ? Refusal.None : Refusal.Malformed,
         Send { Errand: { } errand } => IsErrand(errand) ? Refusal.None : Refusal.Malformed,
         Perform { Act: { } act } => IsAct(act) ? Refusal.None : Refusal.Malformed,
         Replace replace => Known(replace.Type) && IsPeople(replace.Builders) ? Refusal.None : Refusal.Malformed,
@@ -38,9 +43,12 @@ internal static class OrderCheck
             ? Refusal.None
             : Refusal.Malformed,
         Study study => Known(study.Piece) && study.Piece != Piece.None ? Refusal.None : Refusal.Malformed,
+        FixShelf fix => IsGood(fix.Good) && fix.Least >= 0 && fix.Least <= fix.Most && fix.Most <= ShelfRules.AsMuchAsFits ? Refusal.None : Refusal.Malformed,
+        FreeShelf free => IsGood(free.Good) ? Refusal.None : Refusal.Malformed,
         ChooseEffort choose => Known(choose.Type) && Known(choose.Effort) ? Refusal.None : Refusal.Malformed,
         StartDuty duty => Duties.IsWell(duty) ? Refusal.None : Refusal.Malformed,
-        EndDuty or CancelSite or EndAgreement or Demolish or AssignJob or LeaveJob or TakeControl or ReleaseControl => Refusal.None,
+        ProposeDeal { Gives: { } gives, Gets: { } gets } => IsDeal(gives, gets) ? Refusal.None : Refusal.Malformed,
+        EndDeal or EndDuty or GiveIn or GoOut or CancelSite or GoFirst or EndAgreement or Demolish or AssignJob or FixJob or LeaveJob or TakeControl or ReleaseControl or Remember => Refusal.None,
         _ => Refusal.Malformed,
     };
 
@@ -57,14 +65,21 @@ internal static class OrderCheck
         {
             return Refusal.NotSeen;
         }
+        if (errand.By != 0 && !FitsCart(world, person, errand))
+        {
+            return Refusal.WrongPlace;
+        }
         var fits = errand.Kind switch
         {
             ErrandKind.Haul => world.Has<Stock>(to) && errand.From != errand.To,
+            ErrandKind.Park => errand.By != 0,
             ErrandKind.Build => world.Has<Site>(to),
             ErrandKind.Demolish => world.Has<Demolition>(to),
             ErrandKind.Chop => world.Has<Tree>(to),
+            ErrandKind.Gather => world.TryGet<Wilds.Wild>(to, out var wild) && Wilds.WildRules.Left(wild, world.Now) > 0,
             ErrandKind.Craft => Storage.IsReady(world, to) && world.TryGet<Building>(to, out var building) && building.Kind.Recipe != null,
             ErrandKind.Train => Drills.HasPlace(world, to, person),
+            ErrandKind.Mourn => world.Has<Grave>(to),
             ErrandKind.Learn => Schools.HasSeat(world, to, person),
             ErrandKind.Herd => Storage.IsReady(world, to) && Herding.Flocks.NeedsShepherd(world, to),
             _ => world.Has<Plot>(to),
@@ -84,14 +99,38 @@ internal static class OrderCheck
         }
         if (errand.From == 0)
         {
-            return world.Get<Hands>(person).Holds(errand.Good) > 0 ? Refusal.None : Refusal.HandsEmpty;
+            var held = errand.By != 0 ? Storage.Held(world, new(errand.By), errand.Good) : world.Get<Hands>(person).Holds(errand.Good);
+            return held > 0 ? Refusal.None : Refusal.HandsEmpty;
         }
         var from = new Entity(errand.From);
-        var there = world.TryGet<Pile>(from, out var pile)
-            ? (pile.Good == errand.Good ? pile.Amount : 0)
-            : world.TryGet<Stock>(from, out var stock) ? stock.Held[errand.Good] : 0;
-        return !world.Has<Position>(from) ? Refusal.Gone : there > 0 ? Refusal.None : Refusal.NothingThere;
+        return !world.Has<Position>(from) ? Refusal.Gone : Storage.Held(world, from, errand.Good) > 0 ? Refusal.None : Refusal.NothingThere;
     }
+
+    private static bool IsDeal(DealParts gives, DealParts gets) =>
+        gives.Items.Concat(gets.Items).All(IsPart) && DealRules.IsWhole(gives, gets);
+
+    // A part has only the values of its kind. Else two equal parts could look different.
+    private static bool IsPart(DealPart? part) => part is { Load: { } load } && Known(part.Kind) && part.Kind switch
+    {
+        DealKind.Goods or DealKind.Tribute => IsLoad(load) && load.Amount == Market.Most(load.Good) && part is { Loads: > 0, Place: 0, Piece: Piece.None } && part.Loads <= DealPart.MostOf(part.Kind),
+        DealKind.Trade => IsLoad(load) && load.Amount <= Market.Most(load.Good) && part is { Loads: 1, Place: 0, Piece: Piece.None },
+        DealKind.Land => IsEmpty(load) && part is { Loads: 0, Place: > 0, Piece: Piece.None },
+        DealKind.Knowledge => IsEmpty(load) && part is { Loads: 0, Place: 0 } && Known(part.Piece) && part.Piece != Piece.None,
+        _ => IsEmpty(load) && part is { Loads: 0, Place: 0, Piece: Piece.None },
+    };
+
+    private static bool IsLoad(Load load) => load.Amount > 0 && IsGood(load.Good) && GoodKinds.Traded.Contains(load.Good);
+
+    private static bool IsEmpty(Load load) => load == Load.None;
+
+    // Our own cart, with nobody else at the poles and with room for this good.
+    private static bool FitsCart(World world, Entity person, Errand errand) =>
+        errand.Kind is ErrandKind.Haul or ErrandKind.Park && errand.From != errand.By
+        && world.TryGet<Carrier>(new(errand.By), out var carrier)
+        && (carrier.Leader == 0 || carrier.Leader == person.Id)
+        && Ownership.Of(world, new(errand.By)) == Ownership.Of(world, person)
+        && (errand.Kind == ErrandKind.Park ? carrier.Load == Good.None && carrier.Home == errand.To
+            : carrier.Load == Good.None || carrier.Load == errand.Good);
 
     private static bool IsErrand(Errand errand) =>
         // Nobody sends a person to eat or to sleep: people decide that alone.
@@ -106,6 +145,8 @@ internal static class OrderCheck
         Deed.Dodge => act.Place != null && act.Target == 0,
         Deed.Stride => act.Place != null && act.Target == 0,
         Deed.Take or Deed.Put or Deed.Eat => IsGood(act.Good) && IsAmount(act.Amount),
+        Deed.Talk or Deed.Play => act.Place != null && act.Target == 0 && act.Amount is > 0 and <= Calendar.TicksPerDay,
+        Deed.Browse or Deed.Pray or Deed.Rest => act.Amount is > 0 and <= Calendar.TicksPerDay,
         _ => true,
     };
 
@@ -115,6 +156,10 @@ internal static class OrderCheck
     private static bool IsPeople(Civilization? people) => people is not { } known || Known(known);
 
     private static bool IsTurn(int turn) => turn is >= 0 and <= 3;
+
+    // The outline of a slanted building needs places that fit in a number, also when they are outside of the land.
+    private static bool IsSlant(Slant? slant, int column, int row) =>
+        slant == null || (slant.IsWell && Math.Abs((long)column) < FarthestCell && Math.Abs((long)row) < FarthestCell);
 
     private static bool IsAmount(int amount) => amount is > 0 and <= MostUnits;
 

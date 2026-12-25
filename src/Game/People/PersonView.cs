@@ -22,6 +22,9 @@ public enum Move : byte
     Hoe,
     Sow,
     Harvest,
+
+    /// <summary>Bends down, picks something by hand and lays it into the load at the hip.</summary>
+    Gather,
     DrawWater,
     Knead,
 
@@ -36,6 +39,12 @@ public enum Move : byte
 
     /// <summary>Pushes the beam of a mill, at the height of the chest.</summary>
     Grind,
+
+    /// <summary>Walks between the two poles of a cart, with a hand at each one.</summary>
+    Pull,
+
+    /// <summary>Stands between the poles.</summary>
+    HoldPoles,
 
     // --- Combat. The crowd takes the arms of a sword, a spear or a bow from the things in the hands.
 
@@ -81,6 +90,28 @@ public enum Move : byte
     AimBow,
     ReleaseBow,
     Salute,
+
+    // --- Free time.
+
+    /// <summary>Stands with open hands to the sky.</summary>
+    Pray,
+
+    /// <summary>Bends over a table, points at a thing and thinks about it.</summary>
+    Browse,
+
+    /// <summary>On one knee, with a hand on the head of a dog that is as high as the knee of a person.</summary>
+    Stroke,
+
+    /// <summary>The same for a cat or a small dog.</summary>
+    StrokeLow,
+
+    // --- In deep water. The feet are `Swimmers.Surface` below the surface.
+
+    /// <summary>Swims with the head over the water. A tool lies on the back.</summary>
+    Swim,
+
+    /// <summary>Stays at one place in deep water.</summary>
+    Tread,
 }
 
 /// <summary>What the right hand holds.</summary>
@@ -127,6 +158,16 @@ public enum Load : byte
     Block,
     Basket,
     BreadBasket,
+    BerryBasket,
+    GreensBasket,
+    StoneBasket,
+    Straw,
+
+    /// <summary>A long thing in the arms. The crowd does not draw it, because it moves with its own place, such as a log of a bridge.</summary>
+    LongInArms,
+
+    /// <summary>A long thing or a rope on the shoulder. The crowd does not draw it.</summary>
+    LongOnShoulder,
 }
 
 /// <summary>One person at one tick of the rules.</summary>
@@ -142,7 +183,10 @@ public enum Load : byte
 /// <param name="Tool">In the right hand.</param>
 /// <param name="Load">In the arms or on the shoulder.</param>
 /// <param name="Left">In the left hand.</param>
+/// <param name="Slip">The metres that the tool goes back through the hand, along its shaft.</param>
 /// <param name="Shown">Below 1, a stranger comes into sight or goes out of it.</param>
+/// <param name="WetTo">The clothes are wet up to this height, in metres of the model.</param>
+/// <param name="Wetness">How wet they are, from 0 to 1.</param>
 public readonly record struct PersonView(
     int Id,
     Vector3 Place,
@@ -153,9 +197,12 @@ public readonly record struct PersonView(
     Tool Tool = Tool.None,
     Load Load = Load.None,
     LeftHand Left = LeftHand.None,
-    float Shown = 1)
+    float Slip = 0,
+    float Shown = 1,
+    float WetTo = 0,
+    float Wetness = 0)
 {
     /// <summary>The hands work at one place before the body.</summary>
     public bool IsAtWork => Move is Move.Chop or Move.DigStone or Move.Hammer or Move.Hoe or Move.Sow
-        or Move.Harvest or Move.DrawWater or Move.Knead or Move.Grind;
+        or Move.Harvest or Move.Gather or Move.DrawWater or Move.Knead or Move.Grind;
 }

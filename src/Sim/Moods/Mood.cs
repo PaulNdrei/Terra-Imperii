@@ -25,6 +25,16 @@ public enum MoodCause : byte
     WithFamily,
     Grief,
     Ill,
+
+    /// <summary>The visit helped less, because the place is far from home.</summary>
+    TempleFar,
+    MarketFar,
+
+    Berries,
+    Greens,
+
+    /// <summary>The home ate more than one kind of food in the last two days.</summary>
+    DifferentFoods,
 }
 
 /// <summary>One part of the mood.</summary>

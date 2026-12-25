@@ -1,0 +1,82 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Paths;
+using Terra.Sim.Terrain;
+using Terra.Sim.Work;
+
+namespace Terra.Sim.Transport;
+
+/// <summary>Turns an errand with a cart into small actions: take the poles, load, pull, unload, and bring the cart home.</summary>
+internal static class CartSteps
+{
+    /// <summary>The next action, or null when the errand is done or no longer possible. Then the cart stays where it is.</summary>
+    public static Act? Next(World world, Ways ways, Entity person, Errand errand)
+    {
+        var cart = new Entity(errand.By);
+        if (!world.TryGet<Carrier>(cart, out var carrier) || (carrier.Leader != 0 && carrier.Leader != person.Id))
+        {
+            return null;
+        }
+        if (carrier.Leader == 0)
+        {
+            if (Carriers.Led(world, person) != null)
+            {
+                Carriers.Release(world, person);
+            }
+            return ErrandSteps.PutAway(world, ways, person, errand, world.Get<Hands>(person)) ?? ToPoles(world, ways, person, cart, carrier);
+        }
+        var roads = ways.For(carrier.Kind.Travel);
+        if (errand.Kind == ErrandKind.Park)
+        {
+            return Park(world, ways, person, cart, carrier);
+        }
+        if (errand.From != 0)
+        {
+            var from = new Entity(errand.From);
+            var rest = Math.Min(errand.Amount - carrier.Holds(errand.Good), carrier.Room(errand.Good));
+            if (rest > 0 && Storage.Held(world, from, errand.Good) > 0)
+            {
+                return ErrandSteps.GoTo(world, roads, person, from) ?? Act.Take(from, errand.Good, rest);
+            }
+            // From now on, the goods are only on the cart.
+            errand = errand with { From = 0, Amount = carrier.Holds(errand.Good) };
+            world.Set(person, errand);
+        }
+        if (carrier.Holds(errand.Good) > 0)
+        {
+            var into = new Entity(errand.To);
+            return ErrandSteps.GoTo(world, roads, person, into) ?? Act.Put(into, errand.Good, carrier.Amount);
+        }
+        if (carrier.Amount > 0)
+        {
+            return null;
+        }
+        world.Set(person, new Errand(ErrandKind.Park, carrier.Home, By: cart.Id));
+        return Park(world, ways, person, cart, carrier);
+    }
+
+    /// <summary>The way home of an empty cart, or null when it is there.</summary>
+    private static Act? Park(World world, Ways ways, Entity person, Entity cart, Carrier carrier)
+    {
+        if (Rests.IsHome(world, cart, carrier)
+            || Rests.Find(world, ways, world.Get<Building>(new(carrier.Home)), carrier.Kind.Travel, cart) is not { } place
+            || !ways.For(carrier.Kind.Travel).CanReach(world, Cell.Of(world.Get<Position>(person)), place))
+        {
+            return null;
+        }
+        return Act.WalkTo(place.Center);
+    }
+
+    private static Act ToPoles(World world, Ways ways, Entity person, Entity cart, Carrier carrier)
+    {
+        var at = world.Get<Position>(person);
+        // Beside a slanted wall, nobody walks to the exact place.
+        var isThere = at == carrier.Poles
+            || (Cell.Of(at) == Cell.Of(carrier.Poles) && !ways.Walls(world, Cell.Of(at)).IsEmpty && Reach.Near(at, carrier.Poles, Reach.Arm));
+        return isThere ? Act.TakePoles(cart)
+            : ways.CanReach(world, Cell.Of(at), Cell.Of(carrier.Poles)) ? Act.WalkTo(carrier.Poles)
+            : new Act(Deed.Walk);
+    }
+}

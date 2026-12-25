@@ -1,4 +1,5 @@
 using Terra.Play.Maps.Drawing;
+using Terra.Play.Pets;
 using Terra.Sim.Buildings;
 
 namespace Terra.Play.Civilizations;
@@ -19,10 +20,12 @@ internal static class Rome
             [BuildingType.BrickHouse] = "brick-house",
             [BuildingType.Temple] = "temple",
             [BuildingType.Market] = "market-stalls",
+            [BuildingType.Footbridge] = "footbridge",
             [BuildingType.School] = "school",
             [BuildingType.TrainingGround] = "training-ground",
             [BuildingType.Sheepfold] = "sheepfold",
             [BuildingType.Weaver] = "weaver",
+            [BuildingType.GatherersCamp] = "gatherers-camp",
         },
         new(
             NameRule.RomanFamily,
@@ -60,10 +63,21 @@ internal static class Rome
             HollowDark = "cbb994",
             Niche = "d9c7a3",
         },
+        Grave = "grave",
         Frame = Frame.Meander,
         Map = MapStyle.Atlas,
 
         // The cornu, a large round horn of bronze.
         Horn = "horn",
+
+        // docs/civilizations/README.md says which names have a source and which ones are uncertain.
+        Pets = new(33, [(PetKind.WatchDog, 3), (PetKind.HouseDog, 2)])
+        {
+            Names = new Dictionary<PetKind, IReadOnlyList<string>>
+            {
+                [PetKind.WatchDog] = ["Ferox", "Celer", "Lupa", "Cerva", "Tigris", "Lacon", "Spoude"],
+                [PetKind.HouseDog] = ["Issa", "Margarita", "Myia", "Aura", "Roma"],
+            },
+        },
     };
 }

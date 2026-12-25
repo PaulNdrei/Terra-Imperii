@@ -1,7 +1,9 @@
 using Terra.Play.Cities;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Goods;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
@@ -17,7 +19,7 @@ public static class EffortWords
 
     /// <summary>The choice of now. An order that waits counts too: else a click during a pause shows nothing.</summary>
     public static Effort Of(World world, IReadOnlyList<Order> waiting, BuildingType type) =>
-        waiting.OfType<ChooseEffort>().LastOrDefault(order => order.Type == type)?.Effort ?? Efforts.Of(world, Ownership.FirstCity, type);
+        waiting.OfType<ChooseEffort>().LastOrDefault(order => BuildingKinds.RoleOf(order.Type) == BuildingKinds.RoleOf(type))?.Effort ?? Efforts.Of(world, Ownership.FirstCity, type);
 
     /// <summary>The one that a key gives: more, then less, then normal again.</summary>
     public static Effort After(Effort now) => now switch { Effort.Normal => Effort.More, Effort.More => Effort.Less, _ => Effort.Normal };
@@ -62,12 +64,18 @@ public static class EffortWords
             return null;
         }
         var type = world.Get<Building>(workplace).Type;
-        return Enough(world, type) is { } good ? texts["state.enough", texts[$"good.{good}"]]
+        return !Digging.HasLeft(world, world.Get<Building>(workplace)) ? texts["state.dug-out"]
+            : Enough(world, type) is { } good ? EnoughOf(world, texts, good, "state.enough")
             : HasNoTrees(world, workplace) ? texts["state.no-trees"]
-            : type == BuildingType.Farm && !Supply.HasFieldWork(world, workplace) ? texts["state.farm-winter"]
+            : BuildingKinds.RoleOf(type) == Role.Farm && !Supply.HasFieldWork(world, workplace) ? texts["state.farm-winter"]
             : Supply.MakesFood(world, Ownership.FirstCity, type) ? texts["state.enough-food"]
             : texts["state.not-needed"];
     }
+
+    /// <summary>Why nobody makes more of it: the city has enough, or the stores have as much as the player wants.</summary>
+    internal static string EnoughOf(World world, Texts texts, Good good, string key) => Supply.IsOwn(world, Ownership.FirstCity, good)
+        ? texts[$"{key}.own", texts[$"good.{good}"]]
+        : texts[key, texts[$"good.{good}"]];
 
     /// <summary>The city can use more of this work, and the place can give it.</summary>
     internal static bool IsNeeded(World world, Entity workplace) => Supply.IsNeeded(world, workplace) && !HasNoTrees(world, workplace);
@@ -77,15 +85,15 @@ public static class EffortWords
 
     /// <summary>A wood camp with trees waits for people, so another camp would not bring more wood.</summary>
     internal static bool HasFreeCamp(World world) => world.Ours<Building>().Any(item =>
-        item.Component.Type == BuildingType.WoodCamp && Storage.IsReady(world, item.Entity) && OpenJobs(world, item.Entity) > 0);
+        item.Component.Role == Role.Wood && Storage.IsReady(world, item.Entity) && OpenJobs(world, item.Entity) > 0);
 
     /// <summary>Another camp is good advice only when the city needs its wood.</summary>
     internal static bool NeedsCamp(World world)
     {
-        var level = Supply.Of(world, Ownership.FirstCity, BuildingType.WoodCamp);
+        var level = Supply.Of(world, Ownership.FirstCity, Culture.PeopleOf(world).First(Role.Wood));
         var isLast = RuleNotices.Find(world, NoticeKind.NoTrees) is { Severity: Severity.Warning };
         return level == SupplyLevel.Low || (isLast && level == SupplyLevel.Fine);
     }
 
-    private static Good? Made(BuildingType type) => type switch { BuildingType.WoodCamp => Good.Wood, BuildingType.Quarry => Good.Stone, _ => null };
+    private static Good? Made(BuildingType type) => BuildingKinds.RoleOf(type) switch { Role.Wood => Good.Wood, Role.Stone => Good.Stone, _ => null };
 }

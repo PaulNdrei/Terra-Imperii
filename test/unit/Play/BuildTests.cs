@@ -70,7 +70,7 @@ public sealed class BuildTests
     [InlineData(24, 10, 2)]
     public void A_drag_turns_the_farm_and_its_field_to_the_pointer(int c, int r, int turn)
     {
-        var draft = Draft.Farm(_town.World, SmallTown.At(24, 24), SmallTown.At(c, r));
+        var draft = Draft.Farm(_town.World, BuildingType.Farm, SmallTown.At(24, 24), SmallTown.At(c, r));
         Assert.True(draft.Fits, draft.Reason.ToString());
         Assert.Equal(turn, draft.Building.Turn);
         Assert.InRange(draft.Cells.Average(cell => (cell.C - 24) * Math.Sign(c - 24) + ((cell.R - 24) * Math.Sign(r - 24))), 4, 14);
@@ -82,7 +82,7 @@ public sealed class BuildTests
     [Fact]
     public void A_longer_drag_gives_a_larger_field()
     {
-        int Size(int c) => Draft.Farm(_town.World, SmallTown.At(24, 24), SmallTown.At(c, 24)).Cells.Count;
+        int Size(int c) => Draft.Farm(_town.World, BuildingType.Farm, SmallTown.At(24, 24), SmallTown.At(c, 24)).Cells.Count;
         Assert.True(Size(30) < Size(36) && Size(36) < Size(42));
     }
 
@@ -174,7 +174,7 @@ public sealed class BuildTests
         Assert.Equal(Civilization.Egypt, Draft.Road(world, new(5, 5), new(8, 5)).Building.Builders);
         OrderSystem.Give(world, new PlaceBuilding(BuildingType.Well, 20, 20, 0));
         Assert.Equal((Civilization.Egypt, 4), (Waiting.Drafts(world)[0].Building.Builders, Waiting.Drafts(world)[0].Building.Columns));
-        Assert.All(new QuarryGround(world).Places(0), place => Assert.Equal(Civilization.Egypt, place.Builders));
+        Assert.All(new DigGround(world).Places(0), place => Assert.Equal(Civilization.Egypt, place.Builders));
     }
 
     // The rules know only the cells of a site, and the picture only the model. This test keeps them together.

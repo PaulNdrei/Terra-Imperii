@@ -39,7 +39,7 @@ public sealed class GrowthWordTests
         }
         var lines = GrowthWords.Families(town.World, English);
         Assert.Equal(
-            ["No home has two free beds. Build a hut", $"Little food: for {CityWords.Days(English, Pantry())} days with the new family, and 3.5 are needed. Build a farm", "Little wood to welcome more people: 3 of 4 logs. Build a wood camp", "People are unhappy. What hurts most: the lack of work. Give people work"],
+            ["No home has two free beds. Build a hut", $"Little food: for {CityWords.Days(English, Pantry())} days with the new family, and 3.5 are needed. Build a farm", "Little wood to welcome more people: 3 of 8 logs. Build a wood camp", "People are unhappy. What hurts most: the lack of work. Give people work"],
             Missing(lines));
         Assert.Equal([BuildingType.Hut, BuildingType.Farm, BuildingType.WoodCamp, null], lines.Select(line => line.Help!.Build));
         Assert.Equal(4, lines[^1].People.Count);
@@ -145,8 +145,14 @@ public sealed class GrowthWordTests
     [Fact]
     public void Each_workplace_of_the_food_of_each_people_has_a_repair() =>
         Assert.All(
-            from people in Enum.GetValues<Civilization>() from type in PeopleKinds.Of(people).FoodChain from state in "none site empty few more".Split(' ') select $"growth.advice.{type}.{state}",
+            from people in Enum.GetValues<Civilization>() from type in PeopleKinds.Of(people).FoodChain.Select(PeopleKinds.Of(people).First) from state in "none site empty few more".Split(' ') select $"growth.advice.{type}.{state}",
             key => Assert.True(English.Has(key), key));
+
+    [Fact]
+    public void Each_home_that_is_larger_than_the_simplest_one_has_its_advice() =>
+        Assert.All(
+            Enum.GetValues<Civilization>().Select(PeopleKinds.Of).SelectMany(people => people.All(Role.Home).Where(type => people.Of(type).Home!.Beds > people.Of(people.First(Role.Home)).Home!.Beds)),
+            type => Assert.True(English.Has($"growth.advice.large-home.{type}"), $"{type}"));
 
     // Each reason that hurts has something that helps. When nothing can help, the words say so.
     [Theory]
@@ -155,8 +161,8 @@ public sealed class GrowthWordTests
     [InlineData(MoodCause.Porridge, 80, "meals without bread. Build a farm", BuildingType.Farm)]
     [InlineData(MoodCause.Cold, 1, "the cold. Build a wood camp", BuildingType.WoodCamp)]
     [InlineData(MoodCause.Cold, 80, "the cold. The city has enough. Leave more people free to carry it", null)]
-    [InlineData(MoodCause.Thirsty, 80, "thirst. Build a well near the homes", BuildingType.Well)]
-    [InlineData(MoodCause.WaterFar, 80, "water far from home. Build a well near the homes", BuildingType.Well)]
+    [InlineData(MoodCause.Thirsty, 80, "thirst. Build a well on blue ground near the homes", BuildingType.Well)]
+    [InlineData(MoodCause.WaterFar, 80, "water far from home. Build a well on blue ground near the homes", BuildingType.Well)]
     [InlineData(MoodCause.Homeless, 80, "the lack of a home. Build a hut", BuildingType.Hut)]
     [InlineData(MoodCause.LongWalk, 80, "the long walk to work. Build a hut near the work", BuildingType.Hut)]
     [InlineData(MoodCause.Tired, 80, "too little sleep. Build a hut near the work", BuildingType.Hut)]
@@ -204,7 +210,7 @@ public sealed class GrowthWordTests
 
     // A family of five fills a hut alone. One more hut would not help it.
     [Theory]
-    [InlineData(3, "No young couple has a free bed at home. A brick house has one more bed", BuildingType.BrickHouse)]
+    [InlineData(3, "No young couple has a free bed at home. A brick house has one more bed. First the city must learn: Fired bricks", BuildingType.BrickHouse)]
     [InlineData(1, "No young couple has a free bed at home. Build a hut", BuildingType.Hut)]
     public void A_full_family_needs_a_larger_home_and_a_shared_home_needs_a_second_one(int children, string text, BuildingType build)
     {
@@ -306,7 +312,7 @@ public sealed class GrowthWordTests
     [Fact]
     public void In_the_first_minutes_a_number_of_the_bar_changes_only_when_something_happened()
     {
-        var world = NewGame.Create(GameChoices.Land(7) with { Neighbor = Civilization.Rome }, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(7) with { Neighbors = [Civilization.Rome] }, GameRules.Systems());
         var (before, was) = (CityGoods.Count(world)[(int)Good.Bread].Total, GoodsLog.Of(world));
         Assert.Equal(60, before);
         var mostInHands = 0;

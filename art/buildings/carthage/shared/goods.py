@@ -96,9 +96,8 @@ def egg(part, x, y, z, size=0.2, band=p.RED):
 def tusk(part, x, y, z, size=1.0, turn=0.0):
     """Ivory from the south. It lies on its bend."""
     with part.placed(x, y, z, turn=turn):
-        points = [(-0.5 * size, 0.16 * size, 0.06 * size), (-0.15 * size, 0.0, 0.055 * size), (0.2 * size, 0.0, 0.045 * size), (0.52 * size, 0.18 * size, 0.03 * size)]
-        for k, (a, b) in enumerate(zip(points, points[1:])):
-            part.rod(a, b, (0.06 - k * 0.014) * size, p.IVORY, sides=6, radius_b=(0.047 - k * 0.014) * size)
+        line = [(-0.5, 0.16, 0.06), (-0.33, 0.06, 0.057), (-0.12, 0.005, 0.052), (0.12, 0.0, 0.045), (0.34, 0.06, 0.036), (0.55, 0.2, 0.012)]
+        part.bar([(a * size, b * size, r * size) for a, b, r in line], [r * size for *_, r in line], p.IVORY)
 
 
 def ingots(part, x, y, z, rows=2, color=p.SILVER, turn=0.0):
@@ -145,7 +144,7 @@ def anchor(part, x, y, z, turn=0.0, size=1.0):
 # --- fire ----------------------------------------------------------------------------------------------
 
 
-def tannur(part, x, y, z, size=0.9, turn=0.0, flame=None, ring=True):
+def tannur(part, x, y, z, size=0.9, turn=0.0, burns=False, ring=True):
     """The oven for flat bread: a tall ring of clay, open at the top, with a hole for the air at -y. The breads stick to its wall."""
     s = size
     with part.placed(x, y, z, turn=turn):
@@ -155,20 +154,21 @@ def tannur(part, x, y, z, size=0.9, turn=0.0, flame=None, ring=True):
         part.lathe(0, 0, 0.66 * s, [(0.32 * s, 0), (0.1 * s, 0.03)], lambda *_: p.EMBER, sides=9)
         part.box(0, -0.45 * s, 0, 0.36 * s, 0.16 * s, 0.3 * s, p.CLAY[0], bevel=0.0)
         part.box(0, -0.5 * s, 0.02, 0.22 * s, 0.1 * s, 0.2 * s, p.SOOT, bevel=0.0)
-    if flame is not None:
-        flames(flame, x, y, z + 0.67 * s, 0.26 * s)
+    if burns:
+        flames(part, x, y, z + 0.67 * s, 0.26 * s)
 
 
 def flames(part, x, y, z, size):
-    for k, (h, w, shade) in enumerate(((1.7, 0.6, p.EMBER), (1.1, 0.45, p.YELLOW), (1.3, 0.42, p.EMBER))):
-        a = k * 2.1
-        part.lathe(x + math.cos(a) * size * 0.3, y + math.sin(a) * size * 0.3, z, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], shade, sides=5, smooth=False)
+    with part.burning(x, y, z + size * 0.6) as fire:
+        for k, (h, w, shade) in enumerate(((1.7, 0.6, p.EMBER), (1.1, 0.45, p.YELLOW), (1.3, 0.42, p.EMBER))):
+            a = k * 2.1
+            fire.lathe(x + math.cos(a) * size * 0.3, y + math.sin(a) * size * 0.3, z, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], shade, sides=5, smooth=False)
 
 
-def burner(part, x, y, z, h=1.0, fire=None):
-    """A stand of bronze for incense or for light. `fire` is the part that holds the fire: a home gives its `Flame`."""
+def burner(part, x, y, z, h=1.0):
+    """A stand of bronze for incense or for light."""
     part.lathe(x, y, z, [(0.2, 0), (0.17, 0.06), (0.05, 0.1), (0.04, h * 0.5), (0.08, h * 0.54), (0.04, h * 0.58), (0.045, h - 0.12), (0.2, h)], p.BRONZE, sides=8, crease={2, 6})
-    flames(fire or part, x, y, z + h - 0.005, 0.15)
+    flames(part, x, y, z + h - 0.005, 0.15)
 
 
 # --- furniture -----------------------------------------------------------------------------------------

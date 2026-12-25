@@ -10,6 +10,8 @@ from contextlib import contextmanager
 
 from mathutils import Matrix, Vector
 
+from .bar import is_flat, rings_along
+
 
 class Face:
     __slots__ = ("points", "normals", "colors", "inside", "solid", "loose")
@@ -37,6 +39,9 @@ class Part:
         self.inside = inside
         self.piece = None  # the number of the piece that is drawn now
         self.windows = []  # the middle, the direction to the outside, the width and the height of each
+        self.fires = []  # the middle of the flames of each fire, and whether it burns in a room
+        self.lamps = []  # the foot of the flame of each lamp, and the direction away from its wall
+        self.flame = None  # the part for the flames of the fires in this part
 
     @property
     def triangles(self):
@@ -57,6 +62,28 @@ class Part:
     def along(self, a, b, z=0.0):
         """The frame of a wall from a to b: x goes along it, -y looks out of the building."""
         return self.placed(a[0], a[1], z, turn=math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])))
+
+    @contextmanager
+    def burning(self, x, y, z):
+        """Draws flames into the part that the game hides while the fire is out. x, y, z is the middle of the light."""
+        self.fires.append((self.frame @ Vector((x, y, z)), self.inside))
+        with self.glowing() as fire:
+            yield fire
+
+    @contextmanager
+    def glowing(self):
+        """Draws coal or hot iron: it is a part of a fire, but it needs no light of its own."""
+        fire = self.flame or self
+        before, fire.frame = fire.frame, self.frame
+        yield fire
+        fire.frame = before
+
+    def light(self, x, y, z, way=(0, 0, 1)):
+        """The foot of the small flame of a lamp. The game draws it in the evening.
+
+        `way` looks away from the wall behind the lamp, so that nobody sees the flame through this wall.
+        """
+        self.lamps.append((self.frame @ Vector((x, y, z)), (self.frame.to_3x3() @ Vector(way)).normalized()))
 
     @contextmanager
     def indoors(self):
@@ -106,29 +133,35 @@ class Part:
         piece = next(Part.numbers) if self.piece is None else self.piece
         self.faces.append(Face(points, normals, corner_colors or [color] * len(points), self.inside, piece, self.piece is not None))
 
-    def loft(self, rings, color, smooth=True, bottom=False, top=True, closed=True, vary=0.03, crease=None):
-        """Skin over rings with the same number of points. A ring turns left, seen from its top."""
+    def loft(self, rings, color, smooth=True, bottom=False, top=True, closed=True, vary=0.03, crease=None, loop=False, ribs=False):
+        """Skin over rings with the same number of points. A ring turns left, seen from its top.
+
+        `loop` joins the last ring to the first one. With `ribs`, the light is smooth only from ring to ring.
+        """
         rings = [[Vector(p) for p in ring] for ring in rings]
         count = len(rings[0])
         sides = count if closed else count - 1
         quads = {}
-        for r in range(len(rings) - 1):
+        for r in range(len(rings) - (not loop)):
+            above = rings[(r + 1) % len(rings)]
             for s in range(sides):
                 e = (s + 1) % count
-                quads[r, s] = [rings[r][s], rings[r][e], rings[r + 1][e], rings[r + 1][s]]
+                quads[r, s] = [rings[r][s], rings[r][e], above[e], above[s]]
         flats = {key: flat_normal(quad) for key, quad in quads.items()}
 
         def normal(r, s, own):
             total = Vector((0, 0, 0))
-            for dr in (r - 1, r):
+            if loop:
+                r %= len(rings)
+            for dr in ((r - 1) % len(rings) if loop else r - 1, r):
                 if crease and r in crease and dr != own[0]:
                     continue
-                for ds in (s - 1, s):
+                for ds in (own[1],) if ribs else (s - 1, s):
                     total += flats.get((dr, ds % count if closed else ds), Vector((0, 0, 0)))
             return total if total.length > 1e-6 else flats[own]
 
         with self.solid():
-            self._skin(rings, quads, normal if smooth else None, color, vary, top, bottom)
+            self._skin(rings, quads, normal if smooth else None, color, vary, top and not loop, bottom and not loop)
 
     def _skin(self, rings, quads, normal, color, vary, top, bottom):
         for (r, s), quad in quads.items():
@@ -144,7 +177,7 @@ class Part:
         if top:
             self.face(rings[-1], end)
         if bottom:
-            self.face(rings[0][::-1], end)
+            self.face(rings[0][::-1], color(0, 0) if callable(color) else end)
 
     # --- solids ----------------------------------------------------------------------------------
 
@@ -191,6 +224,16 @@ class Part:
         shade = self.pick(color)
         rings = [[end + side * s + top * t for s, t in shape] for end in (b, a)]
         self.loft(rings, lambda *_: shade, smooth=False, bottom=ends, top=ends)
+
+    def bar(self, points, size, color, sides=6, closed=False, up=None, ends=True):
+        """One bent piece along a path: a rope, a hoop, a branch, a rim. `rings_along` explains the sizes and `up`.
+
+        Use it for each thing that has no joint in the real world. A chain of `rod` or `beam` shows cracks.
+        """
+        rings, corners = rings_along(points, size, sides, closed, up)
+        shade = color if callable(color) else self.pick(color)
+        paint = shade if callable(color) else lambda *_: shade
+        self.loft(rings, paint, top=ends, bottom=ends, crease=corners, loop=closed, ribs=is_flat(size))
 
     def lathe(self, x, y, z, profile, color, sides=10, smooth=True, bottom=False, top=True, wobble=0.0, crease=None, spin=0.0):
         """A round shape from a list of (radius, height)."""

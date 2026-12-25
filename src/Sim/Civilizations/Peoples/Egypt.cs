@@ -30,8 +30,10 @@ internal static class Egypt
             BuildingType.TrainingGround,
             BuildingType.Sheepfold,
             BuildingType.Weaver,
+            BuildingType.Footbridge,
         },
 
+        // The handbook knows donkeys and no cart for goods, so they carry by hand until the donkeys come (#61).
         // The Egyptian names, such as Waset for Thebes.
         ["Waset", "Iunu", "Khemenu", "Nekheb", "Iunet", "Nekhen", "Tjenu"],
         EgyptianBook.Rows);

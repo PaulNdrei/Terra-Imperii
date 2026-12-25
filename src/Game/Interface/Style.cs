@@ -7,12 +7,13 @@ namespace Terra.Game.Interface;
 /// <summary>The colors, the letters and the boxes of the panels. The colors come from the civilization of the city.</summary>
 internal static class Style
 {
-    public static readonly Color Good = new("5d7a2c");
-    public static readonly Color Care = new("c07f16");
-    public static readonly Color Bad = new("b03a24");
+    // For a text and a small sign. A bar takes a brighter one from BarOf.
+    public static readonly Color Good = new(StateColors.Good);
+    public static readonly Color Care = new(StateColors.Care);
+    public static readonly Color Bad = new(StateColors.Bad);
 
-    /// <summary>The color of another city, as on its flags.</summary>
-    public static readonly Color Neighbor = new("2f6fb0");
+    /// <summary>The mark of a hard winter in the charts.</summary>
+    public static readonly Color Frost = new("2f6fb0");
 
     /// <summary>
     /// The lines of the charts. A script proved that people who do not see red and green can tell each pair apart on
@@ -21,6 +22,7 @@ internal static class Style
     public static readonly IReadOnlyList<Color> Lines = [new("1f56b0"), new("d0700a"), new("0f9a80"), new("a8287a")];
 
     // The sizes of the letters. The title font has small letters with thin lines, so it never goes under Name.
+    public const int Mark = 13;
     public const int Small = 15;
     public const int Body = 16;
     public const int Lead = 18;
@@ -129,10 +131,16 @@ internal static class Style
         return label;
     }
 
+    /// <summary>The width of a word with the font of the texts.</summary>
+    public static float WideOf(string text, int size) => ThemeDB.GetDefaultTheme().DefaultFont.GetStringSize(text, fontSize: size).X;
+
     public static Font TitleOf(int size) => size >= Head ? GreatTitle : Title;
 
     /// <summary>Green, amber or red.</summary>
     public static Color Of(Level level) => level switch { Level.Bad => Bad, Level.Low => Care, _ => Good };
+
+    /// <summary>The color of a bar or another large form.</summary>
+    public static Color BarOf(Level level) => new(level switch { Level.Bad => StateColors.BadBar, Level.Low => StateColors.CareBar, _ => StateColors.GoodBar });
 
     /// <summary>A face for a mood.</summary>
     public static Sign FaceOf(Level level) => level switch { Level.Bad => Sign.Sad, Level.Low => Sign.Calm, _ => Sign.Happy };

@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Curtains;
 using Terra.Game.Interface;
 using Terra.Game.Play;
 using Terra.Game.Saves;
@@ -40,7 +41,7 @@ internal sealed partial class TogetherView(PlayState play, Party party, SaveKeep
 
     public override void _Process(double delta)
     {
-        if (_isLeaving)
+        if (Passage.IsBusy || _isLeaving)
         {
             return;
         }
@@ -59,7 +60,7 @@ internal sealed partial class TogetherView(PlayState play, Party party, SaveKeep
         {
             _isLeaving = true;
             Together.End(party);
-            Session.Go(GetTree(), null);
+            _ = Passage.Go(GetTree(), () => null);
             return;
         }
         if (party is Guest guest && guest.TakeCity() is { } city)
@@ -69,17 +70,20 @@ internal sealed partial class TogetherView(PlayState play, Party party, SaveKeep
             {
                 Together.Write(difference);
             }
-            Start? next = null;
-            try
+            var seen = keeper.Header();
+            _ = Passage.Go(GetTree(), () =>
             {
-                next = Together.Open(guest, city, keeper.Header());
-            }
-            catch (SaveException error)
-            {
-                GD.PushWarning($"The city of the host did not open: {error}");
-                Together.End(party, Reason.Damaged);
-            }
-            Session.Go(GetTree(), next);
+                try
+                {
+                    return Together.Open(guest, city, seen);
+                }
+                catch (SaveException error)
+                {
+                    GD.PushWarning($"The city of the host did not open: {error}");
+                    Together.End(party, Reason.Damaged);
+                    return null;
+                }
+            });
             return;
         }
         Show(party is Guest { IsRepairing: true } ? play.Texts["together.repair", party.Players[0].Name]
@@ -100,7 +104,7 @@ internal sealed partial class TogetherView(PlayState play, Party party, SaveKeep
     }
 }
 
-/// <summary>The names of the players in the top bar. The one for whom the city waits has another color.</summary>
+/// <summary>The names of the players in the top bar. The one for whom the city waits has another sign and color.</summary>
 internal sealed partial class PlayerSigns : HBoxContainer
 {
     private const float LongestName = 120;
@@ -138,11 +142,11 @@ internal sealed partial class PlayerSigns : HBoxContainer
         {
             var color = late.Contains(player.Name) ? Style.Care : player.Id == _party.Me ? Style.TerracottaDark : Style.Ink;
             var name = Style.Text(player.Name, Style.Body, color);
-            var width = name.GetThemeFont("font").GetStringSize(player.Name, fontSize: 15).X;
+            var width = name.GetThemeFont("font").GetStringSize(player.Name, fontSize: Style.Body).X;
             (name.ClipText, name.TextOverrunBehavior) = (true, TextServer.OverrunBehavior.TrimEllipsis);
             _names.Add((name, Mathf.Min(LongestName, Mathf.Ceil(width) + 2)));
             name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-            AddChild(Style.Row(2, new Glyph(Sign.Person, 18, color), name));
+            AddChild(Style.Row(2, new Glyph(late.Contains(player.Name) ? Sign.Warning : Sign.Person, 18, color), name));
         }
         Cut(_longest);
     }

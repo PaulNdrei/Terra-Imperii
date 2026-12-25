@@ -9,6 +9,8 @@ public enum Refusal : byte
     OutsideTheMap,
     Water,
     TooSteep,
+
+    /// <summary>The ground has nothing that this building digs, such as stone for a quarry.</summary>
     NeedsStone,
     NotFertile,
     SomethingInTheWay,
@@ -55,6 +57,9 @@ public enum Refusal : byte
     /// <summary>The person has too little breath for this movement of combat.</summary>
     OutOfBreath,
 
+    /// <summary>People already took all that this ground had.</summary>
+    DugOut,
+
     /// <summary>The city never saw it, or it is out of sight now. See <c>Sim.Sight</c>.</summary>
     NotSeen,
 
@@ -69,4 +74,37 @@ public enum Refusal : byte
 
     /// <summary>The ground of a canal rises too far above the water that comes to it.</summary>
     WaterCannotClimb,
+
+    /// <summary>A bridge needs water between its two ends.</summary>
+    NothingToCross,
+
+    /// <summary>The water is too wide for this kind of bridge.</summary>
+    TooWide,
+
+    /// <summary>One bank is much higher than the other one.</summary>
+    BanksTooDifferent,
+
+    /// <summary>Without this bridge, people or goods stay on the other bank for ever.</summary>
+    OnlyWayOver,
+
+    /// <summary>In winter, the warmth of the person does not last for this walk and the way home.</summary>
+    TooCold,
+
+    /// <summary>Nobody builds on a grave.</summary>
+    GraveInTheWay,
+
+    /// <summary>A messenger with another deal is not home yet.</summary>
+    MessengerOnTheWay,
+
+    /// <summary>The two cities have as many deals as the page can show. See <c>Sim.Deals</c>.</summary>
+    EnoughDeals,
+
+    /// <summary>Only a person with empty hands swims. See <c>Sim.Swimming</c>.</summary>
+    TooHeavyToSwim,
+
+    /// <summary>Nobody can work or rest in deep water.</summary>
+    InDeepWater,
+
+    /// <summary>A well finds nothing here. See <c>Sim.Water.GroundWater</c>.</summary>
+    NoGroundWater,
 }

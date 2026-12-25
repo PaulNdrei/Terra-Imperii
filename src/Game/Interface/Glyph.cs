@@ -2,70 +2,6 @@ using Godot;
 
 namespace Terra.Game.Interface;
 
-internal enum Sign
-{
-    None,
-    Pause,
-    Slow,
-    Middle,
-    Fast,
-    Person,
-    Free,
-    Idle,
-    Build,
-    Close,
-    GiveWork,
-    LeaveJob,
-    PutDown,
-    ShowWorkers,
-    BuildAnother,
-    CancelSite,
-    Replace,
-    Demolish,
-    KeepBuilding,
-    ChangeEffort,
-    Center,
-    TakeControl,
-    Warning,
-    Done,
-
-    /// <summary>A danger. Its shape differs from a warning too, for a player who does not see the red.</summary>
-    Danger,
-    News,
-    Food,
-    Water,
-    Sleep,
-    Warmth,
-    Bed,
-    Happy,
-    Calm,
-    Sad,
-    Up,
-    Down,
-
-    /// <summary>The flag on the houses of another city.</summary>
-    Pennant,
-    Trust,
-    Fear,
-    Trade,
-    Grievances,
-
-    /// <summary>A line that goes up and down.</summary>
-    Chart,
-    Left,
-    Right,
-    More,
-    Less,
-
-    /// <summary>What a land has: grain, a tree and rock. The river is the sign of the water.</summary>
-    Fields,
-    Woods,
-    Rock,
-
-    /// <summary>A star for the next wish.</summary>
-    Wish,
-}
-
 /// <summary>A small drawing for a button. It is made of lines, so it is sharp at each size.</summary>
 internal sealed partial class Glyph : Control
 {
@@ -151,6 +87,12 @@ internal sealed partial class Glyph : Control
                 Line(2.8f, new(6, 6), new(18, 18));
                 Line(2.8f, new(18, 6), new(6, 18));
                 break;
+            case Sign.First:
+                // An arrow that passes over a line.
+                Line(2.8f, new(5, 4), new(19, 4));
+                Fill(new(12, 7.5f), new(20, 15), new(4, 15));
+                Fill(new(9.5f, 14), new(14.5f, 14), new(14.5f, 21), new(9.5f, 21));
+                break;
             case Sign.Replace:
                 DrawArc(new(12, 12), 7.5f, Mathf.Pi * 1.1f, Mathf.Pi * 1.85f, 20, _color, 2.4f, true);
                 DrawArc(new(12, 12), 7.5f, Mathf.Pi * 0.1f, Mathf.Pi * 0.85f, 20, _color, 2.4f, true);
@@ -174,6 +116,12 @@ internal sealed partial class Glyph : Control
                 Line(2, new(12, 4), new(5, 4), new(5, 20), new(12, 20));
                 Line(2.4f, new(10, 12), new(20, 12));
                 Line(2.4f, new(16, 7.5f), new(20.5f, 12), new(16, 16.5f));
+                break;
+            case Sign.Lock:
+                Padlock(7);
+                break;
+            case Sign.Unlock:
+                Padlock(3.5f);
                 break;
             case Sign.PutDown:
                 Line(2.4f, new(12, 3), new(12, 13));
@@ -246,15 +194,21 @@ internal sealed partial class Glyph : Control
                 break;
             case Sign.Pennant:
                 Line(2.2f, new(5, 2), new(5, 22));
-                DrawColoredPolygon([new(6, 3), new(21, 4), new(16.5f, 8.5f), new(21, 13), new(6, 14)], _color == Style.Ink ? Style.Neighbor : _color);
+                DrawColoredPolygon([new(6, 3), new(21, 4), new(16.5f, 8.5f), new(21, 13), new(6, 14)], _color);
                 DrawColoredPolygon([new(6, 7), new(18, 7.2f), new(16.5f, 8.5f), new(17.8f, 9.8f), new(6, 10)], Style.Marble);
+                break;
+            case Sign.Remember:
+                // A heart.
+                DrawCircle(new(7.6f, 8.8f), 4.9f, _color, true, -1, true);
+                DrawCircle(new(16.4f, 8.8f), 4.9f, _color, true, -1, true);
+                Fill(new(3.6f, 11.6f), new(7.6f, 8.8f), new(12, 7), new(16.4f, 8.8f), new(20.4f, 11.6f), new(12, 21));
                 break;
             case Sign.Trust:
                 DrawCircle(new(8, 8.5f), 5, _color, true, -1, true);
                 DrawCircle(new(16, 8.5f), 5, _color, true, -1, true);
                 Fill(new(3.7f, 11), new(12, 8), new(20.3f, 11), new(12, 21));
                 break;
-            case Sign.Fear:
+            case Sign.Fear or Sign.Hold:
                 Fill(new(4, 4), new(12, 2), new(20, 4), new(19.5f, 13), new(12, 22), new(4.5f, 13));
                 break;
             case Sign.Trade:
@@ -268,9 +222,33 @@ internal sealed partial class Glyph : Control
                 DrawLine(new(12, 5.5f), new(12, 10.5f), Style.Marble, 2.4f, true);
                 DrawCircle(new(12, 13.3f), 1.4f, Style.Marble, true, -1, true);
                 break;
+            case Sign.Attack:
+                // Two crossed swords.
+                Line(2.4f, new(4, 3), new(17, 16));
+                Line(2.4f, new(20, 3), new(7, 16));
+                Line(2, new(13.5f, 18.5f), new(19.5f, 12.5f));
+                Line(2, new(10.5f, 18.5f), new(4.5f, 12.5f));
+                Line(2.8f, new(17, 16), new(20.5f, 19.5f));
+                Line(2.8f, new(7, 16), new(3.5f, 19.5f));
+                break;
+            case Sign.Feet:
+                Foot(7, 13);
+                Foot(16.5f, 7);
+                break;
+            case Sign.Breath:
+                Line(2.2f, new(2, 8), new(15, 8), new(18.5f, 6.5f), new(18.5f, 3.5f), new(15.5f, 3));
+                Line(2.2f, new(4, 13), new(22, 13));
+                Line(2.2f, new(2, 18), new(13, 18), new(16.5f, 19.5f), new(16, 22));
+                break;
             case Sign.Chart:
                 Line(2, new(3, 3), new(3, 21), new(22, 21));
                 Line(2.4f, new(6, 16), new(10.5f, 10), new(15, 13.5f), new(21, 5));
+                break;
+            case Sign.Knowledge:
+                Fill(new(5, 5), new(19, 5), new(19, 19), new(5, 19));
+                Line(4.2f, new(2.5f, 4.5f), new(21.5f, 4.5f));
+                Line(4.2f, new(2.5f, 19.5f), new(21.5f, 19.5f));
+                DrawMultiline([new(8, 9.5f), new(16, 9.5f), new(8, 12.5f), new(16, 12.5f), new(8, 15.5f), new(13, 15.5f)], Style.Marble, 1.7f, true);
                 break;
             case Sign.Left:
                 Line(2.4f, new(15, 5), new(8, 12), new(15, 19));
@@ -306,6 +284,10 @@ internal sealed partial class Glyph : Control
             case Sign.Wish:
                 Fill([.. Enumerable.Range(0, 10).Select(i => new Vector2(12, 12.6f) + (Vector2.FromAngle((i * Mathf.Pi / 5) - (Mathf.Pi / 2)) * (i % 2 == 0 ? 10 : 4.4f)))]);
                 break;
+            case Sign.Pin:
+                Fill(new(8, 2.5f), new(16, 2.5f), new(16, 5), new(14.6f, 5), new(15, 10.5f), new(18.5f, 14.5f), new(5.5f, 14.5f), new(9, 10.5f), new(9.4f, 5), new(8, 5));
+                Line(1.8f, new(12, 14), new(12, 22));
+                break;
             case Sign.ChangeEffort:
                 Fill(new(7, 3), new(12.5f, 11), new(1.5f, 11));
                 Fill(new(17, 21), new(11.5f, 13), new(22.5f, 13));
@@ -320,71 +302,5 @@ internal sealed partial class Glyph : Control
                 Line(3, new(5, 12.5f), new(10, 17.5f), new(19.5f, 6.5f));
                 break;
         }
-    }
-
-    private void Fill(params Vector2[] points)
-    {
-        DrawColoredPolygon(points, _color);
-        DrawPolyline([.. points, points[0]], _color, 0.8f, true);
-    }
-
-    private void Line(float width, params Vector2[] points) => DrawPolyline(points, _color, width, true);
-
-    private void Arrow(float x) => Fill(new(x, 6), new(x + 8, 12), new(x, 18));
-
-    private void Head(float x, float y) => DrawCircle(new(x, y), 3.7f, _color, true, -1, true);
-
-    private void Body(float x, float down = 0) =>
-        Fill(new(x - 5.6f, 20.5f), new(x - 4.8f, 14 + down), new(x - 2.2f, 12 + down), new(x + 2.2f, 12 + down), new(x + 4.8f, 14 + down), new(x + 5.6f, 20.5f));
-
-    private void Drop(float x, float top, float middle, float half)
-    {
-        DrawCircle(new(x, middle), half, _color, true, -1, true);
-        Fill(new(x, top), new(x + (half * 0.92f), middle - (half * 0.4f)), new(x - (half * 0.92f), middle - (half * 0.4f)));
-    }
-
-    private void Moon()
-    {
-        List<Vector2> edge = [];
-        for (var i = 0; i <= 14; i++)
-        {
-            edge.Add(new Vector2(11.5f, 12.5f) + (Vector2.FromAngle(Mathf.Lerp(-1.2f, 2.77f, i / 14f)) * 9));
-        }
-        for (var i = 14; i >= 0; i--)
-        {
-            edge.Add(new Vector2(8.2f, 8.8f) + (Vector2.FromAngle(Mathf.Lerp(-0.62f, 2.19f, i / 14f)) * 7.3f));
-        }
-        Fill([.. edge]);
-    }
-
-    private void Face()
-    {
-        DrawCircle(new(12, 12), 10, _color, true, -1, true);
-        DrawCircle(new(8.4f, 9.6f), 1.5f, Style.Marble, true, -1, true);
-        DrawCircle(new(15.6f, 9.6f), 1.5f, Style.Marble, true, -1, true);
-        if (_sign == Sign.Calm)
-        {
-            DrawLine(new(8, 15.6f), new(16, 15.6f), Style.Marble, 2, true);
-        }
-        else if (_sign == Sign.Happy)
-        {
-            DrawArc(new(12, 12.4f), 5, 0.45f, Mathf.Pi - 0.45f, 16, Style.Marble, 2, true);
-        }
-        else
-        {
-            DrawArc(new(12, 19), 4.6f, Mathf.Pi + 0.5f, Mathf.Tau - 0.5f, 16, Style.Marble, 2, true);
-        }
-    }
-
-    private void Hammer()
-    {
-        Line(2.6f, new(5, 20), new(13.5f, 9.5f));
-        Fill(new(9, 6.4f), new(12.4f, 3), new(20.4f, 9.6f), new(17, 13.2f));
-    }
-
-    private void House(float x, float y)
-    {
-        Fill(new(x - 7, y), new(x, y - 6), new(x + 7, y));
-        Fill(new(x - 5, y + 1.6f), new(x + 5, y + 1.6f), new(x + 5, y + 9), new(x - 5, y + 9));
     }
 }

@@ -12,13 +12,14 @@ internal sealed class Grazer(Habit habit)
     public float Heading { get; set; }
     public float Speed { get; set; }
     public float Size { get; set; } = 1;
-    public float Beat { get; set; }
-    public float Down { get; set; }
     public float Wait { get; set; }
     public Flight Flight { get; } = new();
 
     /// <summary>The direction away from the danger, and the seconds until it looks for a free way again.</summary>
     public Vector2 Away { get; set; }
+
+    /// <summary>Where it was when it looked for a way.</summary>
+    public Vector2 Mark { get; set; }
 
     /// <summary>No way is free.</summary>
     public bool IsStuck { get; set; }

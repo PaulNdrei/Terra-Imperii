@@ -22,6 +22,7 @@ internal static class Motions
         Deed.Build or Deed.Demolish => Move.Hammer,
         Deed.Sow => Move.Sow,
         Deed.Harvest or Deed.Shear => Move.Harvest,
+        Deed.Gather => Move.Gather,
         Deed.Dig => Move.DigStone,
         Deed.Grind => Move.Grind,
         Deed.Bake or Deed.Weave => Move.Knead,
@@ -31,16 +32,33 @@ internal static class Motions
         Deed.Take or Deed.Drink => Move.Take,
         Deed.Put or Deed.Kindle or Deed.Dress => Move.Put,
         Deed.Sleep => Move.Sleep,
+        Deed.Train => Move.Ready,
+        Deed.Browse => Move.Browse,
+        Deed.Pray => Move.Pray,
+        Deed.Talk => Move.Talk,
+        Deed.Play => Move.Cheer,
         _ => Move.Idle,
     };
 
     /// <summary>The tool in the right hand at this motion.</summary>
     public static Tool ToolOf(SimWorld world, Entity person, Move motion)
     {
+        if (motion is Move.Stroke or Move.StrokeLow or Move.Gather)
+        {
+            return Tool.None;
+        }
         var hands = world.Get<Hands>(person);
         if (motion == Move.Hammer)
         {
             return HasStone(world, person) ? Tool.Stone : Tool.Hammer;
+        }
+        if (DeedOf(world, person) == Deed.Train)
+        {
+            return Tool.TrainingSword;
+        }
+        if (hands.Weapon is Good.Sword or Good.Spear)
+        {
+            return hands.Weapon == Good.Sword ? Tool.Gladius : Tool.Spear;
         }
         if (motion == Move.Harvest && !hands.HasTool && DeedOf(world, person) == Deed.Harvest)
         {
@@ -53,11 +71,11 @@ internal static class Motions
             // A tool from a store is what the work needs.
             return motion switch { Move.Chop => Tool.Axe, Move.DigStone => Tool.Pick, Move.Harvest => Tool.Sickle, _ => Tool.None };
         }
-        return home switch
+        return (home is { } type ? BuildingKinds.RoleOf(type) : Role.None) switch
         {
-            BuildingType.Quarry => Tool.Pick,
-            BuildingType.Farm => motion == Move.Harvest ? Tool.Sickle : motion == Move.Sow ? Tool.None : Tool.Hoe,
-            BuildingType.WoodCamp => Tool.Axe,
+            Role.Stone => Tool.Pick,
+            Role.Farm => motion == Move.Harvest ? Tool.Sickle : motion == Move.Sow ? Tool.None : Tool.Hoe,
+            Role.Wood => Tool.Axe,
             _ => Tool.Hammer,
         };
     }

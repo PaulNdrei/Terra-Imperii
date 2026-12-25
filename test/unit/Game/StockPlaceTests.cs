@@ -39,6 +39,14 @@ public sealed class StockPlaceTests
         }
     }
 
+    [Fact]
+    public void The_goods_of_the_longest_bridge_have_room_beside_it()
+    {
+        var deck = BuildingKinds.Of(BuildingType.Footbridge, Civilization.Rome).Deck!;
+        var cost = BuildingKinds.Of(BuildingType.Footbridge, Civilization.Rome, deck.Most + (2 * deck.Ramp)).Cost;
+        Assert.All(GoodKinds.All.Where(good => cost[good] > 0), good => Assert.True(StockPlaces.OfBridge(Civilization.Rome, good).Most(GoodLooks.Of(good, Civilization.Rome)) >= cost[good]));
+    }
+
     [Theory]
     [MemberData(nameof(AllBuildings))]
     public void No_good_crosses_the_model_or_another_good(BuildingType type, Civilization builders)
@@ -151,7 +159,7 @@ public sealed class StockPlaceTests
             var place = stack * unit.Place;
 
             // A basket and a jar are round, so a box goes a little into them.
-            var body = (good switch { Good.Bread => new(0.5f, 0.43f, 0.5f), Good.Water => new(0.29f, 0.6f, 0.29f), _ => StackTests.Body(good) }) * unit.Place.Basis.Scale;
+            var body = (good switch { Good.Bread or Good.Stone or Good.Berries or Good.Greens => new(0.5f, 0.43f, 0.5f), Good.Water => new(0.29f, 0.6f, 0.29f), _ => StackTests.Body(good) }) * unit.Place.Basis.Scale;
             var foot = good == Good.Wood ? stack * (unit.Place * new Vector3(0, GoodMeshes.LogRadius, 0)) - new Vector3(0, body.Y / 2, 0) : place.Origin;
 
             // A log turns around its own axis, but its box does not.
@@ -191,14 +199,23 @@ public sealed class StockPlaceTests
         {
             world.Set(entity, new Site(0));
         }
-        else if (HomeKinds.Of(type) is { } home)
+        else if (BuildingKinds.Of(type, Civilization.Rome).Home is { } home)
         {
             world.Set(entity, new Household(home.Beds, true, 0, false, false));
+        }
+        if (type == BuildingType.Market && !isSite)
+        {
+            var stock = Read(type, builders).Stock;
+            foreach (var good in StockPlaces.OnStalls)
+            {
+                Assert.True(stock.Has(good), $"The market has no place for {good}.");
+                yield return (good, stock.Of(good, false).Most(GoodLooks.Of(good, builders)));
+            }
         }
         foreach (var good in GoodKinds.All)
         {
             // A home takes wood only from autumn on.
-            var most = good == Good.Wood && HomeKinds.Of(type) is not null && !isSite ? Pantry.WinterLogs : Storage.Limit(world, entity, good);
+            var most = good == Good.Wood && BuildingKinds.RoleOf(type) == Role.Home && !isSite ? Pantry.WinterLogs : Storage.Limit(world, entity, good);
             if (most > 0)
             {
                 yield return (good, most);

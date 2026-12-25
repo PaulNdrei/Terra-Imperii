@@ -37,7 +37,7 @@ def build(m):
     _pavilion(m.roof)
     _stores(m.interior)
     _hall(m.interior)
-    _wings(m.interior, m.flame)
+    _wings(m.interior)
     m.marker("Door", 0, Y0 - 1.2, 0)
     m.work((-4.55, 0.3, F, -90), (0.0, 3.35, F, 180), (4.75, -0.9, F, 90), (2.0, -1.35, 0.04, 90))
     m.beds((-5.1, 4.2, F + 0.37), (-3.6, 4.2, F + 0.37), (5.2, 4.2, F + 0.37))
@@ -213,17 +213,16 @@ def _hall(i):
     # A harp with a bent neck and seven strings stands beside the bed.
     with i.placed(3.05, 4.3, F, turn=20):
         i.lump(0, 0, 0, (0.5, 0.26, 0.24), p.RED, sides=8, rough=0.03, small=True)
-        line = [(0.18, 0.14), (0.42, 0.3), (0.52, 0.62), (0.44, 0.98)]
-        for (a, c), (d, e) in zip(line, line[1:]):
-            i.rod((a, 0, c), (d, 0, e), 0.03, p.TIMBER, sides=5)
+        line = [(0.18, 0.14), (0.35, 0.22), (0.47, 0.4), (0.52, 0.62), (0.51, 0.82), (0.44, 0.98)]
+        i.bar([(a, 0, c) for a, c in line], 0.03, p.TIMBER, sides=5)
         for k in range(7):
-            i.beam((-0.16 + k * 0.047, 0, 0.2), (0.44 + k * 0.012, 0, 0.94 - k * 0.08), 0.012, 0.012, p.COTTON, up=(0, 1, 0), ends=False)
+            i.beam((-0.16 + k * 0.047, 0, 0.2), ((0.455, 0.49, 0.51, 0.515, 0.515, 0.505, 0.485)[k], 0, 0.94 - k * 0.08), 0.012, 0.012, p.COTTON, up=(0, 1, 0), ends=False)
 
 
-def _wings(i, flame):
+def _wings(i):
     # The kitchen: two stoves at the outer wall, water and the mortar.
-    goods.stove(i, flame, -5.65, 0.35, F, turn=90)
-    goods.stove(i, flame, -5.65, -0.7, F, turn=90, fill=p.SPICE[0])
+    goods.stove(i, -5.65, 0.35, F, turn=90)
+    goods.stove(i, -5.65, -0.7, F, turn=90, fill=p.SPICE[0])
     goods.mortar(i, -4.2, 1.45, F, pestle=False)
     goods.store_jar(i, -5.9, 1.65, F, 0.85, lid=False, fill=p.WATER)
     goods.firewood(i, -5.7, -2.0, F, 0.7, 4, 3, turn=90)

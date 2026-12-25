@@ -15,8 +15,8 @@ public sealed record Cue(Sound Sound, Beat Beat);
 /// </summary>
 public static class WorkSounds
 {
-    /// <summary>These have no sound. The fire and the murmur of the home are around a person who eats or sleeps. The sounds of combat come with its screen.</summary>
-    public static IReadOnlySet<Deed> Silent { get; } = new HashSet<Deed> { Deed.Wait, Deed.Learn, Deed.Eat, Deed.Sleep, Deed.Strike, Deed.Guard, Deed.Dodge, Deed.Train, Deed.Herd, Deed.Dress, Deed.Shear, Deed.Weave };
+    /// <summary>These have no sound. The fire and the murmur of the home are around a person who eats or sleeps. The voices of a market belong to the place.</summary>
+    public static IReadOnlySet<Deed> Silent { get; } = new HashSet<Deed> { Deed.Wait, Deed.Learn, Deed.Eat, Deed.Sleep, Deed.Strike, Deed.Guard, Deed.Dodge, Deed.Train, Deed.Browse, Deed.Pray, Deed.Talk, Deed.Play, Deed.Rest, Deed.Herd, Deed.Dress, Deed.Shear, Deed.Weave, Deed.Mourn };
 
     /// <summary>The voice of each kind of place in a town.</summary>
     public static IReadOnlyDictionary<TownSound, Sound> Places { get; } = new Dictionary<TownSound, Sound>
@@ -26,6 +26,7 @@ public static class WorkSounds
         [TownSound.Hearth] = Sound.Hearth,
         [TownSound.Murmur] = Sound.Murmur,
         [TownSound.Market] = Sound.Market,
+        [TownSound.School] = Sound.School,
         [TownSound.Town] = Sound.Town,
         [TownSound.Grain] = Sound.RipeGrain,
     };
@@ -44,6 +45,9 @@ public static class WorkSounds
 
         // The blade is through the grain at 0, and the swish is strongest just before its end.
         [Deed.Harvest] = [new(Sound.Sickle, new(0, 0.28f))],
+
+        // The hand lays what it picked into the basket.
+        [Deed.Gather] = [new(Sound.BasketDown, new())],
 
         // The hand opens at 0, and the seeds need a moment to fall.
         [Deed.Sow] = [new(Sound.Seeds, new())],
@@ -69,7 +73,7 @@ public static class WorkSounds
     {
         Deed.Take or Deed.Put => good == Good.None ? null : GoodLooks.Of(good, people).Down,
         Deed.Drink => Sound.SmallSplash,
-        Deed.Kindle => Sound.LogDown,
+        Deed.Kindle or Deed.TakePoles or Deed.LetGo => Sound.LogDown,
         _ => null,
     };
 

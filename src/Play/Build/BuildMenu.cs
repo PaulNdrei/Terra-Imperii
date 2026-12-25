@@ -27,13 +27,13 @@ public static class BuildMenu
     /// <summary>The page with the buildings of other peoples.</summary>
     public const string LearnedPage = "Learned";
 
-    /// <summary>These wait for their page or their controls. With them, they get a key.</summary>
-    public static IReadOnlyList<BuildingType> NotYet { get; } = [BuildingType.School, BuildingType.TrainingGround];
+    /// <summary>These wait for their controls. With them, they get a key.</summary>
+    public static IReadOnlyList<BuildingType> NotYet { get; } = [];
 
     /// <summary>The pages with the buildings of all peoples. A building has the same key everywhere.</summary>
     public static IReadOnlyList<MenuPage> Pages { get; } =
     [
-        // First row: home and streets. Second row: material, grain and sheep. Third row: bread and clothes.
+        // First row: home and streets. Second row: material, grain and sheep. Third row: bread and what the land gives.
         new("Village",
         [
             ('Q', BuildingType.Hut),
@@ -46,7 +46,7 @@ public static class BuildMenu
             ('F', BuildingType.Sheepfold),
             ('Z', BuildingType.Mill),
             ('X', BuildingType.Bakery),
-            ('C', BuildingType.Weaver),
+            ('C', BuildingType.GatherersCamp),
         ]),
         new("City",
         [
@@ -56,10 +56,18 @@ public static class BuildMenu
 
             // The key of the road, because the player also draws it. The first page is full.
             ('R', BuildingType.Canal),
+
+            // The player drags it too, from bank to bank.
+            ('A', BuildingType.Footbridge),
+            ('S', BuildingType.School),
+            ('D', BuildingType.TrainingGround),
+
+            // Clothes are for a city that has its bread.
+            ('F', BuildingType.Weaver),
         ]),
 
         // What a city can learn from other peoples. It is empty until the first one.
-        new(LearnedPage, [.. Keys.Zip(PieceKinds.All.Select(kind => kind.Opens).OfType<Design>().Where(design => design.People is not null))]),
+        new(LearnedPage, [.. Keys.Zip(PieceKinds.All.SelectMany(kind => kind.Opens).Where(design => design.People is not null))]),
     ];
 
     /// <summary>A page with only what this city builds: all of its own people, and of others only what it learned.</summary>
@@ -84,9 +92,11 @@ public static class BuildMenu
     public static BuildingKind KindOf(World world, Design design) => BuildingKinds.Of(design.Type, design.People ?? Culture.Of(world));
 
     /// <summary>The units that the city does not have now. The player can build anyway, and the site waits.</summary>
-    public static Amounts Missing(World world, Design design, int copies = 1)
+    public static Amounts Missing(World world, Design design, int copies = 1) => Missing(world, KindOf(world, design).Cost, copies);
+
+    /// <summary>The same for a plan that has its own price, such as a long bridge.</summary>
+    public static Amounts Missing(World world, Amounts cost, int copies = 1)
     {
-        var cost = KindOf(world, design).Cost;
         var there = Goods.CityGoods.Free(world);
         return GoodKinds.All.Aggregate(
             Amounts.Empty,

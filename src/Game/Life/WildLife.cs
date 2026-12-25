@@ -16,7 +16,7 @@ namespace Terra.Game.Life;
 public sealed partial class WildLife(LandView land, DayLight day, int? start = null) : Node3D
 {
     private readonly Surroundings _around = new(land, day, Arguments.Value("life") == "now", start);
-    private TreeBirds? _birds;
+    private SmallBirds? _birds;
     private Grazers[] _grazers = [];
 
     public WildLife()
@@ -50,10 +50,11 @@ public sealed partial class WildLife(LandView land, DayLight day, int? start = n
     /// <summary>The list of the people of each picture. The animals keep away from them.</summary>
     public void Watch(IReadOnlyList<PersonView> people) => _around.Town.People = people;
 
-    public override void _Ready()
+    /// <summary>Makes all animals. Another thread does it before they are in the scene.</summary>
+    public WildLife Prepare()
     {
-        _birds = new TreeBirds(_around);
-        _grazers = [new Grazers(_around, Grazers.Deer), new Grazers(_around, Grazers.Rabbits)];
+        _birds = new SmallBirds(_around);
+        _grazers = [new Grazers(_around, HerdKind.Deer), new Grazers(_around, HerdKind.Rabbits)];
         AddChild(_birds);
         AddChild(new Gulls(_around));
         AddChild(new Jumpers(_around));
@@ -63,10 +64,11 @@ public sealed partial class WildLife(LandView land, DayLight day, int? start = n
         }
         float Year() => day.Now.Year;
         float Low() => 1 - Mathf.SmoothStep(60, 130, _around.Eye.Y);
-        AddChild(new Drifters(_around, "butterfly", CreatureMeshes.Butterfly(), 34, 60, () => Seasons.Bloom(Year()) * (1 - day.Night) * Low(), Flower));
+        AddChild(new Drifters(_around, "butterfly", Drifters.Butterfly(), 34, 60, () => Seasons.Bloom(Year()) * (1 - day.Night) * Low(), Flower));
         AddChild(new Drifters(_around, "firefly", Drifters.Dot, 170, 75, () => Mathf.SmoothStep(0.55f, 1, day.Night) * Seasons.Bloom(Year()) * Low(), Meadow));
         AddChild(new Drifters(_around, "leaf", Drifters.Leaf(), 170, 80, () => Mathf.SmoothStep(0.15f, 0.7f, Seasons.Autumn(Year())) * Low(), BareTree));
         AddChild(new Drifters(_around, "snowflake", Drifters.Dot, 420, 1e9f, () => Mathf.SmoothStep(0.55f, 1, Seasons.Winter(Year())) * 0.8f, () => null));
+        return this;
     }
 
     public override void _Process(double delta) => _around.Look(GetViewport().GetCamera3D());

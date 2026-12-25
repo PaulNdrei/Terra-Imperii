@@ -3,7 +3,7 @@ using Terra.Sim.Core;
 
 namespace Terra.Sim.Notices;
 
-/// <summary>What the player should know. There is at most one notice of each kind.</summary>
+/// <summary>What the player should know. There is at most one notice of each kind, and news of a neighbor has one for each neighbor.</summary>
 public enum NoticeKind : byte
 {
     // These last as long as the problem.
@@ -54,15 +54,20 @@ public enum NoticeKind : byte
 
     // These are news. They stay for one day, and the count is the number of people.
     Birth,
+
+    /// <summary>Two people married. The place is the number of the woman.</summary>
+    Wedding,
     FamilyCame,
     FamilyLeft,
+
+    // The place of a death is the number of the grave.
     DiedOfAge,
     DiedOfHunger,
     DiedOfThirst,
     DiedOfCold,
     DiedInCombat,
 
-    /// <summary>A neighbor brought a present. The count is the number of units.</summary>
+    /// <summary>A neighbor brought a present. The place is the number of that city, as in the next ones. The count is the number of units.</summary>
     GiftCame,
 
     /// <summary>A carrier came, but our store had no goods or no room for the exchange.</summary>
@@ -83,13 +88,13 @@ public enum NoticeKind : byte
     /// <summary>A messenger came about our building or our trees, and the matter is over. The place is the number of that person.</summary>
     MatterSolved,
 
-    /// <summary>It lasts as long as a neighbor keeps its doors closed: no family wants to live here.</summary>
+    /// <summary>It lasts as long as half of the neighbors keep their doors closed: no family wants to live here. The place is one of them.</summary>
     NoFamilies,
 
     /// <summary>The city learned something. The place is the number of the person who brought it, or 0.</summary>
     Learned,
 
-    /// <summary>A person had an idea. The place is the number of that person.</summary>
+    /// <summary>A person had an idea. The place is the number of the piece that is closer now.</summary>
     NewIdea,
 
     /// <summary>The city forgot something. The place is the number of the piece.</summary>
@@ -98,11 +103,46 @@ public enum NoticeKind : byte
     /// <summary>It lasts like a problem: people will have no warm clothes in the next winter. The count is their number.</summary>
     FewClothes,
 
+    /// <summary>It lasts like a problem: the ground under a quarry is nearly empty. The count is the units that are left.</summary>
+    LittleLeftToDig,
+
+    /// <summary>It lasts like a problem: quarries with nothing in the ground any more. The count is their number.</summary>
+    NothingLeftToDig,
+
+    /// <summary>We and a neighbor agreed on a deal.</summary>
+    DealAgreed,
+
+    /// <summary>Both sides did all that a deal says.</summary>
+    DealDone,
+
+    /// <summary>Our messenger is home with a no. The page says what the neighbor wants.</summary>
+    DealRefused,
+
+    /// <summary>What an accepted deal needs is not there any more, so it did not begin.</summary>
+    DealLapsed,
+
+    /// <summary>One part of a deal cannot happen any more, and it is nobody's fault.</summary>
+    PartLapsed,
+    WeBrokeADeal,
+    TheyBrokeADeal,
+
     /// <summary>A neighbor and our city see now what the other one sees.</summary>
     ViewShared,
 
     /// <summary>That is over.</summary>
     ViewEnded,
+
+    /// <summary>It lasts as long as the soldiers of a neighbor fetch weapons to come here. The place is the number of the city.</summary>
+    SoldiersGather,
+
+    /// <summary>It lasts as long as they are on the way or here. The place is the number of the first one.</summary>
+    SoldiersCome,
+
+    /// <summary>The soldiers of a neighbor went home.</summary>
+    SoldiersLeft,
+
+    /// <summary>A wood camp still has trees, but not for long.</summary>
+    FewTrees,
 }
 
 public enum Severity : byte
@@ -132,12 +172,20 @@ public sealed record Notice(NoticeKind Kind, Severity Severity, Position At, int
 }
 
 /// <summary>Things that happen once.</summary>
-internal static class News
+public static class News
 {
     private const int Lasts = Calendar.TicksPerDay;
 
+    /// <summary>The place of such news is the number of the neighbor, so the player reads who it was.</summary>
+    public static bool IsOfNeighbor(NoticeKind kind) => kind is NoticeKind.GiftCame or NoticeKind.TradeMissed or NoticeKind.TradeStopped
+        or NoticeKind.TradeWaits or NoticeKind.DoorsClosed or NoticeKind.DoorsOpened
+        or NoticeKind.ViewShared or NoticeKind.ViewEnded or NoticeKind.SoldiersGather or NoticeKind.SoldiersLeft
+        or NoticeKind.MatterSolved
+        or NoticeKind.DealAgreed or NoticeKind.DealDone or NoticeKind.DealRefused or NoticeKind.DealLapsed or NoticeKind.PartLapsed
+        or NoticeKind.WeBrokeADeal or NoticeKind.TheyBrokeADeal;
+
     /// <summary>Tells it. The same news again makes the count higher. Only the first city has news.</summary>
-    public static void Report(World world, NoticeKind kind, Severity severity, Position at, int place = 0, int count = 1, int city = Ownership.FirstCity)
+    internal static void Report(World world, NoticeKind kind, Severity severity, Position at, int place = 0, int count = 1, int city = Ownership.FirstCity)
     {
         if (city != Ownership.FirstCity)
         {
@@ -146,7 +194,7 @@ internal static class News
         var until = world.Now + Lasts;
         foreach (var (entity, notice) in world.All<Notice>())
         {
-            if (notice.Kind == kind)
+            if (notice.Kind == kind && (notice.Place == place || !IsOfNeighbor(kind)))
             {
                 world.Set(entity, notice with { At = at, Place = place, Count = notice.Count + count, Until = until });
                 return;

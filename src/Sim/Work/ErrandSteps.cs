@@ -6,8 +6,11 @@ using Terra.Sim.Farming;
 using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
+using Terra.Sim.Lives;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
+using Terra.Sim.Wilds;
 
 namespace Terra.Sim.Work;
 
@@ -17,6 +20,10 @@ internal static class ErrandSteps
     /// <summary>The next action, or null when the errand is done or no longer possible.</summary>
     public static Act? Next(World world, Ways ways, Pastures pastures, Entity person, Errand errand)
     {
+        if (errand.By != 0)
+        {
+            return CartSteps.Next(world, ways, person, errand);
+        }
         var hands = world.Get<Hands>(person);
         if (PutAway(world, ways, person, errand, hands) is { } first)
         {
@@ -31,11 +38,15 @@ internal static class ErrandSteps
         {
             return null;
         }
+        if (errand.Kind == ErrandKind.Mourn)
+        {
+            return Graves.Next(world, ways, person, target);
+        }
         if (errand.Kind == ErrandKind.Chop && !world.Has<Tree>(target))
         {
             // Nobody walks under a tree that falls. Its logs are the next work. A person who comes too late has no work here.
             return world.Has<Falling>(target) && Reach.At(world, world.Get<Position>(person), target)
-                ? Act.Wait((int)(world.Get<Stump>(target).Since + Falling.Ticks - world.Now))
+                ? Act.Wait(Math.Max(FirstLoad.IsPromised(errand) ? 1 : 0, (int)(world.Get<Stump>(target).Since + Falling.Ticks - world.Now)))
                 : null;
         }
         if (Tool(world, ways, person, errand, hands) is { } tool)
@@ -72,24 +83,39 @@ internal static class ErrandSteps
     }
 
     // An order can come to a person whose hands are not free. The old load goes to the ground, and the tool goes home.
-    private static Act? PutAway(World world, Ways ways, Entity person, Errand errand, Hands hands)
+    internal static Act? PutAway(World world, Ways ways, Entity person, Errand errand, Hands hands)
     {
         var isHaul = errand.Kind == ErrandKind.Haul;
-        if (isHaul && errand.From == 0)
+        if (isHaul && errand.From == 0 && errand.By == 0)
         {
             return null;
         }
-        var fits = isHaul ? hands.Load == errand.Good : errand.Kind == ErrandKind.Harvest && IsCrop(world, hands.Load, errand.To);
+        // Whoever takes a cart needs both hands for its poles.
+        var isByCart = errand.By != 0;
+        var fits = isByCart ? false : isHaul ? hands.Load == errand.Good : errand.Kind == ErrandKind.Gather ? world.TryGet<Wild>(new(errand.To), out var wild) && wild.Kind.Good == hands.Load
+            : errand.Kind == ErrandKind.Harvest && IsCrop(world, hands.Load, errand.To);
         if (hands.Load != Good.None && !fits)
         {
             return Act.Drop(hands.Load, hands.Amount);
         }
-        var keepsTool = isHaul
+        var keepsTool = !isByCart && (isHaul
             ? (errand.Good == Good.Tool && hands.ToolHome == errand.From)
                 || (hands.ToolHome == 0 && (errand.Good == hands.Tool || (errand.Good != Good.Tool && !GoodKinds.IsShield(errand.Good) && (GoodKinds.Of(errand.Good).Hands < 2 || hands.Load == errand.Good))))
-            : errand.Kind is not (ErrandKind.Build or ErrandKind.Demolish)
-                && ActionRules.HasToolFor(world, person, ActionRules.SkillOf(world, new(DeedOf(world, errand), errand.To)));
-        if (hands.Tool == Good.None || keepsTool)
+            : errand.Kind is not (ErrandKind.Build or ErrandKind.Demolish or ErrandKind.Gather)
+                && ActionRules.HasToolFor(world, person, ActionRules.SkillOf(world, new(DeedOf(world, errand), errand.To))));
+        return keepsTool ? null : ToolHome(world, ways, person, hands);
+    }
+
+    /// <summary>The first step of who must come with free hands. It is null when they are free.</summary>
+    internal static Act? EmptyHands(World world, Ways ways, Entity person)
+    {
+        var hands = world.Get<Hands>(person);
+        return hands.Load != Good.None ? Act.Drop(hands.Load, hands.Amount) : ToolHome(world, ways, person, hands);
+    }
+
+    private static Act? ToolHome(World world, Ways ways, Entity person, Hands hands)
+    {
+        if (hands.Tool == Good.None)
         {
             return null;
         }
@@ -138,9 +164,11 @@ internal static class ErrandSteps
         ErrandKind.Chop => Deed.Chop,
         ErrandKind.Sow => Deed.Sow,
         ErrandKind.Harvest => Deed.Harvest,
+        ErrandKind.Gather => Deed.Gather,
         ErrandKind.Demolish => Deed.Demolish,
         ErrandKind.Learn => Deed.Learn,
         ErrandKind.Train => Deed.Train,
+        ErrandKind.Mourn => Deed.Mourn,
         ErrandKind.Herd => Deed.Herd,
         _ => world.TryGet<Building>(new(errand.To), out var building) ? building.Kind.Recipe?.Deed ?? Deed.Dig : Deed.Dig,
     };

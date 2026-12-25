@@ -3,6 +3,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
@@ -82,6 +83,7 @@ public sealed class LifeSystem : ISystem
             world, world.Random, world.Random.Next(2) == 0 ? Sex.Female : Sex.Male, 0, world.Get<Position>(mother), city);
         world.Set(child, world.Get<Citizen>(child) with { Born = world.Now });
         world.Set(child, new Family(0, mother.Id, family.Partner));
+        LifeBook.Born(world, child, mother, family.Partner);
         world.Set(child, home);
         world.Set(mother, family with { LastBirth = world.Now });
         var household = world.Get<Household>(new(home.Home));
@@ -114,6 +116,8 @@ public sealed class LifeSystem : ISystem
                 {
                     world.Set(woman, Family.Of(world, woman) with { Partner = man.Id });
                     world.Set(man, Family.Of(world, man) with { Partner = woman.Id });
+                    LifeBook.Married(world, woman, man);
+                    News.Report(world, NoticeKind.Wedding, Severity.Info, world.Get<Position>(woman), woman.Id, city: city);
                     return;
                 }
             }

@@ -71,6 +71,10 @@ public sealed partial class Texts
     /// </summary>
     public Texts In(Civilization civilization) => new(Language, _of, civilization, _keyboard);
 
+    /// <summary>Names as a list, such as "Veii, Gabii and Caere".</summary>
+    public string List(IReadOnlyList<string> names) => names.Count < 2 ? string.Concat(names)
+        : $"{string.Join(", ", names.Take(names.Count - 1))}{this["and"]}{names[^1]}";
+
     public bool Has(string key) => _of.ContainsKey(key);
 
     [GeneratedRegex(@"\[(\w+)\]")]

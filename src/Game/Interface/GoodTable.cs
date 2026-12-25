@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Play.Goods;
 using Terra.Play.Words;
+using Terra.Sim.Goods;
 
 namespace Terra.Game.Interface;
 
@@ -20,8 +21,11 @@ internal sealed partial class GoodTable : Container
     private readonly float _width;
     private readonly Func<GoodSign?, Tip>? _tip;
     private readonly List<(Label? Title, List<Control> Parts)> _rows = [];
-    private readonly List<(Label Number, Glyph Warning)> _signs = [];
+    private readonly List<HBoxContainer> _signs = [];
     private readonly List<Label> _words = [];
+
+    // Each part with its place. A part with the same place stays when another one comes or goes.
+    private readonly Dictionary<string, Control> _parts = [];
     private IReadOnlyList<GoodLine> _lines = [];
 
     public GoodTable()
@@ -46,7 +50,7 @@ internal sealed partial class GoodTable : Container
         return this;
     }
 
-    /// <summary>Shows these lines. When only a number or the words changed, the pictures stay, so a tip below the mouse stays too.</summary>
+    /// <summary>Shows these lines. A picture stays as long as its good is in the line, so a tip below the mouse stays too.</summary>
     public void Set(IReadOnlyList<GoodLine> lines)
     {
         if (lines.SequenceEqual(_lines))
@@ -60,8 +64,9 @@ internal sealed partial class GoodTable : Container
         {
             Build();
         }
-        foreach (var (sign, (number, warning)) in lines.SelectMany(line => line.Signs.Concat(line.Into)).Zip(_signs))
+        foreach (var (sign, part) in lines.SelectMany(line => line.Signs.Concat(line.Into)).Zip(_signs))
         {
+            var (warning, number) = (part.GetChild<Glyph>(1), part.GetChild<Label>(2));
             number.Text = sign.Number;
             number.Visible = sign.Number.Length > 0;
             number.AddThemeColorOverride("font_color", sign.IsMissing ? Style.Care : Style.Ink);
@@ -88,52 +93,74 @@ internal sealed partial class GoodTable : Container
 
     private void Build()
     {
-        Style.Clear(this);
+        Dictionary<string, Control> old = new(_parts);
+        _parts.Clear();
         _rows.Clear();
         _signs.Clear();
         _words.Clear();
-        foreach (var line in _lines)
+        T Keep<T>(string place, Func<T> make)
+            where T : Control
         {
-            var title = line.Title.Length > 0 ? Style.Text(line.Title, Style.Body, Style.SoftInk) : null;
-            List<Control> parts = [.. line.Signs.Select(Sign)];
+            if (!old.Remove(place, out var part))
+            {
+                AddChild(part = make());
+            }
+            _parts.Add(place, part);
+            return (T)part;
+        }
+        for (var i = 0; i < _lines.Count; i++)
+        {
+            var (line, row) = (_lines[i], i);
+            var title = line.Title.Length > 0 ? Keep($"{row} {line.Title}", () => Style.Text(line.Title, Style.Body, Style.SoftInk)) : null;
+            List<Control> parts = [];
+            void Show(IReadOnlyList<GoodSign> signs, bool isInto)
+            {
+                foreach (var sign in signs)
+                {
+                    var part = Keep($"{row} {isInto} {sign.Good}", () => Sign(sign.Good, row, isInto));
+                    _signs.Add(part);
+                    parts.Add(part);
+                }
+            }
+            Show(line.Signs, false);
             if (line.Into.Count > 0 || line.MakesWords)
             {
-                parts.Add(Style.Text("→", Style.Body, Style.SoftInk));
+                parts.Add(Keep($"{row} arrow", () => Style.Text("→", Style.Body, Style.SoftInk)));
             }
-            parts.AddRange(line.Into.Select(Sign));
+            Show(line.Into, true);
             if (line.Words.Length > 0)
             {
-                parts.Add(Words());
+                var words = Keep($"{row} words", Words);
+                _words.Add(words);
+                parts.Add(words);
             }
-            if (title is not null)
-            {
-                AddChild(title);
-            }
-            parts.ForEach(part => AddChild(part));
             _rows.Add((title, parts));
         }
+        foreach (var part in old.Values)
+        {
+            RemoveChild(part);
+            part.QueueFree();
+        }
+        QueueSort();
+        UpdateMinimumSize();
     }
 
-    private HBoxContainer Sign(GoodSign sign)
+    private HBoxContainer Sign(Good good, int row, bool isInto)
     {
-        var place = _signs.Count;
-        var number = Style.Text(sign.Number, Style.Body);
-        var warning = new Glyph(Interface.Sign.Warning, WarningSide, Style.Care) { Visible = sign.IsMissing };
-        _signs.Add((number, warning));
-        var part = Style.Row(3, TopBar.Picture(_studio.Of(sign.Good), PictureSide), warning, number);
+        var part = Style.Row(3, TopBar.Picture(_studio.Of(good), PictureSide), new Glyph(Interface.Sign.Warning, WarningSide, Style.Care), Style.Text("", Style.Body));
 
         // A line below can show the same good again. The robot must find both.
-        var again = _rows.SelectMany(row => row.Parts).Count(one => $"{one.Name}".StartsWith($"Good{sign.Good}", StringComparison.Ordinal));
-        part.Name = $"Good{sign.Good}{(again == 0 ? "" : again + 1)}";
+        var again = _signs.Count(one => $"{one.Name}".StartsWith($"Good{good}", StringComparison.Ordinal));
+        part.Name = $"Good{good}{(again == 0 ? "" : again + 1)}";
 
         // The picture stays while its numbers change, so the tip asks for the sign of now.
-        return _tip is null ? part : TipLayer.For(part, () => _tip(_lines.SelectMany(line => line.Signs.Concat(line.Into)).ElementAt(place)));
+        GoodSign? Now() => _lines.ElementAtOrDefault(row) is { } line ? (isInto ? line.Into : line.Signs).FirstOrDefault(sign => sign.Good == good) : null;
+        return _tip is null ? part : TipLayer.For(part, () => _tip(Now()));
     }
 
     private Label Words()
     {
         var words = Style.Text("", Style.Body);
-        _words.Add(words);
         return _tip is null ? words : TipLayer.For(words, () => _tip(null));
     }
 

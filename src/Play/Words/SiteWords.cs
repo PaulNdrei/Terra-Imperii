@@ -37,6 +37,10 @@ public static class SiteWords
         return lacks;
     }
 
+    /// <summary>The city has more of this good than it leaves for this site, because older sites come first.</summary>
+    public static bool IsBehind(World world, Entity site, Good good, Amounts there, Amounts lacks) =>
+        lacks[good] > Storage.Room(world, site, good) - Math.Max(0, there[good]);
+
     /// <summary>The goods that somebody carries to this site now, and not more than fits.</summary>
     public static Amounts Comes(World world, Entity site)
     {

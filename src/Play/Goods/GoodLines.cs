@@ -18,19 +18,19 @@ public static class GoodLines
     /// <param name="texts">The words.</param>
     /// <param name="cost">The whole price.</param>
     /// <param name="missing">The part of the price that the city does not have.</param>
-    public static GoodLine Costs(Texts texts, Amounts cost, Amounts missing) =>
+    /// <param name="each">What the price is for, such as "for each 2 m". It is empty for the whole thing.</param>
+    public static GoodLine Costs(Texts texts, Amounts cost, Amounts missing, string each = "") =>
         new(texts["goods.costs"], [.. Used(cost).Select(good => missing[good] > 0
             ? Of(texts, good, cost[good] - missing[good], cost[good], true)
             : Of(texts, good, cost[good]))])
         {
-            Words = cost.Total == 0 ? texts["goods.work"] : "",
-            Name = BuildingWords.Costs(texts, cost) + (missing.Total == 0 ? "" : $". {texts["missing", BuildingWords.Price(texts, missing)]}"),
+            Words = cost.Total == 0 ? texts["goods.work"] : each,
+            Name = $"{BuildingWords.Costs(texts, cost)} {each}".TrimEnd() + (missing.Total == 0 ? "" : $". {texts["missing", BuildingWords.Price(texts, missing)]}"),
         };
 
     /// <summary>The price of a building of the menu.</summary>
     public static GoodLine Costs(Texts texts, BuildingKind kind, int copies, Amounts missing) =>
-        Costs(texts, kind.Cost.Times(copies), missing) is var line && kind.Deck is null ? line
-            : line with { Words = texts["goods.each-piece", Land.CellSize / 1000] };
+        Costs(texts, kind.Cost.Times(copies), missing, kind.Deck is null ? "" : texts["goods.each-piece", Land.CellSize / 1000]);
 
     /// <summary>What one piece of work makes from what, or null when the building makes nothing.</summary>
     public static GoodLine? Recipe(World world, Texts texts, BuildingKind kind)
@@ -68,17 +68,19 @@ public static class GoodLines
         int Limit(Good good) => Storage.Limit(world, building, good);
         if (world.Has<Site>(building))
         {
-            var lacks = SiteWords.Lacks(world, building, SiteWords.There(world));
+            var stored = SiteWords.There(world);
+            var lacks = SiteWords.Lacks(world, building, stored);
+            bool IsBehind(Good good) => SiteWords.IsBehind(world, building, good, stored, lacks);
             var comes = SiteWords.Comes(world, building);
             string More(Good good) => held[good] >= Limit(good) ? texts["site.good.all"]
-                : lacks[good] > 0 ? texts["site.good.lacks", texts[$"units.{good}", lacks[good]]]
+                : lacks[good] > 0 ? texts[IsBehind(good) ? "site.good.behind" : "site.good.lacks", texts[$"units.{good}", lacks[good]]]
                 : comes[good] > 0 ? texts["site.good.comes", texts[$"units.{good}", comes[good]]]
                 : texts["site.good.soon"];
             GoodSign[] there = [.. Used(place.Kind.Cost).Select(good => Of(texts, good, held[good], Limit(good)) with { More = More(good) })];
 
             // What the city lacks has a line of its own. A warning beside "0 of 30" would look as if the city had no stone.
             GoodSign[] missing = [.. Used(lacks).Select(good => Of(texts, good, lacks[good], isMissing: true) with { More = More(good) })];
-            return [.. new GoodLine[] { new(texts["goods.at-site"], there), new(texts["goods.city-lacks"], missing) }.Where(line => line.Signs.Count > 0)];
+            return [.. new GoodLine[] { new(texts["goods.at-site"], there), new(texts[Used(lacks).Any(IsBehind) ? "goods.still-missing" : "goods.city-lacks"], missing) }.Where(line => line.Signs.Count > 0)];
         }
         var goesAway = world.Has<Demolition>(building);
         if (place.Kind.ShelfLimit > 0 || goesAway)

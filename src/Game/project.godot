@@ -4,6 +4,7 @@ config_version=5
 config/name="Terra Imperii"
 config/version="0.0.0"
 config/icon="res://icon.svg"
+config/windows_native_icon="res://window.ico"
 run/main_scene="res://Shell/Main.tscn"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 config/use_custom_user_dir=true
@@ -16,7 +17,8 @@ window/size/viewport_width=1600
 window/size/viewport_width.movie=1920
 window/size/viewport_height=900
 window/size/viewport_height.movie=1080
-window/size/mode=2
+window/size/mode=3
+window/size/mode.movie=2
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 

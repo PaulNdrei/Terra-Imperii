@@ -5,6 +5,12 @@ expect mode:Placing
 wait 2
 key F
 wait 1.5
+
+# The building in the hand never changes its look while the pointer is still.
+move quarry
+watch
+wait 3
+expect see-through
 click quarry
 until site:Quarry 3
 expect mode:Normal

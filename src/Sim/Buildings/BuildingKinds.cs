@@ -290,7 +290,7 @@ public static class BuildingKinds
 
     // The search for a canal asks at each cell, so each answer is made once.
     private static readonly BuildingType[] First = [.. Enum.GetValues<Role>()
-        .Select(role => Enum.GetValues<BuildingType>().Where(type => RoleOf(type) == role).MinBy(type => Shared(type).Stage))];
+        .Select(role => Enum.GetValues<BuildingType>().Where(type => RoleOf(type) == role).OrderBy(type => Shared(type).Stage).FirstOrDefault())];
 
     /// <summary>
     /// The row that a people can take or change. Only their tables read it: a price or a job always belongs to a people.

@@ -80,10 +80,10 @@ public sealed class LargeLandTests
     {
         var world = Of(LandScale.Large, seed);
         var start = LandOf(world).Start;
-        var far = world.All<Deposit>().Select(item => (Away: double.Hypot(item.Component.Heart.X - start.X, item.Component.Heart.Z - start.Z), item.Component.Units)).ToArray();
+        var far = world.All<Deposit>().Select(item => (Away: double.Hypot(item.Component.Heart.X - start.X, item.Component.Heart.Z - start.Z), item.Component.Whole)).ToArray();
         Assert.Contains(far, zone => zone.Away < 200_000);
         Assert.Contains(far, zone => zone.Away is > 450_000 and < 1_000_000);
-        Assert.True(far.Where(zone => zone.Away > 450_000).Max(zone => zone.Units) > far.MinBy(zone => zone.Away).Units * 3);
+        Assert.True(far.Where(zone => zone.Away > 450_000).Max(zone => zone.Whole) > far.MinBy(zone => zone.Away).Whole * 3);
     }
 
     [Fact]

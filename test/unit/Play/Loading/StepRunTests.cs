@@ -66,7 +66,7 @@ public sealed class StepRunTests
     }
 
     [Fact]
-    public void It_knows_the_part_and_the_longest_steps()
+    public void It_tells_the_part_and_the_time_of_each_step()
     {
         IEnumerable<WorkStep> Steps()
         {

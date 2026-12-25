@@ -125,6 +125,11 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
     /// <summary>The same, but the picture goes on while the disk works.</summary>
     public async Task<bool> FinishSoftly()
     {
+        if (play.Clock.IsShared)
+        {
+            // A shared city never stands still, so each save would be older than the city.
+            return Finish();
+        }
         for (var i = 0; ; i++)
         {
             while (_saver.IsBusy)

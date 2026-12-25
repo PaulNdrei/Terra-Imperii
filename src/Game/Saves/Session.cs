@@ -27,7 +27,7 @@ namespace Terra.Game.Saves;
 public sealed record Start(SimWorld World, SaveHeader Header, bool IsMenu = false, FileMark? File = null, bool IsTrip = false, ITurns? Turns = null, string? SavedWish = null);
 
 /// <summary>
-/// Goes from one game to another one. Each game is a new scene, so nothing of the old city can stay. `--menu=1` shows
+/// Makes and opens the games, and holds the one of the next scene. <see cref="Terra.Game.Curtains.Passage"/> leads there. Each game is a new scene, so nothing of the old city can stay. `--menu=1` shows
 /// the start menu together with other options, and `--saves=folder` uses another folder for the saves.
 /// </summary>
 internal static class Session

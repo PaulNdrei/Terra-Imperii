@@ -44,9 +44,11 @@ internal sealed partial class WetGround(SimWorld world, Relief relief, ShaderMat
         _fertile = Fertile(relief);
         _wet = _river;
         _map = ImageTexture.CreateFromImage(Picture(_wet, _wet));
-        Give("wet_map", _map);
         return this;
     }
+
+    // Not in the other thread, because two threads must not change one material.
+    public override void _Ready() => Give("wet_map", _map!);
 
     public override void _Process(double delta)
     {

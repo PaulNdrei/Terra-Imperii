@@ -95,6 +95,9 @@ public sealed partial class Sounds : Node
         }
         var voice = sounds.Voice(sound);
         voice.VolumeDb = Silent;
+
+        // It goes away with its city, and must leave its place to the sounds of the next one.
+        voice.TreeExiting += () => sounds._voices.End(voice);
         thing.AddChild(voice);
         return voice;
     }

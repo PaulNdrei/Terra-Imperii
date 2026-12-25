@@ -272,7 +272,11 @@ internal sealed partial class Curtain : CanvasLayer
         var middle = wide / 2;
         var y = screen.Y * 0.085f;
         Lay(_map, middle, ref y, new(side, side), 6);
-        Lay(_name, middle, ref y, new(wide, 52), 0);
+
+        // A name with no place below it stands in the middle of the room for both.
+        var lower = _place.Text.Length > 0 ? 0 : 14;
+        y += lower;
+        Lay(_name, middle, ref y, new(wide, 52), -lower);
         Lay(_place, middle, ref y, new(wide, 26), 16);
         Lay(_tip, middle, ref y, new(Mathf.Min(TipWidth, screen.X - 40), 56), 22);
         Lay(_bar, middle, ref y, new(BarWidth, BarHeight), 0);

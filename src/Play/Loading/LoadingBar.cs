@@ -59,7 +59,7 @@ public sealed class LoadingBar
     public double Share { get; private set; }
 
     /// <summary>What the next bar must know.</summary>
-    public string Memory => string.Join(' ', Parts.Select((part, i) => string.Create(CultureInfo.InvariantCulture, $"{part}={(_isKnown[i] ? (_passed[i] * New) + (_expected[i] * (1 - New)) : _passed[i]):F2}")));
+    public string Memory => string.Join(' ', Parts.Select((part, i) => string.Create(CultureInfo.InvariantCulture, $"{part}={Learned(i):F2}")));
 
     /// <summary>The work goes on with this part. An earlier part changes nothing.</summary>
     public void Enter(string part)
@@ -77,6 +77,11 @@ public sealed class LoadingBar
 
     /// <summary>All is ready.</summary>
     public void End() => Share = 1;
+
+    // The first city of a program has no old city. That says nothing about the next time.
+    private double Learned(int part) => _passed[part] == 0 ? _expected[part]
+        : _isKnown[part] ? (_passed[part] * New) + (_expected[part] * (1 - New))
+        : _passed[part];
 
     private void Follow()
     {

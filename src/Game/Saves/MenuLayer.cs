@@ -272,7 +272,6 @@ internal abstract partial class MenuLayer : CanvasLayer
             _middle.Visible = true;
             _page();
             Say(error is SaveException save ? SaveWords.Problem(Texts, save.Problem) : error.Message);
-            Passage.Stay();
         }
     }
 

@@ -39,6 +39,9 @@ internal sealed partial class Passage : Node
     private LoadingBar _bar = new("");
     private double _entered;
     private bool _wantsToQuit;
+
+    // Nothing of the next city is lost when the game closes now.
+    private bool _isOnDisk = true;
     private Task _opening = Task.CompletedTask;
 
     /// <summary>The player sees a curtain between two cities.</summary>
@@ -66,6 +69,7 @@ internal sealed partial class Passage : Node
         {
             AddChild(new GameAudio());
         }
+        AddChild(new Letters());
         if (HasCurtain)
         {
             // The cloth comes before the first city, so it has the colors of Rome.
@@ -99,7 +103,7 @@ internal sealed partial class Passage : Node
 
     /// <summary>
     /// Begins to leave a city: the curtain comes in while the next city opens in another thread. An error of it, such as a bad
-    /// save, reaches the caller, who then calls <see cref="Stay"/>.
+    /// save, opens the curtain again and reaches the caller.
     /// </summary>
     /// <param name="open">The next city, or null for the start menu. It runs in another thread.</param>
     /// <param name="canLeave">Asks if the city of now may go away, such as after its save. False ends the way.</param>
@@ -119,11 +123,27 @@ internal sealed partial class Passage : Node
             }
             return;
         }
-        await _current.Leave(open, canLeave);
+        try
+        {
+            await _current.Leave(open, canLeave);
+        }
+        catch (Exception error) when (!Session.IsChanging)
+        {
+            // The old city is still there, so the player goes back to it.
+            GD.Print($"The next city did not come: {error.Message}");
+            Stay();
+            throw;
+        }
+        catch (Exception error)
+        {
+            // The old city is half gone. The next one can still come.
+            GD.PushError($"The old city did not go away: {error}");
+            tree.ReloadCurrentScene();
+        }
     }
 
     /// <summary>The new city does not come. The curtain goes away from the old one.</summary>
-    public static void Stay()
+    private static void Stay()
     {
         if (IsBusy)
         {
@@ -177,6 +197,7 @@ internal sealed partial class Passage : Node
         await Until(closing);
         Film.Mark("covered");
         Session.Prepare(start);
+        _isOnDisk = start.IsMenu || start.File is not null;
         GetViewport().Disable3D = true;
         Enter(LoadingBar.Old);
         if (GetTree().CurrentScene is { } old)
@@ -218,6 +239,8 @@ internal sealed partial class Passage : Node
         {
             // A dark curtain for ever would be worse than a broken city.
             GD.PushError($"The city was not built: {error}");
+            GetViewport().Disable3D = false;
+            (main.Visible, main.ProcessMode) = (true, ProcessModeEnum.Inherit);
         }
         Film.Mark("warm");
         Count++;
@@ -234,7 +257,7 @@ internal sealed partial class Passage : Node
     private async Task WarmUp(Main main)
     {
         Enter(LoadingBar.Picture);
-        List<(Node Node, bool IsShown, ProcessModeEnum Mode)> parts = [.. main.GetChildren().SelectMany(child => child is Node3D ? child.GetChildren().Prepend(child) : [child]).Select(part => (part, part is Node3D { Visible: true } and not Camera3D, part.ProcessMode))];
+        List<(Node Node, bool IsShown, ProcessModeEnum Mode)> parts = [.. main.GetChildren().SelectMany(child => child is Node3D ? child.GetChildren().Prepend(child) : [child]).SelectMany(child => child is PlayInterface ? child.GetChildren().Prepend(child) : [child]).Select(part => (part, part is Node3D { Visible: true } and not Camera3D, part.ProcessMode))];
         foreach (var (node, isShown, _) in parts)
         {
             node.ProcessMode = ProcessModeEnum.Disabled;
@@ -245,6 +268,7 @@ internal sealed partial class Passage : Node
         }
         (main.Visible, main.ProcessMode) = (true, ProcessModeEnum.Inherit);
         GetViewport().Disable3D = false;
+        World.WarmUp.Hold();
         await Picture();
         var (group, inGroup, from) = (1, 0, Now);
         foreach (var (part, isShown, mode) in parts.Where(part => IsInstanceValid(part.Node)))
@@ -292,18 +316,21 @@ internal sealed partial class Passage : Node
         Film.Mark("open");
         if (_wantsToQuit)
         {
+            _wantsToQuit = false;
             GetTree().Root.PropagateNotification((int)NotificationWMCloseRequest);
         }
     }
 
     private async Task<bool> HasQuit()
     {
-        if (_wantsToQuit)
+        // A city that only another language brings again can have hours that no file has. It comes first, and then it saves itself.
+        var canQuit = _wantsToQuit && _isOnDisk;
+        if (canQuit)
         {
             await Picture();
             Closing.Quit(GetTree());
         }
-        return _wantsToQuit;
+        return canQuit;
     }
 
     private async Task Do(IEnumerable<WorkStep> steps)

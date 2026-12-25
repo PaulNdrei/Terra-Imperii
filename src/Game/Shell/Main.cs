@@ -80,7 +80,6 @@ public sealed partial class Main : Node3D
         var measure = Arguments.Value("measure");
         var hud = new Hud { Visible = !_start.IsTrip };
         AddChild(hud);
-        AddChild(new Letters());
         AddChild(new Picture((key, quality) => hud.Say(Language.Texts[key, Language.Texts[$"quality.{quality}"]])));
         yield return new(LoadingBar.Land, clouds);
         var dayLight = new DayLight(new WorldClock(() => _game?.Ticks ?? World.Now));
@@ -129,6 +128,13 @@ public sealed partial class Main : Node3D
         }
         AddChild(new SightView(World, () => _game.Ticks));
         yield return LoadingBar.City;
+        if (Arguments.Value("clear-plants") is { } place)
+        {
+            // `--clear-plants=x,z,width,depth` shows the ground that a building will have.
+            var parts = place.Split(',').Select(part => float.Parse(part, CultureInfo.InvariantCulture)).ToArray();
+            var (x, z, width, depth) = (parts[0], parts[1], parts[2], parts[3]);
+            land.ClearPlants(new(x, z), new(x + width, z), new(x + width, z + depth), new(x, z + depth));
+        }
         foreach (var step in land.Plant())
         {
             yield return step;
@@ -142,13 +148,6 @@ public sealed partial class Main : Node3D
         else if (_start.IsMenu && Arguments.Value("motion") is null)
         {
             AddChild(new StartMenu(camera));
-        }
-        if (Arguments.Value("clear-plants") is { } place)
-        {
-            // `--clear-plants=x,z,width,depth` shows the ground that a building will have.
-            var parts = place.Split(',').Select(part => float.Parse(part, CultureInfo.InvariantCulture)).ToArray();
-            var (x, z, width, depth) = (parts[0], parts[1], parts[2], parts[3]);
-            land.ClearPlants(new(x, z), new(x + width, z), new(x + width, z + depth), new(x, z + depth));
         }
         var center = new Vector2(start.X / 1000f, start.Z / 1000f);
         if (Arguments.Value("people") is { } people)
@@ -194,7 +193,12 @@ public sealed partial class Main : Node3D
     {
         if (what == NotificationWMCloseRequest && !Passage.IsBusy)
         {
-            _game?.Quit();
+            if (_game is null)
+            {
+                Closing.Quit(GetTree());
+                return;
+            }
+            _game.Quit();
         }
     }
 
@@ -202,7 +206,7 @@ public sealed partial class Main : Node3D
     // sleep and nothing wakes it. This empty task is the last of that queue. When it is done, the queue is empty.
     public override void _ExitTree()
     {
-        if (!Session.IsChanging)
+        if (!Session.IsChanging || Closing.HasBegun)
         {
             WorkerThreadPool.WaitForTaskCompletion(WorkerThreadPool.AddTask(Callable.From(() => { })));
         }

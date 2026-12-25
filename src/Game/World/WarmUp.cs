@@ -14,7 +14,10 @@ internal sealed partial class WarmUp : Node3D
     /// <summary>These are the first frames of a city. All that appears later in the game shows once, with no size or no light.</summary>
     public static bool IsOn => Engine.GetProcessFrames() < _until;
 
-    /// <summary>The first frame of a city comes.</summary>
+    /// <summary>The parts of a city wake one after another now. All of them wait for <see cref="Begin"/>.</summary>
+    public static void Hold() => _until = ulong.MaxValue;
+
+    /// <summary>The first frame of a whole city comes.</summary>
     public static void Begin() => _until = Engine.GetProcessFrames() + Frames;
 
     public WarmUp(params GeometryInstance3D[] things)

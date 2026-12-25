@@ -49,7 +49,7 @@ public sealed partial class UpdateChecker : Node
     public override void _ExitTree()
     {
         // When only the city changes, nobody knows yet if this version can show it.
-        if (!Session.IsChanging)
+        if (!Session.IsChanging || Closing.HasBegun)
         {
             _versions?.MarkHealthy(Hud.Version);
         }

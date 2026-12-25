@@ -41,7 +41,7 @@ internal sealed partial class TogetherView(PlayState play, Party party, SaveKeep
 
     public override void _Process(double delta)
     {
-        if (_isLeaving)
+        if (Passage.IsBusy || _isLeaving)
         {
             return;
         }

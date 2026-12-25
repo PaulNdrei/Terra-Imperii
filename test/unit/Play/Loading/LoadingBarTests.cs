@@ -59,6 +59,19 @@ public sealed class LoadingBarTests
         var share = bar.Share;
         bar.Enter(LoadingBar.Parts[0]);
         Assert.Equal(share, bar.Share);
+        bar.Enter("nothing");
+        Assert.Equal(share, bar.Share);
+    }
+
+    [Fact]
+    public void A_part_that_did_not_come_keeps_its_time()
+    {
+        var bar = new LoadingBar("rules=2.00 old=0.50 land=2.00 city=2.00 picture=2.00");
+        bar.Enter(LoadingBar.Rules);
+        bar.Pass(2);
+        bar.Enter(LoadingBar.Land);
+        bar.Pass(2);
+        Assert.Contains("old=0.50", bar.Memory);
     }
 
     private static void Play(LoadingBar bar, Func<string, double> seconds)

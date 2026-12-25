@@ -71,7 +71,7 @@ internal sealed partial class TripRun(StrategyCamera camera, GameView game, Vect
 
     public override void _Input(InputEvent @event)
     {
-        if (_isAlone || _isMovie || _isLeaving || !IsEnd(@event))
+        if (Passage.IsBusy || _isAlone || _isMovie || _isLeaving || !IsEnd(@event))
         {
             return;
         }

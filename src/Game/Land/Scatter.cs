@@ -54,6 +54,15 @@ internal static class Scatter
         one.CopyTo(values);
     }
 
+    /// <summary>An upright cylinder around a copy, however it turns: its middle, and half of its width and of its height.</summary>
+    public static (Vector3 Middle, Vector2 Half) Cylinder(Copy copy, Aabb shape)
+    {
+        var side = new Vector2(Mathf.Max(-shape.Position.X, shape.End.X), Mathf.Max(-shape.Position.Z, shape.End.Z)).Length();
+        return (
+            copy.Place + (Vector3.Up * shape.GetCenter().Y * copy.Size.Y),
+            new(side * Mathf.Max(copy.Size.X, copy.Size.Z), shape.Size.Y / 2 * copy.Size.Y));
+    }
+
     /// <summary>The room that all copies of a shape need.</summary>
     public static Aabb Around(IReadOnlyList<Copy> copies, Aabb shape)
     {

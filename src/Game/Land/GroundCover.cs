@@ -38,7 +38,7 @@ internal sealed partial class GroundCover : Node3D
     private readonly DetailWatch _watch;
     private readonly IReadOnlyList<Vector2> _flow;
     private bool _isRich = true;
-    private readonly IReadOnlyDictionary<PlantKind, DetailShape[][]> _shapes;
+    private readonly PlantShapes _shapes;
     private readonly Dictionary<int, Node3D> _tiles = [];
     private readonly Dictionary<int, Vector3[]> _flowers = [];
     private readonly Dictionary<int, (Vector2 Place, float Radius)[]> _solid = [];
@@ -63,7 +63,7 @@ internal sealed partial class GroundCover : Node3D
     /// <param name="shapes">The shapes of the plants: see <see cref="Undergrowth.Shapes"/>.</param>
     /// <param name="flow">The direction of the river at each corner. The foam of a stone follows it.</param>
     public GroundCover(
-        Relief relief, GroundKinds kinds, IReadOnlyList<PlantedTree> trees, IReadOnlyList<PlantedTree> country, List<ShaderMaterial> painted, DetailWatch watch, IReadOnlyDictionary<PlantKind, DetailShape[][]> shapes, IReadOnlyList<Vector2> flow)
+        Relief relief, GroundKinds kinds, IReadOnlyList<PlantedTree> trees, IReadOnlyList<PlantedTree> country, List<ShaderMaterial> painted, DetailWatch watch, PlantShapes shapes, IReadOnlyList<Vector2> flow)
     {
         (_relief, _kinds, _country, _painted, _watch, _shapes, _trees, _flow) = (relief, kinds, country, painted, watch, shapes, trees, flow);
         var none = new float[relief.Size * relief.Size];

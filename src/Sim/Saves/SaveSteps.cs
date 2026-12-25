@@ -158,6 +158,9 @@ internal static class SaveSteps
             Add(saved, "Terra.Sim.Terrain.GameChoices", "NeighborSkill", "Normal");
             Add(saved, "Terra.Sim.Terrain.GameChoices", "NeighborTrait", "None");
         },
+
+        // 28: a new land has a size. All lands before it were small.
+        saved => Add(saved, "Terra.Sim.Terrain.GameChoices", "Scale", "Small"),
     ];
 
     // Not each old save has the kind.

@@ -68,7 +68,7 @@ public sealed class DeedWordTests
         _town.World.Set(new(people[1]), new Job(mill.Id, false));
         var name = PersonWords.Name(_town.World, English, people[1]);
         Assert.Equal($"Leaves the old work: Wood camp. {name} loses the job here", Ask([people[0]], mill).Result);
-        Assert.Contains("There is room for 1 of 2", Ask([people[0], people[2]], mill).Result, StringComparison.Ordinal);
+        Assert.Contains("Only 1 of 2 can do this", Ask([people[0], people[2]], mill).Result, StringComparison.Ordinal);
         _town.Order(new AssignJob(people[0], mill.Id));
         _town.Run(1);
         Assert.False(_town.World.TryGet<Job>(new(people[1]), out var job) && job.Workplace == mill.Id);

@@ -48,6 +48,10 @@ public static class Visits
         return free;
     }
 
+    /// <summary>The warmth of this person does not last for an ordered visit there and the way back.</summary>
+    public static bool IsTooCold(World world, Ways ways, Entity person, Entity building) =>
+        WinterWalk.IsTooFar(world, ways, person, world.Get<Building>(building).Entrance);
+
     /// <summary>Sends a person to a building, as an order of the player does.</summary>
     internal static Refusal Send(World world, Ways ways, Entity person, Entity building)
     {
@@ -71,7 +75,7 @@ public static class Visits
         {
             return Refusal.NoRoom;
         }
-        if (WinterWalk.IsTooFar(world, ways, person, world.Get<Building>(building).Entrance))
+        if (IsTooCold(world, ways, person, building))
         {
             return Refusal.TooCold;
         }

@@ -117,6 +117,10 @@ public sealed partial class SmartClick
     public Response Bring(IReadOnlyList<int> selected, Portion portion, int into)
     {
         var (from, to) = (new Entity(portion.From), new Entity(into));
+        if (AreLeaving(Own(selected)))
+        {
+            return Response.No(Refusal.LeavesTheCity);
+        }
         if (Adults(selected) is not { Length: > 0 } adults)
         {
             return Response.No(Refusal.TooYoung);
@@ -151,7 +155,7 @@ public sealed partial class SmartClick
         return orders.Count > 0 ? new(Answer.Carry, "order.carry", orders) : Response.No("order.no-way");
     }
 
-    private int[] Adults(IReadOnlyList<int> selected) => [.. selected.Where(id => Kind.Of(world, id) is { Thing: Thing.Adult, IsForeign: false })];
+    private int[] Adults(IReadOnlyList<int> selected) => [.. selected.Where(id => !IsLeaving(id) && Kind.Of(world, id) is { Thing: Thing.Adult, IsForeign: false })];
 
     private Cell Door(Entity place) => Reach.Goal(world, place);
 

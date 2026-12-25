@@ -73,7 +73,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
     {
         ["order.go"] = (Lasts.Go, (words, response, target) => (words.Walk(target), words.Wait(response))),
         ["order.chop"] = (Lasts.Once, (words, response, _) => words.Chop(response)),
-        ["order.clear"] = (Lasts.Once, (words, _, _) => (words.Say("deed.clear"), words.Say("deed.clear.then"))),
+        ["order.clear"] = (Lasts.Once, (words, response, target) => words.Clear(response, target)),
         ["order.build"] = (Lasts.Once, (words, response, target) => (words.Named("deed.build", target), words.Build(response))),
         ["order.enough-builders"] = (Lasts.Once, (words, _, target) => (words.Named("deed.build.come", target), words.Say("order.enough-builders"))),
         ["order.on-the-way"] = (Lasts.Once, (words, _, target) => (words.Named("deed.build.come", target), words.Say("deed.build.wait"))),
@@ -85,9 +85,9 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
         ["order.mourn"] = (Lasts.Once, (words, response, _) => (words.Say("deed.mourn"), words.Say("deed.mourn.then", response))),
         ["order.out.Browse"] = (Lasts.Once, (words, response, target) => (words.Walk(target), words.Say("deed.out.Browse.then", response))),
         ["order.out.Pray"] = (Lasts.Once, (words, response, target) => (words.Walk(target), words.Say("deed.out.Pray.then", response))),
-        ["order.attack"] = (Lasts.FromNowOn, (words, response, _) => (words.Say("deed.attack"), words.Say("deed.attack.then", response))),
-        ["order.attack-in-peace"] = (Lasts.FromNowOn, (words, _, target) => (words.About("deed.attack.person", target), words.Say("order.attack-in-peace"))),
-        ["order.advance"] = (Lasts.FromNowOn, (words, response, _) => (words.Say("deed.advance"), words.Say("deed.advance.then", response))),
+        ["order.attack"] = (Lasts.FromNowOn, (words, response, _) => (words.Say("deed.attack"), words.Enlist("deed.attack.then", response))),
+        ["order.attack-in-peace"] = (Lasts.FromNowOn, (words, response, target) => (words.About("deed.attack.person", target), Sentences(words.Say("order.attack-in-peace"), words.Enlist("deed.attack.then", response)))),
+        ["order.advance"] = (Lasts.FromNowOn, (words, response, _) => (words.Say("deed.advance"), words.Enlist("deed.advance.then", response))),
         ["order.escort"] = (Lasts.FromNowOn, (words, response, target) => (words.About("deed.escort", target), words.Say("deed.advance.then", response))),
     };
 
@@ -131,7 +131,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
     {
         var duty = EndsDuty(response) ? texts["deed.ends-duty"] : "";
         if (response.Orders is not [Send { Errand: var errand, Person: var person }] || world.Get<Hands>(new(person)) is not { Load: not Good.None } hands
-            || (errand.Kind == ErrandKind.Haul && (hands.Load == errand.Good || (errand.From == 0 && errand.By == 0))))
+            || (errand.Kind == ErrandKind.Haul && errand.By == 0 && (hands.Load == errand.Good || errand.From == 0)))
         {
             return duty;
         }
@@ -141,10 +141,36 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
     private bool EndsDuty(Response response) => Doers(response).Any(order => order is not StartDuty && PersonOf(order) is var person && world.Has<Duty>(new(person)));
 
     // Who has no way on foot. A swim makes them wet, and in winter cold.
-    private int Swimmers(Response response) => response.Orders.OfType<Perform>()
-        .Count(order => order.Act is { Deed: Sim.Actions.Deed.Walk, Place: { } goal } && !ways.CanReach(world, Cell.Of(world.Get<Position>(new(order.Person))), Cell.Of(goal)));
+    private int Swimmers(Response response) => response.Orders.Count(order => order switch
+    {
+        Perform { Act: { Deed: Sim.Actions.Deed.Walk, Place: { } goal } } walk => Swims(walk.Person, Cell.Of(goal)),
+        StartDuty { Kind: DutyKind.Advance } duty => Swims(duty.Person, duty.Route[0]),
+        _ => false,
+    });
+
+    private bool Swims(int person, Cell goal) => !ways.CanReach(world, Cell.Of(world.Get<Position>(new(person))), goal);
 
     private string Wait(Response response) => Swimmers(response) is > 0 and var wet ? texts["deed.go.swim", wet] : Say("deed.go.then", response);
+
+    // A soldier has no other work, and does not get the old one back after the duty.
+    private string Enlist(string key, Response response)
+    {
+        var left = Left(response.Orders.OfType<StartDuty>().Select(duty => duty.Person));
+        return Sentences(Swimmers(response) is > 0 and var wet ? texts["deed.go.swim", wet] : "", Say(key, response), left.Length > 0 ? Leaves(left) : "");
+    }
+
+    private Building[] Left(IEnumerable<int> people, int next = 0) =>
+        [.. people.Select(person => world.TryGet<Job>(new(person), out var job) ? job.Workplace : 0).Where(place => place != next && world.Has<Building>(new(place))).Select(place => world.Get<Building>(new(place)))];
+
+    private string Leaves(Building[] left) => texts["deed.work.leaves", left.Length, BuildingWords.Name(world, texts, left[0])];
+
+    // Each of them cuts one tree. The others stand until somebody has time.
+    private (string Title, string Result) Clear(Response response, int site)
+    {
+        var cut = response.Orders.OfType<Send>().Select(send => send.Errand.To).Distinct().Count();
+        var left = world.All<Felling>().Count(item => item.Component.Site == site) - cut;
+        return (texts["deed.clear", cut], left > 0 ? texts["deed.clear.left", left] : texts["deed.clear.then"]);
+    }
 
     private static IEnumerable<Order> Doers(Response response) => response.Orders.DistinctBy(PersonOf);
 
@@ -204,8 +230,14 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
         string[] places = [.. loads.Select(item => Into(item.Person, item.Load.To)).Distinct()];
         return (title, Sentences(
             places is [var place] ? texts["deed.chop.bring", loads.Count, logs, place] : texts["deed.chop.apart", loads.Count, logs],
-            left.Values.Sum() > 0 ? texts["deed.chop.rest"] : "",
+            Rest(rule, sends[0].Person, left),
             Foreign(trees)));
+    }
+
+    private string Rest(FirstLoad rule, int person, Dictionary<int, int> left)
+    {
+        int[] trees = [.. left.Where(item => item.Value > 0).Select(item => item.Key)];
+        return trees.Length == 0 ? "" : texts[trees.Any(tree => rule.HasPlace(new(person), Cell.Of(world.Get<Position>(new(tree))))) ? "deed.chop.rest" : "deed.chop.rest.stays"];
     }
 
     private string Foreign(int[] trees) =>
@@ -254,11 +286,11 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
         {
             return Sentences(texts["deed.work.already", people.Length], jobs.All(job => job!.ByOrder) ? "" : texts["deed.work.stays"]);
         }
-        Building[] left = [.. jobs.Where(job => job is not null && job.Workplace != workplace && world.Has<Building>(new(job.Workplace))).Select(job => world.Get<Building>(new(job!.Workplace)))];
+        var left = Left(people, workplace);
         var leavers = HireSystem.Leavers(world, new(workplace), people);
         return left.Length + leavers.Count == 0 ? texts["deed.work.stays"] : Sentences(
             left is [var old] && old.Type == world.Get<Building>(new(workplace)).Type ? texts["deed.work.leaves.same"]
-            : left.Length > 0 ? texts["deed.work.leaves", left.Length, BuildingWords.Name(world, texts, left[0])] : "",
+            : left.Length > 0 ? Leaves(left) : "",
             leavers.Count > 0 ? texts["deed.work.goes", leavers.Count, PersonWords.Name(world, texts, leavers[0].Id)] : "");
     }
 

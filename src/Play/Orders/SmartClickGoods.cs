@@ -1,4 +1,5 @@
 using Terra.Play.Cities;
+using Terra.Play.Selections;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
@@ -111,14 +112,14 @@ public sealed partial class SmartClick
         return orders.Count > 0 ? new(Answer.Carry, "order.carry", orders) : Response.No(Refusal.HandsFull);
     }
 
-    // A person with goods in the hands brings them in. The others only go there.
+    // An adult with goods in the hands brings them in. The others only go there.
     private Response Deliver(int[] people, Entity store)
     {
         List<Order> orders = [];
         foreach (var id in people)
         {
             var hands = world.Get<Hands>(new(id));
-            if (hands.Load != Good.None && Storage.Room(world, store, hands.Load) > 0)
+            if (hands.Load != Good.None && Kind.Of(world, id).Thing == Thing.Adult && Storage.Room(world, store, hands.Load) > 0)
             {
                 orders.Add(new Send(id, new(ErrandKind.Haul, store.Id, 0, hands.Load, hands.Amount)));
             }

@@ -50,6 +50,9 @@ public sealed class FirstLoad(World world, Ways ways, IReadOnlyCollection<int>? 
         return errand;
     }
 
+    /// <summary>Some place still has room for logs from there, after the loads of this rule.</summary>
+    public bool HasPlace(Entity person, Cell at) => Place(person, at) is not null;
+
     /// <summary>The logs lie on the ground now. Who promised it takes them before anybody else can.</summary>
     internal static void Give(World world, Ways ways, Entity tree, Entity pile)
     {

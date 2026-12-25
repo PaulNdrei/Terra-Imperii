@@ -7,6 +7,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
 using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.Lives;
@@ -45,17 +46,25 @@ public sealed partial class SmartClick(World world)
     /// <summary>What the click would do. It is null when no person is selected.</summary>
     public Response? At(IReadOnlyList<int> selected, int target, Position ground) => At(Who(selected, target, ground));
 
+    private int[] Own(IReadOnlyList<int> selected) => [.. selected.Where(id => Kind.Of(world, id) is { IsPerson: true, IsForeign: false })];
+
+    private bool IsLeaving(int person) => world.Has<Leaving>(new(person));
+
+    // The rules take no order for them. When others are there too, the others do it.
+    private bool AreLeaving(int[] people) => people.Length > 0 && people.All(IsLeaving);
+
     // What an order means. A dog is in the way of a click on the ground, but nobody works on it.
     internal static int Under(World world, int target) => Kind.Owner(world, Math.Max(0, target));
 
     // The people who can come, with the nearest adult first, and the thing that they come to.
     private Party? Who(IReadOnlyList<int> selected, int target, Position ground)
     {
-        var people = selected.Where(id => Kind.Of(world, id) is { IsPerson: true, IsForeign: false }).ToArray();
+        var people = Own(selected);
         if (people.Length == 0)
         {
             return null;
         }
+        people = AreLeaving(people) ? people : [.. people.Where(id => !IsLeaving(id))];
         target = Under(world, target);
         var kind = Kind.Of(world, target);
         var place = kind.Thing is Thing.None || (kind.Thing == Thing.Building && BuildingKinds.IsOpen(kind.Type))
@@ -79,6 +88,10 @@ public sealed partial class SmartClick(World world)
         if (people.Length == 0)
         {
             return Response.No("order.no-way");
+        }
+        if (AreLeaving(people))
+        {
+            return Response.No(Refusal.LeavesTheCity);
         }
         if (FightClick.At(world, [.. people.Where(adults.Contains)], target, place) is { } fight)
         {
@@ -119,7 +132,11 @@ public sealed partial class SmartClick(World world)
     /// <summary>What the click after the button "Attack" does. It is null when no person is selected.</summary>
     public Response? Attack(IReadOnlyList<int> selected, int target, Position ground)
     {
-        int[] adults = [.. selected.Where(id => Kind.Of(world, id) is { Thing: Thing.Adult, IsForeign: false })];
+        if (AreLeaving(Own(selected)))
+        {
+            return Response.No(Refusal.LeavesTheCity);
+        }
+        var adults = Adults(selected);
         target = Under(world, target);
         var kind = Kind.Of(world, target);
         var place = kind.IsBuilt && !world.Get<Building>(new(target)).Kind.Open ? Reach.Goal(world, new(target)) : Cell.Of(ground);
@@ -232,9 +249,12 @@ public sealed partial class SmartClick(World world)
             return null;
         }
         var walkers = people.Where(id => Body.Age(world.Get<Citizen>(new(id)), world.Now) >= NeedSystem.InfantAge).ToArray();
-        var visitors = walkers.Take(Visits.Free(world, building, pastime)).ToArray();
+        var warm = walkers.Where(id => !Visits.IsTooCold(world, _ways, new(id), building)).ToArray();
+        var visitors = warm.Take(Visits.Free(world, building, pastime)).ToArray();
         return walkers.Length == 0
             ? Response.No("order.out-young")
+            : warm.Length == 0
+            ? Response.No(Refusal.TooCold)
             : visitors.Length == 0
             ? Response.No("order.out-full")
             : new(Answer.Go, $"order.out.{pastime.Deed}", [.. visitors.Select(id => new GoOut(id, building.Id))]);

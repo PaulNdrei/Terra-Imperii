@@ -28,7 +28,8 @@ internal sealed partial class ForestView : Node3D
     private const float SpeckFrom = 1000;
 
     // A simple shape makes the shadow, because the sun draws each shadow up to four times. From the first distance on it
-    // is simpler, and from the second one it is one ball.
+    // is simpler, and from the second one it is one ball. The first change goes pixel by pixel: a small tree that grows
+    // would throw a dark spot on the sunny ground near its foot.
     private const float ShadowChange = 60;
     private const float ShadowLimit = 240;
 
@@ -77,8 +78,8 @@ internal sealed partial class ForestView : Node3D
             _far[(int)shape] = [[], .. details[(TreeMeshes.Far + 1)..]];
             _shadows[(int)shape] =
             [
-                [new(TreeMeshes.Make(shape, TreeMeshes.Shadow), material, Shadow: GeometryInstance3D.ShadowCastingSetting.ShadowsOnly)],
-                [new(TreeMeshes.Make(shape, TreeMeshes.MiddleShadow), material, Shadow: GeometryInstance3D.ShadowCastingSetting.ShadowsOnly)],
+                [new(TreeMeshes.Make(shape, TreeMeshes.Shadow), material, changing, GeometryInstance3D.ShadowCastingSetting.ShadowsOnly)],
+                [new(TreeMeshes.Make(shape, TreeMeshes.MiddleShadow), material, changing, GeometryInstance3D.ShadowCastingSetting.ShadowsOnly)],
                 [],
             ];
             _farShadows[(int)shape] =
@@ -231,9 +232,8 @@ internal sealed partial class ForestView : Node3D
     public DetailCopies[] Copies(TreeShape shape, IReadOnlyList<Copy> copies, DetailCopies[]? old = null) =>
         [Near(shape, copies, old?[0]), Far(shape, copies, old?[1]), NearShadows(shape, copies, old?[2]), FarShadows(shape, copies, old?[3])];
 
-    // A tree of the last near detail costs almost nothing, so the ones beside the picture can stay.
     private DetailCopies Near(TreeShape shape, IReadOnlyList<Copy> copies, DetailCopies? old) =>
-        GoOn(old, new(_watch, copies, _details[(int)shape], Limits, Largest(shape), cheap: TreeMeshes.Far) { IsShown = IsShown, HasPartner = true });
+        GoOn(old, new(_watch, copies, _details[(int)shape], Limits, Largest(shape)) { IsShown = IsShown, HasPartner = true });
 
     private DetailCopies Far(TreeShape shape, IReadOnlyList<Copy> copies, DetailCopies? old) =>
         GoOn(old, new(_watch, copies, _far[(int)shape], [FarFrom, SpeckFrom], Largest(shape)) { HasPartner = true });

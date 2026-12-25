@@ -39,8 +39,7 @@ internal sealed partial class DetailCopies : Node3D
     /// <param name="details">The shapes of each detail, from near to far. An empty list shows nothing.</param>
     /// <param name="limits">The distances between the details.</param>
     /// <param name="largest">The shape that needs the most room.</param>
-    /// <param name="cheap">From this detail on, a copy is so cheap that the card also draws the ones beside the picture.</param>
-    public DetailCopies(DetailWatch watch, IReadOnlyList<Copy> copies, DetailShape[][] details, float[] limits, Mesh largest, int? cheap = null)
+    public DetailCopies(DetailWatch watch, IReadOnlyList<Copy> copies, DetailShape[][] details, float[] limits, Mesh largest)
     {
         (_watch, _details) = (watch, details);
         _group = new([.. copies.Select(copy => new System.Numerics.Vector3(copy.Place.X, copy.Place.Y, copy.Place.Z))], limits);
@@ -53,7 +52,7 @@ internal sealed partial class DetailCopies : Node3D
         var shadows = details.SelectMany(shapes => shapes).Select(one => one.Shadow).ToHashSet();
         _isShadow = shadows.SetEquals([GeometryInstance3D.ShadowCastingSetting.ShadowsOnly]);
         _hasShadow = !shadows.SetEquals([GeometryInstance3D.ShadowCastingSetting.Off]);
-        _farthest = cheap == 0 ? float.NegativeInfinity : limits[(cheap ?? limits.Length) - 1];
+        _farthest = limits[^1];
         _all = new float[copies.Count * Scatter.Values];
         for (var i = 0; i < copies.Count; i++)
         {

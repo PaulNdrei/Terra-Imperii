@@ -62,6 +62,13 @@ internal enum Sign
     Woods,
     Rock,
 
+    // Of a fight.
+    Attack,
+    Hold,
+
+    /// <summary>Three lines of wind.</summary>
+    Breath,
+
     /// <summary>A scroll that is half open.</summary>
     Knowledge,
 

@@ -154,7 +154,7 @@ public sealed class Puppet
         }
         var wish = new Position((int)MathF.Round(goal.X * 1000), (int)MathF.Round(goal.Y * 1000));
         var end = _goal is { } place ? new Position((int)MathF.Round(place.X * 1000), (int)MathF.Round(place.Y * 1000)) : Far(from, way);
-        var next = Stride.Slide(_world, ways, from, wish, end);
+        var next = Stride.Slide(_world, ways, _me, from, wish, end);
 
         // The parts of a millimetre count, or a fast screen would make the body slow.
         Place = new(next.X == wish.X ? goal.X : next.X / 1000f, next.Z == wish.Z ? goal.Y : next.Z / 1000f);

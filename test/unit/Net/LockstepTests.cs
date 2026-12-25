@@ -14,6 +14,7 @@ using Xunit;
 
 namespace Terra.Net.Tests;
 
+[Collection("Lockstep")]
 public sealed class LockstepTests
 {
     // The orders of a busy player. Many of them are wrong, as from a person who tries things.

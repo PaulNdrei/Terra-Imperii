@@ -18,6 +18,17 @@ public static class Storage
     /// <summary>The most units of each weapon, and of the shield, in a training ground.</summary>
     private const int Rack = 4;
 
+    /// <summary>What a new training ground has: the arms that the city lacks for all its training grounds.</summary>
+    internal static Stock NewRack(World world, int city)
+    {
+        var grounds = Ownership.All<Building>(world, city).Count(item => item.Component.Type == BuildingType.TrainingGround && !world.Has<Site>(item.Entity));
+        return new(Amounts.Of([.. GoodKinds.All.Where(GoodKinds.IsArm).Select(good => (good, Math.Clamp((grounds * Rack) - Owned(good), 0, Rack)))]));
+
+        int Owned(Good good) => Ownership.All<Stock>(world, city).Sum(item => item.Component.Held[good])
+            + Ownership.All<Pile>(world, city).Sum(item => item.Component.Good == good ? item.Component.Amount : 0)
+            + Ownership.All<Citizens.Hands>(world, city).Sum(item => item.Component.Holds(good));
+    }
+
     /// <summary>The most units of the good that the building or the site takes.</summary>
     public static int Limit(World world, Entity entity, Good good)
     {

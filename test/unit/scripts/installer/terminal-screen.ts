@@ -4,6 +4,9 @@ export type Cell = { letter: string; ink: string; paper: string };
 export class TerminalScreen {
   cells: Cell[][];
   cursorShown = true;
+
+  /** False between the two marks around a picture. A real terminal shows nothing new then. */
+  isWhole = true;
   ink = "";
   paper = "";
   private x = 0;
@@ -92,6 +95,7 @@ export class TerminalScreen {
     const first = numbers[0] ?? 0;
     const count = Math.max(1, first);
     if (mark === "?" && first === 25) this.cursorShown = letter === "h";
+    if (mark === "?" && first === 2026) this.isWhole = letter === "l";
     if (mark !== "") return;
     if (letter === "A") this.y = Math.max(0, this.y - count);
     if (letter === "B") this.y = Math.min(this.rows - 1, this.y + count);

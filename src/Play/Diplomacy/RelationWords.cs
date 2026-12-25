@@ -6,6 +6,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.Orders;
 using Terra.Sim.Sight;
 
 namespace Terra.Play.Diplomacy;
@@ -52,7 +53,7 @@ public static class RelationWords
     private static readonly Good[] Presents = [.. GoodKinds.Traded.OrderBy(good => GoodKinds.Foods.IndexOf(good) is >= 0 and var at ? at : GoodKinds.Count)];
 
     // A place on the map does not answer these. The page does.
-    private static readonly string[] OnThePage = ["notice.TradeWaits", "notice.TradeStopped", "notice.TradeMissed", "notice.DoorsClosed", "notice.DoorsOpened", "notice.NoFamilies", "notice.ViewShared", "notice.ViewEnded"];
+    private static readonly string[] OnThePage = ["notice.TradeWaits", "notice.TradeStopped", "notice.TradeMissed", "notice.DoorsClosed", "notice.DoorsOpened", "notice.NoFamilies", "notice.ViewShared", "notice.ViewEnded", "notice.SoldiersGather", "notice.SoldiersLeft"];
 
     /// <summary>A click on this notice opens the page of the relation.</summary>
     public static bool IsOnThePage(Notice notice) => OnThePage.Contains(notice.Key);
@@ -69,6 +70,7 @@ public static class RelationWords
         var name = Name(world, city);
         var open = Grievances.Of(world, city, Ownership.FirstCity).Count(item => item.Grievance.Talks != Talks.Settled && Grievances.BuildingOf(world, item.Grievance) != null);
         return NeighborNews.IsEmpty(world, city) ? texts["summary.empty", name]
+            : Raids.Of(world, city, Ownership.FirstCity) is { Stage: not RaidStage.Plan } raid ? texts[$"summary.raid.{raid.Stage}", name]
             : MessengerWords.Waiting(world) is not null ? texts["summary.waits", name]
             : MessengerWords.IsAnswerOnTheWay(world) ? texts["summary.answer", name]
             : relation.LastMessage < 0 ? texts["summary.unknown", name]
@@ -79,6 +81,20 @@ public static class RelationWords
             : Deals(world, texts, city).Where(deal => deal is { CanEnd: true, IsView: false }).ToArray() is { Length: > 0 } deals
                 ? texts[deals.All(deal => deal.IsWaiting) ? "summary.trade-waits" : "summary.trade", name]
             : texts["summary.calm", name];
+    }
+
+    /// <summary>
+    /// The button that ends a raid at once: what the player gives for it, or null when no soldiers come. It is always
+    /// there, so a player who wants no fight never needs one.
+    /// </summary>
+    public static (string Title, string Result, Order Order)? Peace(World world, Texts texts, int city)
+    {
+        if (Raids.Of(world, city, Ownership.FirstCity) is not { Stage: not RaidStage.Plan } raid)
+        {
+            return null;
+        }
+        var isLand = world.TryGet<Grievance>(new(raid.Subject), out var wrong) && wrong.Cause == GrievanceCause.Building;
+        return (texts["peace.title"], texts[isLand ? "peace.building" : "peace.pay"], new GiveIn(city));
     }
 
     /// <summary>

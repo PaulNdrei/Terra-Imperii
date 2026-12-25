@@ -19,7 +19,8 @@ internal enum PlantKind
 /// <summary>The shapes of the plants, from near to far.</summary>
 /// <param name="Kinds">What the eye sees of each kind.</param>
 /// <param name="BushShadows">The shapes that make the shadow of a bush.</param>
-internal sealed record PlantShapes(IReadOnlyDictionary<PlantKind, DetailShape[][]> Kinds, DetailShape[][] BushShadows);
+/// <param name="StoneShadows">The shapes that make the shadow of a stone.</param>
+internal sealed record PlantShapes(IReadOnlyDictionary<PlantKind, DetailShape[][]> Kinds, DetailShape[][] BushShadows, DetailShape[][] StoneShadows);
 
 /// <summary>
 /// Bushes, flowers, reeds, high grass and stones. They are only for the eye: the rules do not know them. Their places
@@ -41,8 +42,11 @@ internal static class Undergrowth
     private const float FlowersChange = 62;
     private const float BushEnd = 280;
 
-    // From here, a simple ball makes the shadow of a bush.
-    private const float BushShadowChange = 40;
+    // From here, a simple ball makes the shadow of a bush, and a stone with a quarter of the faces makes the one of a stone.
+    private const float ShadowChange = 40;
+
+    // From here, a stone is about 10 pixels high, and a quarter of the faces is enough.
+    private const float StoneChange = 110;
 
     // The group of the scene with the plants that the low quality leaves out.
     private const string Rich = "rich_plants";
@@ -140,23 +144,32 @@ internal static class Undergrowth
         {
             float[] limits = group.Key switch
             {
-                PlantKind.Bush or PlantKind.LowBush or PlantKind.Stone or PlantKind.RiverStone => [BushEnd],
+                PlantKind.Bush or PlantKind.LowBush => [BushEnd],
+                PlantKind.Stone or PlantKind.RiverStone => [StoneChange, BushEnd],
                 PlantKind.Flowers => [FlowersChange, SmallEnd],
                 _ => [SmallEnd],
             };
             var details = shapes.Kinds[group.Key];
-            var plants = new DetailCopies(watch, [.. group.Select(item => item.Copy)], details, limits, details[0][0].Mesh);
-            if (IsRich(group.Key))
+            void Add(DetailShape[][] shown, float[] ends)
             {
-                plants.AddToGroup(Rich);
+                var plants = new DetailCopies(watch, [.. group.Select(item => item.Copy)], shown, ends, shown[0][0].Mesh);
+                if (IsRich(group.Key))
+                {
+                    plants.AddToGroup(Rich);
+                }
+                node.AddChild(plants);
             }
-            node.AddChild(plants);
+            Add(details, limits);
+            if (group.Key is PlantKind.Stone or PlantKind.RiverStone)
+            {
+                Add(shapes.StoneShadows, [ShadowChange, BushEnd]);
+            }
         }
 
         // All bushes throw almost the same shadow, so they share the draw calls for it.
         if (found.Where(item => IsBush(item.Kind)).Select(item => item.Copy).ToList() is { Count: > 0 } bushes)
         {
-            node.AddChild(new DetailCopies(watch, bushes, shapes.BushShadows, [BushShadowChange, BushEnd], shapes.BushShadows[0][0].Mesh));
+            node.AddChild(new DetailCopies(watch, bushes, shapes.BushShadows, [ShadowChange, BushEnd], shapes.BushShadows[0][0].Mesh));
         }
         return node;
     }
@@ -164,9 +177,10 @@ internal static class Undergrowth
     /// <summary>The shapes of each kind, from near to far. The last detail is empty: the plant went into the ground.</summary>
     public static PlantShapes Shapes(Material plants, Material changing, Material stone)
     {
-        DetailShape[][] Large(Mesh mesh, Material material) => [[new(mesh, material, Shadow: GeometryInstance3D.ShadowCastingSetting.On)], []];
+        // The stone with fewer faces has the same corners as the whole one and lies inside it, so its shadow never falls on it.
+        DetailShape[][] rock = [[new(SmallMeshes.Rock(5, 1, 7), stone)], [new(SmallMeshes.Rock(5, 0, 7), stone)], []];
         DetailShape[][] Small(Mesh mesh, Material material) => [[new(mesh, material)], []];
-        DetailShape[] Shadow(Mesh mesh) => [new(mesh, plants, Shadow: GeometryInstance3D.ShadowCastingSetting.ShadowsOnly)];
+        DetailShape[] Shadow(Mesh mesh, Material material) => [new(mesh, material, Shadow: GeometryInstance3D.ShadowCastingSetting.ShadowsOnly)];
         Dictionary<PlantKind, DetailShape[][]> kinds = new()
         {
             [PlantKind.Bush] = Small(SmallMeshes.Bush(3), plants),
@@ -175,11 +189,14 @@ internal static class Undergrowth
             [PlantKind.Reeds] = Small(SmallMeshes.Reeds(), plants),
             [PlantKind.ThickReeds] = Small(SmallMeshes.Reeds(), plants),
             [PlantKind.TallGrass] = Small(SmallMeshes.TallGrass(), plants),
-            [PlantKind.Stone] = Large(SmallMeshes.Rock(5, 1, 7), stone),
-            [PlantKind.RiverStone] = Large(SmallMeshes.Rock(5, 1, 7), stone),
+            [PlantKind.Stone] = rock,
+            [PlantKind.RiverStone] = rock,
             [PlantKind.Pebble] = Small(SmallMeshes.Rock(8, 0, 4), stone),
         };
-        return new(kinds, [Shadow(SmallMeshes.Bush(3)), Shadow(SmallMeshes.BushShadow()), []]);
+        return new(
+            kinds,
+            [Shadow(SmallMeshes.Bush(3), plants), Shadow(SmallMeshes.BushShadow(), plants), []],
+            [Shadow(rock[0][0].Mesh, stone), Shadow(rock[1][0].Mesh, stone), []]);
     }
 
     // Reeds and pebbles beside the water, and the few things on a beach.

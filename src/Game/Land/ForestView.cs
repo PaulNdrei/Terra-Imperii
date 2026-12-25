@@ -27,7 +27,9 @@ internal sealed partial class ForestView : Node3D
     private const float FarFrom = 500;
     private const float SpeckFrom = 1000;
 
-    // A simple shape makes the shadow, because the sun draws each shadow up to four times. From here it is one ball.
+    // A simple shape makes the shadow, because the sun draws each shadow up to four times. From the first distance on it
+    // is simpler, and from the second one it is one ball.
+    private const float ShadowChange = 60;
     private const float ShadowLimit = 240;
 
     private readonly SimWorld _world;
@@ -76,6 +78,7 @@ internal sealed partial class ForestView : Node3D
             _shadows[(int)shape] =
             [
                 [new(TreeMeshes.Make(shape, TreeMeshes.Shadow), material, Shadow: GeometryInstance3D.ShadowCastingSetting.ShadowsOnly)],
+                [new(TreeMeshes.Make(shape, TreeMeshes.MiddleShadow), material, Shadow: GeometryInstance3D.ShadowCastingSetting.ShadowsOnly)],
                 [],
             ];
             _farShadows[(int)shape] =
@@ -236,7 +239,7 @@ internal sealed partial class ForestView : Node3D
         GoOn(old, new(_watch, copies, _far[(int)shape], [FarFrom, SpeckFrom], Largest(shape), cheap: 0) { HasPartner = true });
 
     private DetailCopies NearShadows(TreeShape shape, IReadOnlyList<Copy> copies, DetailCopies? old) =>
-        GoOn(old, new(_watch, copies, _shadows[(int)shape], [ShadowLimit], Largest(shape)));
+        GoOn(old, new(_watch, copies, _shadows[(int)shape], [ShadowChange, ShadowLimit], Largest(shape)));
 
     private DetailCopies FarShadows(TreeShape shape, IReadOnlyList<Copy> copies, DetailCopies? old) =>
         GoOn(old, new(_watch, copies, _farShadows[(int)shape], [ShadowLimit], Largest(shape)));

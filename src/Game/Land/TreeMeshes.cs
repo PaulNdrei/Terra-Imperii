@@ -14,6 +14,9 @@ internal static class TreeMeshes
     /// <summary>A simple shape a little inside the leaves. It makes the shadow of a near tree, and nobody sees it.</summary>
     public const int Shadow = 7;
 
+    /// <summary>The same with a straight trunk and three balls, for a tree that is not next to the camera.</summary>
+    public const int MiddleShadow = 8;
+
     /// <summary>The detail of a far tree. From far, it also makes the shadow.</summary>
     public const int Far = 4;
 
@@ -126,14 +129,14 @@ internal static class TreeMeshes
     {
         var (height, radius) = Wood(shape);
         var dark = color.Darkened(0.25f);
-        var sides = detail == 0 ? 8 : detail <= 2 ? 6 : detail is Far or Shadow ? 3 : 4;
+        var sides = detail == 0 ? 8 : detail <= 2 ? 6 : detail is Far or Shadow or MiddleShadow ? 3 : 4;
         var bend = Bend(height, radius);
         if (detail is Tiny or Speck)
         {
             Blades(sculpt, detail, height + 0.8f, radius, dark);
             return;
         }
-        if (detail == Far)
+        if (detail is Far or MiddleShadow)
         {
             sculpt.Tube(new(0, -0.4f, 0), new(0, height + 0.8f, 0), radius, radius * 0.6f, sides, dark, dark);
             return;
@@ -167,7 +170,7 @@ internal static class TreeMeshes
         var high = balls.Max(ball => ball.Center.Y + (ball.Radius * flat));
         var middle = balls.Aggregate(Vector3.Zero, (sum, ball) => sum + ball.Center) / balls.Length;
         middle.Y = Mathf.Lerp(low, high, 0.3f);
-        var used = detail is Far or Tiny or Speck ? Few(balls, flat) : detail is 3 or Shadow ? [.. balls.OrderByDescending(ball => ball.Radius).Take(4)] : balls;
+        var used = detail is Far or Tiny or Speck ? Few(balls, flat) : detail is 3 or Shadow or MiddleShadow ? [.. balls.OrderByDescending(ball => ball.Radius).Take(detail == MiddleShadow ? 3 : 4)] : balls;
 
         // The leaves cover the line between two balls, so less of each ball must go into the next one.
         var inside = detail <= 1 ? 0.97f : 0.86f;
@@ -194,8 +197,8 @@ internal static class TreeMeshes
                 return false;
             }
             // A ball with fewer faces is a little larger, so that it covers as many pixels.
-            var radius = used[i].Radius * detail switch { <= 2 => 1, Shadow => 0.86f, Tiny => 1.2f, Speck => 1.37f, _ => 1.07f };
-            sculpt.Lump(used[i].Center, new(radius, radius * flat, radius), detail switch { <= 2 => 1, Tiny => Sculpt.Gem, Speck => Sculpt.Chip, _ => 0 }, detail == Shadow ? 0 : bumps, seed + i, Paint, Hidden);
+            var radius = used[i].Radius * detail switch { <= 2 => 1, Shadow => 0.86f, MiddleShadow => 0.93f, Tiny => 1.2f, Speck => 1.37f, _ => 1.07f };
+            sculpt.Lump(used[i].Center, new(radius, radius * flat, radius), detail switch { <= 2 => 1, Tiny => Sculpt.Gem, Speck => Sculpt.Chip, _ => 0 }, detail is Shadow or MiddleShadow ? 0 : bumps, seed + i, Paint, Hidden);
         }
         if (detail == 2)
         {
@@ -281,7 +284,7 @@ internal static class TreeMeshes
             var part = (float)layer / layers;
             var bottom = 1.3f + (part * 7.2f);
             var top = Mathf.Min(bottom + (9.6f / layers) + 0.9f, 9.6f);
-            Skirt(sculpt, layer, bottom, top, (detail == Shadow ? 2.0f : 2.25f) * Mathf.Pow(1 - (part * 0.94f), 0.85f), sides, isFar ? 0 : 0.3f, shade, light, detail is not (Tiny or Speck));
+            Skirt(sculpt, layer, bottom, top, (detail is Shadow or MiddleShadow ? 2.0f : 2.25f) * Mathf.Pow(1 - (part * 0.94f), 0.85f), sides, isFar ? 0 : 0.3f, shade, light, detail is not (Tiny or Speck or MiddleShadow));
         }
     }
 
@@ -321,12 +324,12 @@ internal static class TreeMeshes
         {
             sculpt.Tube(new(0, -0.5f, 0), new(0, 1.2f, 0), 0.24f, 0.2f, detail <= 2 ? 6 : 3, Bark, Bark);
         }
-        var (rings, sides) = detail <= 2 ? (9, 8) : detail == Speck ? (2, 3) : detail is Far or Tiny ? (3, 4) : (5, 6);
+        var (rings, sides) = detail <= 2 ? (9, 8) : detail == Speck ? (2, 3) : detail is Far or Tiny ? (3, 4) : detail == MiddleShadow ? (4, 4) : (5, 6);
         var before = 0;
         for (var ring = 0; ring <= rings; ring++)
         {
             var part = (float)ring / rings;
-            var radius = (detail == Shadow ? 0.84f : 1.02f) * Mathf.Pow(Mathf.Sin(Mathf.Pow(part, 0.62f) * Mathf.Pi * 0.96f), 0.8f) * (1 - (part * 0.25f));
+            var radius = (detail is Shadow or MiddleShadow ? 0.84f : 1.02f) * Mathf.Pow(Mathf.Sin(Mathf.Pow(part, 0.62f) * Mathf.Pi * 0.96f), 0.8f) * (1 - (part * 0.25f));
             var first = 0;
             for (var i = 0; i <= sides; i++)
             {

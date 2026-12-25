@@ -108,4 +108,58 @@ public sealed class OrdersComeTrueTests
         _town.Until(() => World.Get<Carrier>(cart).Leader == 0, Long);
         Assert.Equal((0, 9), (Storage.Room(World, store, Good.Wood), World.Get<Carrier>(cart).Amount));
     }
+
+    [Fact]
+    public void Another_click_on_the_site_does_not_end_the_delivery()
+    {
+        var store = _town.Building(BuildingType.Store, 40, 24, 0, (Good.Wood, 20));
+        var site = AlmostFull();
+        var me = _town.Person(20, 20);
+        World.Set(me, new Hands(Good.Stone, 1, Good.None));
+        var click = new SmartClick(World);
+        Give(click, [me.Id], site, click.Bring([me.Id], new(store.Id, Good.Wood, 1), site.Id));
+        World.Set(me, new Hands(Good.Stone, 1, Good.None));
+        Assert.Contains("1 log", Click([me.Id], site).Result, StringComparison.Ordinal);
+        Assert.Equal(1, OnTheWay(site));
+        _town.Until(() => Storage.Room(World, site, Good.Wood) == 0, Long);
+    }
+
+    [Theory]
+    [InlineData(40)]
+    [InlineData(6)]
+    public void Nothing_is_on_the_way_from_an_empty_store(int x)
+    {
+        // The store far from the site is worth a cart.
+        var isByCart = x == 6;
+        var store = _town.Building(BuildingType.Store, x, 28, 0, (Good.Wood, isByCart ? 60 : 1));
+        _town.Run(1);
+        var site = isByCart ? _town.Site(BuildingType.Store, 50, 28) : AlmostFull();
+        var (me, other) = (_town.Person(10, 28).Id, _town.Person(12, 28).Id);
+        Click([me], site);
+        Assert.Equal(isByCart, World.Get<Errand>(new(me)).By != 0);
+        World.Set(store, new Stock(Amounts.Empty));
+        Assert.All((int[][])[[me], [other], [me, other]], people =>
+            Assert.Equal("order.site-waits", new SmartClick(World).At(people, site.Id, World.Get<Position>(site))!.Text));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void One_log_in_a_pile_is_for_one_person(bool isOneOnTheWay)
+    {
+        var site = AlmostFull();
+        World.Set(site, new Stock(World.Get<Building>(site).Kind.Cost.With(Good.Wood, -3)));
+        var pile = Piles.Drop(World, SmallTown.At(26, 24), Good.Wood, 1);
+        var (a, b) = (_town.Person(20, 20).Id, _town.Person(21, 20).Id);
+        if (isOneOnTheWay)
+        {
+            World.Set(new(a), new Errand(ErrandKind.Haul, site.Id, pile.Id, Good.Wood, 1));
+        }
+        var had = World.Get<Stock>(site).Held[Good.Wood];
+        var deed = Click([a, b], site);
+        Assert.Contains("1 log", deed.Result, StringComparison.Ordinal);
+        Assert.Equal(1, OnTheWay(site));
+        _town.Until(() => OnTheWay(site) == 0, Long);
+        Assert.Equal(had + 1, World.Get<Stock>(site).Held[Good.Wood]);
+    }
 }

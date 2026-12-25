@@ -195,4 +195,33 @@ public sealed class DeedMenuTests
         Assert.All(_menu.Rows, row => Assert.True(row.IsOff));
         Assert.False(Open(store));
     }
+
+    [Theory]
+    [InlineData("take")]
+    [InlineData("take", "Bread")]
+    [InlineData("take", "Bread", "1")]
+    public void An_open_list_always_has_a_row_on_each_page(params string[] steps)
+    {
+        var store = _town.Building(BuildingType.Store, 30, 30, 0, (Good.Bread, 9), (Good.Wood, 9));
+        Open(store);
+        Assert.All(steps, step => Assert.Null(Choose(step)));
+
+        // Who begins to leave the city can choose nothing any more.
+        _town.World.Set(new(_me), new Leaving(SmallTown.At(0, 28), 0));
+        _menu.Refresh();
+        Assert.All(_menu.Rows, row => Assert.True(row.IsOff));
+        Assert.Null(_menu.Choose(0));
+        Assert.NotEmpty(_menu.Rows);
+        _town.World.Remove<Leaving>(new(_me));
+
+        // The way back leads past the pages that are empty now.
+        _town.World.Set(store, new Stock(Amounts.Empty));
+        _menu.Refresh();
+        Assert.All(_menu.Rows, row => Assert.True(row.IsOff));
+        _menu.Back();
+        Assert.True(_menu.IsOpen);
+        Assert.Equal("first", _menu.Rows[0].Key);
+        _menu.Back();
+        Assert.False(_menu.IsOpen);
+    }
 }

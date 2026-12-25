@@ -4,6 +4,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
@@ -90,6 +91,15 @@ public sealed record SendGift(int City, Good Good, int Amount) : Order;
 
 /// <summary>Ends an agreement of trade. The carriers who are on the way finish their trip.</summary>
 public sealed record EndAgreement(int Agreement) : Order;
+
+/// <summary>One of our people brings a deal to another city. The answer comes home with that person.</summary>
+/// <param name="City">The other city.</param>
+/// <param name="Gives">What we give.</param>
+/// <param name="Gets">What we want.</param>
+public sealed record ProposeDeal(int City, DealParts Gives, DealParts Gets) : Order;
+
+/// <summary>Ends an agreed deal before its time. The other side remembers it.</summary>
+public sealed record EndDeal(int Deal) : Order;
 
 /// <summary>The schools of the city work toward this piece. They first teach what it needs.</summary>
 public sealed record Study(Piece Piece) : Order;

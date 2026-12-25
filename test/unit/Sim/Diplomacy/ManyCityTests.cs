@@ -190,12 +190,12 @@ public sealed partial class ManyCityTests
         void Trade(int carrier, int partner) =>
             town.World.Set(town.World.Create(), new Agreement(carrier, partner, new(Good.Bread, 12), new(Good.Stone, 2), 1, true, 0, 0, 0));
         Trade(caere, veii);
-        Assert.False(Market.HasTimeFor(town.World, veii, caere));
+        Assert.False(Market.HasRoom(town.World, veii, caere));
         Trade(veii, Ownership.FirstCity);
-        Assert.True(Market.HasTimeFor(town.World, veii, gabii));
+        Assert.True(Market.HasRoom(town.World, veii, gabii));
         Trade(gabii, veii);
-        Assert.False(Market.HasTimeFor(town.World, veii, ardea));
-        Assert.True(Market.HasTimeFor(town.World, veii, Ownership.FirstCity));
+        Assert.False(Market.HasRoom(town.World, veii, ardea));
+        Assert.True(Market.HasRoom(town.World, veii, Ownership.FirstCity));
     }
 
     [Fact]
@@ -315,9 +315,9 @@ public sealed partial class ManyCityTests
         {
             town.World.Set(town.World.Create(), new Agreement(veii, empty, new(Good.Bread, 12), new(Good.Stone, 2), 1, true, 0, 0, 0));
         }
-        Assert.False(Market.HasTimeFor(town.World, veii, caere));
+        Assert.False(Market.HasRoom(town.World, veii, caere));
         town.Run(200);
-        Assert.True(Market.HasTimeFor(town.World, veii, caere));
+        Assert.True(Market.HasRoom(town.World, veii, caere));
     }
 
     [Theory]

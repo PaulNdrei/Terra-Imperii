@@ -142,4 +142,18 @@ public sealed class ManyCityWordTests
         News.Report(town.World, NoticeKind.MatterSolved, Severity.Info, Ownership.Middle(town.World, caere), caere);
         Assert.StartsWith("A messenger of Caere goes home happy", CityWords.AllNotices(town.World, English).Single(notice => notice.Key == "notice.MatterSolved").Text, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData(NoticeKind.DealAgreed, "We have a deal with Caere")]
+    [InlineData(NoticeKind.DealDone, "The deal with Caere is complete. Both cities kept their word")]
+    [InlineData(NoticeKind.DealRefused, "Caere said no to our deal. The page says why")]
+    [InlineData(NoticeKind.WeBrokeADeal, "We broke the deal with Caere, and people talk about it")]
+    [InlineData(NoticeKind.TheyBrokeADeal, "Caere broke a deal. We owe them nothing any more")]
+    public void News_of_a_deal_name_the_city_and_open_its_page(NoticeKind kind, string text)
+    {
+        var (town, _, caere) = Three();
+        News.Report(town.World, kind, Severity.Info, SmallTown.At(20, 20), caere);
+        var notice = Assert.Single(RuleNotices.News(town.World, English));
+        Assert.Equal((text, caere, true), (notice.Text, notice.Target, RelationWords.IsAboutDeals(notice)));
+    }
 }

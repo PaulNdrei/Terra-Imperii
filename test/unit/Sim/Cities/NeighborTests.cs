@@ -1,3 +1,4 @@
+using Terra.Sim.Actions;
 using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
@@ -146,6 +147,196 @@ public sealed class NeighborTests
         town.World.Destroy(blocked);
         town.Run(5_000);
         Assert.All(Ownership.All<Building>(town.World, city), item => Assert.NotEqual(BuildingType.Mill, item.Component.Type));
+    }
+
+    // The carriers of a real city needed a third of a day for one way, and the logs lay in the forest for five days.
+    [Fact]
+    public void The_mayor_takes_the_farther_forest_when_the_near_one_is_a_long_walk_around_the_river()
+    {
+        var (town, city) = ByTheRiver();
+        Grove(town, 102, 50);
+        Grove(town, 68, 72);
+        Assert.InRange(CampOf(town, city).Column, 0, River - 1);
+    }
+
+    [Fact]
+    public void The_camp_stands_on_the_bank_of_its_trees_and_its_stores()
+    {
+        // The bank is too steep to build beside the trees. The nearest flat place is over the river.
+        var (town, city) = ByTheRiver((c, r) => 5_000 + (420 * (Math.Clamp(c - 89, 0, 9) + (c > River ? 0 : Math.Max(0, r - 58)))));
+        for (var row = 72; row < 87; row++)
+        {
+            town.Tree(River - 2, row);
+        }
+        Assert.InRange(CampOf(town, city).Column, 0, River - 1);
+    }
+
+    // A city without wood dies, so a forest far away is better than none.
+    [Fact]
+    public void The_mayor_walks_around_the_river_when_no_other_forest_is_there()
+    {
+        var (town, city) = ByTheRiver();
+        Grove(town, 102, 50);
+        Assert.InRange(CampOf(town, city).Column, River + 1, 110);
+    }
+
+    // The logs from the ground of such a farm lay there for two days, because each carrier got thirsty on the way.
+    [Fact]
+    public void The_mayor_puts_a_farm_on_the_bank_of_its_stores()
+    {
+        const int river = 86;
+        var (town, city) = ByTheRiver(river: river);
+        town.Until(() => Has(town, city, BuildingType.Farm), 2_000);
+        var farm = Ownership.All<Building>(town.World, city).Select(item => item.Component).Single(building => building.Type == BuildingType.Farm);
+        Assert.InRange(farm.Column, river + 1, 110);
+    }
+
+    [Fact]
+    public void The_mayor_opens_the_quarry_with_the_shortest_walk()
+    {
+        // The stone over the river is 15 cells away, and the stone on this bank 25.
+        var (town, city) = ByTheRiver(soil: (c, r) => (c > River && r is > 45 and < 65) || (c is > 60 and < 72 && r is > 75 and < 90) ? Ground.Stone : Ground.Grass);
+        town.Until(() => Has(town, city, BuildingType.Quarry), 6_000);
+        var quarry = Ownership.All<Building>(town.World, city).Select(item => item.Component).Single(building => building.Type == BuildingType.Quarry);
+        Assert.InRange(quarry.Column, 0, River - 1);
+    }
+
+    // The mayor looked only at the own bank, because the farm fits there. But nothing grows on its sand, and the city got no farm.
+    [Theory]
+    [InlineData(86, Ground.Sand, 0)]
+    [InlineData(82, Ground.Stone, 4)]
+    public void The_mayor_crosses_the_river_when_no_field_fits_on_the_own_bank(int river, Ground ground, int strip)
+    {
+        var (town, city) = ByTheRiver(river: river, soil: (c, _) => c > river + strip ? ground : Ground.Grass);
+        town.Until(() => Has(town, city, BuildingType.Farm), 3_000);
+        var farm = Ownership.All<Building>(town.World, city).Select(item => item.Component).Single(building => building.Type == BuildingType.Farm);
+        Assert.InRange(farm.Column, 0, river - 1);
+    }
+
+    // The stone in the north is nearer to the middle of the city, and the stone in the south to its second store.
+    [Fact]
+    public void The_quarry_stands_by_the_nearest_store_and_not_by_the_middle_of_the_city()
+    {
+        var (town, city) = ByTheRiver(soil: (c, r) => (c is > 60 and < 72 && r is > 45 and < 58) || (c is > 84 and < 96 && r is > 80 and < 92) ? Ground.Stone : Ground.Grass);
+        town.Building(BuildingType.Store, 88, 74).For(town, city);
+        town.Until(() => Has(town, city, BuildingType.Quarry), 6_000);
+        var quarry = Ownership.All<Building>(town.World, city).Select(item => item.Component).Single(building => building.Type == BuildingType.Quarry);
+        Assert.InRange(quarry.Row, 78, 92);
+    }
+
+    // People cut a tree on a steep place from the open cell beside it.
+    [Fact]
+    public void The_mayor_sees_a_forest_on_steep_ground()
+    {
+        var (town, city) = ByTheRiver((c, r) => c is > 60 and < 85 && r > 75 ? 6_500 : 5_000);
+        for (var column = 64; column < 80; column++)
+        {
+            town.Tree(column, 75);
+        }
+        Assert.InRange(CampOf(town, city).Row, 60, 90);
+    }
+
+    // The quarry too looks for its way from a store, and there is none.
+    [Fact]
+    public void A_city_that_lost_all_its_buildings_begins_again_with_a_camp()
+    {
+        var town = new SmallTown(64, (c, _) => c > 50 ? Ground.Stone : Ground.Grass);
+        var city = town.City(30, 30);
+        town.Settler(30, 30).For(town, city);
+        town.Run(500);
+        town.Tree(40, 40);
+        Assert.Equal(BuildingType.WoodCamp, CampOf(town, city).Type);
+    }
+
+    // The trees stand on this bank, and all the ground around them is too steep for a camp. The way around the river is short
+    // only for the trees in the north, and the way home is short for the others.
+    [Theory]
+    [InlineData(8, false)]
+    [InlineData(12, false)]
+    [InlineData(12, true)]
+    public void A_camp_over_the_river_is_better_than_none(int trees, bool hasMore)
+    {
+        var (town, city) = ByTheRiver((c, r) => 5_000 + (c > River ? 0 : 800 * Math.Clamp(Math.Min(c - 74, Math.Min(r - 4, 56 - r)), 0, 24)));
+        for (var i = 0; i < 12; i++)
+        {
+            if (i < trees)
+            {
+                town.Tree(River - 2, 18 + i);
+            }
+            if (hasMore)
+            {
+                town.Tree(103 + (i % 4), 20 + (i / 4));
+            }
+        }
+        var camp = CampOf(town, city);
+        Assert.InRange(camp.Column, River + 1, 110);
+        var ways = new Ways();
+        Assert.Contains(town.World.All<Tree>(), tree => ways.Distance(town.World, Reach.Goal(town.World, tree.Entity), camp.Entrance) <= Woods.Farthest);
+    }
+
+    // The mayor looked at the same three trees again and again, and the city never got wood.
+    [Fact]
+    public void The_mayor_goes_on_to_the_next_trees_when_the_best_ones_have_no_place()
+    {
+        var (town, city) = ByTheRiver((c, r) => 5_000 + (420 * (Math.Clamp(c - 70, 0, 28) + (c > River ? 0 : Math.Max(0, r - 58)))));
+        for (var row = 76; row < 84; row++)
+        {
+            town.Tree(River - 2, row);
+        }
+        town.Tree(62, 14);
+        town.Until(() => Has(town, city, BuildingType.WoodCamp), 3_000);
+        Assert.InRange(CampOf(town, city).Column, 50, 74);
+    }
+
+    // The way around the river is too long for a woodcutter, and the mayor built one such camp after the other.
+    [Fact]
+    public void No_camp_stands_where_nobody_can_walk_to_its_trees()
+    {
+        var (town, city) = ByTheRiver((c, r) => 5_000 + (420 * (Math.Clamp(c - 70, 0, 28) + (c > River ? 0 : Math.Max(0, r - 58)))));
+        for (var row = 76; row < 84; row++)
+        {
+            town.Tree(River - 2, row);
+        }
+        town.Run(500);
+        Assert.False(Has(town, city, BuildingType.WoodCamp));
+    }
+
+    // The whole own bank is too steep for each building.
+    [Fact]
+    public void The_mayor_builds_over_the_river_when_nothing_fits_on_the_own_bank()
+    {
+        const int river = 84;
+        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Stone, 40), (Good.Bread, 60)],
+            ground: (c, r) => c == river && r > 4 ? Ground.River : Ground.Grass,
+            height: (c, r) => 5_000 + (c > river ? 800 * Math.Max(0, r - 5) : 0));
+        town.World.Destroy(Ownership.All<Building>(town.World, city).Single(item => item.Component.Type == BuildingType.Well).Entity);
+        town.Until(() => Has(town, city, BuildingType.Well), 500);
+        var well = Ownership.All<Building>(town.World, city).Select(item => item.Component).Single(building => building.Type == BuildingType.Well);
+        Assert.InRange(well.Column, 0, river - 1);
+    }
+
+    private const int River = 98;
+
+    // The only way over the river is far in the north.
+    private static (SmallTown Town, int City) ByTheRiver(Func<int, int, int>? height = null, int river = River, Func<int, int, Ground>? soil = null)
+    {
+        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Tool, 9), (Good.Bread, 60)],
+            ground: (c, r) => c == river && r > 4 ? Ground.River : soil?.Invoke(c, r) ?? Ground.Grass, height: height);
+        return (town, city);
+    }
+
+    private static void Grove(SmallTown town, int column, int row)
+    {
+        for (var i = 0; i < 25; i++)
+        {
+            town.Tree(column + (i % 5), row + (i / 5));
+        }
+    }
+
+    private static Building CampOf(SmallTown town, int city)
+    {
+        town.Until(() => Has(town, city, BuildingType.WoodCamp), 500);
+        return Ownership.All<Building>(town.World, city).Select(item => item.Component).First(building => building.Type == BuildingType.WoodCamp);
     }
 
     // With the fog, the neighbor must first find us. In land 8 that takes longer than in most lands. The year stays as calm

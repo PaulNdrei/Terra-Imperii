@@ -307,7 +307,7 @@ public sealed class DiplomacyWordTests
     {
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
         town.Meet(city);
-        IReadOnlyList<Deal> Deals() => RelationWords.Deals(town.World, English, city);
+        IReadOnlyList<TradeLine> Deals() => RelationWords.Deals(town.World, English, city);
         Assert.Equal(English["deal.none"], RelationWords.NextDeal(town.World, English, Deals()));
         Sights.Begin(town.World, new(IsMapKnown: true, HasFog: true));
         var trade = town.World.Create();

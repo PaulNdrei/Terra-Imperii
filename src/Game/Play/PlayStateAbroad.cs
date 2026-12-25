@@ -43,12 +43,23 @@ internal sealed partial class PlayState
         set
         {
             field = value;
+            IsDealsOpen = false;
 
             // All pages have the same place on the screen.
             IsLifeOpen &= !value;
             IsKnowledgeOpen &= !value;
         }
     }
+
+    /// <summary>The page of the deals takes the place of the page about the neighbor.</summary>
+    public bool IsDealsOpen { get; private set; }
+
+    /// <summary>The deal that the player puts together. It stays when the page closes.</summary>
+    public DealDraft Draft => field ??= new(Neighbor ?? 0);
+
+    public void OpenDeals() => IsDealsOpen = IsRelationOpen;
+
+    public void CloseDeals() => IsDealsOpen = false;
 
     /// <summary>The key closes the page, or opens the one that matters most now: see <see cref="NeighborNews.ToOpen"/>.</summary>
     public void ToggleRelation()

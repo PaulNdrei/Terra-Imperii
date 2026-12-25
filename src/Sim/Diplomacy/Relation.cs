@@ -59,6 +59,13 @@ public enum RelationCause : byte
 
     /// <summary>Fear: the last fight between the cities. As long as it is fresh, nobody wants another one.</summary>
     War,
+
+    // Trust once more: what became of a deal. See Terra.Sim.Deals.
+    KeptDeal,
+    BrokenDeal,
+
+    /// <summary>We broke a deal with another city, and they heard of it.</summary>
+    HeardOfBrokenDeal,
 }
 
 /// <summary>One reason, in tenths of a point, so that it fades slowly.</summary>
@@ -198,7 +205,7 @@ public static class Relations
         });
 
     private static bool IsBadWord(RelationCause cause) =>
-        cause is RelationCause.EmptyApology or RelationCause.Insult or RelationCause.RefusedToTalk or RelationCause.BrokenPromise;
+        cause is RelationCause.EmptyApology or RelationCause.Insult or RelationCause.RefusedToTalk or RelationCause.BrokenPromise or RelationCause.BrokenDeal;
 
     /// <summary>A fact has its value as long as it is true.</summary>
     internal static Relation With(Relation relation, RelationReason reason)
@@ -223,7 +230,7 @@ public static class Relations
         var fading = reason.Cause switch
         {
             RelationCause.Helped or RelationCause.RefusedHelp => SlowFading,
-            RelationCause.Visits or RelationCause.KeptAgreement => HabitFading,
+            RelationCause.Visits or RelationCause.KeptAgreement or RelationCause.KeptDeal => HabitFading,
             _ => Fading,
         };
         return Math.Sign(reason.Tenths) * Math.Max(1, Math.Abs(reason.Tenths) / fading);

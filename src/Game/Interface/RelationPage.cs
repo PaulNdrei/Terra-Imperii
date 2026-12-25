@@ -59,7 +59,7 @@ internal sealed partial class RelationPage : MarblePlate
         {
             _play.IsRelationOpen = false;
         }
-        IsOpen = _play.IsRelationOpen;
+        IsOpen = _play.IsRelationOpen && !_play.IsDealsOpen;
         if (!IsOpen || _play.Neighbor is not { } city)
         {
             _giftsAt = Never;
@@ -74,14 +74,17 @@ internal sealed partial class RelationPage : MarblePlate
         var age = place is null ? null : NeighborNews.Age(World, Texts, place);
         var meters = RelationWords.Meters(World, Texts, city);
         var deals = RelationWords.Deals(World, Texts, city);
+        var running = DealWords.Rows(World, Texts, city);
         var summary = NeighborNews.Summary(World, Texts, city);
         var shape = string.Join('|', meters.Select(meter => $"{meter.Value},{meter.Change},{string.Join(',', meter.Past)},{string.Join(',', meter.Reasons)}")
-            .Concat(deals.Select(deal => $"{deal}")).Concat(_gifts.Select(gift => $"{gift}")).Append(summary).Append(_obstacle).Append($"{isMet}{place is null}{age}{string.Join(',', _play.Neighbors.Select(each => MessengerWords.Waiting(World, each)))} {city} {string.Join(',', _play.Neighbors)} {string.Join(',', RelationWords.Ties(World, Texts, city))}").Concat(RelationWords.Character(World, Texts, city)));
-        if (shape != _shape)
+            .Concat(deals.Select(deal => $"{deal}")).Concat(_gifts.Select(gift => $"{gift}")).Append(summary).Append($"{running.Count}").Append(_obstacle).Append($"{isMet}{place is null}{age}{string.Join(',', _play.Neighbors.Select(each => MessengerWords.Waiting(World, each)))} {city} {string.Join(',', _play.Neighbors)} {string.Join(',', RelationWords.Ties(World, Texts, city))}").Concat(RelationWords.Character(World, Texts, city)));
+
+        // A new page takes the button away below a finger that is still down, and the click gets lost.
+        if (shape != _shape && !Input.IsMouseButtonPressed(MouseButton.Left))
         {
             _shape = shape;
             Style.Clear(this);
-            AddChild(isMet ? Page(city, summary, See(city, place is not null, age), meters, deals) : Unmet(city, summary));
+            AddChild(isMet ? Page(city, summary, See(city, place is not null, age), meters, deals, running) : Unmet(city, summary));
         }
         ResetSize();
         var screen = GetViewportRect().Size;
@@ -134,7 +137,7 @@ internal sealed partial class RelationPage : MarblePlate
         }
     }
 
-    private VBoxContainer Page(int city, string summary, Control see, IReadOnlyList<RelationMeter> meters, IReadOnlyList<Deal> deals)
+    private VBoxContainer Page(int city, string summary, Control see, IReadOnlyList<RelationMeter> meters, IReadOnlyList<TradeLine> deals, IReadOnlyList<DealLine> running)
     {
         var level = RelationWords.LevelOf(World, city);
         var (stance, isClosed) = RelationWords.StanceOf(World, Texts, city);
@@ -167,7 +170,7 @@ internal sealed partial class RelationPage : MarblePlate
             page.AddChild(Row(meter, sign));
         }
         page.AddChild(new PartLine());
-        page.AddChild(Style.Row(24, Trade(deals), Gifts(city)));
+        page.AddChild(Style.Row(24, Trade(deals, running), Gifts(city)));
         return page;
     }
 
@@ -242,10 +245,13 @@ internal sealed partial class RelationPage : MarblePlate
         return line;
     }
 
-    private VBoxContainer Trade(IReadOnlyList<Deal> deals)
+    private VBoxContainer Trade(IReadOnlyList<TradeLine> deals, IReadOnlyList<DealLine> running)
     {
         var list = Style.Column(5, Style.Text(Texts["page.deals"], Style.Name, Style.Ink, true));
         list.CustomMinimumSize = new(SideWide, 0);
+        var go = Words("page.make-deal", Sign.Pennant, _play.OpenDeals, "DealsButton");
+        list.AddChild(running.Count == 0 ? Style.Row(0, go)
+            : Style.Row(8, Style.Paragraph(Texts["page.make-deal.running", running.Count], SideWide - 130, Style.Body), go));
         foreach (var (deal, number) in deals.Select((deal, number) => (deal, number)))
         {
             var words = Style.Column(

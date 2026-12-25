@@ -4,6 +4,7 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Notices;
@@ -30,7 +31,7 @@ public sealed record RelationMeter(
 /// <summary>A trade that goes on, or a payment in some trips.</summary>
 /// <param name="IsWaiting">No carrier comes today. The state says why.</param>
 /// <param name="IsView">It is no trade: the two cities share what they see.</param>
-public sealed record Deal(int Id, Load Brings, Load Takes, string Text, string State, bool CanEnd, bool IsWaiting = false, bool IsView = false)
+public sealed record TradeLine(int Id, Load Brings, Load Takes, string Text, string State, bool CanEnd, bool IsWaiting = false, bool IsView = false)
 {
     /// <summary>The goods as signs. The text is the same as a sentence.</summary>
     public IReadOnlyList<GoodLine> Goods { get; init; } = [];
@@ -56,8 +57,14 @@ public static class RelationWords
 
     private static readonly Good[] Presents = [.. GoodKinds.Traded.OrderBy(good => GoodKinds.Foods.IndexOf(good) is >= 0 and var at ? at : GoodKinds.Count)];
 
+    private static readonly string[] AboutDeals = ["notice.DealAgreed", "notice.DealDone", "notice.DealRefused", "notice.DealLapsed", "notice.PartLapsed", "notice.WeBrokeADeal", "notice.TheyBrokeADeal"];
+
     // A place on the map does not answer these. The page does.
-    private static readonly string[] OnThePage = ["notice.TradeWaits", "notice.TradeStopped", "notice.TradeMissed", "notice.DoorsClosed", "notice.DoorsOpened", "notice.NoFamilies", "notice.ViewShared", "notice.ViewEnded", "notice.SoldiersGather", "notice.SoldiersLeft"];
+    private static readonly string[] OnThePage = ["notice.TradeWaits", "notice.TradeStopped", "notice.TradeMissed", "notice.DoorsClosed", "notice.DoorsOpened", "notice.NoFamilies", "notice.ViewShared", "notice.ViewEnded", "notice.SoldiersGather", "notice.SoldiersLeft",
+        .. AboutDeals];
+
+    /// <summary>A click on this notice opens the page of the deals, with the last answer and what goes on.</summary>
+    public static bool IsAboutDeals(Words.Notice notice) => AboutDeals.Contains(notice.Key);
 
     /// <summary>A click on this notice opens the page of the relation.</summary>
     public static bool IsOnThePage(Words.Notice notice) => OnThePage.Contains(notice.Key);
@@ -125,7 +132,7 @@ public static class RelationWords
     {
         var isEmpty = NeighborNews.IsEmpty(world, city);
         var stance = Relations.Of(world, city, Ownership.FirstCity).Stance;
-        return (texts[isEmpty ? "stance.empty" : $"stance.{stance}"], !isEmpty && stance == Stance.Closed);
+        return !isEmpty && Wars.IsOn(world, city, Ownership.FirstCity) ? (texts["stance.war"], true) : (texts[isEmpty ? "stance.empty" : $"stance.{stance}"], !isEmpty && stance == Stance.Closed);
     }
 
     /// <summary>What the player learned about them, from the talks.</summary>
@@ -185,16 +192,18 @@ public static class RelationWords
         ];
     }
 
-    public static IReadOnlyList<Deal> Deals(World world, Texts texts, int city) =>
+    public static IReadOnlyList<TradeLine> Deals(World world, Texts texts, int city) =>
     [
-        .. world.All<Agreement>().Where(item => item.Component is { IsAgreed: true, Partner: Ownership.FirstCity } && item.Component.Carrier == city && !NeighborNews.IsEmpty(world, city))
+        .. world.All<Agreement>().Where(item => item.Component is { IsAgreed: true, Partner: Ownership.FirstCity } && item.Component.Carrier == city && !NeighborNews.IsEmpty(world, city)
+                // The page of the deals shows what belongs to one.
+                && !world.Has<Promise>(new(item.Component.Reason)))
             .Select(item => DealOf(texts, item.Entity.Id, item.Component)),
         .. world.All<SharedView>().Where(item => item.Component is { To: Ownership.FirstCity } && item.Component.From == city)
-            .Select(item => new Deal(item.Entity.Id, Load.None, Load.None, texts["deal.view"], texts["deal.view.until", CityWords.Date(texts, item.Component.Until)], true, IsView: true)),
+            .Select(item => new TradeLine(item.Entity.Id, Load.None, Load.None, texts["deal.view"], texts["deal.view.until", CityWords.Date(texts, item.Component.Until)], true, IsView: true)),
     ];
 
     /// <summary>What the player can hope for when there is no agreement, or null.</summary>
-    public static string? NextDeal(World world, Texts texts, IReadOnlyList<Deal> deals) =>
+    public static string? NextDeal(World world, Texts texts, IReadOnlyList<TradeLine> deals) =>
         deals.Count == 0 ? texts["deal.none"]
         : Vision.Of(world).IsAbsolute || deals.Any(deal => deal.IsView) ? null
         : texts["deal.view.none"];
@@ -214,7 +223,7 @@ public static class RelationWords
         !Sights.Knows(world, Ownership.FirstCity, city) ? texts["refusal.NotMet"] : Envoys.CanGo(world, Ownership.FirstCity) ? null : texts["page.gifts.nobody"];
 
     // A payment in some trips is no trade. The player cannot end it here, because half a payment settles nothing.
-    private static Deal DealOf(Texts texts, int id, Agreement deal) => deal.Owed > 0
+    private static TradeLine DealOf(Texts texts, int id, Agreement deal) => deal.Owed > 0
         ? new(id, deal.Brings, deal.Takes, texts["deal.owed", MessengerWords.Units(texts, deal.Takes with { Amount = deal.Takes.Amount * deal.Owed })], texts["deal.loads", deal.Owed], false)
         {
             Goods = [.. new[] { GoodLines.Of(texts, "goods.owed", deal.Takes with { Amount = deal.Takes.Amount * deal.Owed }) }.OfType<GoodLine>()],
@@ -253,6 +262,10 @@ public static class RelationWords
         if (wrong.Cause == GrievanceCause.Violence)
         {
             return texts["wrong.Violence", zone];
+        }
+        if (wrong.Cause == GrievanceCause.BrokenDeal)
+        {
+            return texts["wrong.BrokenDeal"];
         }
         if (!world.TryGet<Building>(new(wrong.Place), out var building))
         {

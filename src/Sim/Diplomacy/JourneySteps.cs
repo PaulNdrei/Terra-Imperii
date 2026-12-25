@@ -214,8 +214,9 @@ internal static class JourneySteps
         }
         if (isOwed || world.Get<Hands>(person).Holds(journey.Gives.Good) == 0)
         {
-            Outcomes.Delivered(world, Ownership.Of(world, person), journey);
-            return Turn(world, person, journey with { Stage = journey.Gets.Amount > 0 ? Stage.Collect : Stage.Return, Answer = Choice.Accept });
+            Outcomes.Delivered(world, Ownership.Of(world, person), journey, person);
+            // Whoever came to live here has no way back.
+            return !world.Has<Journey>(person) ? null : Turn(world, person, journey with { Stage = journey.Gets.Amount > 0 ? Stage.Collect : Stage.Return, Answer = Choice.Accept });
         }
         // A gift has no price, so a full store cannot refuse it. It lies beside the store, and the people there bring it in.
         if (journey.Gets.Amount == 0 && Store(world, journey.Host, store => Storage.Room(world, store, journey.Gives.Good) >= journey.Gives.Amount) == null

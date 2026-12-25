@@ -3,6 +3,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
@@ -80,6 +81,20 @@ public sealed class NeighborSaveTests
         var before = town.World.Get<Agreement>(deal).Done;
         var loaded = Same(town.World, 2 * Day);
         Assert.True(loaded.Get<Agreement>(deal).Done > before);
+    }
+
+    [Fact]
+    public void A_deal_goes_on_with_its_messenger_its_payments_and_its_peace()
+    {
+        var (town, city, _, _) = Neighbors.Two([(Good.Stone, 40), (Good.Bread, 60)], [(Good.Bread, 90)]);
+        town.Meet(city);
+        town.Order(new ProposeDeal(city, new([DealPart.Tribute(Good.Stone, 1)]), new([DealPart.Peace])));
+        town.Run(20);
+        Assert.Equal(DealState.Offered, Assert.Single(town.World.All<Deal>()).Component.State);
+        var loaded = Same(town.World, Day);
+        Assert.Equal(2, loaded.All<Promise>().Count);
+        loaded = Same(loaded, Day);
+        Assert.True(loaded.All<Promise>().Max(item => item.Component.Left) < 3);
     }
 
     // A real land, with all rules and all bad luck. The player builds on their land, answers and trades.

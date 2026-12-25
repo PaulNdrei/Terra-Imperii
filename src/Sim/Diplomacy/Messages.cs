@@ -1,6 +1,7 @@
 using Terra.Sim.Borders;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Sight;
@@ -72,7 +73,7 @@ internal static class Messages
         var character = Character.Of(world, city);
         Journey Say(Purpose purpose, int subject = 0, Load? gives = null) => WithPrice(world, city, new(
             other, purpose, subject, gives == null ? Stage.Go : Stage.Load, world.Now, gives ?? Load.None, Load.None,
-            Tone: character.Tone(purpose), IsClosed: relation.Stance == Stance.Closed && purpose is Purpose.Warn or Purpose.WarnOfTrees or Purpose.ComplainOfViolence), Outlook.Stores(world, city, other));
+            Tone: character.Tone(purpose), IsClosed: relation.Stance == Stance.Closed && purpose is Purpose.Warn or Purpose.WarnOfTrees or Purpose.ComplainOfViolence or Purpose.ComplainOfDeal), Outlook.Stores(world, city, other));
 
         var isFirst = relation.LastMessage < 0;
         if (isFirst && world.Now + (Apart(world, city, other) * TicksForEachCell) < FirstVisit + character.Shyness)
@@ -132,7 +133,7 @@ internal static class Messages
                 return Say(Purpose.OfferView);
             }
             return isQuiet && relation.Trust > character.LeastTrust && world.Now - relation.LastMessage >= (Day - DiplomacySystem.LastStart) << Math.Min(relation.Ignored, 3)
-                ? Say(Purpose.Visit) with { Topic = Topics.Choose(world, city, other, relation), Tone = Trait.None }
+                ? Proposals.Choose(world, city, other, relation) ?? Say(Purpose.Visit) with { Topic = Topics.Choose(world, city, other, relation), Tone = Trait.None }
                 : null;
         }
         var entity = world.Create();
@@ -141,7 +142,7 @@ internal static class Messages
 
         Agreement? Offer() =>
             relation.Trust > character.LeastTrust && (relation.NextOffer <= world.Now || Outlook.IsHungry(world, city, other))
-            && Market.HasTimeFor(world, city, other)
+            && Market.HasRoom(world, city, other)
                 ? Market.Offer(world, city, other, relation.Trust)
                 : null;
     }
@@ -184,9 +185,9 @@ internal static class Messages
             if (warns is { } isWarning)
             {
                 // The next blow closes the doors, so a warning would only repeat the complaint.
-                if (wrong.Cause == GrievanceCause.Violence)
+                if (wrong.Cause is GrievanceCause.Violence or GrievanceCause.BrokenDeal)
                 {
-                    return (Purpose.ComplainOfViolence, entity.Id, wrong);
+                    return (wrong.Cause == GrievanceCause.Violence ? Purpose.ComplainOfViolence : Purpose.ComplainOfDeal, entity.Id, wrong);
                 }
                 return wrong.Cause == GrievanceCause.Trees
                     ? (isWarning ? Purpose.WarnOfTrees : Purpose.ComplainOfTrees, entity.Id, wrong)

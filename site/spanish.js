@@ -126,7 +126,7 @@ window.spanish = {
     "Elige, da órdenes y usa atajos de teclado, como en los clásicos de estrategia. Cambia las teclas, el sonido y el tamaño de las letras. Acércate a un tejado y se abre.",
   "neighbor.title": "Vecinos con ideas propias",
   "neighbor.text":
-    "Hasta cinco pueblos viven cerca de ti. Mandan mensajeros, ofrecen comercio y cuidan sus fronteras. Si respondes bien, pueden ser tus amigos.",
+    "Hasta cinco pueblos viven cerca de ti. Mandan mensajeros, ofrecen comercio y cuidan sus fronteras. Haz un trato sobre paz, tierra o bienes, y cumple tu palabra: no olvidan fácilmente un trato roto.",
   "peoples.title": "Muchos pueblos",
   "peoples.text":
     "Del antiguo Egipto a Malí y los aztecas: 3500 años de ciudades, antes de las armas de fuego. Cada pueblo vive, construye y trabaja a su manera.",

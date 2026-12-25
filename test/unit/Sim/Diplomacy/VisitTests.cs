@@ -1,6 +1,7 @@
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
@@ -29,8 +30,9 @@ public sealed class VisitTests
         var world = NewGame.Create(GameChoices.At("latium") with { Number = (ulong)seed, Neighbors = [Civilization.Rome] }, GameRules.Systems());
         var city = world.All<City>().Single().Entity.Id;
 
-        // They want no trade and no help, so they come only to talk.
+        // They want no trade, no help and no deal, so they come only to talk.
         Relations.Change(world, city, Ownership.FirstCity, relation => relation with { NextOffer = Calendar.TicksPerYear, NextAsk = Calendar.TicksPerYear });
+        world.Set(world.Create(), new LastProposal(city, Ownership.FirstCity, world.Now));
         List<string> said = [];
         HashSet<int> known = [];
         for (var i = 0; i < Calendar.TicksPerYear; i++)

@@ -51,7 +51,7 @@ internal static class Replies
             Purpose.Greet or Purpose.Visit => isAngry ? [Choice.SendAway] : isFriend && canGive ? [Choice.GiveGift, Choice.Welcome] : [Choice.Welcome],
             Purpose.AskForFood => canGive && !isAngry ? [Choice.GiveGift, Choice.Refuse] : [Choice.Refuse],
             Purpose.AskForWood => canGive && !isAngry && Pantry.FuelDays(world, city) >= Topics.EnoughFuel ? [Choice.GiveGift, Choice.Refuse] : [Choice.Refuse],
-            Purpose.OfferTrade => !isAngry && Market.HasTimeFor(world, city, guest, journey.Subject) ? [Choice.Accept] : [Choice.Refuse],
+            Purpose.OfferTrade => !isAngry && Market.HasRoom(world, city, guest, journey.Subject) ? [Choice.Accept] : [Choice.Refuse],
             // Two cities that watch the land together. It costs goods, so only a friend says yes.
             Purpose.OfferView => isFriend && !isAngry ? [Choice.Pay, Choice.Refuse] : [Choice.Refuse],
             Purpose.OfferPeace => [Choice.Accept],
@@ -63,7 +63,7 @@ internal static class Replies
             // A hot city that does not like them gives a hard answer once. Before the doors close, everybody is careful.
             Purpose.Complain => isAngry && character.Temper == Trait.Hot ? [Choice.Refuse] : [Choice.TakeAway, Choice.Apologize],
             Purpose.Warn => [Choice.TakeAway, Choice.Pay, Choice.Refuse],
-            Purpose.ComplainOfTrees or Purpose.ComplainOfViolence => isAngry && character.Temper == Trait.Hot
+            Purpose.ComplainOfTrees or Purpose.ComplainOfViolence or Purpose.ComplainOfDeal => isAngry && character.Temper == Trait.Hot
                 ? [Choice.Refuse] : [Choice.Pay, Choice.Apologize],
             Purpose.WarnOfTrees => [Choice.Pay, Choice.Refuse],
             _ => [],

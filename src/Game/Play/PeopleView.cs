@@ -5,6 +5,7 @@ using Terra.Game.Goods;
 using Terra.Game.People;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
+using Terra.Play.Fights;
 using Terra.Play.Time;
 using Terra.Play.Words;
 using Terra.Play.Work;
@@ -27,7 +28,7 @@ namespace Terra.Game.Play;
 /// Turns the people of the rules into the people of the picture: the place between two ticks, the side to look at, and the motion.
 /// A worker in a building goes to a work place of the model, because the rules only know that the person is inside.
 /// </summary>
-internal sealed partial class PeopleView(GameClock clock, LandView land, CityView city, Crowd crowd)
+internal sealed partial class PeopleView(GameClock clock, LandView land, CityView city, Crowd crowd, FightView fights)
 {
     private const float TurnSpeed = 9;
     private const float ShiftSpeed = 3.2f;
@@ -98,7 +99,9 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
             {
                 _bodies[person.Id] = body = new() { Direction = person.Id * 2.4f };
             }
-            _figures.Add(Draw(person, citizen, body, step, speed) with { Shown = body.Shown = _strangers.Of(world, person, body.Shown, step * speed) });
+            var figure = Draw(person, citizen, body, step, speed) with { Shown = body.Shown = _strangers.Of(world, person, body.Shown, step * speed) };
+            _figures.Add(figure);
+            fights.Remember(person, figure);
         }
         _strangers.EndPicture();
 
@@ -107,7 +110,7 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
         (crowd.Speed, crowd.TickSeconds) = (speed, Mathf.Max(0.0001f, step * speed));
         crowd.AtEyes = Led is { IsAtEyes: true } led ? led.Person : 0;
         (crowd.IsNear, crowd.IsBehind) = Camera;
-        crowd.Show(_figures);
+        crowd.Show(fights.WithTheDead(_figures, crowd.GetViewport().GetCamera3D()));
         if (_bodies.Count > _figures.Count)
         {
             foreach (var gone in _bodies.Keys.Where(id => !world.Has<Citizen>(new(id))).ToList())
@@ -145,7 +148,14 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
             // The way of this picture, in the same form as the way between two ticks.
             (now, before, place, pace) = (own.Place, own.Place - own.Speed, own.Place, own.Speed.Length());
         }
+        var pose = fights.Pose(person, place, led?.Speed ?? ((now - before) * Terra.Sim.Core.World.TicksPerSecond));
         doing = body.Nap.Follow(doing, world.Now, pace > 0.05f);
+        // Who runs out of bed stands up first, as before any other way.
+        var isUp = led is not null || (body.Motion != Move.Sleep && body.Rise <= 0);
+        if (pose is { } fight && isUp && !_carts.ContainsKey(person.Id) && doing?.Act.Deed is not (Deed.Train or Deed.Sleep))
+        {
+            return Fight(person, citizen, body, fight, place, led?.Speed ?? (now - before), step * Math.Max(1, speed), led);
+        }
         var deed = doing is { } work ? DigWork.Seen(world, work.Act) : Deed.Wait;
         var home = pace > 0.05f ? null : _homes.Place(person, doing?.Act, now, led is not null);
         var motion = pace > 0.05f ? Move.Walk : home?.Motion ?? Motions.Of(deed, Motions.HasNoAxe(world, person.Id));
@@ -290,18 +300,15 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
         var turned = builder is { Beat: { } strokes } ? strokes * Math.Max(Swing.Seconds(motion), 0.01f) : Swing.InAction(motion, doing, world.Now - 1 + clock.Blend, SoftNoise.Hash(person.Id, 2, 350));
         Advance(person, body, motion, motion is Move.Walk or Move.Pull ? pace : 1, step * speed, turned, new(place.X, body.High.Value, place.Y), led is { IsAtEyes: true });
 
-        var wants = (Age: Terra.Sim.Citizens.Body.Age(citizen, world.Now), IsWarm: Looks.IsWarm(world, person.Id));
-        if (body.Look is null || body.Seen != wants)
-        {
-            (body.Seen, body.Look) = (wants, Looks.Of(world, person.Id, citizen.Sex == Sex.Male, wants.Age, wants.IsWarm));
-        }
+        var clothes = LookOf(person, citizen, body);
+        var hands = world.Get<Hands>(person);
         var load = builder is { } carrier ? carrier.Load : LoadOf(person, doing?.Act, motion, pulls);
         float? progress = builder is not null ? builder.Value.Beat : motion is Move.Take or Move.Put && doing is { Until: > 0 }
             ? Mathf.Clamp((world.Now - 1 + clock.Blend - doing.Since) / (doing.Until - doing.Since), 0, 1)
             : Swing.Cycle(motion) is var beat and > 0 ? body.Progress / beat : null;
         return new(
-            person.Id, new(place.X, body.High.Value, place.Y), body.Direction, body.Look,
-            motion, progress, deed == Deed.Eat && motion != Move.Walk ? Tool.Bread : Motions.ToolOf(world, person, motion == Move.Hoe && deed is Deed.Build or Deed.Demolish ? Move.Hammer : motion), motion == Move.Sow ? Load.Basket : load);
+            person.Id, new(place.X, body.High.Value, place.Y), body.Direction, clothes,
+            motion == Move.Ready ? Held.MotionOf(pose!.Value.Move) : motion, motion == Move.Ready ? pose!.Value.Progress : progress, deed == Deed.Eat && motion != Move.Walk ? Tool.Bread : Motions.ToolOf(world, person, motion == Move.Hoe && deed is Deed.Build or Deed.Demolish ? Move.Hammer : motion), motion == Move.Sow ? Load.Basket : load, Held.LeftOf(world, person, hands));
     }
 
     private void Advance(Entity person, ShownBody body, Move motion, float pace, float step, float? turned, Vector3 place, bool isAtEyes)
@@ -344,17 +351,8 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
             : null;
 
     // The height of the floor, for a person who walks through a building.
-    private float? Under(Vector2 at)
-    {
-        foreach (var view in city.Views.Values)
-        {
-            if (IsInside(view, at))
-            {
-                return view.Position.Y + 0.12f;
-            }
-        }
-        return null;
-    }
+    private float? Under(Vector2 at) =>
+        city.Views.Values.FirstOrDefault(view => IsInside(view, at)) is { } around ? around.Position.Y + 0.12f : null;
 
     private static bool IsInside(BuildingView view, Vector2 at) =>
         view.Building.Covers(new((int)(at.X / 2), (int)(at.Y / 2)));

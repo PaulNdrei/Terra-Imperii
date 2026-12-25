@@ -13,6 +13,7 @@ using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Paths;
+using Terra.Sim.Sight;
 using Terra.Sim.Water;
 using Terra.Sim.Work;
 
@@ -98,6 +99,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         Homes(world, people, Add);
         Moods(world, Add);
         Neighbors(world, Add);
+        Soldiers(world, Add);
         Fading(world, Add);
         return all;
     }
@@ -303,7 +305,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
             var severity = journey.Purpose switch
             {
                 // After these, silence closes the doors.
-                Purpose.Warn or Purpose.WarnOfTrees => Severity.Danger,
+                Purpose.Warn or Purpose.WarnOfTrees or Purpose.Threaten or Purpose.ThreatenForHarm => Severity.Danger,
                 Purpose.Complain or Purpose.ComplainOfTrees or Purpose.ComplainOfViolence => Severity.Warning,
                 _ => Severity.Info,
             };
@@ -313,6 +315,26 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         if (guests.Length > 0)
         {
             add(NoticeKind.OnForeignLand, Severity.Warning, guests[0].Component.Middle, guests.Length, guests[0].Entity.Id);
+        }
+    }
+
+    private static void Soldiers(World world, Action<NoticeKind, Severity, Position, int, int> add)
+    {
+        foreach (var (_, raid) in world.All<Raid>())
+        {
+            var soldiers = raid.Victim == Ownership.FirstCity ? Ownership.All<Combat.Duty>(world, raid.City) : [];
+            if (soldiers.Count == 0)
+            {
+                continue;
+            }
+            // A click moves the camera to the place. In the fog it is the neighbor who gathers, or our own middle, where they want to go.
+            var seen = soldiers.FirstOrDefault(item => Sights.Of(world, Ownership.FirstCity, item.Entity) == View.Seen).Entity;
+            var comes = raid.Stage == RaidStage.March;
+            var at = seen != default ? world.Get<Position>(seen)
+                : comes ? Ownership.Middle(world, Ownership.FirstCity)
+                : Outlook.Middle(world, Ownership.FirstCity, raid.City);
+            add(comes ? NoticeKind.SoldiersCome : NoticeKind.SoldiersGather, Severity.Danger, at, soldiers.Count, comes ? seen.Id : raid.City);
+            return;
         }
     }
 

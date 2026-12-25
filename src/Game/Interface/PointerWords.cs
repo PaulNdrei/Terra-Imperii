@@ -90,6 +90,11 @@ internal sealed partial class PointerWords : Control
                 _price.Set([]);
                 _state.AddThemeColorOverride("font_color", Style.Ink);
                 break;
+            case Mode.Attacking:
+                (_title.Text, _state.Text, _wait.Text, _help.Text) = (Texts["command.Attack"], Texts["attack.pick"], "", Texts["attack.help"]);
+                _price.Set([]);
+                _state.AddThemeColorOverride("font_color", Style.Ink);
+                break;
             case Mode.Placing when _placer.Draft is { } draft:
                 Describe(draft);
                 break;
@@ -141,7 +146,7 @@ internal sealed partial class PointerWords : Control
         box.SetContentMarginAll(4);
         box.ContentMarginLeft = box.ContentMarginRight = 10;
         plate.AddThemeStyleboxOverride("panel", box);
-        var sign = answer switch { Answer.No => Sign.Warning, Answer.Go => Sign.Center, Answer.Carry => Sign.PutDown, _ => Sign.Build };
+        var sign = answer switch { Answer.No => Sign.Warning, Answer.Go => Sign.Center, Answer.Carry => Sign.PutDown, Answer.Fight => Sign.Attack, Answer.Guard => Sign.Hold, _ => Sign.Build };
         plate.AddChild(Style.Row(6, new Glyph(sign, 17, isNo ? Style.Bad : Style.Good), Style.Text(Texts[text], Style.Body, isNo ? Style.Bad : Style.Ink)));
         AddChild(plate);
 

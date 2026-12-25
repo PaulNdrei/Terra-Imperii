@@ -7,7 +7,7 @@ using Terra.Sim.Sight;
 
 namespace Terra.Sim.Diplomacy;
 
-/// <summary>Two cities fight each other. It is the component of its own entity. Nothing in the game starts one yet.</summary>
+/// <summary>Two cities fight each other. It is the component of its own entity. A <see cref="Raid"/> begins and ends it.</summary>
 public sealed record War(int First, int Second, long Since);
 
 public static class Wars
@@ -23,6 +23,8 @@ public static class Wars
         }
         return false;
     }
+
+    internal static bool IsAny(World world, int city) => world.All<War>().Any(item => item.Component.First == city || item.Component.Second == city);
 
     internal static void Begin(World world, int a, int b)
     {

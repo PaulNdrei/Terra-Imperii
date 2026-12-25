@@ -213,7 +213,6 @@ enum Terra.Sim.Core.Refusal
   BanksTooDifferent
   BlocksAnEntrance
   CanalNeedsWater
-  DugOut
   FieldInParts
   Gone
   GoodsInTheWay
@@ -255,19 +254,6 @@ enum Terra.Sim.Core.Refusal
   WrongPlace
 record Terra.Sim.Core.WorkDone
   Amount Number
-record Terra.Sim.Deposits.Deposit
-  Good Name Terra.Sim.Goods.Good
-  Heart Thing Terra.Sim.Core.Position
-  Left Number
-  Whole Number
-  Zone Number
-record Terra.Sim.Deposits.DigRight
-  City Number
-  Zone Number
-enum Terra.Sim.Deposits.Materials
-  Endless
-  Plenty
-  Scarce
 record Terra.Sim.Diplomacy.Agreement
   Brings Thing Terra.Sim.Diplomacy.Load
   Carrier Number
@@ -331,6 +317,8 @@ record Terra.Sim.Diplomacy.Lookout
   City Number
   IsSearch Number
   Place Thing Terra.Sim.Core.Position
+record Terra.Sim.Diplomacy.Militia
+  City Number
 enum Terra.Sim.Diplomacy.Pause
   NobodyCanGo
   None
@@ -340,8 +328,6 @@ enum Terra.Sim.Diplomacy.Pause
 enum Terra.Sim.Diplomacy.Purpose
   AskForFood
   AskForWood
-  AskToDig
-  AskToShare
   BringGift
   Complain
   ComplainOfTrees
@@ -351,17 +337,29 @@ enum Terra.Sim.Diplomacy.Purpose
   OfferPeace
   OfferTrade
   OfferView
+  Threaten
+  ThreatenForHarm
   Trade
   Visit
   Warn
   WarnOfTrees
+record Terra.Sim.Diplomacy.Raid
+  City Number
+  Count Number
+  Since Number
+  Stage Name Terra.Sim.Diplomacy.RaidStage
+  Subject Number
+  Victim Number
+enum Terra.Sim.Diplomacy.RaidStage
+  Gather
+  March
+  Plan
 record Terra.Sim.Diplomacy.Relation
   Excuses Number
   From Number
   Ignored Number
   LastMessage Number
   NextAsk Number
-  NextDig Number
   NextOffer Number
   NextPresent Number
   Reasons Thing Terra.Sim.Diplomacy.RelationReasons
@@ -397,6 +395,7 @@ enum Terra.Sim.Diplomacy.RelationCause
   SentAway
   Threat
   Visits
+  War
   Welcome
 record Terra.Sim.Diplomacy.RelationMark
   Fear Number
@@ -800,15 +799,16 @@ enum Terra.Sim.Notices.NoticeKind
   Learned
   LittleFood
   LittleFuel
-  LittleLeftToDig
   MatterSolved
   MessengerWaits
   NewIdea
   NoFamilies
   NoHome
   NoTrees
-  NothingLeftToDig
   OnForeignLand
+  SoldiersCome
+  SoldiersGather
+  SoldiersLeft
   Thirsty
   TradeMissed
   TradeStopped
@@ -839,6 +839,8 @@ record Terra.Sim.Orders.EndAgreement
   Agreement Number
 record Terra.Sim.Orders.EndDuty
   Person Number
+record Terra.Sim.Orders.GiveIn
+  City Number
 record Terra.Sim.Orders.GoOut
   Building Number
   Person Number
@@ -970,7 +972,6 @@ record Terra.Sim.Terrain.Cell
 record Terra.Sim.Terrain.CellList
   _cells List Thing Terra.Sim.Terrain.Cell
 record Terra.Sim.Terrain.GameChoices
-  Materials Name Terra.Sim.Deposits.Materials
   Neighbor Name Terra.Sim.Civilizations.Civilization
   Number Number
   People Name Terra.Sim.Civilizations.Civilization
@@ -990,9 +991,7 @@ record Terra.Sim.Terrain.Land
   _fresh Numbers
   _ground List Name Terra.Sim.Terrain.Ground
   _height Numbers
-  _rich Numbers
   _water Numbers
-  _zone Numbers
 record Terra.Sim.Terrain.StoneOutcrop
   SizePermille Number
   Turn Number

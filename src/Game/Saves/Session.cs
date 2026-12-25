@@ -159,6 +159,7 @@ internal static class Session
     {
         var start = Arguments.Value("save") is { } save ? Open(save) : New(OfOptions());
         Demo.Prepare(start.World);
+        DuelScene.Prepare(start.World);
         start = Arguments.Value("shared") is null ? start : Together.Host(start);
 
         // The check of the motion needs a city with no player and with no tick of the rules, so that only its camera moves.

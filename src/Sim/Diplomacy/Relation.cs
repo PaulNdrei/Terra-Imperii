@@ -56,6 +56,9 @@ public enum RelationCause : byte
 
     /// <summary>Fear: they saw us fight.</summary>
     Threat,
+
+    /// <summary>Fear: the last fight between the cities. As long as it is fresh, nobody wants another one.</summary>
+    War,
 }
 
 /// <summary>One reason, in tenths of a point, so that it fades slowly.</summary>

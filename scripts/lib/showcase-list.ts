@@ -222,6 +222,13 @@ export const showcase: readonly Item[] = [
   },
   {
     ...picture,
+    name: "defend",
+    // Two people fight with the rules of the game, and one of them holds up the shield.
+    options: ["--duel=Fight", "--time=17.2", "--size=1280x720"],
+    steps: ["wait 2.7"],
+  },
+  {
+    ...picture,
     name: "wish",
     // The first wish of the town, just after its goals.
     options: ["--scene=town", "--play-for=500", "--time=11"],

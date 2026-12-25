@@ -120,7 +120,18 @@ internal static class SaveSteps
         // 23: carts. In an old city, everybody still carries by hand, and each store gets its cart when the game goes on.
         saved => saved.AddField("Terra.Sim.Work.Errand", "By", _ => 0L),
 
-        // 24: zones of materials. An old land has none, so its stone never ends.
+        // 24: soldiers of a neighbor who come, and the words before it. An old city has none.
+        saved =>
+        {
+            const string Weapon = "Terra.Sim.Combat.Weapon";
+            if (saved.Kinds.Any(kind => kind.Name == Weapon))
+            {
+                saved.AddField(Weapon, "Shorter", _ => 0L);
+                saved.AddField(Weapon, "Slides", _ => 0L);
+            }
+        },
+
+        // 25: zones of materials. An old land has none, so its stone never ends.
         saved =>
         {
             saved.AddField("Terra.Sim.Terrain.Land", "_zone", _ => null);

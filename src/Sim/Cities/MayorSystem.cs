@@ -74,6 +74,8 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
             var beds = _buildings.Sum(item => HomeKinds.Of(item.Building.Type)?.Beds ?? 0);
             var isCold = Clock.SeasonOf(world.Now) != Season.Spring && Supply.Spare(world, city, Good.Wood) < Supply.Usual(world, city, Good.Wood) * mayor.LittleWood / 100;
             var isBusy = _buildings.Any(item => !Storage.IsReady(world, item.Entity));
+            // The training ground is a rule of the quarrel (`Raids`) and no skill, so it has no number in `Mayor`: without it,
+            // an old version could never send soldiers, and the versions would differ in danger and not in how they lead.
             // Water makes a dry field feed more people, so it comes before another field. The old rows do not know this.
             var countsSoil = mayor.SoilPerPerson > 0;
             // Each step is true when it gave an order. A city without wood dies, so a camp never waits for another site.
@@ -86,6 +88,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                 || (!countsSoil && mayor.DigsCanals && Canal())
                 || (Has(BuildingType.Quarry) == 0 && Quarry())
                 || Kitchen(people)
+                || (Has(BuildingType.TrainingGround) == 0 && Raids.WantsGround(world, city) && Build(BuildingType.TrainingGround, 10))
                 || (Has(BuildingType.Store) < 1 + (people / mayor.PeoplePerStore) && Build(BuildingType.Store, 8))
                 || (Has(BuildingType.Well) < 1 + (people / mayor.PeoplePerWell) && Build(BuildingType.Well, 14))
                 || (people > mayor.MarketAbove && Has(BuildingType.Market) == 0 && Build(BuildingType.Market, 5))

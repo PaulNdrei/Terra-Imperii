@@ -39,6 +39,7 @@ internal static class RuleNotices
     // only from time to time, so the notice stays some seconds after the answer.
     private static bool IsQuiet(World world, RuleNotice notice) =>
         (notice.Kind == NoticeKind.MessengerWaits && MessengerWords.Waiting(world) is null) ||
+        (notice.Kind is NoticeKind.SoldiersGather or NoticeKind.SoldiersCome && world.All<Raid>().Count == 0) ||
         (notice.Kind == NoticeKind.KnowledgeFades && Memory.AtRisk(world).Count == 0) ||
         (notice.Kind == NoticeKind.NoFamilies && !Relations.IsShunned(world, Ownership.FirstCity)) ||
         (notice.Kind == NoticeKind.LittleFuel && MissingLogs(world) is null) ||
@@ -88,6 +89,8 @@ internal static class RuleNotices
             NoticeKind.MessengerWaits when notice.Count == 1 => texts["notice.messenger-waits", world.CityName(notice.Place)],
             NoticeKind.DoorsClosed or NoticeKind.NoFamilies when RelationWords.Neighbor(world) is { } city =>
                 $"{texts[notice.Key]}. {RelationWords.WayOut(world, texts, city)}",
+            NoticeKind.SoldiersGather or NoticeKind.SoldiersCome when RelationWords.Neighbor(world) is { } city =>
+                texts[notice.Key, world.Get<City>(new(city)).Name, notice.Count],
             NoticeKind.Learned or NoticeKind.NewIdea or NoticeKind.Forgotten or NoticeKind.KnowledgeFades => KnowledgeWords.Say(world, texts, notice),
             _ => texts[notice.Key, notice.Count],
         };
@@ -114,7 +117,7 @@ internal static class RuleNotices
 
         // The finder can be gone, and a forgotten piece is no thing on the map.
         NoticeKind.Learned => world.Has<Citizen>(new(notice.Place)) ? null : 0,
-        NoticeKind.Forgotten or NoticeKind.NewIdea => 0,
+        NoticeKind.Forgotten or NoticeKind.NewIdea or NoticeKind.SoldiersGather => 0,
         _ => null,
     };
 

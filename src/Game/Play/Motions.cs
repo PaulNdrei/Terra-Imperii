@@ -31,6 +31,7 @@ internal static class Motions
         Deed.Take or Deed.Drink => Move.Take,
         Deed.Put or Deed.Kindle or Deed.Dress => Move.Put,
         Deed.Sleep => Move.Sleep,
+        Deed.Train => Move.Ready,
         Deed.Browse => Move.Browse,
         Deed.Pray => Move.Pray,
         Deed.Talk => Move.Talk,
@@ -45,6 +46,14 @@ internal static class Motions
         if (motion == Move.Hammer)
         {
             return HasStone(world, person) ? Tool.Stone : Tool.Hammer;
+        }
+        if (DeedOf(world, person) == Deed.Train)
+        {
+            return Tool.TrainingSword;
+        }
+        if (hands.Weapon is Good.Sword or Good.Spear)
+        {
+            return hands.Weapon == Good.Sword ? Tool.Gladius : Tool.Spear;
         }
         if (motion == Move.Harvest && !hands.HasTool && DeedOf(world, person) == Deed.Harvest)
         {

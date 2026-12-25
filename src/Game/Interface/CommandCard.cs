@@ -101,6 +101,7 @@ internal sealed partial class CommandCard : MarblePlate
             button.IsActive = (_play.Mode == Mode.Placing && action == KeyActions.Of(_play.Held))
                 || (!isMenu && action == KeyActions.Of(Command.Remember) && CommandOrders.IsRemembered(_play.World, _play.Selection.Active(_play.World)))
                 || (_play.Mode == Mode.GivingWork && !isMenu && action == KeyActions.Of(Command.GiveWork))
+                || (_play.Mode == Mode.Attacking && !isMenu && action == KeyActions.Of(Command.Attack))
                 || (_play.IsFollowOn && !isMenu && action == KeyActions.Of(Command.Center));
         }
         foreach (var (design, button) in _designs)

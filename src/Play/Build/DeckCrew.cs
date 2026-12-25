@@ -133,7 +133,7 @@ public sealed class DeckCrew
     {
         if (_people.Remove(person, out var worker))
         {
-            Release(worker);
+            _state.Release(worker);
             _left = null;
         }
     }
@@ -216,10 +216,7 @@ public sealed class DeckCrew
         {
             (worker.Job, worker.Returns) = (null, false);
         }
-        foreach (var job in Plan.Jobs)
-        {
-            (_state.At[job.Number], _state.IsDone[job.Number], _state.Holder[job.Number]) = (_state.GoalOf(job), true, 0);
-        }
+        _state.Finish();
         _left = 0;
     }
 
@@ -360,7 +357,7 @@ public sealed class DeckCrew
         var step = Math.Min(seconds, isBack ? at - end : end - at);
         if (worker.Returns && step <= 0)
         {
-            Release(worker);
+            _state.Release(worker);
             return seconds - 0.001f;
         }
         if (step <= 0)
@@ -386,12 +383,9 @@ public sealed class DeckCrew
         return seconds - step;
     }
 
-    // The limit can come before the moment of the job, when the player took away the person who did the job before it.
-    private bool CanGoOn(DeckJob job) => _isDown ? _state.LimitOf(job) < _state.At[job.Number] : _state.LimitOf(job) > _state.At[job.Number];
-
     // A person with no job waits too, when there is no other one.
     private bool IsStuck(DeckWorker worker) => !worker.IsOnTheWay && !worker.Returns
-        && (worker.Job is { } job ? !CanGoOn(job) : !worker.Leaves && _state.Next(worker) is null);
+        && (worker.Job is { } job ? !_state.CanGoOn(job) : !worker.Leaves && _state.Next(worker) is null);
 
     // A place where nobody works now: near the end of the floor, before the load, or on the bank.
     private Vector2 Rest(int person, DeckWorker worker)
@@ -399,24 +393,6 @@ public sealed class DeckCrew
         // Nobody waits on boards that somebody takes away.
         var floor = _work.FloorTo((span, board) => new DeckItem(DeckPart.Floor, span, board) is var item
             && IsPlaced(item) && (!_isDown || _state.Holder[_of[item].Job!.Number] == 0));
-        var bank = new Vector2(1.9f + (0.5f * _people.Keys.TakeWhile(other => other != person).Count()), -1);
-        if (floor < 1.9f)
-        {
-            return bank;
-        }
-        var free = Plan.Spots(floor, _hasPiles || _isDown).Where(spot => spot.Y > 0
-            && _people.All(pair => pair.Key == person || Vector2.Distance(pair.Value.Spot ?? pair.Value.Feet, spot) > 0.42f)).ToArray();
-        return worker.Spot is { } now && free.Contains(now) ? now : free.Length > 0 ? free[0] : bank;
-    }
-
-    // The thing goes back to the start of its job. A load only stays where it is.
-    private void Release(DeckWorker worker)
-    {
-        if (worker.Job is { } job)
-        {
-            _state.Holder[job.Number] = 0;
-            _state.At[job.Number] = job.IsHaul ? _state.At[job.Number] : _state.StartOf(job);
-            (worker.Job, worker.Returns) = (null, false);
-        }
+        return DeckSpots.Free(Plan, floor, _hasPiles || _isDown, person, worker, _people);
     }
 }

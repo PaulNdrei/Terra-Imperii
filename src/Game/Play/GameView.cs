@@ -217,7 +217,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         _play.Led += _ => controls.Cancel();
         AddChild(new Shortcuts(_play, placer, controls));
         yield return part;
-        var studio = Task.Run(() => new IconStudio(_paints, _people.Models));
+        var studio = Closing.Work(() => new IconStudio(_paints, _people.Models));
         yield return new(part, studio);
         var panels = new PlayInterface(_play, controls, placer, _direct, studio.Result, place => land.SurfaceAt(place.X, place.Y));
         yield return part;

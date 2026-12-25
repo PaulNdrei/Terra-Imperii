@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Interface;
 using Terra.Game.Saves;
+using Terra.Game.Shell;
 using Terra.Play.Loading;
 using Terra.Play.Time;
 using Terra.Sim;
@@ -30,7 +31,7 @@ public sealed partial class GameView
             _clock.Release();
             return;
         }
-        _walks = Task.Run(() => new CalmWalk(_clock.Whole, GameRules.Systems()));
+        _walks = Closing.Work(() => new CalmWalk(_clock.Whole, GameRules.Systems()));
     }
 
     /// <summary>The city waits for "Continue".</summary>

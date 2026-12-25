@@ -21,3 +21,5 @@ click menu.continue
 until played 20
 expect menu:0
 expect same
+# Godot can crash when it closes in the first moment of a city.
+wait 2

@@ -38,6 +38,7 @@ public sealed partial class Main : Node3D
 
     public Main()
     {
+        Picture.Open();
         _times.End("engine");
         _start = Session.Take();
         // The land and the views read only what the city sees, from the first picture on.

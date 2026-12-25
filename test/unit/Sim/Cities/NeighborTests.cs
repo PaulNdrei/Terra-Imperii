@@ -12,6 +12,7 @@ using Terra.Sim.Paths;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Living;
+using Terra.Sim.Water;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -42,6 +43,17 @@ public sealed class NeighborTests
         Assert.True(new Ways().CanReach(world, ours, theirs));
         var buildings = Ownership.All<Building>(world, city.Id).Select(item => item.Component).ToArray();
         Assert.DoesNotContain(world.All<Tree>(), tree => buildings.Any(building => building.Covers(Cell.Of(world.Get<Position>(tree.Entity)))));
+    }
+
+    // The village itself fits on the small meadow, but the sand around it feeds nobody.
+    [Theory]
+    [InlineData(12, false)]
+    [InlineData(40, true)]
+    public void A_neighbor_never_starts_where_the_soil_cannot_feed_a_town(int meadow, bool starts)
+    {
+        var town = new SmallTown(200, (c, r) => c < 4 ? Ground.River : Math.Max(Math.Abs(c - 32), Math.Abs(r - 32)) <= meadow ? Ground.Grass : Ground.Sand,
+            climate: Climate.Wet);
+        Assert.Equal(starts, NeighborSite.Find(town.World) != null);
     }
 
     // The save is from the moment when the first messenger is on the way.

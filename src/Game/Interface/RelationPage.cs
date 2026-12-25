@@ -142,6 +142,11 @@ internal sealed partial class RelationPage : MarblePlate
         var page = Style.Column(9, head, Style.Paragraph(summary, NameWide + 170 + ReasonWide, Style.Lead));
         var known = RelationWords.Character(World, Texts, city);
         page.AddChild(Style.Paragraph(known.Count == 0 ? Texts["page.character.unknown"] : string.Join(". ", known), NameWide + 170 + ReasonWide, Style.Small, Style.SoftInk));
+        if (RelationWords.Peace(World, Texts, city) is { } peace)
+        {
+            var give = Words("peace.title", Sign.Trust, () => _play.Give([peace.Order]), "GiveInButton");
+            page.AddChild(Style.Row(12, give, Style.Paragraph(peace.Result, NameWide + ReasonWide, Style.Body, Style.Care)));
+        }
         AddTalk(page);
         foreach (var (meter, sign) in meters.Zip((Sign[])[Sign.Trust, Sign.Fear, Sign.Trade, Sign.Grievances]))
         {
@@ -214,7 +219,10 @@ internal sealed partial class RelationPage : MarblePlate
         list.CustomMinimumSize = new(SideWide, 0);
         foreach (var (deal, number) in deals.Select((deal, number) => (deal, number)))
         {
-            var words = Style.Column(0, Style.Paragraph(deal.Text, SideWide - 100, Style.Body), Style.Paragraph(deal.State, SideWide - 100, Style.Small, deal.IsWaiting ? Style.Care : Style.SoftInk));
+            var words = Style.Column(
+                0, deal.Goods.Count == 0 ? Style.Paragraph(deal.Text, SideWide - 100, Style.Body)
+                    : new GoodTable(_studio, SideWide - 100, sign => new(TopBar.Capital(sign?.Name ?? ""))).With(deal.Goods),
+                Style.Paragraph(deal.State, SideWide - 100, Style.Small, deal.IsWaiting ? Style.Care : Style.SoftInk));
             var end = Words(deal.IsView ? "deal.end-view" : "deal.end", Sign.Close, () => _play.Give([new EndAgreement(deal.Id)]), $"EndDeal{number}");
             list.AddChild(deal.CanEnd ? Style.Row(8, words, end) : words);
         }

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Terra.Game.Buildings;
 using Terra.Game.Camera;
 using Terra.Game.Interface;
 using Terra.Play.Cities;
@@ -32,6 +33,8 @@ internal sealed partial class Robot
     private int _watched;
     private int _jumps;
     private int _heads;
+    private int _ghosts;
+    private int _solids;
     private CameraView _way;
     private bool _isPulled;
 
@@ -44,7 +47,9 @@ internal sealed partial class Robot
         var now = Time.GetTicksUsec();
         _frames.Add((now - _lastFrame) / 1000.0);
         _lastFrame = now;
+        CountHits();
         Watch(delta);
+        WatchHeld();
         WatchFollowed();
     }
 
@@ -73,8 +78,10 @@ internal sealed partial class Robot
                 // From now on, `expect steady` says that the camera behind the body never jumped, and `expect clear` that no
                 // head filled the picture.
                 // `expect led` says that the camera of a menu stayed on its way.
+                // `expect see-through` says that a building in the hand had this look in each picture.
                 (_jumps, _heads, _way, _isPulled) = (0, 0, play.Camera.Shown, false);
                 (_beside, _walked) = (0, 0);
+                (_ghosts, _solids) = (0, 0);
                 return true;
             default:
                 return false;
@@ -102,7 +109,21 @@ internal sealed partial class Robot
         }
     }
 
-    // The slowest pictures since the last time, in milliseconds, with the number of each picture.
+    // The building in the hand and the orders that wait in a pause.
+    private void WatchHeld()
+    {
+        foreach (var node in GetParent().GetChildren().OfType<Placer>().SelectMany(placer => placer.FindChildren("*", owned: false)))
+        {
+            if (node is BuildingView { IsGhost: var ghost })
+            {
+                _ghosts += ghost ? 1 : 0;
+                _solids += ghost ? 0 : 1;
+            }
+        }
+    }
+
+    // The slowest pictures since the last time, in milliseconds, with the number of each picture. It is only for a person who
+    // looks for a stall. A test must not depend on it.
     private void PrintFrames()
     {
         var slow = _frames.Select((time, i) => (time, i)).OrderByDescending(item => item.time).Take(6);
@@ -111,9 +132,10 @@ internal sealed partial class Robot
     }
 
     // The mouse turns the head of the body that the player leads: X to the right and Y down, in pixels.
-    private async Task Turn(Vector2 pixels)
+    private async Task Turn(Vector2 pixels, bool isFast = false)
     {
-        const int parts = 4;
+        // The game takes a very long way in one picture for a jump of the pointer, and not for a hand.
+        var parts = isFast ? Mathf.CeilToInt(pixels.Length() / 500) : 4;
         for (var i = 0; i < parts; i++)
         {
             Input.ParseInputEvent(new InputEventMouseMotion { Position = _mouse, GlobalPosition = _mouse, Relative = pixels / parts, ScreenRelative = pixels / parts });
@@ -134,13 +156,13 @@ internal sealed partial class Robot
     }
 
     // Turns to a thing.
-    private async Task Aim(Vector2 to)
+    private async Task Aim(Vector2 to, bool isFast = false)
     {
-        for (var i = 0; i < 2; i++)
+        for (var i = 0; i < (isFast ? 1 : 2); i++)
         {
             var way = to - direct.Place;
             var off = Mathf.Wrap(way.AngleTo(direct.Front), -Mathf.Pi, Mathf.Pi);
-            await Turn(new(-off / BodyCamera.Sensitivity, 0));
+            await Turn(new(-off / BodyCamera.Sensitivity, 0), isFast);
         }
     }
 
@@ -159,9 +181,7 @@ internal sealed partial class Robot
                 // The engine lets go of all keys when another window comes to the front.
                 Input.ParseInputEvent(new InputEventKey { Keycode = Key.W, PhysicalKeycode = Key.W, Pressed = true });
             }
-            var here = CellOf(direct.Place);
-            var next = ways.CanReach(play.World, here, CellOf(goal)) ? ways.Next(play.World, here, CellOf(goal)) : here;
-            await Aim(next == here || next == CellOf(goal) ? goal : new(next.Center.X / 1000f, next.Center.Z / 1000f));
+            await Aim(OnTheWay(ways, goal));
         }
         Input.ParseInputEvent(new InputEventKey { Keycode = Key.W, PhysicalKeycode = Key.W });
         await Frames(4);
@@ -169,6 +189,14 @@ internal sealed partial class Robot
         {
             throw new InvalidOperationException($"The body did not come to \"{to}\". It is at {direct.Place}, and the place is {goal}.");
         }
+    }
+
+    // The next place to go to: the goal, or a corner before it.
+    private Vector2 OnTheWay(Ways ways, Vector2 goal)
+    {
+        var here = CellOf(direct.Place);
+        var next = ways.CanReach(play.World, here, CellOf(goal)) ? ways.Next(play.World, here, CellOf(goal)) : here;
+        return next == here || next == CellOf(goal) ? goal : new(next.Center.X / 1000f, next.Center.Z / 1000f);
     }
 
     // Turns the wheel until the key offers this deed, such as `choose Eat`.
@@ -200,7 +228,7 @@ internal sealed partial class Robot
 
     private static Vector2 Door(Building building) => new(building.Entrance.Center.X / 1000f, building.Entrance.Center.Z / 1000f);
 
-    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "other-person" or "carrier" or "parent" or "free-hands" or "their-person" or "doing" => Thing.Adult, "tree" => Thing.Tree, _ => Thing.None };
+    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "other-person" or "carrier" or "parent" or "free-hands" or "their-person" or "doing" or "small-child" or "told" => Thing.Adult, "tree" => Thing.Tree, _ => Thing.None };
 
     private static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
 
@@ -217,7 +245,7 @@ internal sealed partial class Robot
     {
         if (!IsTrue(what))
         {
-            throw new InvalidOperationException($"\"{what}\" is not true. Mode {play.Mode}, selected {play.Selection.Items.Count}{Selected()}. {Offers()}");
+            throw new InvalidOperationException($"\"{what}\" is not true. Tick {play.World.Now}{(play.Clock.IsPaused ? " in a pause" : "")}, mode {play.Mode}, selected {play.Selection.Items.Count}{Selected()}. {Offers()}");
         }
     }
 
@@ -271,6 +299,7 @@ internal sealed partial class Robot
             {
                 Check(what);
             }
+            await GoOn();
             await Frames(5);
         }
 
@@ -339,15 +368,19 @@ internal sealed partial class Robot
         }
         var camera = GetViewport().GetCamera3D();
         var pixel = camera.UnprojectPosition(feet + (Vector3.Up * 0.9f));
-        return GetViewport().GetVisibleRect().HasPoint(pixel) && pointer.At(camera, pixel).Target == person.Id;
+        return GetViewport().GetVisibleRect().HasPoint(pixel) && pointer.At(camera, pixel).Target == person.Id && !IsUnderPanel(pixel);
     }
+
+    // A notice can cover a person. Then the click goes to the notice.
+    private bool IsUnderPanel(Vector2 pixel) => GetTree().Root.FindChildren("*", "Control", owned: false).OfType<Control>()
+        .Any(part => part.MouseFilter == Control.MouseFilterEnum.Stop && part.IsVisibleInTree() && part.GetGlobalRect().HasPoint(pixel));
 
     // `quarry` is the nearest stone. `bank:20,30` is the dry ground at the river, as near as possible to that place.
     private Vector2 Nature(string[] parts, Vector2 middle)
     {
         if (parts[0] == "quarry")
         {
-            return play.Stone.Nearest is { } stone ? new(stone.Middle.X / 1000f, stone.Middle.Z / 1000f) : throw new InvalidOperationException("No stone.");
+            return play.Ground.Nearest is { } stone ? new(stone.Middle.X / 1000f, stone.Middle.Z / 1000f) : throw new InvalidOperationException("No stone.");
         }
         var ground = play.World.All<SimLand>()[0].Component;
         var wish = middle + Pair(parts[1]);

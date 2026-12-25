@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Terra.Game.Curtains;
 using Terra.Game.Land;
 using Terra.Game.Shell;
 using Terra.Play.Keys;
@@ -53,10 +54,15 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
     public bool HasLetters { get; set; } = true;
 
     /// <summary>
-    /// The game leads the camera, such as in the start menu or on a trip. Then no key and no wheel moves it. A new city has a
-    /// new camera, so the player has it back there.
+    /// The game leads the camera, such as in the start menu or on a trip. Then no key and no wheel moves it. The player has it back
+    /// after <see cref="FlyTo"/>, and in a new city, which has a new camera.
     /// </summary>
     public bool IsLed { get; private set; }
+
+    /// <summary>The game flies to the view of the player. Each movement of the player ends it.</summary>
+    public bool IsFlying => _flight is not null;
+
+    private (CameraView From, CameraView To, double Seconds, double Passed)? _flight;
 
     private readonly Camera3D _camera = new() { Fov = 42, Near = 0.2f, Far = 9000 };
     private Vector2 _focus = new(start.X, start.Z);
@@ -89,6 +95,10 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
         {
             return;
         }
+        if (IsFlying && @event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.Middle })
+        {
+            _flight = null;
+        }
         switch (@event)
         {
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp }:
@@ -115,6 +125,11 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
         {
             Steer(step);
         }
+        if (IsFlying)
+        {
+            Fly(delta);
+            return;
+        }
         if (IsFollowing)
         {
             // The people do not have their new place yet, so the picture waits for `Follow`.
@@ -129,10 +144,20 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
     // Asks for the keys that are down, so no menu can keep them away.
     private void Steer(float step)
     {
+        if (Passage.IsBusy)
+        {
+            // The city opens at the place that the player left.
+            return;
+        }
         var letters = HasLetters ? 1 : 0;
         var side = Mathf.Clamp((letters * Keyboard.Axis(KeyActions.CameraRight, KeyActions.CameraLeft)) + Keyboard.Arrows.X, -1, 1);
         var back = Mathf.Clamp((letters * Keyboard.Axis(KeyActions.CameraBack, KeyActions.CameraAhead)) + Keyboard.Arrows.Y, -1, 1);
-        _turn += letters * Keyboard.Axis(KeyActions.TurnRight, KeyActions.TurnLeft) * 1.8f * step;
+        var turn = letters * Keyboard.Axis(KeyActions.TurnRight, KeyActions.TurnLeft) * 1.8f * step;
+        if (turn != 0 || side != 0 || back != 0)
+        {
+            _flight = null;
+        }
+        _turn += turn;
         var move = new Vector3(side, 0, back).Rotated(Vector3.Up, _turn) * _zoom * 0.9f * step;
         if (move != Vector3.Zero)
         {
@@ -147,10 +172,38 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
         Show(view);
     }
 
+    /// <summary>
+    /// Gives the camera back to the player with one calm curve to a view. It begins at the view of this picture, and not at
+    /// the one that the camera still follows.
+    /// </summary>
+    public void FlyTo(CameraView view, double seconds)
+    {
+        IsLed = false;
+        var now = Shown;
+        _flight = (now with { Turn = view.Turn + Mathf.AngleDifference(view.Turn, now.Turn) }, view, seconds, 0);
+    }
+
+    private void Fly(double delta)
+    {
+        var (first, to, seconds, passed) = _flight!.Value;
+        passed += delta;
+        var share = (float)Mathf.Clamp(passed / seconds, 0, 1);
+        share = share * share * share * ((share * ((share * 6) - 15)) + 10);
+        Show(new(
+            Mathf.Lerp(first.X, to.X, share),
+            Mathf.Lerp(first.Z, to.Z, share),
+            Mathf.Exp(Mathf.Lerp(Mathf.Log(first.Zoom), Mathf.Log(to.Zoom), share)),
+            Mathf.Lerp(first.Turn, to.Turn, share),
+            Mathf.Lerp(first.Tilt, to.Tilt, share)));
+        (_shownFocus, _shownView) = (Focus, Angles);
+        Place();
+        _flight = passed < seconds ? (first, to, seconds, passed) : null;
+    }
+
     /// <summary>Goes to a view, softly.</summary>
     public void Show(CameraView view)
     {
-        IsFollowing = false;
+        (IsFollowing, _flight) = (false, null);
         (_focus, _zoom, _turn, _tilt) = (new(view.X, view.Z), view.Zoom, view.Turn, view.Tilt);
     }
 

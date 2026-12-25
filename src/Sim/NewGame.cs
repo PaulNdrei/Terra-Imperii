@@ -31,11 +31,11 @@ public static class NewGame
         var world = new World(seed, systems);
         if (place is not null)
         {
-            LandGenerator.Fill(world, place);
+            LandGenerator.Fill(world, place, choices.Materials);
         }
         else
         {
-            LandGenerator.Fill(world, seed);
+            LandGenerator.Fill(world, seed, choices.Materials);
         }
         world.Set(world.All<Land>()[0].Entity, choices);
         world.Set(world.All<Land>()[0].Entity, Climate.For(place is null ? null : choices.Place, seed));

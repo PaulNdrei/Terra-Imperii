@@ -2,6 +2,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Forests;
+using Terra.Sim.Lives;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Paths;
@@ -86,8 +87,29 @@ internal sealed class CostMap
 
     public Cell At(int index) => new((index % Width) - Ring, (index / Width) - Ring);
 
-    /// <summary>In a building, the next cell on the way out: first the door, then the entrance. Else the cell itself.</summary>
-    public int Exit(int cell) => _exits.GetValueOrDefault(cell, cell);
+    // In a building, the next cell on the way out: first the door, then the entrance. Else the cell itself.
+    private int Exit(int cell) => _exits.GetValueOrDefault(cell, cell);
+
+    /// <summary>
+    /// The next cell for somebody on closed ground: the way out of a building, or an open cell beside a new grave. Else
+    /// the cell itself.
+    /// </summary>
+    public int WayOut(int cell)
+    {
+        if (_cost[cell] > 0 || Exit(cell) != cell)
+        {
+            return Exit(cell);
+        }
+        foreach (var step in _steps)
+        {
+            // The ring around the map is closed, and nobody stands on it.
+            if (cell + step is >= 0 and var next && next < _cost.Length && _cost[next] > 0 && LetsThrough(cell, next))
+            {
+                return next;
+            }
+        }
+        return cell;
+    }
 
     /// <summary>From one cell to a cell beside it. A person on closed ground can always leave it.</summary>
     public bool LetsThrough(int from, int to)
@@ -113,8 +135,16 @@ internal sealed class CostMap
     public bool IsAlongFloor(int from, int to) => _cost[to] > CostBits && Joins(_cost[from], _cost[to], from, to)
         && _cost[to] >> 6 == (Math.Abs(from - to) == 1 ? AlongX : AlongZ) >> 6;
 
-    /// <summary>The cell itself, or the entrance of the building that stands on it.</summary>
-    public int Outside(int cell) => Exit(Exit(cell));
+    /// <summary>The cell itself, or the first open one on the way out: the entrance of a building, or a cell beside a grave.</summary>
+    public int Outside(int cell)
+    {
+        // From a room to the door, to the entrance, and away from there when it is closed.
+        for (var i = 0; i < 3 && WayOut(cell) is var next && next != cell; i++)
+        {
+            cell = next;
+        }
+        return cell;
+    }
 
     /// <summary>The cost for someone who knows only the changes from before the tick.</summary>
     public int Cost(int cell, long before) => Whole(cell, before) & CostBits;
@@ -200,6 +230,14 @@ internal sealed class CostMap
             foreach (var tree in wood.Concat(world.All<Stump>().Select(item => item.Entity).Where(stump => !world.Has<Rotten>(stump))))
             {
                 next[Index(Cell.Of(world.Get<Position>(tree)))] = 0;
+            }
+        }
+        foreach (var (entity, _) in world.All<Grave>())
+        {
+            // Nobody walks through the stone, and people can still leave a building that stood there first.
+            if (world.TryGet<Position>(entity, out var at) && !_exits.ContainsKey(Index(Cell.Of(at))))
+            {
+                next[Index(Cell.Of(at))] = 0;
             }
         }
         List<OldCost> changed = [];

@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Work;
@@ -29,6 +30,15 @@ public enum Command
 
     /// <summary>The player becomes this person.</summary>
     TakeControl,
+
+    /// <summary>The next click chooses an enemy, or a place to go to with weapons.</summary>
+    Attack,
+
+    /// <summary>The people become soldiers and hold their place.</summary>
+    Hold,
+
+    /// <summary>Marks the people, so that the player gets news of them. For people with the mark, it takes the mark away.</summary>
+    Remember,
 }
 
 public static class Commands
@@ -42,8 +52,10 @@ public static class Commands
         Command.GiveWork => 'R',
         Command.ShowWorkers => 'R',
         Command.Center => 'F',
+        Command.Remember => 'G',
         Command.TakeControl or Command.ChangeEffort => 'T',
         Command.LeaveJob or Command.CancelSite or Command.Demolish or Command.KeepBuilding => 'X',
+        Command.Hold => 'Z',
         Command.PutDown or Command.Replace => 'C',
         _ => 'V',
     };
@@ -62,7 +74,8 @@ public static class Commands
 
     private static Command[] Of(Kind kind) => kind.IsForeign ? [Command.Center] : kind.Thing switch
     {
-        Thing.Adult => [Command.GiveWork, Command.TakeControl, Command.LeaveJob, Command.PutDown, Command.Center],
+        Thing.Adult => [Command.GiveWork, Command.TakeControl, Command.Attack, Command.Hold, Command.LeaveJob, Command.PutDown, Command.Remember, Command.Center],
+        Thing.Child => [Command.Remember, Command.Center],
         Thing.Site => [Command.BuildAnother, Command.CancelSite, Command.Center],
         Thing.Demolition => [Command.KeepBuilding, Command.Center],
         Thing.Building when BuildingKinds.IsOpen(kind.Type) => [Command.BuildAnother, Command.Demolish, Command.Center],
@@ -76,7 +89,7 @@ public static class Commands
     private static bool IsUseful(World world, Command command, IReadOnlyList<int> selected) => command switch
     {
         Command.TakeControl => selected.Count == 1,
-        Command.LeaveJob => selected.Any(id => world.Has<Job>(new(id))),
+        Command.LeaveJob => selected.Any(id => world.Has<Job>(new(id)) || world.Has<Duty>(new(id))),
         Command.PutDown => selected.Any(id => world.TryGet<Hands>(new(id), out var hands) && hands.Load != Good.None),
         Command.ShowWorkers => selected.Any(id => HireSystem.Workers(world, new(id)).Count > 0),
         Command.BuildAnother => selected.Select(id => Kind.Of(world, id)).Select(kind => (kind.Type, kind.Builders)).Distinct().Count() == 1,

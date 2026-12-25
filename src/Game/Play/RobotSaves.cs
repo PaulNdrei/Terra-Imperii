@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Curtains;
 using Terra.Game.Achievements;
 using Terra.Game.Audio;
 using Terra.Game.Benchmark;
@@ -80,6 +81,8 @@ internal sealed partial class Robot
         "players" => (play.Party?.Players.Count ?? 0) == number,
         "cities" => Of<StoneButton>().Count(button => button.Key == "together.join-row" && !button.Disabled) >= number,
         "waiting-for" => (play.Party?.WaitingFor.Count ?? 0) == number,
+        "passages" => Passage.Count == number,
+        "curtains" => Passage.Curtains == number,
         "skipped" => Session.Folder.HidesNewer == (number > 0),
         "key-of" => play.Texts.KeyOf(KeyActions.Named(key.Split('=')[0])!) == key.Split('=')[1],
         "letters" => Letters.Choice.ToString() == key,
@@ -103,6 +106,7 @@ internal sealed partial class Robot
         // `says:achievements.exported`: these words are on the screen, up to their first value.
         "says" => play.Texts[key].Split('{')[0] is var words && Of<Label>().Any(label => label.IsVisibleInTree() && label.Text.StartsWith(words, StringComparison.Ordinal)),
         "same" => (play.World.Now, play.Clock.Whole.StateHash()) == _remembered,
+        "played" => GetParent<GameView>().IsPlayed == (number > 0),
         "saved" => GetParent().GetChildren().OfType<SaveKeeper>().Single().Written >= number,
         "drawn" => Of<LandMap>().Any(map => map.Drawn == key),
         "chosen" => Of<LandCard>().Any(card => card.IsChosen && card.Place == key),
@@ -112,6 +116,7 @@ internal sealed partial class Robot
         "number" => MapNumber == key,
         "other-number" => MapNumber.Length > 0 && MapNumber != key,
         "others" => (play.World.All<City>() is [var (city, _), ..] ? $"{Culture.Of(play.World, city.Id)}" : "none") == key,
+        "materials" => $"{GameChoices.Of(play.World)?.Materials}" == key,
         "option" => Of<SetupRow>().Any(row => row.Shows(key)),
         "civilization" => Culture.Of(play.World).ToString() == key,
         "opened" => WebLink.Last == key,

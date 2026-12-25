@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Lives;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
 using Tree = Terra.Sim.Terrain.Tree;
@@ -39,6 +40,7 @@ public sealed partial class GameView
             : world.Has<Tree>(entity) ? "tree"
             : world.Has<Citizen>(entity) ? "person"
             : world.Has<StoneOutcrop>(entity) ? "stone"
+            : world.Has<Grave>(entity) ? "grave"
             : world.Has<Pile>(entity) ? "goods"
             : world.Has<Carrier>(entity) ? "cart" : "thing";
         var at = world.TryGet<Position>(entity, out var place) ? new Vector2(place.X / 1000f, place.Z / 1000f)

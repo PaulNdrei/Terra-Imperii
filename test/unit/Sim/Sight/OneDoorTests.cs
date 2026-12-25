@@ -12,8 +12,8 @@ public sealed partial class OneDoorTests
     // What the computer cities decide, feel and send.
     private static readonly string[] Mind =
     [
-        "Cities/MayorAnswers.cs", "Cities/MayorSystem.cs", "Diplomacy/Amends.cs", "Diplomacy/DiplomacySystem.cs", "Diplomacy/Grievance.cs", "Diplomacy/JourneySteps.cs", "Diplomacy/LandWatch.cs",
-        "Diplomacy/Market.cs", "Diplomacy/Messages.cs", "Diplomacy/Outcomes.cs", "Diplomacy/Scouts.cs", "Diplomacy/Topics.cs", "Diplomacy/War.cs",
+        "Cities/MayorAnswers.cs", "Cities/MayorSystem.cs", "Deposits/DigRights.cs", "Diplomacy/Amends.cs", "Diplomacy/DigTalks.cs", "Diplomacy/DiplomacySystem.cs", "Diplomacy/Grievance.cs", "Diplomacy/JourneySteps.cs", "Diplomacy/LandWatch.cs",
+        "Diplomacy/Market.cs", "Diplomacy/Messages.cs", "Diplomacy/Outcomes.cs", "Diplomacy/Raid.cs", "Diplomacy/RaidSystem.cs", "Diplomacy/Scouts.cs", "Diplomacy/Topics.cs", "Diplomacy/War.cs",
     ];
 
     // They know all cities, but they decide nothing for one of them.
@@ -32,6 +32,7 @@ public sealed partial class OneDoorTests
         ("Diplomacy/Amends.cs", "Grievances.BuildingOf(world, item.Grievance) != null", "It is for the page of the player, who knows the own buildings."),
         ("Diplomacy/Grievance.cs", "Ownership.All<Building>(world, wrong.Offender)", "It is the truth itself. Each caller has its own line here."),
         ("Diplomacy/Grievance.cs", "isAtHome ? Believes(world, wrong) : BuildingOf(world, wrong)", "At our door, the messenger hears the truth."),
+        ("Diplomacy/Grievance.cs", "? !world.Has<Building>(new(journey.Subject))", "At our door, the messenger hears the truth."),
         ("Diplomacy/JourneySteps.cs", "&& Grievances.IsSolved(world, journey);", "The messenger or the carrier stands at the door."),
         ("Diplomacy/JourneySteps.cs", "Store(world, city, store => world.Get<Stock>(store).Held[load.Good] > 0)", "The person takes goods from the store where the journey is."),
         ("Diplomacy/JourneySteps.cs", "Math.Min(missing, world.Get<Stock>(store).Held[load.Good])", "The person takes goods from the store where the journey is."),
@@ -47,8 +48,17 @@ public sealed partial class OneDoorTests
         ("Diplomacy/Messages.cs", "StoreNews.Look(world, city, journey.Host)", "The messenger or the carrier stands at the door."),
         ("Diplomacy/Outcomes.cs", "JourneySteps.InStores(world, host, journey.Gets.Good)", "The host answers, and knows the own stores."),
         ("Diplomacy/Outcomes.cs", "choice == Choice.TakeAway && world.TryGet<Grievance>", "The host answers, and takes down the own building."),
+        ("Diplomacy/Outcomes.cs", "journey.Purpose == Purpose.AskToShare && world.Has<Building>", "The host answers, and takes down the own building."),
         ("Diplomacy/Outcomes.cs", "NoticeKind.GiftCame, Severity.Info, Ownership.Middle(world, journey.Host)", "The place of a notice for the host."),
         ("Diplomacy/Outcomes.cs", "NoticeKind.TradeMissed, Severity.Warning, Ownership.Middle(world, journey.Host)", "The place of a notice for the host."),
+        ("Diplomacy/Raid.cs", "if (Grievances.BuildingOf(world, wrong) is { } building)", "The host gives in, and takes down the own building."),
+        ("Diplomacy/Raid.cs", "Ownership.All<Duty>(world, raid.City)", "The city of the raid looks at its own soldiers."),
+        ("Diplomacy/Raid.cs", "NoticeKind.SoldiersLeft, Severity.Info, Ownership.Middle(world, raid.City)", "The place of a notice for the host."),
+        ("Diplomacy/Raid.cs", "world.Get<Building>(item.Entity).Type == BuildingType.TrainingGround", "It is a building of the own city."),
+        ("Diplomacy/RaidSystem.cs", "Ownership.HasPeople(world, raid.Victim)", "An empty city ends the war. Nobody decides anything with it."),
+        ("Diplomacy/RaidSystem.cs", "Ownership.Middle(world, raid.City), Outlook.Middle(", "The city of the raid knows its own place."),
+        ("Diplomacy/RaidSystem.cs", "Ownership.All<Duty>(world, raid.City)", "The city of the raid looks at its own soldiers."),
+        ("Diplomacy/RaidSystem.cs", "Cell.Of(Ownership.Middle(world, raid.City))", "The city of the raid knows its own place."),
     ];
 
     [GeneratedRegex(

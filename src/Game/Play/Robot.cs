@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Terra.Game.Curtains;
 using Terra.Game.Camera;
 using Terra.Game.Interface;
 using Terra.Game.Land;
@@ -30,6 +31,8 @@ namespace Terra.Game.Play;
 /// </summary>
 internal sealed partial class Robot(string file, PlayState play, LandView land, Pointer pointer, DirectControl direct, Func<int, Vector3?> shown) : Node
 {
+    private const float FarFromLook = 5; // metres
+
     // A new game is a new scene with a new robot. It goes on with the steps that are left.
     private static Queue<string>? _left;
 
@@ -69,6 +72,10 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
     {
         try
         {
+            while (Passage.IsBusy)
+            {
+                await Frames(1);
+            }
             await Frames(20);
             GetViewport().Disable3D = _isSteady;
             if (_isNext && _steps.TryPeek(out var first) && first == "reload")
@@ -134,12 +141,20 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 await Press(words[1], 2);
                 break;
             case "frames":
-                // Only for a person who looks for a stall. A test must not depend on it.
                 PrintFrames();
                 break;
             case "look":
-                play.Camera.GoTo(Ground(words[1]));
-                await Seconds(0.8f);
+                // An order needs a moment. Then its building stands there, and the nearest free place is somewhere else.
+                for (var tries = 0; tries < 5; tries++)
+                {
+                    var seen = Ground(words[1]);
+                    play.Camera.GoTo(seen);
+                    await Seconds(0.8f);
+                    if (seen.DistanceTo(Ground(words[1])) < FarFromLook)
+                    {
+                        break;
+                    }
+                }
                 break;
             case "view":
                 // `view family 9 40 50`: a thing, then the zoom, the turn and the tilt of `--view=`.
@@ -165,7 +180,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 await Until(words[1], Number(words[2]));
                 break;
             default:
-                if (!await DoBody(words) && !await DoSave(words))
+                if (!await DoBody(words) && !await DoSave(words) && !await DoFight(words) && !await DoLife(words))
                 {
                     throw new FormatException($"The robot does not know \"{words[0]}\".");
                 }
@@ -218,7 +233,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "steady" => _jumps == 0,
             "clear" => _heads == 0,
             "led" => !_isPulled,
-            _ when (Followed(parts, number) ?? InBody(parts, number) ?? IsCart(parts, number) ?? Life(parts, number) ?? Plate(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
+            "see-through" => _ghosts > 0 && _solids == 0 ? true : throw new InvalidOperationException($"The held building was see-through in {_ghosts} pictures and solid in {_solids}."),
+            _ when (War(parts, number) ?? Followed(parts, number) ?? InBody(parts, number) ?? IsCart(parts, number) ?? Life(parts, number) ?? Story(parts, number) ?? Plate(parts, number) ?? Knowledge(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
             _ => IsSaveTrue(parts[0], parts[^1], number) ?? throw new FormatException($"The robot cannot ask \"{what}\"."),
         };
     }
@@ -255,6 +271,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             Thing.Adult => 0.9f,
             Thing.Tree => 1.5f,
             _ when text == "wheels" => 0.7f,
+            _ when text == "grave" => 0.5f,
             _ => text.Split(':')[0] is "ground" or "place" or "theirs" or "their-place" or "bridge" or "shore" or "bank" ? 0 : 1.2f,
         };
         var floor = Kinds(text) is Thing.Adult ? _floor : land.SurfaceAt(at.X, at.Y);
@@ -286,6 +303,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return Of(parts[0] == "carrier" ? Carrier(parts[1]) : Person(parts[0] == "other-person", number));
             case "free-hands":
                 return Of(world.Ours<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now) && world.Get<Hands>(item.Entity) == Hands.Empty).Select(item => item.Entity).First(CanClick));
+            case "foe":
+                return Foe();
             case "deer" or "rabbits":
                 return Herd(parts[0]);
             case "birds" or "landing":
@@ -338,6 +357,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return new(draft.Building.Middle.X / 1000f, draft.Building.Middle.Z / 1000f);
             case "traveller" or "messenger" or "theirs" or "their-place" or "their-person" or "their-tree" or "cart" or "wheels":
                 return Abroad(parts);
+            case "small-child" or "told" or "grave":
+                return LifePlace(parts[0]) ?? throw new InvalidOperationException($"No {parts[0]} here.");
             default:
                 var type = Enum.Parse<BuildingType>(parts[0]);
                 return Of(world.Ours<Building>().Where(item => item.Component.Type == type).ElementAt(number).Entity);

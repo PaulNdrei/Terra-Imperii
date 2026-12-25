@@ -9,8 +9,11 @@ run/main_scene="res://Shell/Main.tscn"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Terra Imperii"
-boot_splash/bg_color=Color(0.13, 0.10, 0.08, 1)
+boot_splash/bg_color=Color(0.706, 0.318, 0.184, 1)
 boot_splash/show_image=false
+
+[autoload]
+Passage="*res://Curtains/Passage.cs"
 
 [display]
 window/size/viewport_width=1600
@@ -131,6 +134,30 @@ haze_reach={
 lamp_map={
 "type": "sampler2D",
 "value": ""
+}
+room_1={
+"type": "vec4",
+"value": Vector4(0, 0, -1, -1)
+}
+room_2={
+"type": "vec4",
+"value": Vector4(0, 0, -1, -1)
+}
+room_3={
+"type": "vec4",
+"value": Vector4(0, 0, -1, -1)
+}
+room_4={
+"type": "vec4",
+"value": Vector4(0, 0, -1, -1)
+}
+room_5={
+"type": "vec4",
+"value": Vector4(0, 0, -1, -1)
+}
+room_6={
+"type": "vec4",
+"value": Vector4(0, 0, -1, -1)
 }
 lamp_area={
 "type": "vec4",

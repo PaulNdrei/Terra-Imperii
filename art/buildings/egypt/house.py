@@ -29,7 +29,7 @@ def build(m):
         columns.palm_column(b, -0.38, 1.05, F, H - F, 0.13)
     _front(b)
     _roof(m.roof)
-    _rooms(m.interior, m.flame)
+    _rooms(m.interior)
     m.marker("Door", X0 + DOOR, Y0 - 1.1, 0)
     m.work((0.95, 1.5, F, 180), (-2.05, -4.0, 0, 0))
     m.beds((-2.1, 1.85, F + 0.36), (-1.05, 1.85, F + 0.36))
@@ -81,7 +81,7 @@ def _roof(r):
         r.box(x, -0.65, z + 0.42, 0.5, 0.07, 0.83, tone, bevel=0.0, bottom=True)
 
 
-def _rooms(i, flame):
+def _rooms(i):
     # The first room: the altar of the house, and seats for guests.
     i.box(-2.15, -1.35, F, 0.95, 0.8, 0.62, e.LIME, bevel=0.04)
     i.box(-2.15, -1.2, F + 0.62, 0.7, 0.5, 0.75, e.LIME, bevel=0.03)
@@ -99,7 +99,7 @@ def _rooms(i, flame):
     goods.cone_loaf(i, -0.6, -0.05, F + 0.42, 0.24)
     goods.bowl(i, -0.3, -0.05, F + 0.42, 0.22, fill=e.DATES[0])
     # The kitchen, in the corner with the stair behind it.
-    goods.oven(i, 1.1, 2.35, F, 0.82, fire=True, flame=flame)
+    goods.oven(i, 1.1, 2.35, F, 0.82, fire=True)
     goods.shelf(i, 0.15, 2.68, F, w=0.9, h=1.2, rows=3, goods=lambda p, x, y, z, n: goods.bowl(p, x, y, z, 0.24) if n % 2 else goods.jar(p, x, y, z, 0.27, stand=False, sides=6))
     for k, y in enumerate((-0.35, 0.95)):
         goods.jar(i, 1.42, y, F, 0.8 - k * 0.1, painted=k == 0)

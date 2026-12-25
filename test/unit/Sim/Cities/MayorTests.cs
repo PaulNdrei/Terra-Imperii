@@ -29,7 +29,7 @@ public sealed class MayorTests
             town.Tree(66 + (2 * (i % 4)), 78 + (2 * (i / 4)));
         }
         prepare?.Invoke(town.World);
-        var world = town.World.Copy(GameRules.Systems(false, leaders));
+        var world = town.World.Copy(GameRules.Systems(leaders));
         for (var i = 0; i < ticks; i++)
         {
             world.Tick();
@@ -68,7 +68,7 @@ public sealed class MayorTests
         town.Settler(60, 45).For(town, city);
         town.Farm(50, 30, 40).For(town, city);
         town.Building(BuildingType.Store, 24, 30);
-        var world = town.World.Copy(GameRules.Systems(false));
+        var world = town.World.Copy(GameRules.Systems());
         for (var i = 0; i < 900; i++)
         {
             world.Tick();
@@ -98,7 +98,7 @@ public sealed class MayorTests
         Assert.Equal(way, Plan());
         Assert.Equal((Refusal.None, Refusal.GoodsInTheWay), (Canals.Check(town.World, way, city, asKnown: true), Canals.Check(town.World, way, city)));
 
-        var world = town.World.Copy(GameRules.Systems(false));
+        var world = town.World.Copy(GameRules.Systems());
         for (var i = 0; i < 900; i++)
         {
             world.Tick();
@@ -193,7 +193,7 @@ public sealed class MayorTests
 
     private static World After(SmallTown town, int ticks, Mayor mayor)
     {
-        var world = town.World.Copy(GameRules.Systems(false, city => city == Ownership.FirstCity ? null : mayor));
+        var world = town.World.Copy(GameRules.Systems(city => city == Ownership.FirstCity ? null : mayor));
         for (var i = 0; i < ticks; i++)
         {
             world.Tick();

@@ -21,6 +21,9 @@ internal sealed partial class TipLayer : Control
     /// <summary>It is the one of the city, for each control with no layer on its own canvas.</summary>
     public bool IsOfCity { get; init; }
 
+    /// <summary>The pictures of the goods. A menu shows no goods and has none.</summary>
+    public IconStudio? Studio { get; init; }
+
     public override void _Ready()
     {
         Layers.Add(this);
@@ -95,6 +98,14 @@ internal sealed partial class TipLayer : Control
             _plate.IsOpen = true;
             return;
         }
+        if (plate is MarblePlate page && page.Size.Y * page.Scale.Y > Size.Y / 2)
+        {
+            // A page of the city begins at the left, so the words go to the right of it when they fit there.
+            var right = over.End.X + 12;
+            _plate.Position = Style.Inside(new(right + size.X > Size.X - 8 ? over.Position.X - size.X - 12 : right, over.GetCenter().Y - (size.Y / 2)), size, Size);
+            _plate.IsOpen = true;
+            return;
+        }
         if (plate is MarblePlate around)
         {
             over = new Rect2(over.Position.X, around.GetGlobalRect().Position.Y, over.Size.X, around.Size.Y);
@@ -129,6 +140,10 @@ internal sealed partial class TipLayer : Control
         {
             lines.AddChild(line.IsMet is not { } isMet ? Style.Paragraph(line.Text, Width, Style.Body, line.IsTitle ? Style.TerracottaDark : Style.Ink)
                 : Style.Row(6, new Glyph(isMet ? Sign.Done : Sign.Warning, 15, isMet ? Style.Good : Style.Care), Style.Paragraph(line.Text, Width - 21, Style.Body, isMet ? Style.SoftInk : Style.Ink)));
+        }
+        if (tip.Goods.Lines.Count > 0 && Studio is not null)
+        {
+            lines.AddChild(new GoodTable(Studio, Width).With(tip.Goods.Lines));
         }
         Add(tip.Price, Style.SoftInk);
         Add(tip.Missing, Style.Bad);

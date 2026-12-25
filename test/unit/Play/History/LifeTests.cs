@@ -65,7 +65,7 @@ public sealed class LifeTests
         var food = Pantry.FoodDays(town.World);
         Assert.StartsWith($"The food lasts {CityWords.Days(English, food)} days, ", Sentence(town, LifePage.Food));
         Assert.Contains(" fewer than yesterday", Sentence(town, LifePage.Food));
-        Assert.Matches(@"^\d+ loaves in the city\. In the last day: 0 made, \d+ used$", Sentence(town, LifePage.Food, 1));
+        Assert.Matches(@"^\d+ (loaf|loaves) in the city\. In the last day: 0 made, \d+ used$", Sentence(town, LifePage.Food, 1));
     }
 
     // The reason must be true: a present is no harvest, and a load for a neighbor is no meal.
@@ -254,7 +254,7 @@ public sealed class LifeTests
                             .. sheet.Charts.SelectMany(chart => (string[])[chart.Title, chart.Sentence, .. chart.Lines.Select(line => line.Name), .. chart.Bars.Select(bars => bars.Name)]),
                             .. sheet.Rows.Concat(sheet.Problems).Select(row => row.Text),
                         ];
-                        Assert.All(all, text => Assert.DoesNotMatch(@"\{|life\.|[a-z]\.[A-Z]", text));
+                        Assert.All(all, text => Assert.DoesNotMatch(@"\{|life\.[a-z]|[a-z]\.[A-Z]", text));
                         said.UnionWith(all);
                     }
                 }

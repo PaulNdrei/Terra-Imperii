@@ -1,0 +1,82 @@
+// Questions about the triangles of a model: what lies under a point, over it and beside it.
+
+/** The highest face at a place that is lower than a height. */
+export function topBelow(places: Float32Array, x: number, z: number, most: number): number {
+  let top = -Infinity;
+  for (let i = 0; i < places.length; i += 9) {
+    const [ax, ay, az, bx, by, bz, cx, cy, cz] = places.subarray(i, i + 9) as unknown as number[] & {
+      length: 9;
+    };
+    const area = (bz! - cz!) * (ax! - cx!) + (cx! - bx!) * (az! - cz!);
+    if (Math.abs(area) < 1e-9) continue;
+    const u = ((bz! - cz!) * (x - cx!) + (cx! - bx!) * (z - cz!)) / area;
+    const v = ((cz! - az!) * (x - cx!) + (ax! - cx!) * (z - cz!)) / area;
+    const y = u * ay! + v * by! + (1 - u - v) * cy!;
+    if (u >= 0 && v >= 0 && u + v <= 1 && y < most) top = Math.max(top, y);
+  }
+  return top;
+}
+
+/** The heights of the faces over and under a point that look up and have at least this area, in square metres. */
+export function facesAt(triangles: ArrayLike<number>, x: number, z: number, area: number): number[] {
+  const found: number[] = [];
+  for (let i = 0; i < triangles.length; i += 9) {
+    const [ax, ay, az, bx, by, bz, cx, cy, cz] = Array.from({ length: 9 }, (_, k) => triangles[i + k]!);
+    const double = (bz! - az!) * (cx! - ax!) - (bx! - ax!) * (cz! - az!);
+    if (double < Math.max(1e-6, area * 2)) continue; // it is small, or it looks down or to a side
+    const u = ((bz! - az!) * (x - ax!) - (bx! - ax!) * (z - az!)) / double;
+    const v = ((z - az!) * (cx! - ax!) - (x - ax!) * (cz! - az!)) / double;
+    if (u >= 0 && v >= 0 && u + v <= 1) found.push(ay! + (cy! - ay!) * u + (by! - ay!) * v);
+  }
+  return found;
+}
+
+/** True when an upright face of the body is this near, at the height just under the flame. */
+export function hasWallNear(
+  body: Float32Array,
+  [x, y, z]: readonly [number, number, number],
+  most: number,
+): boolean {
+  for (let i = 0; i < body.length; i += 9) {
+    const [ax, ay, az, bx, by, bz, cx, cy, cz] = body.subarray(i, i + 9) as unknown as number[] & {
+      length: 9;
+    };
+    const normal = [
+      (by! - ay!) * (cz! - az!) - (bz! - az!) * (cy! - ay!),
+      (bz! - az!) * (cx! - ax!) - (bx! - ax!) * (cz! - az!),
+      (bx! - ax!) * (cy! - ay!) - (by! - ay!) * (cx! - ax!),
+    ] as const;
+    const size = Math.hypot(...normal);
+    if (size < 1e-9 || Math.abs(normal[1]) > size * 0.5) continue;
+    // The point goes straight to the plane of the face. Is it inside the three edges there, or just at an edge?
+    const far = ((x - ax!) * normal[0] + (y - 0.2 - ay!) * normal[1] + (z - az!) * normal[2]) / size;
+    if (far < 0 || far > most) continue;
+    const p = [
+      x - (normal[0] / size) * far,
+      y - 0.2 - (normal[1] / size) * far,
+      z - (normal[2] / size) * far,
+    ];
+    const corners = [
+      [ax!, ay!, az!],
+      [bx!, by!, bz!],
+      [cx!, cy!, cz!],
+    ];
+    const isInside = corners.every((from, k) => {
+      const to = corners[(k + 1) % 3]!;
+      const [e, q] = [0, 1, 2].reduce<[number[], number[]]>(
+        ([e, q], a) => [
+          [...e, to[a]! - from[a]!],
+          [...q, p[a]! - from[a]!],
+        ],
+        [[], []],
+      );
+      const turn =
+        (e[1]! * q[2]! - e[2]! * q[1]!) * normal[0] +
+        (e[2]! * q[0]! - e[0]! * q[2]!) * normal[1] +
+        (e[0]! * q[1]! - e[1]! * q[0]!) * normal[2];
+      return turn >= -0.02 * size * size;
+    });
+    if (isInside) return true;
+  }
+  return false;
+}

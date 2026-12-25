@@ -13,6 +13,7 @@ internal sealed partial class Outcrops : Node3D
     // The sides of a rock are cut, so it is a little smaller than its size.
     private const float Side = 0.8f;
     private const float BreakSeconds = 6;
+    private const int Shapes = 3;
 
     private readonly List<(MultiMesh Many, int Number, int Entity, Copy Copy, float Radius)> _rocks = [];
     private readonly HashSet<int> _gone = [];
@@ -23,11 +24,7 @@ internal sealed partial class Outcrops : Node3D
 
     public Outcrops(SimWorld world, Relief relief, Material stone)
     {
-        var rocks = new List<(int Entity, Copy Copy)>[3];
-        for (var i = 0; i < rocks.Length; i++)
-        {
-            rocks[i] = [];
-        }
+        var rocks = new Dictionary<(int Zone, int Shape), List<(int Entity, Copy Copy)>>();
         foreach (var (entity, outcrop) in world.All<StoneOutcrop>())
         {
             var place = world.Get<Terra.Sim.Core.Position>(entity);
@@ -43,18 +40,22 @@ internal sealed partial class Outcrops : Node3D
                 var scale = size * (i == 0 ? 3.3f : 0.45f + (Any(192) * Any(192) * 1.9f));
                 var shape = new Vector3(scale * (0.9f + (Any(193) * 0.4f)), scale * (0.75f + (Any(194) * 0.5f)), scale);
                 var tint = 0.9f + (Any(195) * 0.16f);
-                rocks[(entity.Id + i) % rocks.Length].Add((i == 0 ? entity.Id : 0, new(
+                var group = (zone, (entity.Id + i) % Shapes);
+                rocks.TryAdd(group, []);
+                rocks[group].Add((i == 0 ? entity.Id : 0, new(
                     new(atX, relief.HeightAt(atX, atZ) + (scale * 0.18f), atZ),
                     Mathf.DegToRad(outcrop.Turn) + (i * 1.3f),
                     shape,
                     new(tint, tint * 0.985f, tint * 0.96f))));
             }
         }
-        for (var i = 0; i < rocks.Length; i++)
+        // Each zone has its own groups, so the card leaves out the zones that the player does not see.
+        var shapes = Enumerable.Range(0, Shapes).Select(i => SmallMeshes.Rock(21 + i, 2, 9)).ToArray();
+        foreach (var ((_, shape), copies) in rocks)
         {
-            var drawn = Scatter.Make(SmallMeshes.Rock(21 + i, 2, 9), stone, [.. rocks[i].Select(rock => rock.Copy)], GeometryInstance3D.ShadowCastingSetting.On);
+            var drawn = Scatter.Make(shapes[shape], stone, [.. copies.Select(rock => rock.Copy)], GeometryInstance3D.ShadowCastingSetting.On);
             AddChild(drawn);
-            _rocks.AddRange(rocks[i].Select((rock, number) => (
+            _rocks.AddRange(copies.Select((rock, number) => (
                 drawn.Multimesh, number, rock.Entity, rock.Copy, Mathf.Max(rock.Copy.Size.X, rock.Copy.Size.Z) * Side)));
         }
     }

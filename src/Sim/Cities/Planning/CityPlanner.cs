@@ -202,8 +202,13 @@ internal sealed class CityPlanner
             return _prospect.Beds < Math.Min(_mayor.MostBeds, _prospect.People + _mayor.SpareBeds);
         }
         var people = _prospect.Ahead;
-        return people >= wish.From - (TastePeople * _character.Strength(wish.Taste) / 100) && has < 1 + (wish.PeopleForOne == 0 ? 0 : people / wish.PeopleForOne)
-            + (wish.MoreFrom > 0 && _prospect.Of(wish.Fear) >= wish.MoreFrom ? 1 : 0);
+        if (people < wish.From - (TastePeople * _character.Strength(wish.Taste) / 100))
+        {
+            return false;
+        }
+        var usual = 1 + (wish.PeopleForOne == 0 ? 0 : people / wish.PeopleForOne) + (wish.MoreFrom > 0 && _prospect.Of(wish.Fear) >= wish.MoreFrom ? 1 : 0);
+        return has < usual || (wish.Want == Want.Field && _mayor.SoilPerPerson > 0 && has < Soil.MostFarms * usual
+            && _prospect.Buildings.Sum(item => Soil.Feeds(_world, _mayor, item.Entity)) <= people);
     }
 
     // The buildings that do this for these people. The kitchen of each people is another one.

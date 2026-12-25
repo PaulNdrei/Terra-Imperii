@@ -13,8 +13,8 @@ public sealed class Mayor(string name)
     public string Name => name;
 
     /// <summary>
-    /// How it plans. Without it, the city builds the first thing that is missing, as the first version did, and only then
-    /// it reads the numbers for people below.
+    /// How it plans. Without it, the city builds the first thing that is missing, as the first version did. Most numbers
+    /// for people below are only for that.
     /// </summary>
     public Plans? Plans { get; init; }
 
@@ -78,6 +78,7 @@ public static class Mayors
             Interval = 1_800,
             MostBeds = 70,
             DigsCanals = true,
+            SoilPerPerson = 130,
             SpareBeds = 4,
             Plans = new() { Wishes = PlanTable.Simple, Forgets = 50, BetterHomesFrom = 4 },
         },
@@ -86,6 +87,7 @@ public static class Mayors
             Interval = 1_200,
             MostBeds = 70,
             DigsCanals = true,
+            SoilPerPerson = 130,
             SpareBeds = 5,
             Plans = new() { Wishes = PlanTable.Simple, DaysAhead = 1, Forgets = 38, RoadFrom = 500, BetterHomesFrom = 3 },
         },
@@ -94,6 +96,7 @@ public static class Mayors
             Interval = 550,
             MostBeds = 70,
             DigsCanals = true,
+            SoilPerPerson = 130,
             SpareBeds = 6,
             Plans = new() { Wishes = PlanTable.Usual, DaysAhead = 2, Forgets = 12, RoadFrom = 350, BetterHomesFrom = 2 },
         },
@@ -102,6 +105,7 @@ public static class Mayors
             Interval = 100,
             MostBeds = 70,
             DigsCanals = true,
+            SoilPerPerson = 130,
             SpareBeds = 15,
             Plans = new() { Wishes = PlanTable.Early, DaysAhead = 4, Sites = 3, MoreFoodBelow = 500, RoadFrom = 250, BetterHomesFrom = 1 },
         },

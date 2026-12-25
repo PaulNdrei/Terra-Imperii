@@ -22,6 +22,9 @@ internal enum PlantKind
 /// <param name="StoneShadows">The shapes that make the shadow of a stone.</param>
 internal sealed record PlantShapes(IReadOnlyDictionary<PlantKind, DetailShape[][]> Kinds, DetailShape[][] BushShadows, DetailShape[][] StoneShadows);
 
+/// <summary>What somebody needs to draw small plants of its own.</summary>
+internal sealed record SmallPlants(DetailWatch Watch, PlantShapes Shapes);
+
 /// <summary>
 /// Bushes, flowers, reeds, high grass and stones. They are only for the eye: the rules do not know them. Their places
 /// come from the ground, so they do not move when the player opens the same land again.

@@ -243,7 +243,7 @@ public sealed class KnowledgeWordTests
         var store = _town.Building(BuildingType.Store, 50, 50, 0, (Good.Wood, 9));
         goals.Update(_town.World);
         Assert.Equal(school, goals.Current);
-        _town.World.Set(store, new Stock(default));
+        _town.World.Set(store, new Stock(Amounts.Of()));
         goals.Update(_town.World);
         Assert.Equal(school, goals.Current);
     }

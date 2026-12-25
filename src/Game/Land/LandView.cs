@@ -22,7 +22,6 @@ public sealed partial class LandView : Node3D
     private readonly DitchHoles _ditches;
     private List<PlantedTree> _trees;
     private GroundCover? _cover;
-    private DetailWatch? _watch;
     private TrailView? _trails;
     private Outcrops? _outcrops;
     private ILookup<(int, int), PlantedTree>? _treesByPlace;
@@ -150,6 +149,9 @@ public sealed partial class LandView : Node3D
         }
     }
 
+    /// <summary>It gives the camera to all groups of copies.</summary>
+    internal DetailWatch Watch { get; } = new();
+
     /// <summary>The large rocks of the land around a place: see <see cref="Outcrops.Near"/>.</summary>
     internal IEnumerable<Transform3D> RocksNear(Vector2 place, float reach) => _outcrops?.Near(place, reach) ?? [];
 
@@ -195,10 +197,9 @@ public sealed partial class LandView : Node3D
         yield return part;
 
         // These need only the land, so other threads make them at the same time.
-        var watch = new DetailWatch();
         var shapes = Task.Run(() => Undergrowth.Shapes(Low("foliage"), Low("changing_foliage"), Low("stone")));
         var country = Task.Run(() => PlantedTrees.OfCountry(_relief));
-        var woods = Task.Run(async () => new ForestView(_world, _relief, watch, foliage, near, changing, thinning, await country.ConfigureAwait(false)) { Winter = Winter });
+        var woods = Task.Run(async () => new ForestView(_world, _relief, Watch, foliage, near, changing, thinning, await country.ConfigureAwait(false)) { Winter = Winter });
         var terrain = Task.Run(() => TerrainMesh.Build(_relief, ground));
         var waters = Task.Run(() => new WaterView(_relief, water, WaterLook.Of(NewGame.MapOf(_relief.Land))));
         var wet = Task.Run(() => new WetGround(_world, _relief, [ground, dug, grass]).Prepare());
@@ -207,7 +208,7 @@ public sealed partial class LandView : Node3D
         var carpet = Task.Run(() => new GrassCarpet(_relief, grass));
         var fords = Task.Run(() => new FordStones(_relief, stone));
 
-        AddChild(watch);
+        AddChild(Watch);
         AddChild(new WarmUp(new MeshInstance3D { Mesh = new PlaneMesh(), MaterialOverride = dug }));
         AddChild(new WarmUp([.. ((ShaderMaterial[])[changing, thinning]).Select(paint =>
             Scatter.Make(SmallMeshes.Bush(3), paint, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.Off))]));
@@ -222,7 +223,7 @@ public sealed partial class LandView : Node3D
         yield return new(part, waters);
         AddChild(waters.Result);
         yield return new(part, Task.WhenAll(country, shapes));
-        _cover = new GroundCover(_relief, _kinds, _trees, country.Result, [ground, dug, grass, water], watch, shapes.Result, _textures.FlowWays);
+        _cover = new GroundCover(_relief, _kinds, _trees, country.Result, [ground, dug, grass, water], Watch, shapes.Result, _textures.FlowWays);
         AddChild(_cover);
         yield return new(part, woods);
         var forest = Forest = woods.Result;
@@ -233,7 +234,7 @@ public sealed partial class LandView : Node3D
         };
         AddChild(forest);
         yield return part;
-        AddChild(new Regrowth(_world, forest, watch, foliage));
+        AddChild(new Regrowth(_world, forest, Watch, foliage));
         yield return new(part, rocks);
         AddChild(_outcrops = rocks.Result);
         yield return new(part, carpet);
@@ -245,12 +246,11 @@ public sealed partial class LandView : Node3D
         {
             yield return step;
         }
-        _watch = watch;
     }
 
     /// <summary>
     /// Makes the small plants, and gives each plant its detail for the camera. The buildings must be there, so no flower
     /// stands in a field and then goes away.
     /// </summary>
-    internal IEnumerable<WorkStep> Plant() => _cover!.Begin().Concat(_watch!.Begin());
+    internal IEnumerable<WorkStep> Plant() => _cover!.Begin().Concat(Watch.Begin());
 }

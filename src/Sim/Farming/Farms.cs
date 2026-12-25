@@ -66,6 +66,10 @@ public static class Farms
                 taken[Cell.Of(world.Get<Position>(entity))] = true;
             }
         }
+        foreach (var grave in Placement.KnownGraves(world, asKnown ? city : null))
+        {
+            taken[grave] = true;
+        }
         var open = new PriorityQueue<Cell, long>();
         var order = 0;
         var (climate, canals) = (Climate.Of(world), WaterPlaces.Canals(world));

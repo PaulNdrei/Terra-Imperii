@@ -8,6 +8,7 @@ using Terra.Game.Falls;
 using Terra.Game.Water;
 using Terra.Game.Farms;
 using Terra.Game.Goods;
+using Terra.Game.Graves;
 using Terra.Game.Interface;
 using Terra.Game.Lamps;
 using Terra.Game.Land;
@@ -49,6 +50,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
     private FarmsView _farms = null!;
     private CanalView _canals = null!;
     private RoadView _roads = null!;
+    private GraveView _graves = null!;
     private GoodsView _goods = null!;
     private PeopleView _people = null!;
     private CartsView _carts = null!;
@@ -92,6 +94,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         AddChild(_farms = new FarmsView(world, land, paints));
         yield return part;
         AddChild(_roads = new RoadView(world, land, paints));
+        AddChild(_graves = new GraveView(world, land, paints));
         yield return part;
         AddChild(_canals = new CanalView(world, land, paints));
         yield return part;
@@ -129,6 +132,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         _city.Covered += land.ClearPlants;
         _farms.Covered += land.ClearPlants;
         _roads.Covered += land.ClearPlants;
+        _graves.Covered += land.ClearPlants;
         _canals.Covered += land.ClearPlants;
         _city.Covered += life.LeaveTo;
         _farms.Covered += life.LeaveTo;
@@ -323,5 +327,5 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
     }
 
     // Each one reads the world again after a change.
-    private Action[] Followers => field ??= [_city.Follow, _farms.Follow, _roads.Follow, _canals.Follow, _goods.Follow, _lamps.Follow, _smoke.Follow, _finished.Follow];
+    private Action[] Followers => field ??= [_city.Follow, _farms.Follow, _roads.Follow, _graves.Follow, _canals.Follow, _goods.Follow, _lamps.Follow, _smoke.Follow, _finished.Follow];
 }

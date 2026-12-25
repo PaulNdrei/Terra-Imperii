@@ -9,6 +9,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
+using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -65,6 +66,7 @@ public sealed class DeedWordTests
         Assert.Equal("Food is short, and this work helps", Ask([people[0]], mill).Result);
         Assert.Equal("Food is short: works here for one day, then can go to help", Ask([people[0]], camp).Result);
         _town.Building(BuildingType.Store, 10, 10, 0, (Good.Bread, 300), (Good.Wood, 90));
+        _town.Settler(50, 50);
         var deed = Ask([people[0]], mill);
         Assert.Equal(("Mill: work here", "Works here, until something urgent is short", Lasts.FromNowOn), (deed.Title, deed.Result, deed.Lasts));
         _town.World.Set(new(people[0]), new Job(camp.Id, false));

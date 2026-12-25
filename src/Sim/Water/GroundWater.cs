@@ -101,7 +101,7 @@ public sealed class GroundWater
     public byte ShadeAt(Position at)
     {
         var points = PointsAt(at);
-        return (byte)Math.Clamp(85 + ((points - DeepFrom) * 85 / (NearFrom - DeepFrom)), 0, 255);
+        return (byte)Math.Clamp(points * 85 / (NearFrom - DeepFrom), 0, 255);
     }
 
     /// <summary>Somebody can dig a well in some cells around this place without a long walk.</summary>

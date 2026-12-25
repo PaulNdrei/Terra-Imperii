@@ -48,7 +48,12 @@ internal sealed partial class GiftView(SimWorld world, WoodAnswers wood) : Node
     {
     }
 
-    public override void _Ready() => Hide();
+    public override void _Ready()
+    {
+        Hide();
+        // The water never changes, so the first well finds its picture ready.
+        Begin(LandWish.Water);
+    }
 
     public override void _ExitTree() => Hide();
 
@@ -90,11 +95,17 @@ internal sealed partial class GiftView(SimWorld world, WoodAnswers wood) : Node
         var trees = world.Revision<Sim.Terrain.Tree>() + world.Revision<Building>();
         if (wish != _wish || _shown is null || (wish == LandWish.Wood && trees != _seen && _age > Pause))
         {
-            (_wish, _seen, _age) = (wish, trees, 0);
-            // The screen changes its world in each tick, so the thread gets a copy.
-            var copy = world.Copy([]);
-            _work = Closing.Work(() => GiftPicture.Make(copy, wish));
+            (_seen, _age) = (trees, 0);
+            Begin(wish);
         }
+    }
+
+    // The screen changes its world in each tick, so the thread gets a copy.
+    private void Begin(LandWish wish)
+    {
+        _wish = wish;
+        var copy = world.Copy([]);
+        _work = Closing.Work(() => GiftPicture.Make(copy, wish));
     }
 
     private void Take(GiftPicture picture)

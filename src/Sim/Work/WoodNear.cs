@@ -39,10 +39,10 @@ public sealed record WoodSupply(int Logs, int Close, int Soon, int Yearly)
 public sealed class WoodNear(Ways ways)
 {
     /// <summary>
-    /// What a camp cuts in a usual year. It is the mean of the camps of 60 played cities. A city with a year of its own
+    /// What a camp cuts in a usual year. It is the mean of the camps of 16 played cities in five years. A city with a year of its own
     /// history has a better number.
     /// </summary>
-    internal const int UsualYear = 60;
+    internal const int UsualYear = 85;
 
     /// <summary>A short walk, in the cost of the way: 60 metres.</summary>
     public const int Close = 300;

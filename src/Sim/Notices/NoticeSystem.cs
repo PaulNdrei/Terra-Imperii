@@ -98,7 +98,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         Cold(world, people, Add);
         Fuel(world, Add);
         Clothes(world, Add);
-        Trees(world, known.ContainsKey(NoticeKind.FewTrees), Add);
+        Trees(world, known.TryGetValue(NoticeKind.FewTrees, out var few) ? few.Item2.Place : 0, Add);
         Ground(world, Add);
         Fields(world, Add);
         Homes(world, people, Add);
@@ -202,7 +202,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
     }
 
     // The people of such a camp wait for ever, and the player sees only that the wood does not grow.
-    private void Trees(World world, bool isKnown, Action<NoticeKind, Severity, Position, int, int> add)
+    private void Trees(World world, int known, Action<NoticeKind, Severity, Position, int, int> add)
     {
         var camps = Ownership.All<Building>(world, Ownership.FirstCity)
             .Where(item => item.Component.Role == Role.Wood && Storage.IsReady(world, item.Entity)).ToArray();
@@ -224,9 +224,12 @@ public sealed class NoticeSystem(Ways ways) : ISystem
             var severity = empty.Length == camps.Length ? Severity.Warning : Severity.Info;
             add(NoticeKind.NoTrees, severity, empty[0].Component.Middle, empty.Length, empty[0].Entity.Id);
         }
-        // A camp with nothing left has its own notice.
-        var few = camps.Except(empty).Select(item => (item.Entity, item.Component, Wood: _near.Of(world, item.Component, Ownership.FirstCity, item.Entity)))
-            .Where(item => item.Wood.Tenths < (isKnown ? EnoughWood : LittleWood)).OrderBy(item => item.Wood.Tenths).ThenBy(item => item.Entity.Id).ToArray();
+        // A camp with nothing left has its own notice. To count the trees takes long, so each time it is the turn of one camp, and
+        // of the one that already told it.
+        var turn = camps.Length == 0 ? 0 : (int)(world.Now / Interval % camps.Length);
+        var few = camps.Where((item, i) => i == turn || item.Entity.Id == known).Except(empty)
+            .Select(item => (item.Entity, item.Component, Wood: _near.Of(world, item.Component, Ownership.FirstCity, item.Entity)))
+            .Where(item => item.Wood.Tenths < (item.Entity.Id == known ? EnoughWood : LittleWood)).OrderBy(item => item.Wood.Tenths).ThenBy(item => item.Entity.Id).ToArray();
         if (few.Length > 0)
         {
             add(NoticeKind.FewTrees, Severity.Info, few[0].Component.Middle, few[0].Wood.Logs, few[0].Entity.Id);

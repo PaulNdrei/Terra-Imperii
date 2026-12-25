@@ -105,9 +105,9 @@ public sealed record GiftPicture(int Width, int Height, float Step, float First,
                         (all, close) = (all + units, close + (isClose ? units : 0));
                     }
                 }
-                // One year of wood is the border of the fair ground, and a wood that comes back is the one of the good ground.
+                // Enough trees for a wood that comes back make fair ground. When they are all near, it is good.
                 shades[(r * wide) + c] = (byte)Math.Max(
-                    Math.Min(Good - 20, all * Fair / year),
+                    Math.Min(Good - 20, all * Fair / (year * WoodSupply.ComesBack)),
                     Math.Min(byte.MaxValue, close * Good / (year * WoodSupply.ComesBack)) is var good && good >= Good ? good : 0);
             }
         });

@@ -41,10 +41,13 @@ public readonly record struct Lamp(LampKind Kind, Transform3D Place, Vector2 Siz
     /// </summary>
     /// <param name="markers">The markers of the model.</param>
     /// <param name="building">The place of the building in the world.</param>
-    /// <param name="burning">How strong its fire burns, from 0 to 1. A fire makes the windows warmer, and their light moves.</param>
+    /// <param name="burning">How strong its fire burns, from 0 to 1. A fire makes the windows of a home warmer, and their light moves.</param>
     public static IEnumerable<Lamp> OfBuilding(IEnumerable<KeyValuePair<string, Transform3D>> markers, Transform3D building, float burning)
     {
-        foreach (var (name, marker) in markers)
+        // Workers come and go all the time. A window that follows them would paint the light of the whole land again and again.
+        var all = markers.ToArray();
+        var warm = all.Any(item => item.Key == "Bed1") ? burning : 0;
+        foreach (var (name, marker) in all)
         {
             var place = building * marker;
             var straight = new Transform3D(place.Basis.Orthonormalized(), place.Origin);
@@ -55,7 +58,7 @@ public readonly record struct Lamp(LampKind Kind, Transform3D Place, Vector2 Siz
             switch (name.TrimEnd(Digits.ToCharArray()))
             {
                 case "Window":
-                    yield return new(LampKind.Window, straight, new(hole.X, hole.Y), OfWindow.Lerp(OfWarmWindow, burning), Mathf.Lerp(0.42f, 0.55f, burning), 4.6f, Mathf.Lerp(0.08f, 0.3f, burning));
+                    yield return new(LampKind.Window, straight, new(hole.X, hole.Y), OfWindow.Lerp(OfWarmWindow, warm), Mathf.Lerp(0.42f, 0.55f, warm), 4.6f, Mathf.Lerp(0.08f, 0.3f, warm));
                     break;
                 case "Lamp":
                     yield return new(LampKind.Oil, flame, Vector2.One * Flame, OfOil, 0.85f, 6.2f, 0.3f);

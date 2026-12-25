@@ -9,12 +9,12 @@ using Notice = Terra.Play.Words.Notice;
 namespace Terra.Play.Stories;
 
 /// <summary>
-/// Calm news of the people whom the player follows, and of their families. It comes from the lines of the lives, so the
+/// Calm news of the people whom the player remembers, and of their families. It comes from the lines of the lives, so the
 /// rules keep no list of it.
 /// </summary>
 public static class StoryNews
 {
-    public const string Key = "notice.followed";
+    public const string Key = "notice.remembered";
 
     /// <summary>The news lasts for two minutes, as other good news.</summary>
     private const int Lasts = 120 * World.TicksPerSecond;
@@ -28,16 +28,16 @@ public static class StoryNews
         var told = others.SelectMany(notice => Said(world, texts, notice)).ToHashSet();
         foreach (var (entity, grave) in world.Ours<Grave>())
         {
-            if (grave.WasFollowed && IsNew(world, grave.Died) && told.Add(grave.Name.Id))
+            if (grave.WasRemembered && IsNew(world, grave.Died) && told.Add(grave.Name.Id))
             {
                 yield return Make(world, entity.Id, StoryWords.Death(world, texts, entity.Id));
             }
         }
-        foreach (var (followed, _) in world.Ours<Followed>())
+        foreach (var (remembered, _) in world.Ours<Remembered>())
         {
-            foreach (var person in FamilyWords.Of(world, followed.Id).Select(relative => relative.Id).Prepend(followed.Id))
+            foreach (var person in FamilyWords.Of(world, remembered.Id).Select(relative => relative.Id).Prepend(remembered.Id))
             {
-                foreach (var text in Lines(world, texts, person, person == followed.Id, told))
+                foreach (var text in Lines(world, texts, person, person == remembered.Id, told))
                 {
                     yield return Make(world, person, texts["story.news", PersonWords.Name(world, texts, person), $"{char.ToLowerInvariant(text[0])}{text[1..]}"]);
                 }
@@ -45,7 +45,7 @@ public static class StoryNews
         }
     }
 
-    private static IEnumerable<string> Lines(World world, Texts texts, int person, bool isFollowed, HashSet<int> told)
+    private static IEnumerable<string> Lines(World world, Texts texts, int person, bool isRemembered, HashSet<int> told)
     {
         if (IsNew(world, world.Get<Citizen>(new(person)).Born + Body.Adulthood) && told.Add(-person))
         {
@@ -55,11 +55,11 @@ public static class StoryNews
         foreach (var line in life.Lines.Where(line => IsNew(world, line.At)))
         {
             // Each of the two parents and of the two partners has the line, and the player reads it once. The death of a
-            // relative is news of the followed person only, else the whole family says it.
+            // relative is news of the remembered person only, else the whole family says it.
             var isWanted = line.Event switch
             {
                 LifeEvent.Married or LifeEvent.HadChild => !told.Contains(line.Who!.Id),
-                LifeEvent.LostPartner or LifeEvent.LostParent or LifeEvent.LostChild => isFollowed && !told.Contains(line.Who!.Id),
+                LifeEvent.LostPartner or LifeEvent.LostParent or LifeEvent.LostChild => isRemembered && !told.Contains(line.Who!.Id),
                 LifeEvent.Worked => line.Days == 1 && life is { Rest: null } && life.Lines.Count(other => other.Event == LifeEvent.Worked) == 1,
                 _ => false,
             };

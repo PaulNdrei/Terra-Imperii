@@ -36,11 +36,11 @@ public sealed class GraveTests
         var daughter = town.Child(32, 34, 20, (mother, father));
         var stranger = town.Settler(33, 36);
         town.World.Set(father, new Life(new([new(LifeEvent.Worked, 0, null, null, Skill.Baking, 9, 8)])));
-        town.Order(new Follow(father.Id, true));
+        town.Order(new Remember(father.Id, true));
         town.Run(1);
         Deaths.Die(town.World, father, DeathCause.OldAge);
         var (entity, grave) = Only(town);
-        Assert.Equal((new Named(father.Id, Sex.Male, 0), 44, true, Civilization.Rome), (grave.Name, grave.Age, grave.WasFollowed, grave.Builders));
+        Assert.Equal((new Named(father.Id, Sex.Male, 0), 44, true, Civilization.Rome), (grave.Name, grave.Age, grave.WasRemembered, grave.Builders));
         Assert.Equal(Skill.Baking, Life.Of(town.World, entity).MainWork?.Skill);
         Assert.Contains(town.World.All<Notice>(), item => item.Component is { Kind: NoticeKind.DiedOfAge } news && news.Place == entity.Id);
 

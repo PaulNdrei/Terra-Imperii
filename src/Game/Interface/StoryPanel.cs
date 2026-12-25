@@ -21,8 +21,8 @@ internal sealed partial class SelectionPanel
         _live.Add(() =>
         {
             var lines = StoryWords.InBrief(World, Texts, id);
-            var isFollowed = World.Has<Followed>(new(id));
-            var now = $"{string.Join('|', lines)}|{isFollowed}";
+            var isRemembered = World.Has<Remembered>(new(id));
+            var now = $"{string.Join('|', lines)}|{isRemembered}";
             if (now == before)
             {
                 return;
@@ -31,7 +31,7 @@ internal sealed partial class SelectionPanel
             Style.Clear(list);
             var title = Style.Text(Texts["story"], Style.Name, Style.TerracottaDark, true);
             list.AddChild(TipLayer.For(
-                isFollowed ? Style.Row(6, title, new Glyph(Sign.Follow, 18, Style.TerracottaDark)) : Style.Row(6, title),
+                isRemembered ? Style.Row(6, title, new Glyph(Sign.Remember, 18, Style.TerracottaDark)) : Style.Row(6, title),
                 () => new(Texts["story"], string.Join('\n', StoryWords.WithYears(World, Texts, id)))));
             foreach (var line in lines)
             {

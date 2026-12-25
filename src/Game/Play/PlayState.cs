@@ -131,7 +131,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     private void Finish(Command command, IReadOnlyList<int> selected)
     {
         var waiting = clock.Waiting.ToHashSet();
-        var words = command == Command.Follow && CommandOrders.IsFollowed(world, selected) ? "done.Unfollow" : $"done.{command}";
+        var words = command == Command.Remember && CommandOrders.IsRemembered(world, selected) ? "done.Forget" : $"done.{command}";
         Order[] orders = [.. CommandOrders.Of(world, command, selected).Where(order => !waiting.Contains(order))];
         Give(orders);
         if (selected.FirstOrDefault(id => world.Has<Position>(new(id))) is var first and not 0)
@@ -348,7 +348,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     public void Do(Command command)
     {
         var selected = Selection.Active(world);
-        if (!Commands.Shared(world, selected).Contains(command))
+        if (!Offered.Contains(command))
         {
             return;
         }
@@ -362,7 +362,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
                 SetMode(Mode.Replacing);
                 break;
             case Command.Center:
-                GoTo(selected);
+                Center(selected);
                 break;
             case Command.ShowWorkers:
                 Selection.Set([.. selected.SelectMany(id => HireSystem.Workers(world, new(id))).Select(worker => worker.Id)]);

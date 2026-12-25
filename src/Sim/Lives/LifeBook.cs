@@ -93,11 +93,11 @@ internal static class LifeBook
         }
         if (isOn)
         {
-            world.Set(person, new Followed());
+            world.Set(person, new Remembered());
         }
         else
         {
-            world.Remove<Followed>(person);
+            world.Remove<Remembered>(person);
         }
         return Refusal.None;
     }

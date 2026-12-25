@@ -93,4 +93,4 @@ public sealed record Life(LifeLines Lines, LifeLines? Rest = null)
 }
 
 /// <summary>The player wants news of this person and of the family.</summary>
-public sealed record Followed;
+public sealed record Remembered;

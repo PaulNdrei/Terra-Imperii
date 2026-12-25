@@ -200,13 +200,13 @@ public sealed class LifeTests
     {
         var town = new SmallTown();
         var person = town.Settler(20, 20);
-        town.Order(new Follow(person.Id, true));
+        town.Order(new Remember(person.Id, true));
         town.Run(1);
-        Assert.True(town.World.Has<Followed>(person));
+        Assert.True(town.World.Has<Remembered>(person));
         var loaded = SaveFile.Read(SaveFile.Write(town.World, new(), []), GameRules.Systems());
-        Assert.True(loaded.Has<Followed>(person));
-        town.Order(new Follow(person.Id, false));
+        Assert.True(loaded.Has<Remembered>(person));
+        town.Order(new Remember(person.Id, false));
         town.Run(1);
-        Assert.False(town.World.Has<Followed>(person));
+        Assert.False(town.World.Has<Remembered>(person));
     }
 }

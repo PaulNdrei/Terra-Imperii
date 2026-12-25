@@ -16,12 +16,12 @@ namespace Terra.Sim.Lives;
 /// <param name="Partner">The number of the husband or the wife, or 0.</param>
 /// <param name="Mother">The number of the mother, or 0.</param>
 /// <param name="Builders">The people who made it. It keeps their form.</param>
-/// <param name="WasFollowed">The player followed this person.</param>
+/// <param name="WasRemembered">The player remembered this person.</param>
 /// <param name="Laid">The tick when the first visitor laid the stone, 0 before that, or <see cref="NoPlace"/>.</param>
 /// <param name="Yard">The number of the first grave of the same graveyard.</param>
 /// <param name="Place">Where the person died, so that the news shows it.</param>
 public sealed record Grave(
-    Named Name, long Born, long Died, DeathCause Cause, int Partner, int Mother, Civilization Builders, bool WasFollowed,
+    Named Name, long Born, long Died, DeathCause Cause, int Partner, int Mother, Civilization Builders, bool WasRemembered,
     long Laid = 0, int Yard = 0, Position? Place = null)
 {
     /// <summary>The land has no room for it. It goes away when its news is old.</summary>

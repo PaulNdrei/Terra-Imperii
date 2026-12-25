@@ -52,7 +52,7 @@ expect is:Child
 expect reads:Born
 key G
 pause off
-until followed:1 20
+until remembered:1 20
 speed 60
 until small-child 200
 speed 8
@@ -61,7 +61,7 @@ expect is:Child
 expect reads:Born
 key G
 pause off
-until followed:2 20
+until remembered:2 20
 speed 60
 until small-child 200
 speed 8
@@ -70,7 +70,7 @@ expect is:Child
 expect reads:Born
 key G
 pause off
-until followed:3 20
+until remembered:3 20
 speed 60
 until small-child 200
 speed 8
@@ -79,7 +79,7 @@ expect is:Child
 expect reads:Born
 key G
 pause off
-until followed:4 20
+until remembered:4 20
 speed 60
 until small-child 200
 speed 8
@@ -88,7 +88,7 @@ expect is:Child
 expect reads:Born
 key G
 pause off
-until followed:5 20
+until remembered:5 20
 speed 60
 until small-child 200
 speed 8
@@ -97,7 +97,7 @@ expect is:Child
 expect reads:Born
 key G
 pause off
-until followed:6 20
+until remembered:6 20
 
 # They grow up. Then the town needs wood and homes, so that the young families have room.
 speed 400

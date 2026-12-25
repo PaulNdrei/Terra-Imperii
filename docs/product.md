@@ -435,7 +435,7 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - The button for a check on request does not exist yet.
 - The game does not start with Windows. [A, approved by the person]
 - The installer in the terminal shows moving drawings of the ancient world, a loading bar, and what it does now. [P] The bar never invents progress. [A] (#311)
-- The game has one mark in a classical style, also in the Windows search and on the web page. [P] It is an old coin with a temple. [A] (#320)
+- The game has one mark in a classical style, also in the Windows search and on the web page. [P] It is an old gold coin with a temple and a wreath on terracotta. Below 64 pixels it is a simpler drawing with three columns. [A] (#320)
 - The web page says what the game is, and it is a showcase of the large features. Each change that is worth an announcement, or that changes something on the page, updates it. Small changes stay out. [P]
 - Windows can show a blue SmartScreen warning. The person accepts it. The README explains it. [P]
 

@@ -78,7 +78,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
             ReleaseControl release => Has(release.Person),
             StartDuty duty => Has(duty.Person),
             EndDuty duty => Has(duty.Person),
-            Follow follow => Has(follow.Person),
+            Remember remember => Has(remember.Person),
             _ => true,
         };
 
@@ -117,7 +117,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
         ReleaseControl release => Release(world, new(release.Person)),
         StartDuty duty => Duties.Start(world, new(duty.Person), duty),
         EndDuty duty => Duties.End(world, new(duty.Person)),
-        Follow follow => LifeBook.Mark(world, new(follow.Person), follow.IsOn),
+        Remember remember => LifeBook.Mark(world, new(remember.Person), remember.IsOn),
         AnswerMessenger answer => Outcomes.Answer(world, city, new(answer.Messenger), answer.Choice),
         SendGift gift => Gift(world, gift, city),
         EndAgreement end => End(world, new(end.Agreement), city),

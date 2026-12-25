@@ -128,8 +128,8 @@ public sealed class StoryTests
         World.Set(stranger, new Sim.Lives.Life(new([new(LifeEvent.Worked, World.Now, null, null, Skill.Baking, 1)])));
         World.Set(father, World.Get<Sim.Lives.Life>(son) with { Lines = new([new(LifeEvent.Worked, World.Now, null, null, Skill.Baking, 1)]) });
         Assert.Empty(Notices(StoryNews.Key));
-        World.Set(mother, new Followed());
-        World.Set(son, new Followed());
+        World.Set(mother, new Remembered());
+        World.Set(son, new Remembered());
         string Name(Entity person) => PersonWords.Name(World, English, person.Id);
         var wedding = Named.Of(World, bride.Id)!;
         Assert.Equal(
@@ -143,7 +143,7 @@ public sealed class StoryTests
     public void News_says_when_a_marked_child_is_an_adult_and_when_a_marked_person_dies()
     {
         var child = _town.Settler(20, 20, 14);
-        World.Set(child, new Followed());
+        World.Set(child, new Remembered());
         Assert.Equal([$"{PersonWords.Name(World, English, child.Id)} is an adult now"], Notices(StoryNews.Key));
         Deaths.Die(World, child, DeathCause.Cold);
         Assert.Empty(Notices(StoryNews.Key));
@@ -158,7 +158,7 @@ public sealed class StoryTests
     public void News_of_a_marked_dead_person_goes_to_the_place_of_the_death()
     {
         var person = _town.Settler(22, 20, 40);
-        World.Set(person, new Followed());
+        World.Set(person, new Remembered());
         var at = World.Get<Position>(person);
         Deaths.Die(World, person, DeathCause.Cold);
         Deaths.Die(World, _town.Settler(30, 30, 40), DeathCause.Cold);
@@ -201,7 +201,7 @@ public sealed class StoryTests
             $"{PersonWords.Name(World, English, couple.Bride.Id)} and {PersonWords.Name(World, English, couple.Groom.Id)} got married";
         var first = Wedding(20);
         Assert.Equal($"{Names(first)}", Assert.Single(Notices("notice.Wedding")));
-        World.Set(first.Bride, new Followed());
+        World.Set(first.Bride, new Remembered());
         Assert.Empty(Notices(StoryNews.Key));
         var second = Wedding(30);
         Assert.Equal($"{Names(second)}. In the last day, 1 more couple got married", Assert.Single(Notices("notice.Wedding")));
@@ -212,7 +212,7 @@ public sealed class StoryTests
     public void Two_births_in_one_notice_do_not_hide_the_child_of_a_marked_person()
     {
         var (mother, father) = _town.Couple(20, 20, 30);
-        World.Set(mother, new Followed());
+        World.Set(mother, new Remembered());
         for (var i = 0; i < 2; i++)
         {
             var child = _town.Child(20, 22, 0, (mother, father));
@@ -250,11 +250,11 @@ public sealed class StoryTests
     {
         var (one, other) = (_town.Settler(20, 20), _town.Settler(22, 20, 6));
         int[] both = [one.Id, other.Id];
-        World.Set(one, new Followed());
-        Assert.Contains(Command.Follow, Commands.Shared(World, both));
-        Assert.Equal([new Follow(one.Id, true), new Follow(other.Id, true)], CommandOrders.Of(World, Command.Follow, both));
-        World.Set(other, new Followed());
-        Assert.Equal([new Follow(one.Id, false), new Follow(other.Id, false)], CommandOrders.Of(World, Command.Follow, both));
+        World.Set(one, new Remembered());
+        Assert.Contains(Command.Remember, Commands.Shared(World, both));
+        Assert.Equal([new Remember(one.Id, true), new Remember(other.Id, true)], CommandOrders.Of(World, Command.Remember, both));
+        World.Set(other, new Remembered());
+        Assert.Equal([new Remember(one.Id, false), new Remember(other.Id, false)], CommandOrders.Of(World, Command.Remember, both));
     }
 
     [Fact]

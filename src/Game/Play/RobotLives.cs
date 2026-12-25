@@ -113,19 +113,19 @@ internal sealed partial class Robot
     }
 
     private IEnumerable<Entity> Candidates(string what) => (what == "told" ? Told() : play.World.Ours<Citizen>()
-        .Where(item => Body.Age(item.Component, play.World.Now) < 4 && !play.World.Has<Followed>(item.Entity) && Said(item.Entity.Id, "Born").Any())
+        .Where(item => Body.Age(item.Component, play.World.Now) < 4 && !play.World.Has<Remembered>(item.Entity) && Said(item.Entity.Id, "Born").Any())
         .Select(item => item.Entity)).OrderBy(Off);
 
     private float Off(Entity person) => At(person.Id).DistanceTo(play.Camera.Target);
 
-    // `meets:grave` (this place exists), `small-child`, `told`, `followed:3` (so many people have the mark), `aged:15` (one of them has this age), and
+    // `meets:grave` (this place exists), `small-child`, `told`, `remembered:3` (so many people have the mark), `aged:15` (one of them has this age), and
     // `reads:Worked`: the open panel says this event of the selected life.
     private bool? Story(string[] parts, int number) => parts[0] switch
     {
         "meets" => LifePlace(parts[1]) is not null,
         "small-child" or "told" => Candidates(parts[0]).Any(),
-        "followed" => play.World.Ours<Followed>().Count == number,
-        "aged" => play.World.Ours<Followed>().Any(item => Body.Age(play.World.Get<Citizen>(item.Entity), play.World.Now) >= number),
+        "remembered" => play.World.Ours<Remembered>().Count == number,
+        "aged" => play.World.Ours<Remembered>().Any(item => Body.Age(play.World.Get<Citizen>(item.Entity), play.World.Now) >= number),
         "reads" => play.Selection.Items is [var only] && Part("Story") is { } story
             && Said(only, parts[1]).ToList() is var said && story.GetChildren().OfType<Label>().Any(label => said.Contains(label.Text)),
         _ => null,
@@ -134,7 +134,7 @@ internal sealed partial class Robot
     private IEnumerable<string> Said(int person, string what) => Terra.Sim.Lives.Life.Of(play.World, new(person)).Lines
         .Where(line => $"{line.Event}" == what).Select(line => StoryWords.Say(play.World, play.Texts, person, line));
 
-    private IEnumerable<Entity> Told() => play.World.Ours<Followed>().Select(item => item.Entity).Where(person =>
+    private IEnumerable<Entity> Told() => play.World.Ours<Remembered>().Select(item => item.Entity).Where(person =>
         StoryWords.InBrief(play.World, play.Texts, person.Id) is var story
         && ((string[])["Born", "Worked", "Married", "HadChild"]).All(what => Said(person.Id, what).Any(story.Contains)));
 }

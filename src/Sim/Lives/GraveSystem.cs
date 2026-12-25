@@ -135,7 +135,7 @@ public static class Graves
         Ownership.Give(world, grave, Ownership.Of(world, person));
         world.Set(grave, new Grave(
             Named.Of(world, person.Id)!, world.Get<Citizen>(person).Born, world.Now, cause, family.Partner, family.Mother,
-            Civilizations.Culture.OfThing(world, person), world.Has<Followed>(person), Place: world.Get<Position>(person)));
+            Civilizations.Culture.OfThing(world, person), world.Has<Remembered>(person), Place: world.Get<Position>(person)));
         world.Set(grave, Life.Of(world, person) with { Rest = null });
         return grave;
     }

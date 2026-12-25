@@ -129,7 +129,7 @@ public sealed class CombatSystem(Ways ways) : ISystem
             // The chosen person comes first, and then the nearest one.
             var apart = other.Id == act.Target ? -1 : Aim.Apart(from, place);
             if (apart < nearest && (place == from || aim.Along(Aim.From(from, place)) >= BlowWide)
-                && Targets.CanMeet(world, city, act.Target, other) && Targets.IsClear(world, ways, from, place))
+                && Targets.CanMeet(world, city, act.Target, other) && Targets.CanHit(world, ways, from, place))
             {
                 (best, nearest) = (other, apart);
             }

@@ -2,10 +2,12 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Orders;
+using Terra.Sim.Paths;
 using Terra.Sim.Saves;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
@@ -111,6 +113,44 @@ public sealed class SlantTests
         }
     }
 
+    // A straight road closes the ground that the leaning house would need, and the city could not have the better house.
+    [Fact]
+    public void A_hut_that_leans_a_little_becomes_a_brick_house_beside_its_road()
+    {
+        foreach (var degrees in (int[])[7, 83, 187, 353])
+        {
+            var town = new SmallTown();
+            var hut = At(BuildingType.Hut, new(61_000, 61_000), degrees);
+            var straight = At(BuildingType.Hut, new(61_000, 61_000), (degrees + 45) / 90 * 90 % 360);
+            Assert.All(hut.Cells(), cell => Assert.True(straight.Covers(cell)));
+            var home = Found(town, hut);
+            var (door, isAcross) = (straight.Entrance, straight.Turn % 2 == 0);
+            for (var along = -6; along <= 6; along++)
+            {
+                var cell = isAcross ? new Cell(door.C + along, door.R) : new Cell(door.C, door.R + along);
+                Construction.Found(town.World, new(BuildingType.Road, cell.C, cell.R, 0), true);
+            }
+            Assert.Equal(Refusal.None, Demolishing.CheckReplace(town.World, home, new(BuildingType.BrickHouse)));
+        }
+    }
+
+    // The cell is closed for the search, but the true wall is farther away.
+    [Fact]
+    public void A_weapon_and_a_walk_reach_somebody_at_a_slanted_wall()
+    {
+        var town = new SmallTown();
+        var hut = At(BuildingType.Hut, new(61_000, 61_000), 45);
+        Found(town, hut);
+        var ways = new Ways();
+        var at = hut.Walls.Out(hut.Walls.HalfWide + 300, 0);
+        Assert.Equal(0, ways.Cost(town.World, Cell.Of(at)));
+        Assert.True(Targets.IsClear(town.World, ways, hut.Walls.Out(hut.Walls.HalfWide + 2_000, 0), at));
+        Assert.False(Targets.IsClear(town.World, ways, hut.Walls.Out(-hut.Walls.HalfWide - 300, 0), at));
+        var person = town.Person(20, 30);
+        town.Do(person, Act.WalkTo(at));
+        Assert.True(Reach.Near(town.World.Get<Position>(person), at, 3_000));
+    }
+
     // The village and the computer city lean too, and each family gets a home at another angle.
     [Fact]
     public void Two_worlds_stay_equal_for_a_year_and_a_save_opens_again()
@@ -147,7 +187,7 @@ public sealed class SlantTests
             Assert.Equal(worlds[0].StateHash(), worlds[1].StateHash());
         }
         var slanted = worlds[0].All<Building>().Where(item => item.Component.Slant != null && !worlds[0].Has<Site>(item.Entity)).ToArray();
-        Assert.True(slanted.Length > 6, $"{slanted.Length} slanted buildings");
+        Assert.True(slanted.Length >= 5, $"{slanted.Length} slanted buildings");
         Assert.Contains(slanted, item => worlds[0].All<Resident>().Any(resident => resident.Component.Home == item.Entity.Id));
     }
 

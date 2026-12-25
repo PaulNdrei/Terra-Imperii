@@ -36,6 +36,28 @@ public sealed partial class Ways
             : IsOpen(world, from, to, swims);
     }
 
+    /// <summary>The place is in a slanted building, and the other one is not.</summary>
+    internal bool IsBehindWall(World world, Position from, Position at)
+    {
+        foreach (var building in Walls(world, Cell.Of(at)))
+        {
+            if (building.Holds(at) && !building.Holds(from))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// The end of a walk to this cell. Nobody walks into a cell that a slanted wall cuts, so the walk ends beside it.
+    /// </summary>
+    internal Cell EndOf(World world, Cell goal)
+    {
+        Refresh(world);
+        return _map.IsSoft(_map.Index(goal)) ? _map.At(_map.NearestOpen(_map.Index(goal))) : goal;
+    }
+
     /// <summary>A body can stand in this cell, when it does not touch the wall.</summary>
     internal bool HasGround(World world, Cell cell)
     {
@@ -56,11 +78,10 @@ public sealed partial class Ways
     /// <summary>
     /// The next place of a person in a slanted building or on the closed ground at its walls, or null everywhere else. A wall can cut a cell, so
     /// the cell does not say if the person is inside. From inside, the way goes through the door. From outside, it goes to
-    /// the next open cell.
+    /// the next open cell. It asks the last map, as <see cref="HasSlants"/> does.
     /// </summary>
-    internal Position? OutOfSlant(World world, Position at)
+    internal Position? OutOfSlant(Position at)
     {
-        Refresh(world);
         if (!HasSlants)
         {
             return null;
@@ -72,7 +93,10 @@ public sealed partial class Ways
             {
                 return Doorway.Out(building, at);
             }
-            if (_map[cell] == 0 && Doorway.IsAt(building, at))
+        }
+        foreach (var building in _map.IsSoft(cell) ? _map.Walls(cell) : [])
+        {
+            if (Doorway.IsAt(building, at))
             {
                 return building.Entrance.Center;
             }

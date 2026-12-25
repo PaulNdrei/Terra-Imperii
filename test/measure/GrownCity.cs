@@ -198,11 +198,14 @@ internal static class GrownCity
                 var turn = i / (2 * ring);
                 var (c, r) = turn switch { 0 => (along, -ring), 1 => (ring, along), 2 => (-along, ring), _ => (-ring, -along) };
                 var place = new Building(type, middle.C + c, middle.R + r, turn);
-                place = AreSlanted ? place.StandAt(place.Middle, (turn * 90) + (((ring * 37) + (i * 13)) % 90)) : place;
                 if (others.All(other => HasLane(place, other)) && Placement.Check(world, place, city) == Refusal.None
                     && (type != BuildingType.Farm || Farms.Suggest(world, place, FieldCells).Count >= LeastField))
                 {
-                    return place;
+                    var slanted = AreSlanted ? place.StandAt(place.Middle, (turn * 90) + (((ring * 37) + (i * 13)) % 90)) : place;
+                    if (slanted == place || (others.All(other => HasLane(slanted, other)) && Placement.Check(world, slanted, city) == Refusal.None))
+                    {
+                        return slanted;
+                    }
                 }
             }
         }

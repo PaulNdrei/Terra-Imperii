@@ -56,6 +56,16 @@ public sealed class TurnHandTests
     }
 
     [Fact]
+    public void A_hold_takes_the_turn_of_the_tap_back()
+    {
+        var hand = new TurnHand { Degrees = 30 };
+        hand.Press(TurnHand.Tap);
+        Assert.Equal(45, hand.Degrees);
+        hand.Follow(1, Middle, Middle, []);
+        Assert.Equal(30, hand.Degrees);
+    }
+
+    [Fact]
     public void Near_the_angle_of_a_house_the_front_goes_to_it()
     {
         var hand = new TurnHand();

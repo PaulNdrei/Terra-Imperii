@@ -71,7 +71,7 @@ internal sealed class Places(World world, int city, Mayor mayor, Prospect prospe
     };
 
     private (Building, Order)? Order(Building? straight) =>
-        straight is null ? null : Leaning.Of(world, straight, city) is var place
+        straight is null ? null : (mayor.Leans ? Leaning.Of(world, straight, city) : straight) is var place
             ? (place, new PlaceBuilding(place.Type, place.Column, place.Row, place.Turn, Slant: place.Slant)) : null;
 
     // People drink and eat each day, so the way to the well counts most. Near water is near enough.

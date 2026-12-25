@@ -20,6 +20,7 @@ public sealed class TurnHand
     private const int Magnet = 4;
 
     private float? _down;
+    private int _before;
     private Vector2 _gap;
     private Vector2 _last;
 
@@ -33,6 +34,7 @@ public sealed class TurnHand
     /// <param name="step">The degrees of a tap. A negative one turns it back.</param>
     public void Press(int step)
     {
+        _before = Degrees;
         Turn(step);
         _down = 0;
     }
@@ -67,7 +69,13 @@ public sealed class TurnHand
     /// <param name="around">The angles of the houses near it.</param>
     public void Follow(float seconds, Vector2 mouse, Vector2 middle, IEnumerable<int> around)
     {
+        var wasHolding = IsHolding;
         _down += seconds;
+        if (IsHolding && !wasHolding)
+        {
+            // It was no tap.
+            Degrees = _before;
+        }
         if (!IsHolding || Vector2.Distance(mouse, middle) < Dead)
         {
             return;

@@ -353,7 +353,7 @@ A computer city builds only what its table asks for. `CityPlannerTests` fails wh
 - **A character:** `Taste` names the trait that wants it more and earlier.
 - **A new kind of place,** such as a harbor, needs a line in `Places.Find`. A workplace on stone finds its place already.
 
-Then play `bun run rivals mayor-5-normal` and `bun run rivals skills`: each new building takes hands from the food.
+Then play `bun run rivals mayor-6-normal` and `bun run rivals skills`: each new building takes hands from the food.
 
 ## Add an achievement
 

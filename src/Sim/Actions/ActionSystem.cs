@@ -263,8 +263,8 @@ public sealed class ActionSystem(Ways ways) : ISystem
             return false;
         }
         var from = world.Get<Position>(person);
-        var isBuilding = world.Has<Building>(target);
-        if (act.Target != 0 && !isBuilding && Reach.Near(from, world.Get<Position>(target), Reach.Arm - 400))
+        var place = act.Target == 0 ? act.Place! : world.Has<Building>(target) ? null : world.Get<Position>(target);
+        if (act.Target != 0 && place != null && Reach.Near(from, place, Reach.Arm - 400))
         {
             return false;
         }
@@ -275,10 +275,10 @@ public sealed class ActionSystem(Ways ways) : ISystem
         }
         var led = Carriers.Led(world, person);
         var roads = Carriers.WaysOf(world, ways, person);
-        var goal = act.Target == 0 ? Cell.Of(act.Place!) : Reach.Goal(world, target);
+        var goal = roads.EndOf(world, act.Target == 0 ? Cell.Of(act.Place!) : Reach.Goal(world, target));
         var here = Cell.Of(from);
         var cost = Math.Max(CostMap.Flat / 2, SwimRules.CostAt(world, roads, person, here));
-        if (led == null && roads.OutOfSlant(world, from) is { } outside)
+        if (led == null && roads.OutOfSlant(from) is { } outside)
         {
             Step(world, person, outside, cost);
             return true;
@@ -294,8 +294,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
         }
         if (here == goal)
         {
-            var end = act.Target == 0 ? act.Place! : isBuilding || goal != Cell.Of(world.Get<Position>(target)) ? Spot(goal, person, led) : world.Get<Position>(target);
-            return !Pull(world, roads, person, led, end, cost);
+            return !Pull(world, roads, person, led, place != null && goal == Cell.Of(place) ? place : Spot(goal, person, led), cost);
         }
         Pace(world, roads, person, led, here, goal, cost);
         return true;

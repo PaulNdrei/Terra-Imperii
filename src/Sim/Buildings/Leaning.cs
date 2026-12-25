@@ -9,7 +9,7 @@ namespace Terra.Sim.Buildings;
 /// </summary>
 internal static class Leaning
 {
-    private const int Most = 9;
+    internal const int Most = 9;
     private static readonly FixedNoise Chance = new(324);
 
     /// <summary>

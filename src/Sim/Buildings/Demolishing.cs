@@ -24,9 +24,23 @@ public static class Demolishing
         var next = Culture.Plan(world, design, 0, 0, old.Turn, city);
         if (old.Slant != null)
         {
-            return OnTheFront(old, next);
+            var place = OnTheFront(old, next);
+            var lean = ((old.Degrees + 45) % 90) - 45;
+            return Math.Abs(lean) > Leaning.Most || Fits(world, old, place, city) ? place : OnTheGrid(old, next, old.Degrees - lean);
         }
         return next with { Column = old.Entrance.C - next.Entrance.C, Row = old.Entrance.R - next.Entrance.R };
+    }
+
+    private static bool Fits(World world, Building old, Building place, int city) =>
+        world.All<Building>().FirstOrDefault(item => item.Component == old) is { Component: not null } home
+        && Placement.Check(world, place, city, home.Entity) == Refusal.None;
+
+    // A small lean looks good, but it is no reason to lose the better house. The grid has room for that one.
+    private static Building OnTheGrid(Building old, Building next, int degrees)
+    {
+        var before = old.StandAt(old.Middle, (degrees + 360) % 360);
+        next = next with { Turn = before.Turn };
+        return next with { Column = before.Entrance.C - next.Entrance.C, Row = before.Entrance.R - next.Entrance.R };
     }
 
     // The front stays on its line. A small shift along it often keeps the entrance too.

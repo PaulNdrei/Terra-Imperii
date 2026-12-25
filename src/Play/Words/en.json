@@ -1817,7 +1817,7 @@
   "result.ComplainOfDeal.Refuse": "You pay nothing. They trust you less.",
   "result.ComplainOfDeal.Pay.Closed": "You pay for the broken word, and they come to make peace.",
   "result.ComplainOfDeal.Apologize.Closed": "The doors stay closed. The first excuse helps, and the next ones annoy them.",
-  "result.ComplainOfDeal.Refuse.Closed": "The doors stay closed. There is no war.",
+  "result.ComplainOfDeal.Refuse.Closed": "The doors stay closed. One day, soldiers can come.",
   "result.Propose.Accept": "The deal begins when the messenger is home. The page of the deals shows it.",
   "result.Propose.Refuse": "No harm is done.",
   "journey.teach": "Goes to another city to teach",

@@ -25,7 +25,7 @@ public sealed class DealWordTests
 
     private static readonly DealKind[] Named = [DealKind.Trade, DealKind.Peace, DealKind.Knowledge, DealKind.People, DealKind.View];
 
-    private static readonly string[] Buttons = ["deal.back", "deal.stop", "deal.stop-sure", "deal.once", "deal.season", "deal.send", "deal.take-price", "deal.give-in", "page.make-deal"];
+    private static readonly string[] Buttons = ["deal.back", "deal.stop", "deal.stop-sure", "deal.once", "deal.season", "deal.send", "deal.take-price", "page.make-deal"];
 
     private static readonly DealPart Wood = DealPart.Goods(Good.Wood, 1);
 

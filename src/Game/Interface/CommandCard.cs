@@ -80,7 +80,7 @@ internal sealed partial class CommandCard : MarblePlate
             _learned = learned;
             _studio.Prepare(Enumerable.Range(0, BuildMenu.Pages.Count).SelectMany(page => BuildMenu.PageOf(_play.World, page).Entries).Select(entry => entry.Design));
         }
-        var commands = isMenu ? [] : Commands.Shared(_play.World, _play.Selection.Active(_play.World));
+        var commands = isMenu ? [] : _play.Offered;
         var shape = $"{isMenu}|{(isMenu ? _play.Page : 0)}|{_play.Mode == Mode.Replacing}|{(isMenu ? learned : "")}|{string.Join(',', commands)}|{Columns}";
         if (shape != _shape || _shownKeys != Texts.Chosen)
         {
@@ -92,7 +92,8 @@ internal sealed partial class CommandCard : MarblePlate
         foreach (var (action, button) in _buttons)
         {
             button.IsActive = (_play.Mode == Mode.Placing && action == KeyActions.Of(_play.Held))
-                || (_play.Mode == Mode.GivingWork && !isMenu && action == KeyActions.Of(Command.GiveWork));
+                || (_play.Mode == Mode.GivingWork && !isMenu && action == KeyActions.Of(Command.GiveWork))
+                || (_play.IsFollowOn && !isMenu && action == KeyActions.Of(Command.Center));
         }
         ResetSize();
         var screen = GetViewportRect().Size;
@@ -160,6 +161,14 @@ internal sealed partial class CommandCard : MarblePlate
             Texts.KeyOf(action));
     }
 
+    private Tip TipOf(Command command, KeyAction action)
+    {
+        var (title, body) = command == Command.Center
+            ? _play.Following.Words(_play.World, Texts, _play.Selection.Active(_play.World))
+            : (Texts[$"command.{command}"], Texts[$"command.{command}.help"]);
+        return new(title, body, Key: Texts.KeyOf(action));
+    }
+
     private int Columns => (int)Mathf.Clamp((Room - Border - 14) / (Slot + Gap), 3, 12);
 
     private GridContainer Row(IReadOnlyList<Command> commands)
@@ -173,7 +182,7 @@ internal sealed partial class CommandCard : MarblePlate
             var button = new SlotButton(Slot, Texts.KeyOf(action), () => _play.Do(command), sign: Enum.Parse<Sign>($"{command}"))
             {
                 IsBare = true,
-                Tip = () => new(Texts[$"command.{command}"], Texts[$"command.{command}.help"], Key: Texts.KeyOf(action)),
+                Tip = () => TipOf(command, action),
             };
             _buttons[action] = button;
             row.AddChild(button);

@@ -30,8 +30,19 @@ public static class Storage
             + Ownership.All<Citizens.Hands>(world, city).Sum(item => item.Component.Holds(good));
     }
 
-    /// <summary>The most units of the good that the building or the site takes.</summary>
+    /// <summary>The most units of the good that the building or the site takes. The player can set it lower than the room.</summary>
     public static int Limit(World world, Entity entity, Good good)
+    {
+        var room = Capacity(world, entity, good);
+        if (ShelfRules.Own(world, entity, good) is not { } own)
+        {
+            return room;
+        }
+        return Math.Min(room, Math.Max(own.Most, world.Get<Building>(entity).Kind.Recipe?.In[good] ?? 0));
+    }
+
+    /// <summary>The units of the good that fit, whatever the player wants.</summary>
+    public static int Capacity(World world, Entity entity, Good good)
     {
         var kind = world.Get<Building>(entity).Kind;
         if (world.Has<Site>(entity))
@@ -75,7 +86,10 @@ public static class Storage
         : world.TryGet<Pile>(place, out var pile) ? (pile.Good == good ? pile.Amount : 0)
         : world.TryGet<Carrier>(place, out var carrier) ? carrier.Holds(good) : 0;
 
-    /// <summary>The building asks for the good, because its work needs it. A store asks for nothing.</summary>
+    /// <summary>
+    /// The building asks for the good, because it has less than its least. A store with the numbers of the city asks for
+    /// nothing: it gets what lies outside. Only a number of the player also calls goods from other stores.
+    /// </summary>
     public static bool Wants(World world, Entity entity, Good good)
     {
         if (world.TryGet<Household>(entity, out var household))
@@ -83,9 +97,15 @@ public static class Storage
             return IsReady(world, entity) && Pantry.Wants(household, good, world.Get<Stock>(entity).Held[good], world.Now);
         }
         var kind = world.Get<Building>(entity).Kind;
-        return world.Has<Site>(entity)
-            ? kind.Cost[good] > 0
-            : kind.ShelfLimit == 0 && !IsOutput(kind, good) && Limit(world, entity, good) > 0
+        if (world.Has<Site>(entity))
+        {
+            return kind.Cost[good] > 0;
+        }
+        var isOwn = ShelfRules.Own(world, entity, good) is not null;
+        return kind.ShelfLimit > 0
+            ? isOwn && world.Get<Stock>(entity).Held[good] < ShelfRules.Least(world, entity, good)
+            : !IsOutput(kind, good) && Limit(world, entity, good) > 0
+                && (!isOwn || world.Get<Stock>(entity).Held[good] < ShelfRules.Least(world, entity, good))
                 && (kind.Recipe?.Deed != Deed.Teach || Schools.MayTake(world, entity, good));
     }
 
@@ -100,8 +120,11 @@ public static class Storage
             || (kind.Recipe?.Deed == Deed.Teach && Schools.IsShort(world, good, Ownership.Of(world, entity)))));
     }
 
+    /// <summary>The work of the building makes the good.</summary>
+    public static bool IsMade(World world, Entity entity, Good good) => IsOutput(world.Get<Building>(entity).Kind, good);
+
     public static bool IsStore(World world, Entity entity) =>
-        IsReady(world, entity) && world.Get<Building>(entity).Kind.ShelfLimit > 0;
+        world.TryGet<Building>(entity, out var building) && building.Kind.ShelfLimit > 0 && IsReady(world, entity);
 
     /// <summary>The building is open: nobody builds it or takes it down.</summary>
     public static bool IsReady(World world, Entity entity) => !world.Has<Site>(entity) && !world.Has<Demolition>(entity);

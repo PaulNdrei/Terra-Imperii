@@ -51,7 +51,7 @@ public sealed partial class LampLight(DayLight day, float mapSize) : Node3D
         RenderingServer.GlobalShaderParameterSet(LampsOn, On);
 
         // The card prepares a material when it first shows. So the lamps show at the start too, with no light.
-        _flames.Visible = _windows.Visible = On > 0 || Engine.GetProcessFrames() < DayLight.WarmFrames;
+        _flames.Visible = _windows.Visible = On > 0 || WarmUp.IsOn;
         if (_painting is { IsCompleted: true })
         {
             _map.Show(_painting.GetAwaiter().GetResult());

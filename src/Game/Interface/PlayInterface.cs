@@ -7,6 +7,7 @@ using Terra.Game.People;
 using Terra.Game.Play;
 using Terra.Game.Shell;
 using Terra.Play.Diplomacy;
+using Terra.Play.Loading;
 using Terra.Play.Panels;
 using Terra.Sim.Knowledge;
 
@@ -39,10 +40,10 @@ internal sealed partial class PlayInterface : CanvasLayer
     private Mode _seenMode;
     private bool _isHalfDone;
 
-    public PlayInterface(PlayState play, Controls controls, Placer placer, DirectControl direct, PeopleView people, Paints paints, Func<Vector2, float> height)
+    public PlayInterface(PlayState play, Controls controls, Placer placer, DirectControl direct, PeopleView people, IconStudio studio, Func<Vector2, float> height)
     {
         _play = play;
-        _studio = new IconStudio(paints, people.Models);
+        _studio = studio;
         _bars = new HealthBars(play, people);
         _top = new TopBar(play, _studio);
         _selection = new SelectionPanel(play, _studio);
@@ -60,20 +61,26 @@ internal sealed partial class PlayInterface : CanvasLayer
     {
     }
 
-    public override void _Ready()
+    /// <summary>Puts the panels on the screen, one after another. The interface must be in the scene.</summary>
+    public IEnumerable<WorkStep> Build()
     {
+        const string part = LoadingBar.City;
         Visible = Arguments.HasPanels;
         AddChild(_studio);
-        foreach (var part in (Control[])[_bars, _top, _notes, _selection, _commands, _words, _hand, _relation, _life, _knowledge])
+        yield return part;
+        foreach (var panel in (Control[])[_bars, _top, _notes, _selection, _commands, _words, _hand, _relation, _life, _knowledge])
         {
-            AddChild(part);
+            AddChild(panel);
+            yield return part;
         }
 
         if (Arguments.Value("capture") is null)
         {
             // A single picture opens no menu, and a machine with no graphics card needs seconds for each photo.
             _selection.Prepare();
+            yield return part;
             _commands.Prepare();
+            yield return part;
         }
 
         // Above the card of an achievement, which comes at any moment, also while the player reads a tip.

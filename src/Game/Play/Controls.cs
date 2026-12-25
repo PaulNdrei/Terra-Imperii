@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Curtains;
 using Terra.Play.Build;
 using Terra.Play.Selections;
 using Terra.Sim.Buildings;
@@ -215,7 +216,7 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
     private void Push(float seconds)
     {
         var size = GetViewport().GetVisibleRect().Size;
-        if (!_hasMouse || !DisplayServer.WindowIsFocused() || DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Windowed)
+        if (Passage.IsBusy || !_hasMouse || !DisplayServer.WindowIsFocused() || DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Windowed)
         {
             return;
         }

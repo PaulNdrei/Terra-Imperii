@@ -20,13 +20,16 @@ internal sealed partial class FlockView(GameClock clock, LandView land, CityView
     private const float Runs = 2.7f;
     private const float Walks = 2;
 
+    /// <summary>The models of a flock.</summary>
+    public static readonly string[] Kinds = ["Ram", "Ewe", "Lamb"];
+
     private readonly UsedGround _ground = new();
     private readonly Dictionary<int, Group> _groups = [];
 
     /// <summary>The first sheepfold of a city must not stop the picture, so the models come with the game.</summary>
     public override void _Ready()
     {
-        foreach (var name in (string[])["Ram", "Ewe", "Lamb"])
+        foreach (var name in Kinds)
         {
             _ = AnimalModel.Of(name);
         }

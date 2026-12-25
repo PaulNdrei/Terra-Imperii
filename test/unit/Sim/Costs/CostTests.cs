@@ -69,7 +69,9 @@ public sealed class CostTests
         var hut = Of(BuildingType.Hut, 12, 6);
         Assert.InRange(CostEstimates.Least(BuildingKinds.Of(BuildingType.Hut, default)).Total, 1, hut.Total);
         var (one, ten) = (Of(BuildingType.Road, 20, 20), CostEstimates.Of(World, _ways, new(BuildingType.Road, 20, 20, 0), copies: 10));
-        Assert.Equal(one.Total * 10, ten.Total);
+
+        // The people go from cell to cell, so ten of them cost less than ten roads.
+        Assert.InRange(ten.Total, one.Total * 4, one.Total * 9);
         Assert.InRange(CostEstimates.Down(World, _ways, new(BuildingType.Hut, 12, 6, 0), 0).Total, 1, hut.Build);
     }
 

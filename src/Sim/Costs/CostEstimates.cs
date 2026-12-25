@@ -27,6 +27,11 @@ public static class CostEstimates
     /// <summary>To come for one load, to take it and to put it down.</summary>
     private const int Handling = 160;
 
+    // In a road, the people go from cell to cell. So only the first one has the walk to begin with, and the builders walk only
+    // to the next cell, in percent of the pure work.
+    private const int Beginning = 100;
+    private const int NextCell = 150;
+
     /// <summary>In tenths of a tick for the cost of a way: there with free hands, and back with a load.</summary>
     private const int WayAndBack = 17;
 
@@ -65,7 +70,16 @@ public static class CostEstimates
         var ground = plan.Cells().Concat(cells ?? []).ToHashSet();
         var trees = world.All<Tree>().Where(item => ground.Contains(Cell.Of(world.Get<Position>(item.Entity)))).Select(item => item.Component);
         var one = new Search(world, ways, city, default).Of(plan.Entrance, plan.Kind.Cost, plan.Kind.Work, trees);
-        return one with { Carry = one.Carry.Times(copies), Build = one.Build * copies };
+        if (copies <= 1)
+        {
+            return one;
+        }
+        var carry = Amounts.Empty;
+        foreach (var good in GoodKinds.All)
+        {
+            carry = carry.With(good, (one.Carry[good] * copies) - (Loads(good, plan.Kind.Cost[good]) * Beginning * (copies - 1)));
+        }
+        return one with { Carry = carry, Build = one.Build + (plan.Kind.Work * NextCell / 100 / BuildInTick * (copies - 1)) };
     }
 
     /// <summary>The least work for such a building, when all its goods lie beside it. A menu shows it before a place exists.</summary>

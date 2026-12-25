@@ -1,0 +1,120 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Terrain;
+
+namespace Terra.Sim.Paths;
+
+/// <summary>
+/// The buildings that stand aslant. Their walls cut through cells, so a walker keeps off the wall itself, and a body that
+/// the player leads comes to it also in a cell that is closed for the search.
+/// </summary>
+internal sealed partial class CostMap
+{
+    /// <summary>A place in a cell can only touch a wall that is nearer than this to the middle of the cell.</summary>
+    private const int Touch = 1_800;
+
+    private readonly List<Building> _slanted = [];
+
+    // The slanted buildings whose wall can be near to a body in this cell.
+    private readonly Dictionary<int, Building[]> _walls = [];
+
+    // The closed cells of a slanted building whose ground is good. Only its true walls stop a body there.
+    private readonly HashSet<int> _soft = [];
+
+    // The cells that a person passes on the straight step between a slanted entrance and its door, with that door.
+    private readonly Dictionary<int, int> _sills = [];
+
+    public bool HasSlants => _slanted.Count > 0;
+
+    /// <summary>The buildings whose slanted walls can be near to a place in this cell.</summary>
+    public ReadOnlySpan<Building> Walls(int cell) => _walls.Count > 0 && _walls.TryGetValue(cell, out var near) ? near : [];
+
+    public bool IsSoft(int cell) => _soft.Count > 0 && _soft.Contains(cell);
+
+    /// <summary>The open cell that is nearest to a closed one, or the cell itself when there is none.</summary>
+    public int NearestOpen(int cell) => Nearest(cell, At(cell).Center);
+
+    /// <summary>The open cell that is nearest to a place in this cell.</summary>
+    public int Nearest(int cell, Position place)
+    {
+        const int far = 3;
+        var middle = At(cell);
+        var (best, least) = (cell, long.MaxValue);
+        for (var i = 0; i < ((2 * far) + 1) * ((2 * far) + 1); i++)
+        {
+            var other = new Cell(middle.C + (i % ((2 * far) + 1)) - far, middle.R + (i / ((2 * far) + 1)) - far);
+            if (other.C < 0 || other.R < 0 || other.C >= Width - (2 * Ring) || other.R >= Height - (2 * Ring) || _cost[Index(other)] == 0)
+            {
+                continue;
+            }
+            var (x, z) = ((long)other.Center.X - place.X, (long)other.Center.Z - place.Z);
+            if ((x * x) + (z * z) is var apart && apart < least)
+            {
+                (best, least) = (Index(other), apart);
+            }
+        }
+        return best;
+    }
+
+    private void StartSlants()
+    {
+        if (_slanted.Count > 0)
+        {
+            _slanted.Clear();
+            _walls.Clear();
+            _soft.Clear();
+            _sills.Clear();
+        }
+    }
+
+    // After all other buildings, because a wall can cut a cell in which another house stands.
+    private void CloseSlants(byte[] next)
+    {
+        foreach (var building in _slanted)
+        {
+            var (door, entrance) = (Index(building.Door), Index(building.Entrance));
+            foreach (var cell in building.Cells())
+            {
+                var index = Index(cell);
+                if (_exits.ContainsKey(index))
+                {
+                    continue;
+                }
+                if (next[index] > 0)
+                {
+                    _soft.Add(index);
+                }
+                next[index] = 0;
+                if (_travel != Travel.Feet)
+                {
+                    continue;
+                }
+                if (building.IsSill(cell))
+                {
+                    (_exits[index], _sills[index]) = (entrance, door);
+                }
+                else if (building.Holds(cell.Center))
+                {
+                    _exits[index] = door;
+                }
+            }
+            KeepWalls(building);
+        }
+    }
+
+    private void KeepWalls(Building building)
+    {
+        var box = building.Bounds;
+        for (var r = box.Row - 1; r <= box.Row + box.Rows; r++)
+        {
+            for (var c = box.Column - 1; c <= box.Column + box.Columns; c++)
+            {
+                var cell = new Cell(c, r);
+                if (building.Walls.Far(cell.Center) < Touch)
+                {
+                    _walls[Index(cell)] = _walls.TryGetValue(Index(cell), out var known) ? [.. known, building] : [building];
+                }
+            }
+        }
+    }
+}

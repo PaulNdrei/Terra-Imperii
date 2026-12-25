@@ -31,6 +31,9 @@ public sealed class ActionSystem(Ways ways) : ISystem
 {
     private readonly Territory _territory = new();
 
+    // From the middle of a walker to a slanted wall, in millimetres.
+    private const int Shoulder = Stride.Girth + 50;
+
     // Long enough to see that the person obeys, and short enough that nobody is lost for the work.
     internal const int StayTicks = 60 * World.TicksPerSecond;
 
@@ -243,7 +246,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
             return false;
         }
         var building = world.Get<Building>(new(act.Target));
-        if (building.Covers(Cell.Of(world.Get<Position>(person))))
+        if (building.Holds(world.Get<Position>(person)))
         {
             return !Step(world, person, Reach.Spot(building, person), CostMap.Flat);
         }
@@ -342,7 +345,31 @@ public sealed class ActionSystem(Ways ways) : ISystem
             world.Set(person, side);
             return false;
         }
-        return Step(world, person, to, cost);
+        if (!roads.HasSlants)
+        {
+            return Step(world, person, to, cost);
+        }
+        var from = world.Get<Position>(person);
+        var isThere = Step(world, person, roads.KeepOff(world, to, Shoulder), cost);
+        KeepOff(world, roads, person, from, cost);
+        return isThere;
+    }
+
+    // Beside a slanted wall, the straight step between two cells can touch a corner. The body goes around it, and it is
+    // never faster for that. Who goes through the door is not pushed.
+    private static void KeepOff(World world, Ways roads, Entity person, Position from, int cost)
+    {
+        var at = world.Get<Position>(person);
+        if (roads.Walls(world, Cell.Of(at)).IsEmpty || roads.Cost(world, Cell.Of(from)) == 0)
+        {
+            return;
+        }
+        var free = roads.KeepOff(world, at, Shoulder);
+        if (free != at)
+        {
+            var pace = Carriers.Pace(world, person, cost);
+            world.Set(person, Reach.Near(from, free, pace) ? free : Hitch.Toward(from, free, pace));
+        }
     }
 
     // Somebody who turns back with a cart first goes around it. It stays apart, because its question about the ground is

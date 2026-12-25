@@ -111,10 +111,9 @@ public sealed class FightSystem(Ways ways) : ISystem
     /// <summary>Walls protect everybody inside.</summary>
     internal static bool IsIndoors(World world, Position at)
     {
-        var cell = Cell.Of(at);
         foreach (var (_, building) in world.All<Building>())
         {
-            if (!building.Kind.Open && building.Covers(cell))
+            if (!building.Kind.Open && building.Holds(at))
             {
                 return true;
             }

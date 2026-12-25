@@ -68,14 +68,23 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
         Role.Road => new PlaceRoad(Cells),
         Role.Canal => new PlaceCanal(Cells),
         _ when Building.Kind.Deck is not null => new PlaceBridge(Building.Type, Building.Entrance, Building.Turn),
-        Role.Farm => new PlaceFarm(Building.Column, Building.Row, Building.Turn, Cells, Building.Type),
-        _ => new PlaceBuilding(Building.Type, Building.Column, Building.Row, Building.Turn, Building.Builders),
+        Role.Farm => new PlaceFarm(Building.Column, Building.Row, Building.Turn, Cells, Building.Type, Building.Slant),
+        _ => new PlaceBuilding(Building.Type, Building.Column, Building.Row, Building.Turn, Building.Builders, Building.Slant),
     };
 
     /// <summary>A building with its middle at the pointer.</summary>
-    public static Draft At(World world, Design design, Position spot, int turn)
+    /// <param name="world">The world.</param>
+    /// <param name="design">What the city builds.</param>
+    /// <param name="spot">The place of the pointer.</param>
+    /// <param name="turn">The side of the front.</param>
+    /// <param name="lean">The degrees on top of this side, from 0 to 89. A road, a canal and a bridge stay on the grid.</param>
+    public static Draft At(World world, Design design, Position spot, int turn, int lean = 0)
     {
         var building = Centered(world, design, spot, turn);
+        if (lean != 0 && !building.Kind.Open)
+        {
+            building = building.StandAt(new(Quarter(spot.X), Quarter(spot.Z)), (turn * 90) + lean);
+        }
         return building.Role switch
         {
             Role.Road => Road(world, Cell.Of(spot), Cell.Of(spot)),
@@ -180,6 +189,9 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
 
     private static long OffLine(Cell from, Cell to, Cell at) =>
         Math.Abs(((long)(to.C - from.C) * (at.R - from.R)) - ((long)(to.R - from.R) * (at.C - from.C)));
+
+    // Aslant, the grid of the cells says nothing. Small steps are enough for a hand.
+    private static int Quarter(int at) => (at + 125) / 250 * 250;
 
     private static Building Centered(World world, Design design, Position spot, int turn)
     {

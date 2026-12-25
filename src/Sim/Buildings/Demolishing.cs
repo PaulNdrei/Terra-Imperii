@@ -5,6 +5,7 @@ using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.History;
 using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Buildings;
 
@@ -21,7 +22,27 @@ public static class Demolishing
     public static Building Successor(World world, Building old, Design design, int city = Ownership.FirstCity)
     {
         var next = Culture.Plan(world, design, 0, 0, old.Turn, city);
+        if (old.Slant != null)
+        {
+            return OnTheFront(old, next);
+        }
         return next with { Column = old.Entrance.C - next.Entrance.C, Row = old.Entrance.R - next.Entrance.R };
+    }
+
+    // The front stays on its line. A small shift along it often keeps the entrance too.
+    private static Building OnTheFront(Building old, Building next)
+    {
+        const int step = 250;
+        var ahead = old.Walls.HalfDeep - (next.Kind.Depth * Land.CellSize / 2);
+        for (var i = 0; i < 9; i++)
+        {
+            var place = next.StandAt(old.Walls.Out((i + 1) / 2 * step * (i % 2 == 0 ? 1 : -1), ahead), old.Degrees);
+            if (place.Entrance == old.Entrance)
+            {
+                return place;
+            }
+        }
+        return next.StandAt(old.Walls.Out(0, ahead), old.Degrees);
     }
 
     /// <summary>Says if this building fits in the place of the old one.</summary>

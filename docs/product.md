@@ -368,7 +368,9 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - Agents compose the music as code and render it with software. Each civilization has its own style and instruments. [P]
 - The world, the buildings and the units have sound. Horns or trumpets of the civilization announce events. [P]
 - The pieces come in a changing order, never the same one two times in a row, with some minutes of silence between them. [P] (#310)
-- The music goes down under an announcement and comes back. [P] (#310) An announcement in the tempo of the music is a wish for later. [P] (#365)
+- All pieces play once before one comes again. The silence is 10 to 20 seconds, and two to three minutes after each second piece. The evening piece prefers the evening, and the morning piece the morning. [A]
+- The theme opens the start menu. A load or a new city of the same people does not begin the music again. A silence ends when the player goes to the start menu or turns the music on. [A]
+- The music goes down under an announcement and comes back. [P] (#310) Under a fanfare it is almost silent, and under a horn about half as loud. A softer call lowers it less. [A] An announcement in the tempo of the music is a wish for later. [P] (#365)
 - The pieces should be longer, and there should be more of them. [P] (#364)
 
 ## Multiplayer

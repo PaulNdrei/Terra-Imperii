@@ -41,7 +41,7 @@ public static class Elbows
         foreach (var (other, _) in world.All<Hands>())
         {
             var at = world.Get<Position>(other);
-            if (other == person || !Reach.Near(to, at, Shields) || world.Has<Flight>(other)
+            if (other == person || !Reach.Near(to, at, Shields)
                 || !(Targets.IsEnemy(world, city, other) || Targets.IsEnemy(world, Ownership.Of(world, other), person)))
             {
                 continue;
@@ -54,6 +54,39 @@ public static class Elbows
             }
         }
         return to;
+    }
+
+    /// <summary>
+    /// The next place of somebody who runs. When an enemy stands in the way, the feet go around: a step to the side, and to
+    /// the other side when <paramref name="isFree"/> says no. In a narrow place, the way goes on straight.
+    /// </summary>
+    internal static Position Past(World world, Entity person, Position from, Position to, Func<Position, bool> isFree)
+    {
+        if (Around(world, person, from, to) == to)
+        {
+            return to;
+        }
+        var step = Aim.Apart(from, to);
+        // The side that is nearer to the way comes first.
+        var near = Nearest(world, person, from);
+        var side = Aim.From(near, from).Side;
+        var first = side.Along(Aim.From(from, to)) >= 0 ? side : side.Back;
+        foreach (var way in (Aim[])[first, first.Back])
+        {
+            var next = Around(world, person, from, way.Ahead(from, step));
+            if (next != from && isFree(next))
+            {
+                return next;
+            }
+        }
+        return to;
+    }
+
+    private static Position Nearest(World world, Entity person, Position from)
+    {
+        var city = Ownership.Of(world, person);
+        return world.All<Hands>().Where(item => item.Entity != person && Targets.IsEnemy(world, city, item.Entity))
+            .Select(item => world.Get<Position>(item.Entity)).MinBy(at => Aim.Apart(at, from)) ?? from;
     }
 
     // Rounded to the outside. Else somebody who pushes would come nearer by a millimetre in each picture.

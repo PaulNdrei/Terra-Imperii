@@ -229,7 +229,7 @@ internal static class Duties
             return isThere || !ways.CanReach(world, Cell.Of(at), Reach.Goal(world, target)) ? Act.Wait(Rest) : Act.WalkTo(target);
         }
         var post = Post(world, ways, duty.Route[duty.Leg], person);
-        if (Reach.Near(at, post, Land.CellSize))
+        if (Reach.Near(at, post, Land.CellSize) || (duty.Kind == DutyKind.Defend && IsAlone(world, person, at, duty.Route[0])))
         {
             if (duty.Kind == DutyKind.Patrol)
             {
@@ -253,6 +253,10 @@ internal static class Duties
         }
         return Act.Wait(Rest);
     }
+
+    // Who holds the own place does not go to the place of a group. After a fight, this way went through the beaten enemy.
+    private static bool IsAlone(World world, Entity person, Position at, Cell point) => Reach.Near(at, point.Center, Land.CellSize)
+        && !world.All<Duty>().Any(item => item.Entity.Id < person.Id && Reach.Near(world.Get<Position>(item.Entity), at, Land.CellSize / 2));
 
     /// <summary>
     /// Each soldier has an own place around the point, so that a group does not stand in one spot. A place in a wall gives

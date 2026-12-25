@@ -157,6 +157,9 @@ public sealed partial class LandView : Node3D
         }
     }
 
+    /// <summary>It gives the camera to all groups of copies.</summary>
+    internal DetailWatch Watch { get; } = new();
+
     /// <summary>The large rocks of the land around a place: see <see cref="Outcrops.Near"/>.</summary>
     internal IEnumerable<Transform3D> RocksNear(Vector2 place, float reach) => _outcrops?.Near(place, reach) ?? [];
 
@@ -197,21 +200,20 @@ public sealed partial class LandView : Node3D
         var water = Material("water");
         AddChild(new WaterView(_relief, water, WaterLook.Of(NewGame.MapOf(_relief.Land))));
         var (foliage, changing, thinning, stone) = (Material("foliage"), Material("changing_foliage"), Material("thinning_foliage"), Material("stone"));
-        var watch = new DetailWatch();
-        AddChild(watch);
+        AddChild(Watch);
         AddChild(new WarmUp([.. ((ShaderMaterial[])[changing, thinning]).Select(paint =>
             Scatter.Make(SmallMeshes.Bush(3), paint, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.Off))]));
-        Small = new(watch, Undergrowth.Shapes(Low("foliage"), Low("changing_foliage"), Low("stone")));
-        _cover = new GroundCover(_relief, _kinds, _trees, country, [ground, dug, grass, water], watch, Small.Shapes, _textures.FlowWays);
+        Small = new(Watch, Undergrowth.Shapes(Low("foliage"), Low("changing_foliage"), Low("stone")));
+        _cover = new GroundCover(_relief, _kinds, _trees, country, [ground, dug, grass, water], Watch, Small.Shapes, _textures.FlowWays);
         AddChild(_cover);
-        var forest = Forest = new ForestView(_world, _relief, watch, foliage, Material("near_foliage"), changing, thinning, country) { Winter = Winter };
+        var forest = Forest = new ForestView(_world, _relief, Watch, foliage, Material("near_foliage"), changing, thinning, country) { Winter = Winter };
         forest.Changed += () =>
         {
             (_trees, _treesByPlace, _treesById) = (forest.Trees, null, null);
             _cover.Follow(_trees);
         };
         AddChild(forest);
-        AddChild(new Regrowth(_world, forest, watch, foliage));
+        AddChild(new Regrowth(_world, forest, Watch, foliage));
         AddChild(_outcrops = new Outcrops(_world, _relief, stone));
         AddChild(new GrassCarpet(_relief, grass));
         AddChild(new FordStones(_relief, stone));

@@ -65,7 +65,7 @@ internal sealed class Player(bool isGood)
         {
             return null;
         }
-        var beds = buildings.Sum(item => HomeKinds.Of(item.Building.Type)?.Beds ?? 0);
+        var beds = buildings.Sum(item => item.Building.Kind.Home?.Beds ?? 0);
         var camps = buildings.Count(item => item.Building.Type == BuildingType.WoodCamp && _woods.HasTree(world, item.Entity));
         (BuildingType Type, bool IsMissing)[] wishes =
         [

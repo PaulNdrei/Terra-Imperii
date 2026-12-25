@@ -67,7 +67,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
         }
     }
 
-    // The first three versions. New ones are measured against them, so what they do never changes.
+    // The versions without a plan. New ones are measured against them, so what they do never changes.
     private sealed class Town(World world, int city, Mayor mayor, Cell middle, Territory territory, Woods woods)
     {
         private readonly IReadOnlyList<(Entity Entity, Building Building)> _buildings = Ownership.All<Building>(world, city);

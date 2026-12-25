@@ -13,6 +13,7 @@ internal sealed partial class GroupSign : Control
 {
     public const float Side = 27;
     private const float BadgeSide = 15;
+    private const float Air = 3;
 
     private readonly IconStudio _studio;
     private readonly Texture2D? _own;
@@ -50,6 +51,11 @@ internal sealed partial class GroupSign : Control
         _picture = TopBar.Picture(own ?? new ImageTexture(), Side);
         _picture.Size = new(Side, Side);
         AddChild(_picture);
+        if (own is not null && own == studio?.OfMaterials())
+        {
+            // The crate has air around its things, so it needs more room to look as large as a log.
+            (_picture.Position, _picture.Size) = (Vector2.One * -Air, Vector2.One * (Side + (2 * Air)));
+        }
         if (own is null)
         {
             AddChild(_glyph = new Glyph(Sign.Food, TopBar.SignSide) { Size = new(TopBar.SignSide, TopBar.SignSide), Position = Vector2.One * (Side - TopBar.SignSide) / 2 });

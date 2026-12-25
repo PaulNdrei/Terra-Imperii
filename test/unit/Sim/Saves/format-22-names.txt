@@ -210,7 +210,6 @@ enum Terra.Sim.Core.Refusal
   BanksTooDifferent
   BlocksAnEntrance
   CanalNeedsWater
-  EnoughDeals
   FieldInParts
   Gone
   GoodsInTheWay
@@ -218,7 +217,6 @@ enum Terra.Sim.Core.Refusal
   HandsFull
   LeavesTheCity
   Malformed
-  MessengerOnTheWay
   NeedsStone
   NoJobs
   NoRoom
@@ -237,7 +235,6 @@ enum Terra.Sim.Core.Refusal
   OnlyWayOver
   OutOfBreath
   OutsideTheMap
-  PeaceGoesOn
   SomethingInTheWay
   TooCold
   TooFar
@@ -253,73 +250,6 @@ enum Terra.Sim.Core.Refusal
   WrongPlace
 record Terra.Sim.Core.WorkDone
   Amount Number
-record Terra.Sim.Deals.Deal
-  From Number
-  Gets Thing Terra.Sim.Deals.DealParts
-  Gives Thing Terra.Sim.Deals.DealParts
-  IsCut Number
-  LastDay Number
-  Since Number
-  State Name Terra.Sim.Deals.DealState
-  To Number
-enum Terra.Sim.Deals.DealKind
-  Goods
-  Knowledge
-  Land
-  Peace
-  People
-  Trade
-  Tribute
-  View
-record Terra.Sim.Deals.DealPart
-  Kind Name Terra.Sim.Deals.DealKind
-  Load Thing Terra.Sim.Diplomacy.Load
-  Loads Number
-  Piece Name Terra.Sim.Knowledge.Piece
-  Place Number
-record Terra.Sim.Deals.DealParts
-  _items List Thing Terra.Sim.Deals.DealPart
-record Terra.Sim.Deals.DealReply
-  About Thing Terra.Sim.Deals.DealParts
-  At Number
-  City Number
-  Gets Thing Terra.Sim.Deals.DealParts
-  Gives Thing Terra.Sim.Deals.DealParts
-  Listener Number
-  Why Name Terra.Sim.Deals.Objection
-enum Terra.Sim.Deals.DealState
-  Agreed
-  Offered
-  Refused
-record Terra.Sim.Deals.Grant
-  From Number
-  Middle Thing Terra.Sim.Core.Position
-  To Number
-record Terra.Sim.Deals.LastProposal
-  At Number
-  From Number
-  To Number
-enum Terra.Sim.Deals.Objection
-  Distrust
-  NoHome
-  None
-  TooLittle
-  Useless
-  WeCannot
-  YouCannot
-record Terra.Sim.Deals.OldWrong
-  Before Thing Terra.Sim.Diplomacy.Grievance
-  Deal Number
-  Wrong Number
-record Terra.Sim.Deals.Promise
-  Deal Number
-  Due Number
-  Giver Number
-  Land Number
-  Left Number
-  Next Number
-  Part Thing Terra.Sim.Deals.DealPart
-  Taker Number
 record Terra.Sim.Diplomacy.Agreement
   Brings Thing Terra.Sim.Diplomacy.Load
   Carrier Number
@@ -360,7 +290,6 @@ record Terra.Sim.Diplomacy.Grievance
   Victim Number
   Zone Name Terra.Sim.Diplomacy.Zone
 enum Terra.Sim.Diplomacy.GrievanceCause
-  BrokenDeal
   Building
   Trees
   Violence
@@ -395,7 +324,6 @@ enum Terra.Sim.Diplomacy.Purpose
   AskForWood
   BringGift
   Complain
-  ComplainOfDeal
   ComplainOfTrees
   ComplainOfViolence
   Greet
@@ -403,9 +331,6 @@ enum Terra.Sim.Diplomacy.Purpose
   OfferPeace
   OfferTrade
   OfferView
-  Propose
-  Settle
-  Teach
   Trade
   Visit
   Warn
@@ -430,7 +355,6 @@ enum Terra.Sim.Diplomacy.RelationCause
   Apology
   Attacked
   BrokenAgreement
-  BrokenDeal
   BrokenPromise
   BuildsClose
   Defiance
@@ -438,12 +362,10 @@ enum Terra.Sim.Diplomacy.RelationCause
   EndedAgreement
   Exchanges
   Gift
-  HeardOfBrokenDeal
   Helped
   IgnoredMessenger
   Insult
   KeptAgreement
-  KeptDeal
   Killed
   LandReturned
   Larger
@@ -787,10 +709,6 @@ record Terra.Sim.Notices.Notice
   Until Number
 enum Terra.Sim.Notices.NoticeKind
   Birth
-  DealAgreed
-  DealDone
-  DealLapsed
-  DealRefused
   DiedInCombat
   DiedOfAge
   DiedOfCold
@@ -818,8 +736,6 @@ enum Terra.Sim.Notices.NoticeKind
   NoHome
   NoTrees
   OnForeignLand
-  PartLapsed
-  TheyBrokeADeal
   Thirsty
   TradeMissed
   TradeStopped
@@ -827,10 +743,7 @@ enum Terra.Sim.Notices.NoticeKind
   Unhappy
   ViewEnded
   ViewShared
-  WarBegan
-  WarNear
   WaterFar
-  WeBrokeADeal
 enum Terra.Sim.Notices.Severity
   Danger
   Info
@@ -850,8 +763,6 @@ record Terra.Sim.Orders.Demolish
   Building Number
 record Terra.Sim.Orders.EndAgreement
   Agreement Number
-record Terra.Sim.Orders.EndDeal
-  Deal Number
 record Terra.Sim.Orders.EndDuty
   Person Number
 record Terra.Sim.Orders.GoOut
@@ -885,11 +796,6 @@ record Terra.Sim.Orders.PlaceFarm
   Turn Number
 record Terra.Sim.Orders.PlaceRoad
   Cells Thing Terra.Sim.Terrain.CellList
-record Terra.Sim.Orders.ProposeDeal
-  City Number
-  Gets Thing Terra.Sim.Deals.DealParts
-  Gives Thing Terra.Sim.Deals.DealParts
-  IsUltimatum Number
 record Terra.Sim.Orders.RefusedOrder
   Order Thing Terra.Sim.Orders.Order
   Reason Name Terra.Sim.Core.Refusal

@@ -51,7 +51,7 @@ Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only t
 - `bun run models [name]`: builds the models from `art/`.
 - `bun run music [name]`: builds all music and sounds, or one, from `art/music/`.
 - `bun run maps [name]`: builds the maps of the real Earth, or one, from `art/maps/`. It downloads 200 MB the first time.
-- `bun run icon`: makes the icon files of the programs from `src/Game/icon.svg`.
+- `bun run icon`: draws the mark of the game from `scripts/lib/mark`, and writes each icon of the programs, the web page and the README.
 - `bun run people`: makes the people, their tools and their animations again.
 - `bun run build`, then `bun run smoke-install`: export, install, update and start.
 

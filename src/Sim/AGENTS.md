@@ -20,6 +20,7 @@ Two computers with the same seed and the same orders must have the same world. L
 - **Goods appear or go away only in `ActionSystem`, `Fells`, `NeedRules`, `Construction`, `Demolishing` and `HardTimesSystem`.** `TownTests` and `CityTests` count them. Tell `GoodsLog` at the same place, because the page of the city shows it. `HistoryTests` finds a forgotten one.
 - **A person with no `Needs` never eats or sleeps.** Tests of the work use such people, so they stay small. `Settlers` makes people with needs.
 - **An errand for the body can end the errand of the work, but never the other way.** `NeedPlan` must keep an errand that it gave until it ends. Else a cold person walks between the bed and the wood for ever.
+- **`WalkPlan` looks at the way before a far work begins.** The person eats and drinks first, leaves the tool there, and stays when the evening comes too early. Else a day of walks gives no stone.
 - **Choose a well or a store by the real walk (`Closest`),** not by the straight line. A well across the river killed people who walked past the bank.
 - **After a change of the needs or of the work, play 20 seeds for some years** with a good player and a careless one: `bun run measure-rules --seeds=20 --years=5`, on `main` and on your branch. Deaths come from long walks and late evenings, and no small test shows them.
 - **Look at a village for some days after a change of the plan.** Passed tests did not show a builder who walked in and out for ever, or a well that waited two days for one stone.

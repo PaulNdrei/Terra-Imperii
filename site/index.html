@@ -36,7 +36,10 @@
     <meta property="og:url" content="https://triunitystudios.com/Terra-Imperii/" />
     <meta property="og:image" content="https://triunitystudios.com/Terra-Imperii/media/share.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
+    <!-- An old browser takes the first icon, a new one the second, and a phone the third. `bun run icon` makes them. -->
+    <link rel="icon" href="media/favicon.ico" sizes="32x32" />
     <link rel="icon" href="media/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="media/phone.png" />
     <link rel="preload" as="image" href="media/hero.webp" type="image/webp" />
     <link rel="stylesheet" href="style.css" />
   </head>
@@ -60,6 +63,7 @@
         <button type="button" lang="es" data-language="es" aria-pressed="false">Español</button>
       </div>
       <div class="plate welcome">
+        <img class="mark" src="media/mark.png" alt="" width="256" height="256" />
         <h1>Terra Imperii</h1>
         <p class="promise" data-t="promise">Build a calm Roman city where every citizen is a real person.</p>
         <p class="actions">
@@ -246,8 +250,8 @@
           <div>
             <h3 data-t="carry.title">Every stone has a carrier</h3>
             <p data-t="carry.text">
-              Nothing appears by magic. If a wall needs ten stones, someone walks with ten stones, and then
-              someone builds the wall.
+              Nothing appears by magic. If a wall needs ten stones, someone brings ten stones, in the arms or
+              with a cart, and then someone builds the wall.
             </p>
           </div>
         </article>

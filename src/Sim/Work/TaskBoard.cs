@@ -6,6 +6,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 
 namespace Terra.Sim.Work;
 
@@ -48,6 +49,18 @@ internal sealed class TaskBoard
             _sources[(int)content.Good].Add(pile);
             extras.Add((pile, content.Good));
         }
+        foreach (var (cart, content) in Ownership.All<Carrier>(world, city))
+        {
+            if (content.Load != Good.None)
+            {
+                _sources[(int)content.Load].Add(cart);
+                extras.Add((cart, content.Load));
+            }
+            else if (!Rests.IsHome(world, cart, content))
+            {
+                _offers.Add(new(ErrandKind.Park, Good.None) { From = cart, To = new(content.Home) });
+            }
+        }
         foreach (var (building, _) in Ownership.All<Stock>(world, city))
         {
             Read(building, needs, extras);
@@ -82,6 +95,7 @@ internal sealed class TaskBoard
     {
         var here = Cell.Of(at);
         var own = job?.Workplace ?? 0;
+        var isAdult = Body.IsAdult(_world.Get<Citizen>(person), _world.Now);
         var home = _world.Has<Building>(new(own)) ? Reach(new(own)) : (Cell?)null;
         while (true)
         {
@@ -90,7 +104,7 @@ internal sealed class TaskBoard
             foreach (var offer in _offers)
             {
                 Prepare(offer);
-                if (!offer.IsOpen)
+                if (!offer.IsOpen || (offer.Kind == ErrandKind.Park && !isAdult))
                 {
                     continue;
                 }
@@ -165,6 +179,13 @@ internal sealed class TaskBoard
             offer.IsOpen = _ledger.Claims(offer.To.Id) == 0;
             offer.Start = Reach(offer.To);
             offer.Base = -BuildFirst - Patience(new(_world.Get<Felling>(offer.To).Site));
+            return;
+        }
+        if (offer.Kind == ErrandKind.Park)
+        {
+            // Only for somebody with nothing better to do.
+            offer.IsOpen = _ledger.Claims(offer.From.Id) == 0 && Rests.CanPark(_world, _ways, offer.From);
+            offer.Start = Cell.Of(_world.Get<Carrier>(offer.From).Poles);
             return;
         }
         // Most offers stay as they were: look for a partner only when the last one is used up.
@@ -252,6 +273,11 @@ internal sealed class TaskBoard
         {
             return (int)Math.Min(OldestPile, (_world.Now - pile.Since) / 5) + Late(from);
         }
+        if (_world.Has<Carrier>(from))
+        {
+            // It has no age, but nobody leaves a full cart on the road for long.
+            return OldestPile;
+        }
         var held = _world.Get<Stock>(from).Held[good];
         return held * FullShelf / Math.Max(1, Storage.Limit(_world, from, good));
     }
@@ -263,13 +289,19 @@ internal sealed class TaskBoard
     private Errand? Accept(Offer offer, Entity person)
     {
         _version++;
+        if (offer.Kind == ErrandKind.Park)
+        {
+            return Promise(new(ErrandKind.Park, offer.To.Id, By: offer.From.Id), person);
+        }
         if (offer.Kind != ErrandKind.Haul)
         {
             return Promise(new(offer.Kind, offer.To.Id), person);
         }
         var lift = Hands.Empty.Room(offer.Good, Body.MostWeight(_world.Get<Citizen>(person), _world.Now));
-        var amount = Math.Min(lift, Math.Min(_ledger.Available(offer.From, offer.Good), _ledger.Room(offer.To, offer.Good)));
-        return amount <= 0 ? null : Promise(new(ErrandKind.Haul, offer.To.Id, offer.From.Id, offer.Good, amount), person);
+        var most = Math.Min(_ledger.Available(offer.From, offer.Good), _ledger.Room(offer.To, offer.Good));
+        var haul = new Errand(ErrandKind.Haul, offer.To.Id, offer.From.Id, offer.Good, Math.Min(lift, most));
+        return haul.Amount <= 0 ? null
+            : Promise(Haulage.ByCart(_world, _ways, person, haul, most, cart => _ledger.Claims(cart.Id) == 0) ?? haul, person);
     }
 
     private Errand Promise(Errand errand, Entity person)
@@ -306,11 +338,7 @@ internal sealed class TaskBoard
     private Cell Reach(Entity target) => Actions.Reach.Goal(_world, target);
 
     // The cost of a straight way over flat grass.
-    private static int Apart(Cell a, Cell b)
-    {
-        var (dc, dr) = (Math.Abs(a.C - b.C), Math.Abs(a.R - b.R));
-        return (10 * Math.Max(dc, dr)) + (4 * Math.Min(dc, dr));
-    }
+    private static int Apart(Cell a, Cell b) => CostMap.Straight(a, b);
 
     private sealed class Offer(ErrandKind kind, Good good)
     {

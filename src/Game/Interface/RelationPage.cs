@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Play;
+using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
 using Terra.Play.Keys;
 using Terra.Play.Words;
@@ -11,7 +12,7 @@ using Terra.Sim.Orders;
 namespace Terra.Game.Interface;
 
 /// <summary>
-/// The page about the neighbor: one sentence, the four parts of the relation with their reasons, the trade and the
+/// The page about one neighbor: one sentence, the four parts of the relation with their reasons, the trade and the
 /// gifts. The time goes on, and the player still sees the city around it.
 /// </summary>
 internal sealed partial class RelationPage : MarblePlate
@@ -30,6 +31,7 @@ internal sealed partial class RelationPage : MarblePlate
     private readonly PlayState _play;
     private readonly IconStudio _studio;
     private string _shape = "";
+    private int _giftsOf;
     private long _giftsAt = Never;
     private IReadOnlyList<GiftOffer> _gifts = [];
     private string? _obstacle;
@@ -63,9 +65,9 @@ internal sealed partial class RelationPage : MarblePlate
             _giftsAt = Never;
             return;
         }
-        if (World.Now - _giftsAt > TicksBetweenGifts || World.Now < _giftsAt)
+        if (city != _giftsOf || World.Now - _giftsAt > TicksBetweenGifts || World.Now < _giftsAt)
         {
-            (_giftsAt, _gifts, _obstacle) = (World.Now, RelationWords.Gifts(World, Texts, city), RelationWords.GiftObstacle(World, Texts, city));
+            (_giftsOf, _giftsAt, _gifts, _obstacle) = (city, World.Now, RelationWords.Gifts(World, Texts, city), RelationWords.GiftObstacle(World, Texts, city));
         }
         var isMet = NeighborNews.IsMet(World, city);
         var place = NeighborNews.Place(World, city);
@@ -75,14 +77,14 @@ internal sealed partial class RelationPage : MarblePlate
         var running = DealWords.Rows(World, Texts, city);
         var summary = NeighborNews.Summary(World, Texts, city);
         var shape = string.Join('|', meters.Select(meter => $"{meter.Value},{meter.Change},{string.Join(',', meter.Past)},{string.Join(',', meter.Reasons)}")
-            .Concat(deals.Select(deal => $"{deal}")).Concat(_gifts.Select(gift => $"{gift}")).Append(summary).Append($"{running.Count}").Append(_obstacle).Append($"{isMet}{place is null}{age}{MessengerWords.Waiting(World)}").Concat(RelationWords.Character(World, Texts, city)));
+            .Concat(deals.Select(deal => $"{deal}")).Concat(_gifts.Select(gift => $"{gift}")).Append(summary).Append($"{running.Count}").Append(_obstacle).Append($"{isMet}{place is null}{age}{string.Join(',', _play.Neighbors.Select(each => MessengerWords.Waiting(World, each)))} {city} {string.Join(',', _play.Neighbors)} {string.Join(',', RelationWords.Ties(World, Texts, city))}").Concat(RelationWords.Character(World, Texts, city)));
 
         // A new page takes the button away below a finger that is still down, and the click gets lost.
         if (shape != _shape && !Input.IsMouseButtonPressed(MouseButton.Left))
         {
             _shape = shape;
             Style.Clear(this);
-            AddChild(isMet ? Page(city, summary, See(place is not null, age), meters, deals, running) : Unmet(summary));
+            AddChild(isMet ? Page(city, summary, See(city, place is not null, age), meters, deals, running) : Unmet(city, summary));
         }
         ResetSize();
         var screen = GetViewportRect().Size;
@@ -96,22 +98,22 @@ internal sealed partial class RelationPage : MarblePlate
     }
 
     // We never saw them, so the relation has no words yet.
-    private VBoxContainer Unmet(string summary)
+    private VBoxContainer Unmet(int city, string summary)
     {
         var title = Style.Text(Texts["setup.neighbor"], Style.Head, Style.TerracottaDark, true);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var page = Style.Column(9, Style.Row(12, new Glyph(Sign.Pennant, 38), title, See(false, null), Close()), Style.Paragraph(summary, NameWide + ReasonWide, Style.Lead));
-        AddTalk(page);
+        var page = Style.Column(9, [.. Tabs(city), Style.Row(12, new FlagSign(NeighborNews.FlagOf(World, city), 38), title, See(city, false, null), Close()), Style.Paragraph(summary, NameWide + ReasonWide, Style.Lead)]);
+        AddTalk(page, city);
         return page;
     }
 
     // The camera goes to the place as we know it, so the player reads how old that is.
-    private VBoxContainer See(bool isKnown, string? age)
+    private VBoxContainer See(int city, bool isKnown, string? age)
     {
         var see = Words("page.city", Sign.Center, () =>
         {
             _play.IsRelationOpen = false;
-            _play.VisitNeighbor();
+            _play.Visit(city);
         }, "SeeCity", isKnown ? null : Texts["refusal.NotMet"]);
         var column = Style.Column(1, see);
         column.SizeFlagsVertical = SizeFlags.ShrinkCenter;
@@ -127,11 +129,11 @@ internal sealed partial class RelationPage : MarblePlate
     private SlotButton Close() =>
         new(28, "", _play.ToggleRelation, sign: Sign.Close) { IsBare = true, Tip = () => new(Texts["command.close"], Key: Texts.KeyOf(KeyActions.Neighbors)), SizeFlagsVertical = SizeFlags.ShrinkCenter };
 
-    private void AddTalk(VBoxContainer page)
+    private void AddTalk(VBoxContainer page, int city)
     {
-        if (MessengerWords.Waiting(World) is not null)
+        if (MessengerWords.Waiting(World, city) is not null)
         {
-            page.AddChild(Style.Row(0, Words("page.messenger", Sign.Person, _play.Talk, "TalkButton")));
+            page.AddChild(Style.Row(0, Words("page.messenger", Sign.Person, () => _play.Talk(city), "TalkButton")));
         }
     }
 
@@ -141,8 +143,19 @@ internal sealed partial class RelationPage : MarblePlate
         var (stance, isClosed) = RelationWords.StanceOf(World, Texts, city);
         var title = Style.Column(0, Style.Text(RelationWords.Name(World, city), Style.Head, Style.TerracottaDark, true), Style.Text(stance, Style.Small, isClosed ? Style.Bad : Style.SoftInk));
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var head = Style.Row(12, new Glyph(Sign.Pennant, 38), title, new Glyph(Style.FaceOf(level), 30, Style.Of(level)), see, Close());
-        var page = Style.Column(9, head, Style.Paragraph(summary, NameWide + 170 + ReasonWide, Style.Lead));
+        var head = Style.Row(12, new FlagSign(NeighborNews.FlagOf(World, city), 38), title, new Glyph(Style.FaceOf(level), 30, Style.Of(level)), see, Close());
+        var page = Style.Column(9, [.. Tabs(city), head, Style.Paragraph(summary, NameWide + 170 + ReasonWide, Style.Lead)]);
+        if (RelationWords.Ties(World, Texts, city) is { Count: > 0 } ties)
+        {
+            var row = new HFlowContainer { CustomMinimumSize = new(NameWide + 170 + ReasonWide, 0) };
+            row.AddThemeConstantOverride("h_separation", 12);
+            row.AddThemeConstantOverride("v_separation", 2);
+            foreach (var part in (Control[])[Style.Text(Texts["page.ties"], Style.Small, Style.SoftInk), .. ties.Select(TieSign)])
+            {
+                row.AddChild(part);
+            }
+            page.AddChild(row);
+        }
         var known = RelationWords.Character(World, Texts, city);
         page.AddChild(Style.Paragraph(known.Count == 0 ? Texts["page.character.unknown"] : string.Join(". ", known), NameWide + 170 + ReasonWide, Style.Small, Style.SoftInk));
         if (RelationWords.Peace(World, Texts, city) is { } peace)
@@ -150,7 +163,7 @@ internal sealed partial class RelationPage : MarblePlate
             var give = Words("peace.title", Sign.Trust, () => _play.Give([peace.Order]), "GiveInButton");
             page.AddChild(Style.Row(12, give, Style.Paragraph(peace.Result, NameWide + ReasonWide, Style.Body, Style.Care)));
         }
-        AddTalk(page);
+        AddTalk(page, city);
         foreach (var (meter, sign) in meters.Zip((Sign[])[Sign.Trust, Sign.Fear, Sign.Trade, Sign.Grievances]))
         {
             page.AddChild(new PartLine());
@@ -160,6 +173,22 @@ internal sealed partial class RelationPage : MarblePlate
         page.AddChild(Style.Row(24, Trade(deals, running), Gifts(city)));
         return page;
     }
+
+    // With one neighbor there is nothing to choose.
+    private IEnumerable<Control> Tabs(int city) => _play.Neighbors is not { Count: > 1 } known ? [] :
+    [
+        Style.Row(6, [.. known.Select((each, place) => new WordButton(
+            Style.Row(5, [
+                new FlagSign(NeighborNews.FlagOf(World, each), 24),
+                Style.Text(NeighborNews.Name(World, Texts, each), 14, each == city ? Style.TerracottaDark : Style.Ink, each == city),
+                .. MessengerWords.Waiting(World, each) is null ? (Control[])[] : [new Glyph(Sign.Person, 16, Style.Terracotta)],
+            ]),
+            () => _play.OpenRelation(each)) { Name = $"Tab{place + 1}" })]),
+    ];
+
+    // What this city feels about another neighbor.
+    private HBoxContainer TieSign(Tie tie) =>
+        Style.Row(4, new FlagSign(NeighborNews.FlagOf(World, tie.City), 18), Style.Text(tie.Text, Style.Small, tie.Level == Level.Bad ? Style.Bad : tie.Level == Level.Good ? Style.Good : Style.SoftInk));
 
     private HBoxContainer Row(RelationMeter meter, Sign sign)
     {

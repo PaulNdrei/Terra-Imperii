@@ -5,6 +5,7 @@ using Terra.Play.Goods;
 using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
@@ -76,7 +77,8 @@ internal sealed partial class SelectionPanel
         words.AddThemeFontOverride("font", Style.Title);
         var head = Style.Row(
             12, Framed(Portrait(id), 84),
-            Style.Column(4, Style.Text(Texts["of", PersonWords.Name(World, Texts, id), World.CityName(id)], Style.Name, Style.TerracottaDark, true), words));
+            Style.Column(
+                4, Style.Row(6, new FlagSign(NeighborNews.FlagOf(World, Ownership.Of(World, new(id))), 20), Style.Text(Texts["of", PersonWords.Name(World, Texts, id), NeighborNews.CityOf(World, Texts, id)], Style.Name, Style.TerracottaDark, true)), words));
         var list = Style.Column(7, head);
         if (MessengerWords.Goods(World, Texts, id) is { Count: > 0 } trade)
         {

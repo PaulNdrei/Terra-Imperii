@@ -39,6 +39,23 @@ public sealed class PreviewTests
     }
 
     [Fact]
+    public void In_a_crowd_the_words_wait_until_one_thing_stays()
+    {
+        // Somebody else walks below the pointer each 0.3 seconds.
+        for (var i = 0; i < 60; i++)
+        {
+            Assert.True(Look(10 + (i / 20.0), 1 + (i / 6)) is null || i < 12, $"Words at {i}");
+        }
+        Assert.Null(Look(13, 10));
+        Assert.NotNull(Look(13.2, 10));
+
+        // After a calm moment, the next thing has its words at once.
+        Look(15, 10);
+        Look(15.1, 11);
+        Assert.NotNull(Look(15.3, 11));
+    }
+
+    [Fact]
     public void After_a_click_the_words_wait_for_another_thing()
     {
         Look(10);

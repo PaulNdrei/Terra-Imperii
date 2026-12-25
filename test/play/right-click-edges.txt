@@ -10,7 +10,7 @@ expect selected:2
 look Store
 look ground:0,-40
 move Store
-wait 0.4
+wait 0.7
 expect tells:Go_to_the_store
 expect whole
 press Store
@@ -20,7 +20,7 @@ key Esc
 expect deeds:0
 look ground:-20,20
 move Store
-wait 0.4
+wait 0.7
 expect tells:Go_to_the_store
 expect whole
 press Store
@@ -30,7 +30,7 @@ key Esc
 expect deeds:0
 look ground:-26,-24
 move Store
-wait 0.4
+wait 0.7
 expect tells:Go_to_the_store
 expect whole
 press Store

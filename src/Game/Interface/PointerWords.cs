@@ -86,9 +86,14 @@ internal sealed partial class PointerWords : Control
 
     private bool Fill()
     {
-        (_ground.Text, _left.Text) = ("", "");
         var mode = Choosing();
         var seen = _play.Foreseen is { } now && (!now.Deed.IsQuiet || _play.Mode is Mode.Normal or Mode.Menu) ? now : mode?.Asks;
+        var draft = seen is null && _play.Mode == Mode.Placing ? _placer.Draft : null;
+        if (seen is null && draft is null)
+        {
+            // The plate fades with its last words, and not as an empty box.
+            return false;
+        }
         _deed.Visible = seen is not null;
         _plan.Visible = !_deed.Visible;
         if (seen is not null)
@@ -96,11 +101,8 @@ internal sealed partial class PointerWords : Control
             _deed.Show(Texts, seen, _play.TeachesHold, mode?.Help ?? "");
             return true;
         }
-        if (_play.Mode != Mode.Placing || _placer.Draft is not { } draft)
-        {
-            return false;
-        }
-        Describe(draft);
+        (_ground.Text, _left.Text) = ("", "");
+        Describe(draft!);
         foreach (var line in (Label[])[_state, _wait, _ground, _left])
         {
             line.Visible = line.Text.Length > 0;

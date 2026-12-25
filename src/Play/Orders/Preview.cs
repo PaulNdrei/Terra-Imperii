@@ -21,6 +21,12 @@ public sealed class Preview<T>
     /// <summary>The pointer rests for this time, in seconds, before the words come.</summary>
     public const double Rest = 0.15;
 
+    /// <summary>In a crowd, one thing after another passes below the pointer. Then the words wait longer, so they do not flicker.</summary>
+    public const double RestInCrowd = 0.4;
+
+    /// <summary>Two changes of the thing in this time are a crowd.</summary>
+    public const double Crowd = 1.2;
+
     /// <summary>The least time between two answers.</summary>
     public const double Pause = 0.2;
 
@@ -30,6 +36,8 @@ public sealed class Preview<T>
     private Question? _question;
     private Question _answered;
     private double _since;
+    private double _before = double.NegativeInfinity;
+    private double _rest = Rest;
     private double _asked = double.NegativeInfinity;
     private bool _isUsed;
 
@@ -45,11 +53,16 @@ public sealed class Preview<T>
         // Bare ground is one large thing, so after a click there another cell is new.
         if (question is not { } next || _question is not { } before || !next.IsSameThing(before) || (_isUsed && next.Target == 0 && next.Cell != before.Cell))
         {
-            (_question, _since, _isUsed, Shown) = (question, now, false, null);
+            if (question is not null)
+            {
+                _rest = now - _before < Crowd ? RestInCrowd : Rest;
+                _before = _since;
+            }
+            (_question, _since, _isUsed, Shown) = (question, question is null && _question is null ? _since : now, false, null);
             return null;
         }
         _question = next;
-        if (_isUsed || now - _since < Rest)
+        if (_isUsed || now - _since < _rest)
         {
             return null;
         }

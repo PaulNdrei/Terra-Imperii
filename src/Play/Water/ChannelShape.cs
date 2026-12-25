@@ -56,7 +56,8 @@ public sealed class ChannelShape
     private const double Beyond = 0.6;
     private const double Size = Land.CellSize / 1000.0;
 
-    // A mouth ends where the river is deeper than the ditch.
+    // The river has thin water at its bank, and holes in it. So a mouth goes on to where the river is this deep.
+    private const double MouthDepth = 0.55;
     private const int LongestMouth = 5;
 
     internal static readonly (Ways Way, int C, int R)[] Sides = [(Ways.North, 0, -1), (Ways.East, 1, 0), (Ways.South, 0, 1), (Ways.West, -1, 0)];
@@ -138,7 +139,8 @@ public sealed class ChannelShape
         var height = point.Side < 1
             ? bed + ((ground + lip - bed) * Soft(Bed, 1, point.Side))
             : ground + lip - ((lip + 0.08) * Soft(1.12, Edge, point.Side));
-        return ground < point.Level ? Math.Min(height, ground) : height;
+        // Two faces in one plane would flicker, so its edge goes under the bed of the river.
+        return ground < point.Level ? Math.Min(height, ground - (0.03 * Soft(Cut, 1.12, point.Side))) : height;
     }
 
     /// <summary>The ground of a person, or null outside a ditch.</summary>
@@ -241,7 +243,7 @@ public sealed class ChannelShape
                 return;
             }
             _parts[at] = new(side.Way | Back(side.Way), river.Level, true, -i);
-            if (river.Depth > Depth - 0.15)
+            if (river.Depth > MouthDepth)
             {
                 return;
             }

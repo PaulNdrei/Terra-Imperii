@@ -15,6 +15,8 @@ varying float wet;
 
 const vec3 EARTH = vec3(0.62, 0.50, 0.33);
 const vec3 DARK = vec3(0.46, 0.36, 0.23);
+const vec3 BED = vec3(0.53, 0.47, 0.32);
+const vec3 DEEP = vec3(0.20, 0.38, 0.34);
 const vec3 MUD = vec3(0.33, 0.29, 0.18);
 
 void vertex() {
@@ -51,10 +53,15 @@ void fragment() {
 	color = mix(color, MUD, (1.0 - smoothstep(-0.02, 0.14, UV.y + (small.g - 0.5) * 0.12)) * mix(0.25, 1.0, wet) * dug);
 	// Grass comes down from the ground to the water, in some places more and in others less. New earth is bare.
 	vec3 grass = is_photo ? mix(meadow_color, lush_color, 0.5) : meadow_at(small);
-	vec3 fresh = mix(grass, season_grass(lush_color, small.b), 0.45 * wet * (1.0 - smoothstep(1.05, 1.32, UV.x)));
+	vec3 fresh = mix(grass, in_low_sun(season_grass(lush_color, small.b), 1.0), 0.35 * wet * (1.0 - smoothstep(0.95, 1.20, UV.x)));
 	float low = mix(0.98, 0.76, wet) + (tiny.r - 0.5) * 0.34 + (small.r - 0.5) * 0.30;
 	color = mix(color, fresh, smoothstep(low, low + 0.16, UV.x) * mix(smoothstep(1.2, 1.35, UV.x), 1.0, dug));
-	color *= 0.92 + small.r * 0.16;
+	color *= mix(0.92 + small.r * 0.16, 1.0, smoothstep(0.95, 1.2, UV.x));
+	// Where the bank goes into the river, it has the color of the bed there.
+	float in_river = is_photo ? 0.0 : texture(shape_map, map_place(place.xz)).r;
+	color = mix(color, mix(BED, DEEP, smoothstep(0.1, 1.6, in_river) * 0.7), smoothstep(-0.12, 0.10, in_river + (tiny.r - 0.5) * 0.1));
+	// The edge takes the light of the flat ground beside it, so that nobody sees a border.
+	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, smoothstep(0.92, 1.12, UV.x) * 0.9));
 	vec3 way = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	// The top of the bank is soft ground, so the snow lies there as beside it.
 	float up = mix(way.y, 1.0, smoothstep(0.85, 1.05, UV.x));

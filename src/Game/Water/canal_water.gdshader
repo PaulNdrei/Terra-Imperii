@@ -39,21 +39,21 @@ float flow_lines(vec2 at, vec2 flow) {
 	vec2 parts = vec2(fract(time), fract(time + 0.5));
 	vec2 sum = vec2(0.0);
 	for (int i = -1; i <= 1; i++) {
-		vec2 along = at + flow * float(i) * 0.7;
-		sum.x += texture(noise_map, (along - flow * parts.x * 2.0) / 3.6).b;
-		sum.y += texture(noise_map, (along - flow * parts.y * 2.0) / 3.6 + 0.43).b;
+		vec2 along = at + flow * float(i) * 1.4;
+		sum.x += texture(noise_map, (along - flow * parts.x * 2.4) / 6.5).b;
+		sum.y += texture(noise_map, (along - flow * parts.y * 2.4) / 6.5 + 0.43).b;
 	}
 	return mix(sum.x, sum.y, abs(parts.x * 2.0 - 1.0)) / 3.0;
 }
 
 void fragment() {
-	// Over the river, the water of the river takes its place.
-	float river = is_photo ? 0.0 : smoothstep(0.0, 0.05, texture(shape_map, map_place(place.xz)).r);
-	vec2 waves = moving(place.xz, UV) * 0.7;
+	// In the river, the water of the river takes its place slowly. Its thin water at the bank has holes.
+	float river = is_photo ? 0.0 : smoothstep(0.12, 0.55, texture(shape_map, map_place(place.xz)).r);
+	vec2 waves = moving(place.xz, UV) * 0.4;
 	vec3 color = mix(river_edge, river_deep, 0.72) * (0.94 + 0.12 * texture(noise_map, place.xz / 9.0).g);
 	// The water is pale and clear at the bank, and the lines of the flow show its way.
 	color = mix(river_edge * 0.95, color, smoothstep(0.02, 0.26, depth));
-	color *= 1.0 + clamp((flow_lines(place.xz, UV) - 0.5) * 1.3, -0.12, 0.16) * (1.0 - smoothstep(60.0, 160.0, length(VERTEX)));
+	color *= 1.0 + clamp((flow_lines(place.xz, UV) - 0.5) * 1.0, -0.09, 0.13) * (1.0 - smoothstep(60.0, 160.0, length(VERTEX)));
 	color = mix(color, vec3(dot(color, vec3(0.3, 0.5, 0.2))), winter() * 0.3);
 	vec3 body = painted(color);
 	vec3 up = vec3(waves.x, 1.0, waves.y);

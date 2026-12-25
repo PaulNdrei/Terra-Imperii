@@ -16,7 +16,7 @@ public static class FieldFurrows
     private const double Step = 0.4;
 
     // The water finds a furrow only when it begins this near to the end of the canal.
-    private const double Reach = 3.4;
+    private const double Reach = 4.2;
     private const double Shortest = 1.6;
     private const int Most = 3;
 

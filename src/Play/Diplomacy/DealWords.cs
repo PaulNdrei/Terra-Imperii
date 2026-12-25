@@ -136,14 +136,6 @@ public static class DealWords
             : DealTalks.Check(world, Ownership.FirstCity, draft.City, draft.Gives) != Refusal.None ? texts["choice.not-enough"]
             : Envoys.CanGo(world, Ownership.FirstCity) ? null : texts["page.gifts.nobody"];
 
-    /// <summary>The last demand that somebody said no to, or null.</summary>
-    public static Deal? Threat(World world, int city) =>
-        DealRules.Between(world, city, Ownership.FirstCity).Select(item => item.Deal).FirstOrDefault(deal => deal.State == DealState.Refused);
-
-    /// <summary>When a war begins, and what stops it.</summary>
-    public static string Warning(World world, Texts texts, int city, Deal threat) =>
-        texts["summary.war-near", RelationWords.Name(world, city), CityWords.Date(texts, threat.LastDay), List(world, texts, threat.GivenBy(Ownership.FirstCity), Ownership.FirstCity)];
-
     /// <summary>What it would cost to break the new deal, or null when we promise nothing in it. A trade can end at any time.</summary>
     public static string? Cost(World world, Texts texts, DealDraft draft) =>
         draft.Has(DealKind.Peace) || draft.Gives.Items.Any(part => part.Kind != DealKind.Trade) ? Cost(world, texts, draft.Has(DealKind.Peace)) : null;

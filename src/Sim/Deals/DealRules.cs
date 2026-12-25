@@ -104,14 +104,7 @@ public static class DealRules
     /// <summary>Both sides said yes, and both know it. Each part begins.</summary>
     internal static void Agree(World world, Entity entity, Deal deal)
     {
-        world.Set(entity, deal with { State = DealState.Agreed, Since = world.Now, LastDay = 0 });
-        foreach (var (threat, demand) in Between(world, deal.From, deal.To))
-        {
-            if (demand.State == DealState.Refused && Meets(deal, demand))
-            {
-                world.Destroy(threat);
-            }
-        }
+        world.Set(entity, deal with { State = DealState.Agreed, Since = world.Now });
         if (deal.Has(DealKind.Peace))
         {
             MakePeace(world, entity, deal.From, deal.To);
@@ -137,13 +130,9 @@ public static class DealRules
         EndIfKept(world, entity);
     }
 
-    // The deal gives all that the last demand wanted, also when nobody speaks of peace.
-    private static bool Meets(Deal deal, Deal demand) => demand.Gets.Items.All(want => deal.GivenBy(demand.To).Items.Any(part => part with { Loads = want.Loads } == want && part.Loads >= want.Loads));
-
-    /// <summary>The war ends and the doors open. The price of the deal pays for the old wrongs. See <see cref="OldWrong"/>.</summary>
+    /// <summary>The soldiers go home, the war ends and the doors open. The price of the deal pays for the old wrongs. See <see cref="OldWrong"/>.</summary>
     private static void MakePeace(World world, Entity deal, int a, int b)
     {
-        Wars.End(world, a, b);
         foreach (var (victim, offender) in ((int, int)[])[(a, b), (b, a)])
         {
             OldWrongs.Settle(world, deal, victim, offender);
@@ -152,7 +141,12 @@ public static class DealRules
                 Relations.Change(world, victim, offender, relation => relation with { Stance = Stance.Open, Since = world.Now, NextOffer = 0 });
                 Relations.Reconcile(world, victim, offender);
             }
+            if (Raids.Find(world, victim, offender) is { } known)
+            {
+                Raids.End(world, known.Entity, known.Raid, false);
+            }
         }
+        Wars.End(world, a, b);
     }
 
     /// <summary>One part is done.</summary>
@@ -179,18 +173,6 @@ public static class DealRules
     {
         world.Destroy(entity);
         News.Report(world, NoticeKind.DealLapsed, Severity.Info, MiddleOfNeighbor(world, deal), 0, 1, Reader(deal));
-    }
-
-    /// <summary>The last demands of the two cities are old words now.</summary>
-    internal static void ForgetThreats(World world, int a, int b)
-    {
-        foreach (var (entity, deal) in Between(world, a, b))
-        {
-            if (deal.State == DealState.Refused)
-            {
-                world.Destroy(entity);
-            }
-        }
     }
 
     /// <summary>
@@ -234,7 +216,7 @@ public static class DealRules
         }
     }
 
-    /// <summary>All between the two cities is over, and it is nobody's fault. An ultimatum stays.</summary>
+    /// <summary>All between the two cities is over, and it is nobody's fault.</summary>
     internal static void DropAll(World world, int a, int b)
     {
         foreach (var (entity, deal) in Between(world, a, b))

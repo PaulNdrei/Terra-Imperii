@@ -21,10 +21,6 @@ public sealed class DealSystem : ISystem
             {
                 DealRules.Drop(world, entity);
             }
-            else if (deal.State == DealState.Refused && world.Now >= deal.LastDay)
-            {
-                DealTalks.Strike(world, entity, deal);
-            }
         }
         foreach (var (person, journey) in world.All<Journey>())
         {

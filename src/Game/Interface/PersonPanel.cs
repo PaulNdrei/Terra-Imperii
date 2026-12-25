@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Play.Fights;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
@@ -59,7 +60,7 @@ internal sealed partial class SelectionPanel
 
         // The people of a test have no needs, so they have no mood and no home.
         return NeedWords.Bars(World, id).Count == 0 ? card
-            : Style.Row(12, Style.Column(8, card, Relatives(id)), new PartLine(true), Style.Column(7, Bars(id), Health(id), Mood(id)));
+            : Style.Row(12, Style.Column(8, card, Relatives(id), Story(id)), new PartLine(true), Style.Column(7, Bars(id), Health(id), Mood(id)));
     }
 
     private GridContainer Bars(int id)
@@ -79,7 +80,7 @@ internal sealed partial class SelectionPanel
 
     private Label Health(int id)
     {
-        var label = Live(Style.Text("", Style.Body, Style.Bad), () => NeedWords.Health(World, Texts, id));
+        var label = Live(Style.Text("", Style.Body, Style.Bad), () => FightWords.Wound(World, Texts, id) ?? NeedWords.Health(World, Texts, id));
         _live.Add(() => label.Visible = label.Text.Length > 0);
         return label;
     }

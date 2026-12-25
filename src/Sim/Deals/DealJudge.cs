@@ -37,9 +37,8 @@ public static class DealJudge
     /// <param name="other">The city that asks.</param>
     /// <param name="gives">What the neighbor would give.</param>
     /// <param name="gets">What it would get.</param>
-    /// <param name="isUltimatum">A bad answer ends in a war.</param>
     /// <param name="isAtHome">No messenger is here to say what the other city has, so the neighbor counts with its own news.</param>
-    public static Verdict Of(World world, int judge, int other, DealParts gives, DealParts gets, bool isUltimatum = false, bool isAtHome = false)
+    public static Verdict Of(World world, int judge, int other, DealParts gives, DealParts gets, bool isAtHome = false)
     {
         foreach (var part in gets.Items)
         {
@@ -50,7 +49,7 @@ public static class DealJudge
         }
         foreach (var part in gives.Items)
         {
-            if (Doubt(world, judge, other, part, gives, isUltimatum) is not Objection.None and var why)
+            if (Doubt(world, judge, other, part, gives) is not Objection.None and var why)
             {
                 return new(why, About: part);
             }
@@ -78,9 +77,8 @@ public static class DealJudge
             wrongs = Priced(Wrongs(world, judge, other, gets));
             worth += wrongs == 0 ? Calm(world, judge, other) : 0;
         }
-        // In a danger, a city gives goods away. But nobody can wash an attack away with a threat.
-        var missing = Math.Max(0, cost - (isUltimatum ? relation.Fear * 10 : 0)) + wrongs - worth;
-        return missing <= 0 && (isUltimatum || gets.Items.Count > 0 || gives.Items.All(part => part.Kind == DealKind.Peace)) ? new(Objection.None)
+        var missing = cost + wrongs - worth;
+        return missing <= 0 && (gets.Items.Count > 0 || gives.Items.All(part => part.Kind == DealKind.Peace)) ? new(Objection.None)
             : new(Objection.TooLittle, Price(world, judge, other, gets, Math.Max(1, missing), isAtHome));
     }
 
@@ -120,7 +118,7 @@ public static class DealJudge
     };
 
     // The city cannot give it, or does not want to.
-    private static Objection Doubt(World world, int judge, int other, DealPart part, DealParts gives, bool isUltimatum)
+    private static Objection Doubt(World world, int judge, int other, DealPart part, DealParts gives)
     {
         var trust = Relations.Of(world, judge, other).Trust;
         var (can, least) = part.Kind switch
@@ -133,7 +131,7 @@ public static class DealJudge
             DealKind.View => (DealRules.CanGive(world, judge, other, part), 10),
             _ => (DealRules.CanGive(world, judge, other, part), -100),
         };
-        return !can ? Objection.WeCannot : trust < least && !isUltimatum ? Objection.Distrust : Objection.None;
+        return !can ? Objection.WeCannot : trust < least ? Objection.Distrust : Objection.None;
     }
 
     // The old wrongs are the price of peace. Land that comes back pays for its own wrong. In tenths of a point.

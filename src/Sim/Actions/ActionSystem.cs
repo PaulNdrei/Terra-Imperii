@@ -2,7 +2,9 @@ using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Forests;
@@ -10,6 +12,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Herding;
 using Terra.Sim.History;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
@@ -83,6 +86,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
             var ticks = (int)(world.Now - doing.Since);
             world.Set(person, world.Get<Skills>(person).After(skill, ticks));
             Discovery.Practice(world, person, skill, ticks);
+            LifeBook.Worked(world, person, skill, doing.Act);
         }
     }
 
@@ -161,6 +165,9 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 // One lesson or one drill, and then the person looks for other work.
                 world.Remove<Errand>(person);
                 break;
+            case Deed.Mourn:
+                Graves.Leave(world, person, act.Target);
+                break;
             case Deed.Sleep when world.Has<Controlled>(person) && world.Get<Needs>(person).Sleep < Needs.Full:
                 // The player lies down once and not for each turn. A step ends it.
                 world.Set(person, world.Get<Doing>(person) with { Until = world.Now + NeedRules.Ticks(act) });
@@ -216,6 +223,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
         world.Remove<WorkDone>(target);
         var recipe = world.Get<Building>(target).Kind.Recipe!;
         var made = act.Deed == Deed.Shear ? Flocks.Shear(world, target) : Gains.Batch(world, Ownership.Of(world, target), recipe);
+        made = act.Deed == Deed.Dig ? Digging.Take(world, world.Get<Building>(target), made) : made;
         world.Set(target, new Stock(world.Get<Stock>(target).Held.Minus(recipe.In).With(recipe.Out, made)));
         GoodsLog.Use(world, Ownership.Of(world, target), recipe.In);
         GoodsLog.Make(world, Ownership.Of(world, target), recipe.Out, made);
@@ -279,6 +287,12 @@ public sealed class ActionSystem(Ways ways) : ISystem
             : roads.IsAlongFloor(world, here, next) ? Reach.Lane(here, next, person)
             : Reach.Spot(next, person);
         Pull(world, roads, person, led, spot, cost);
+        if (world.Has<Flight>(person))
+        {
+            // Nobody runs through the enemy.
+            world.Set(person, Elbows.Past(
+                world, person, from, world.Get<Position>(person), goal.Center, at => roads.IsOpen(world, here, Cell.Of(at)) && Stride.HasRoom(world, roads, at)));
+        }
         return true;
     }
 

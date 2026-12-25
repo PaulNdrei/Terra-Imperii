@@ -92,7 +92,7 @@ public sealed class JudgeTests
     [Fact]
     public void It_says_why_it_cannot_agree()
     {
-        var town = new DealTown(theirs: [(Good.Bread, 90)], hasKnowledge: true);
+        var town = new DealTown(theirs: [(Good.Bread, 90)]);
         town.Run(1);
         Objection Why(DealParts gives, DealParts gets) => DealJudge.Of(town.World, town.City, 0, gives, gets).Why;
         Assert.Equal(Objection.WeCannot, Why(Parts(DealPart.Goods(Good.Stone, 1)), Parts(DealPart.Peace)));
@@ -138,55 +138,6 @@ public sealed class JudgeTests
         Assert.Empty(town.World.All<Deal>());
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void An_ultimatum_with_a_bad_answer_ends_in_a_war_on_its_last_day(bool isOurs)
-    {
-        var town = new DealTown(theirs: [(Good.Bread, 90)]);
-        if (isOurs)
-        {
-            Propose(town, None, Parts(DealPart.Goods(Good.Stone, 6)), true);
-        }
-        else
-        {
-            Outcomes.Close(town.World, town.City, 0);
-            Send(town, Parts(DealPart.Peace), Parts(DealPart.Goods(Good.Stone, 6)), true);
-            town.Town.Answer(Purpose.Propose, Choice.Refuse);
-        }
-        var deal = Assert.Single(town.World.All<Deal>()).Component;
-        Assert.Equal(DealState.Refused, deal.State);
-        Assert.True(town.IsNews(NoticeKind.WarNear));
-        Assert.InRange(deal.LastDay - town.World.Now, 2 * Day, 5 * Day);
-        town.Until(() => town.World.Now >= deal.LastDay - 200, 5 * Day);
-        Assert.False(Wars.IsOn(town.World, 0, town.City));
-        town.Run(400);
-        Assert.True(Wars.IsOn(town.World, 0, town.City));
-        Assert.True(town.IsNews(NoticeKind.WarBegan));
-        Assert.Equal(Stance.Closed, town.Feels.Stance);
-        Assert.Empty(town.World.All<Deal>());
-        // Peace is only a deal away.
-        town.Agree(0, [DealPart.Peace]);
-        Assert.False(Wars.IsOn(town.World, 0, town.City));
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void A_later_deal_takes_the_ultimatum_away(bool isAnswered)
-    {
-        var town = new DealTown();
-        Send(town, Parts(DealPart.Peace), Parts(DealPart.Goods(Good.Stone, 2)), true);
-        town.Town.Answer(Purpose.Propose, isAnswered ? Choice.Accept : Choice.Refuse);
-        if (!isAnswered)
-        {
-            Propose(town, Parts(DealPart.Goods(Good.Stone, 2)), Parts(DealPart.Peace));
-        }
-        Assert.Equal(DealState.Agreed, Assert.Single(town.World.All<Deal>()).Component.State);
-        town.Run(6 * Day);
-        Assert.False(Wars.IsOn(town.World, 0, town.City));
-    }
-
     [Fact]
     public void Nobody_can_promise_goods_that_are_not_there()
     {
@@ -197,21 +148,6 @@ public sealed class JudgeTests
         town.Town.Order(new AnswerMessenger(town.Town.Messenger(Purpose.Propose), Choice.Accept));
         town.Run(2);
         Assert.Equal(Refusal.NothingThere, Assert.Single(town.World.All<RefusedOrder>()).Component.Reason);
-    }
-
-    [Fact]
-    public void An_attack_that_nobody_pays_for_ends_in_a_last_demand()
-    {
-        var town = new DealTown();
-        Outcomes.Close(town.World, town.City, 0);
-        var wrong = new Grievance(town.City, 0, GrievanceCause.Violence, Zone.West, 0, SmallTown.At(70, 58), 40, Talks.Refused, 0, 1);
-        Assert.Null(Proposals.LastDemand(town.World, town.City, 0, town.Feels, wrong));
-        var journey = Proposals.LastDemand(town.World, town.City, 0, town.Feels, wrong with { Asked = 2 })!;
-        var deal = town.World.Get<Deal>(new(journey.Subject));
-        Assert.Equal((true, true, DealKind.Peace, DealKind.Goods), (journey.IsClosed, deal.IsUltimatum, deal.Gives.Items[0].Kind, deal.Gets.Items[0].Kind));
-        // A city that is afraid of us does not dare it.
-        Relations.Remember(town.World, town.City, 0, RelationPart.Fear, RelationCause.Threat, 60, 60);
-        Assert.Null(Proposals.LastDemand(town.World, town.City, 0, town.Feels, wrong with { Asked = 2 }));
     }
 
     [Fact]
@@ -232,7 +168,7 @@ public sealed class JudgeTests
     [Fact]
     public void A_neighbor_that_trusts_us_offers_to_teach()
     {
-        var town = new DealTown(hasKnowledge: true);
+        var town = new DealTown();
         Relations.Remember(town.World, town.City, 0, RelationPart.Trust, RelationCause.Welcome, 20);
         town.Until(() => town.Town.Messenger(Purpose.Propose) != 0, 3 * Day);
         var deal = Assert.Single(town.World.All<Deal>()).Component;
@@ -246,15 +182,15 @@ public sealed class JudgeTests
         town.World.Set(town.World.Create(), new Grievance(town.City, 0, cause, Zone.West, 0, SmallTown.At(70, 58), points, Talks.Refused, 0, 1));
 
     // Sends our messenger and waits until this person is home.
-    private static void Propose(DealTown town, DealParts gives, DealParts gets, bool isUltimatum = false)
+    private static void Propose(DealTown town, DealParts gives, DealParts gets)
     {
         town.Rest();
-        Assert.Equal(Refusal.None, DealTalks.Propose(town.World, 0, town.City, gives, gets, isUltimatum));
+        Assert.Equal(Refusal.None, DealTalks.Propose(town.World, 0, town.City, gives, gets));
         town.Until(() => town.World.All<Journey>().All(item => item.Component.Purpose != Purpose.Propose), Day);
     }
 
-    private static void Send(DealTown town, DealParts gives, DealParts gets, bool isUltimatum = false) =>
-        Assert.True(Envoys.Send(town.World, town.City, DealTalks.Offer(town.World, town.City, 0, gives, gets, isUltimatum)!));
+    private static void Send(DealTown town, DealParts gives, DealParts gets) =>
+        Assert.True(Envoys.Send(town.World, town.City, DealTalks.Offer(town.World, town.City, 0, gives, gets)!));
 
     // At home, a neighbor counts only with the goods that somebody of it saw. Our messenger says what we have.
     [Fact]

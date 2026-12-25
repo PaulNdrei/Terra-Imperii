@@ -375,7 +375,7 @@ public sealed class PromiseTests
     // Only the giver knows the weights.
     private static DealTown Scholars(bool isOurs)
     {
-        var town = new DealTown(hasKnowledge: true);
+        var town = new DealTown();
         town.Run(1);
         KnowledgeRules.Change(town.World, town.Side(isOurs), known => known with { Pieces = new([new(Piece.Weights, Learning.Full, Way.School, 0, null, new([1, 2, 3]))]) });
         KnowledgeRules.Change(town.World, town.Side(!isOurs), known => known with { Pieces = Learnings.None });

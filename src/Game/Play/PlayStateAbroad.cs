@@ -26,8 +26,9 @@ internal sealed partial class PlayState
             field = value;
             IsDealsOpen = false;
 
-            // Both pages have the same place on the screen.
+            // All pages have the same place on the screen.
             IsLifeOpen &= !value;
+            IsKnowledgeOpen &= !value;
         }
     }
 

@@ -31,7 +31,7 @@ public sealed class CalmTests
 
     private static (int All, int Proposals) Messengers(int trust, int fear, Choice answer, bool hasDeals)
     {
-        var town = new DealTown(hasKnowledge: true);
+        var town = new DealTown();
         Relations.Change(town.World, town.City, 0, relation => relation with { NextOffer = 0, NextAsk = 0, NextPresent = 0 });
         Relations.Remember(town.World, town.City, 0, RelationPart.Trust, RelationCause.Welcome, trust, Year * 9);
         Relations.Remember(town.World, town.City, 0, RelationPart.Fear, RelationCause.Welcome, fear, Year * 9);
@@ -56,13 +56,5 @@ public sealed class CalmTests
             }
         }
         return (all, proposals);
-    }
-
-    [Fact]
-    public void The_last_word_of_a_neighbor_is_a_danger()
-    {
-        var town = new DealTown();
-        Assert.True(Envoys.Send(town.World, town.City, DealTalks.Offer(town.World, town.City, 0, new([DealPart.Peace]), new([DealPart.Goods(Good.Wood, 1)]), true)!));
-        town.Until(() => town.World.All<Notice>().Any(item => item.Component is { Kind: NoticeKind.MessengerWaits, Severity: Severity.Danger }), 2 * DealTown.Day);
     }
 }

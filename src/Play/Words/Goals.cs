@@ -3,10 +3,12 @@ using Terra.Play.Build;
 using Terra.Play.Cities;
 using Terra.Play.Keys;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
 using Terra.Sim.Sight;
 
@@ -32,6 +34,7 @@ public sealed record Goal(string Name, int Count, params BuildingType[] Types)
 public static class Goals
 {
     private const string Winter = "Winter";
+    private const string School = "School";
     private const int LastCall = 60 * World.TicksPerSecond;
 
     // The goals of the food chain. Another workplace in the chain of a people gets the general text.
@@ -48,7 +51,7 @@ public static class Goals
     [
         // A hut needs no stone, so it comes before the store.
         new("Homes", 5, BuildingType.Hut, BuildingType.BrickHouse) { Names = [BuildingType.Hut] },
-        new("Store", 2, BuildingType.Store), new(Winter, 0),
+        new("Store", 2, BuildingType.Store), new(Winter, 0), new(School, 1, BuildingType.School),
         new("GoodLife", 1, BuildingType.Temple, BuildingType.Market),
     ];
 
@@ -90,6 +93,19 @@ public static class Goals
     public static bool IsLastCallForWood(World world) => IsTimeForWood(world) && world.Now >= (3 * Calendar.TicksPerDay) - LastCall;
 
     public static bool IsWood(World world, int step) => Steps(world)[step].Name == Winter;
+
+    /// <summary>It is too late for the goal of the wood, but the homes still need their logs more than a school.</summary>
+    internal static bool IsFirstWinter(World world) => world.Now is >= 3 * Calendar.TicksPerDay and < Calendar.TicksPerYear;
+
+    internal static bool IsSchool(World world, int step) => Steps(world)[step].Name == School;
+
+    /// <summary>
+    /// The goal waits, so the wishes of the people have their time. The city must learn something first, and that can take
+    /// an hour. Or it is a school in the first spring: nobody speaks of the winter then, and a school takes wood.
+    /// </summary>
+    internal static bool IsLater(World world, int step) => Steps(world)[step] is { Types.Length: > 0 } goal
+        && ((goal.Name == School && world.Now < Calendar.TicksPerDay)
+            || goal.Types.All(type => KnowledgeRules.Check(world, type, Ownership.FirstCity) == Refusal.NotKnown));
 
     public static bool IsDone(World world, int step) => Steps(world)[step] is var goal && goal.Name == Winter
         ? Spare(world) >= Logs(world)
@@ -143,9 +159,9 @@ public static class Goals
         var sites = Sites(world, goal);
         if (sites.Length == 0)
         {
-            return goal.IsGeneral
-                ? General(texts, goal.Types)
-                : texts[$"goal.{goal.Name}", goal.Count, Ready(world, goal)];
+            // With only the market learned, the text must not send the player to a temple that is closed.
+            BuildingType[] open = [.. goal.Names.Where(type => KnowledgeRules.Check(world, type, Ownership.FirstCity) != Refusal.NotKnown)];
+            return goal.IsGeneral ? General(texts, goal.Types) : open.Length > 0 && open.Length < goal.Names.Count ? General(texts, open) : texts[$"goal.{goal.Name}", goal.Count, Ready(world, goal)];
         }
         var (site, building) = sites[0];
         var needs = sites.Any(item => Construction.CanBuild(world, item.Entity)) ? "" : BuildingWords.StillNeeds(world, texts, site);
@@ -214,6 +230,9 @@ public sealed class GoalList
     /// <summary>The number of goals that are done.</summary>
     public int Done => _done.Count;
 
+    /// <summary>Nothing is left. A goal that waits for knowledge is not over, so nobody says yet that the life is good.</summary>
+    public bool IsOver { get; private set; }
+
     /// <summary>Looks at the world. It gives the goal that the player reached now, or -1.</summary>
     public int Update(World world)
     {
@@ -231,6 +250,11 @@ public sealed class GoalList
             {
                 if (!Goals.IsTimeForWood(world))
                 {
+                    if (Goals.IsFirstWinter(world) && Goals.IsDone(world, i))
+                    {
+                        // The homes burn this wood, and the goal of the school must not go away again.
+                        _done.Add(i);
+                    }
                     continue;
                 }
                 if (!Goals.IsDone(world, i))
@@ -258,7 +282,7 @@ public sealed class GoalList
                 // The plate showed another goal while this one waited, but it is still good news.
                 reached = reached < 0 && _waiting.Remove(i) ? i : reached;
             }
-            else if (next < 0 && !_done.Contains(i))
+            else if (next < 0 && !_done.Contains(i) && !IsLater(world, i))
             {
                 if (Goals.IsWaiting(world, i))
                 {
@@ -272,6 +296,10 @@ public sealed class GoalList
             }
         }
         Current = next < 0 ? late : next;
+        IsOver = Current < 0 && !Enumerable.Range(0, Goals.Steps(world).Count).Any(step => !_done.Contains(step) && IsLater(world, step));
         return reached;
     }
+
+    private bool IsLater(World world, int step) => Goals.IsLater(world, step)
+        || (Goals.IsSchool(world, step) && Goals.IsFirstWinter(world) && !_done.Any(done => Goals.IsWood(world, done)));
 }

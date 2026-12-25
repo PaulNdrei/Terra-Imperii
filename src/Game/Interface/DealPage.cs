@@ -93,10 +93,9 @@ internal sealed partial class DealPage : MarblePlate
         var trades = RelationWords.Deals(World, Texts, city).Where(trade => !trade.IsView).Select(trade => $"{trade.Text}. {trade.State}").ToArray();
         var (ours, theirs) = (DealWords.Options(World, Texts, city, true, draft), DealWords.Options(World, Texts, city, false, draft));
         var (reply, hint) = (DealWords.Reply(World, Texts, city), DealWords.Hint(World, Texts, draft));
-        var threat = DealWords.Threat(World, city);
         var shape = string.Join('|', rows.Select(row => $"{row.Id},{string.Join(',', row.Gives)},{string.Join(',', row.Gets)},{row.Cost}")
             .Concat(trades).Concat(ours.Concat(theirs).Select(option => $"{option.Id},{option.Name}"))
-            .Append($"{draft.Gives};{draft.Gets};{draft.IsEachSeason};{reply};{hint};{obstacle};{threat?.LastDay};{_asked}"));
+            .Append($"{draft.Gives};{draft.Gets};{draft.IsEachSeason};{reply};{hint};{obstacle};{_asked}"));
         if (shape == _shape)
         {
             return;
@@ -104,11 +103,6 @@ internal sealed partial class DealPage : MarblePlate
         _shape = shape;
         Style.Clear(this);
         var page = Style.Column(9, Head(city));
-        if (threat is not null)
-        {
-            var give = Words("deal.give-in", Sign.Danger, () => draft.Take(threat.GivenBy(Sim.Cities.Ownership.FirstCity), threat.GivenBy(city)), "GiveIn");
-            page.AddChild(Style.Row(10, Style.Paragraph(DealWords.Warning(World, Texts, city, threat), (2 * ListWide) - 190, Style.Body, Style.Bad), give));
-        }
         page.AddChild(Title("deal.running"));
         foreach (var (row, number) in rows.Select((row, number) => (row, number)))
         {

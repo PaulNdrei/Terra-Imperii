@@ -18,9 +18,9 @@ internal sealed class DealTown
     public const int Day = Calendar.TicksPerDay;
     public static readonly (Good, int)[] Rich = [(Good.Wood, 70), (Good.Bread, 90), (Good.Stone, 40)];
 
-    public DealTown((Good, int)[]? ours = null, (Good, int)[]? theirs = null, bool hasKnowledge = false)
+    public DealTown((Good, int)[]? ours = null, (Good, int)[]? theirs = null)
     {
-        (Town, City, Ours, Theirs) = Neighbors.Two(ours ?? Rich, theirs ?? Rich, hasKnowledge);
+        (Town, City, Ours, Theirs) = Neighbors.Two(ours ?? Rich, theirs ?? Rich);
         Town.Meet(City);
         // The neighbor has something to say about all, but these tests are about deals.
         Relations.Change(World, City, 0, relation => relation with { NextOffer = 90 * Day, NextAsk = 90 * Day, NextPresent = 90 * Day });

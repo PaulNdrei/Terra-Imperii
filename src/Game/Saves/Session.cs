@@ -8,6 +8,7 @@ using Terra.Play.Civilizations;
 using Terra.Play.Saves;
 using Terra.Play.Setup;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Deposits;
 using Terra.Sim.Orders;
 using Terra.Sim.Saves;
 using Terra.Sim.Sight;
@@ -24,10 +25,16 @@ namespace Terra.Game.Saves;
 /// <param name="IsTrip">The camera trip of the benchmark goes through it.</param>
 /// <param name="Turns">The other players of a shared city, or null.</param>
 /// <param name="SavedWish">The wish that is on the disk, when the header already has a newer one.</param>
-public sealed record Start(SimWorld World, SaveHeader Header, bool IsMenu = false, FileMark? File = null, bool IsTrip = false, ITurns? Turns = null, string? SavedWish = null);
+public sealed record Start(SimWorld World, SaveHeader Header, bool IsMenu = false, FileMark? File = null, bool IsTrip = false, ITurns? Turns = null, string? SavedWish = null)
+{
+    /// <summary>
+    /// A saved city behind the start menu. Its rules stand still, so "Continue" goes on from the moment on the screen.
+    /// </summary>
+    public bool Waits => IsMenu && File is not null;
+}
 
 /// <summary>
-/// Goes from one game to another one. Each game is a new scene, so nothing of the old city can stay. `--menu=1` shows
+/// Makes and opens the games, and holds the one of the next scene. <see cref="Terra.Game.Curtains.Passage"/> leads there. Each game is a new scene, so nothing of the old city can stay. `--menu=1` shows
 /// the start menu together with other options, and `--saves=folder` uses another folder for the saves.
 /// </summary>
 internal static class Session
@@ -69,7 +76,7 @@ internal static class Session
         return city;
     }
 
-    /// <summary>The game of the scene that begins now.</summary>
+    /// <summary>The game of the scene that begins now. Any thread can call it.</summary>
     public static Start Take()
     {
         var start = _next;
@@ -83,9 +90,6 @@ internal static class Session
     /// <summary>The next page of a new game begins with these choices.</summary>
     public static void Remember(GameSetup setup) =>
         Settings.Set(LastGame, write => setup.Choices.ToList().ForEach(choice => write(choice.Key, setup.MemoryOf(choice))));
-
-    /// <summary>The rules of the game. `--knowledge=1` turns on the knowledge before the player gets it.</summary>
-    internal static IReadOnlyList<Sim.Core.ISystem> Rules() => Sim.GameRules.Systems(Sim.Knowledge.KnowledgeRules.IsOn || Arguments.Value("knowledge") == "1");
 
     /// <summary>A new city. Nothing else begins a game: the page, the options of a picture and a shared city all make these choices.</summary>
     public static Start New(GameChoices choices) =>
@@ -103,6 +107,7 @@ internal static class Session
 
     // `--map=latium` is a real place, and `--seed=2` a new land. `--civilization=egypt` also opens a civilization that is not
     // ready for a player. `--neighbor=egypt` chooses the people of the other city, and `--neighbor=0` leaves it out.
+    // `--materials=scarce` or `--materials=endless` changes what the ground has.
     private static GameChoices OfOptions()
     {
         var people = Arguments.Value("civilization") is { } name ? Enum.Parse<Civilization>(name, true) : Civilization.Rome;
@@ -110,7 +115,7 @@ internal static class Session
         var land = Arguments.Value("map") is { } map
             ? GameChoices.At(map)
             : GameChoices.Land(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap);
-        return land with { People = people, Vision = VisionOfOptions(), Neighbor = NeighborOf(people, land.Number, wished) };
+        return land with { People = people, Vision = VisionOfOptions(), Neighbor = NeighborOf(people, land.Number, wished), Materials = Enum.TryParse<Materials>(Arguments.Value("materials"), true, out var materials) ? materials : Materials.Plenty };
     }
 
     private static Civilization? NeighborOf(Civilization people, ulong number, Civilization? wished = null) =>
@@ -147,16 +152,11 @@ internal static class Session
         return true;
     }
 
-    /// <summary>Changes the scene. Without a game, it goes to the start menu.</summary>
-    public static void Go(SceneTree tree, Start? next)
+    /// <summary>The next scene has this game. Only <see cref="Terra.Game.Curtains.Passage"/> changes the scene.</summary>
+    public static void Prepare(Start next)
     {
-        if (Closing.HasBegun)
-        {
-            return;
-        }
-        _next = next ?? Menu();
-        Together.KeepOnly(_next.Turns);
-        tree.ReloadCurrentScene();
+        _next = next;
+        Together.KeepOnly(next.Turns);
     }
 
     // The options of `Demo` make the city of a picture or a test. `--save=file.terra` opens a save, for a picture of a
@@ -165,10 +165,11 @@ internal static class Session
     {
         var start = Arguments.Value("save") is { } save ? Open(save) : New(OfOptions());
         Demo.Prepare(start.World);
+        DuelScene.Prepare(start.World);
         start = Arguments.Value("shared") is null ? start : Together.Host(start);
 
         // The check of the motion needs a city with no player and with no tick of the rules, so that only its camera moves.
-        return Arguments.Value("motion") is null ? start : start with { IsMenu = true, Header = start.Header with { Speed = 0 } };
+        return Arguments.Value("motion") is null ? start : start with { IsMenu = true, File = null, Header = start.Header with { Speed = 0 } };
     }
 
     // Each robot has its own folder. So it never sees the saves of the player, and two robots at the same time never
@@ -189,8 +190,8 @@ internal static class Session
         return Path.Combine(own, "saves");
     }
 
-    // The last city of the player lives behind the menu.
-    private static Start Menu() => Folder.OpenNewest([]) is { } save
-        ? new(save.World, save.Header with { Speed = 1 }, true)
+    /// <summary>The start menu. The last city of the player lives behind it.</summary>
+    public static Start Menu() => Folder.OpenNewest([]) is { } save
+        ? new(save.World, save.Header, true, save.Mark)
         : New(OfOptions()) with { IsMenu = true };
 }

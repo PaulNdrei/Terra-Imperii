@@ -104,13 +104,19 @@ internal static class OrderFormat
             case GoOut visit:
                 Start(to, 23, visit.Person, visit.Building);
                 break;
+            case Remember remember:
+                Start(to, 24, remember.Person, remember.IsOn ? 1 : 0);
+                break;
+            case GiveIn give:
+                Start(to, 25, give.City);
+                break;
             case ProposeDeal deal:
-                Start(to, 24, deal.City, deal.IsUltimatum ? 1 : 0);
+                Start(to, 26, deal.City);
                 Parts(to, deal.Gives);
                 Parts(to, deal.Gets);
                 break;
             case EndDeal end:
-                Start(to, 25, end.Deal);
+                Start(to, 27, end.Deal);
                 break;
             default:
                 throw new NotSupportedException($"The order {order.GetType().Name} has no format.");
@@ -145,15 +151,17 @@ internal static class OrderFormat
             21 => new PlaceCanal(Cells(from)),
             22 => new PlaceBridge(Known<BuildingType>(from), new(from.Int(), from.Int()), from.Int()),
             23 => new GoOut(from.Int(), from.Int()),
-            24 => Deal(from.Int(), from.Count(1) == 1, from),
-            25 => new EndDeal(from.Int()),
+            24 => new Remember(from.Int(), from.Count(1) == 1),
+            25 => new GiveIn(from.Int()),
+            26 => Deal(from.Int(), from),
+            27 => new EndDeal(from.Int()),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }
 
     private static Act Act(ByteReader from) => new(Known<Deed>(from), from.Int(), Known<Good>(from), from.Int());
 
-    private static ProposeDeal Deal(int city, bool isUltimatum, ByteReader from) => new(city, Parts(from), Parts(from), isUltimatum);
+    private static ProposeDeal Deal(int city, ByteReader from) => new(city, Parts(from), Parts(from));
 
     private static void Parts(ByteWriter to, DealParts parts) => to.List(parts.Items, part =>
     {

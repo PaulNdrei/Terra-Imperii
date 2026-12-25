@@ -32,7 +32,7 @@ public static class DealTalks
     }
 
     /// <summary>One of our people walks to the other city with the deal.</summary>
-    internal static Refusal Propose(World world, int city, int other, DealParts gives, DealParts gets, bool isUltimatum)
+    internal static Refusal Propose(World world, int city, int other, DealParts gives, DealParts gets)
     {
         if (city == other || !Ownership.Cities(world).Contains(other) || !Ownership.HasPeople(world, other))
         {
@@ -46,11 +46,6 @@ public static class DealTalks
         {
             return Refusal.MessengerOnTheWay;
         }
-        // Nobody threatens a city that has the own word. Who wants to do it breaks the peace first, and pays for that.
-        if (isUltimatum && DealRules.HavePeace(world, city, other))
-        {
-            return Refusal.PeaceGoesOn;
-        }
         if (DealRules.Between(world, city, other).Count(item => item.Deal.State == DealState.Agreed) >= DealRules.Most)
         {
             return Refusal.EnoughDeals;
@@ -60,7 +55,7 @@ public static class DealTalks
         {
             return refusal;
         }
-        if (Offer(world, city, other, gives, gets, isUltimatum) is not { } journey)
+        if (Offer(world, city, other, gives, gets) is not { } journey)
         {
             return Refusal.WrongPlace;
         }
@@ -73,15 +68,15 @@ public static class DealTalks
     }
 
     /// <summary>The words of a messenger with this deal. The deal is in the world, and goes away when nobody carries it.</summary>
-    internal static Journey? Offer(World world, int city, int other, DealParts gives, DealParts gets, bool isUltimatum = false)
+    internal static Journey? Offer(World world, int city, int other, DealParts gives, DealParts gets)
     {
         if (!DealRules.IsWhole(gives, gets))
         {
             return null;
         }
         var deal = world.Create();
-        world.Set(deal, new Deal(city, other, gives, gets, DealState.Offered, world.Now, isUltimatum ? Promises.Deadline(world.Now) : 0));
-        return new(other, Purpose.Propose, deal.Id, Stage.Go, world.Now, Load.None, Load.None, IsClosed: isUltimatum);
+        world.Set(deal, new Deal(city, other, gives, gets, DealState.Offered, world.Now));
+        return new(other, Purpose.Propose, deal.Id, Stage.Go, world.Now, Load.None, Load.None);
     }
 
     /// <summary>A neighbor hears the messenger of another city, and answers with its own goals.</summary>
@@ -91,7 +86,7 @@ public static class DealTalks
         {
             return;
         }
-        var verdict = DealJudge.Of(world, deal.To, deal.From, deal.Gets, deal.Gives, deal.IsUltimatum);
+        var verdict = DealJudge.Of(world, deal.To, deal.From, deal.Gets, deal.Gives);
         var known = FindReply(world, deal.To, deal.From);
         world.Set(known?.Entity ?? world.Create(), new DealReply(deal.To, deal.From, verdict.Why, verdict.Wants ?? DealParts.None, deal.Gets, -1, verdict.About is { } part ? new([part]) : DealParts.None));
         world.Set(messenger, journey with { Answer = verdict.Why == Objection.None ? Choice.Accept : Choice.Refuse });
@@ -116,17 +111,9 @@ public static class DealTalks
             DealRules.Agree(world, entity, deal);
             return;
         }
-        if (journey.Answer == Choice.Accept && !deal.IsUltimatum)
+        if (journey.Answer == Choice.Accept)
         {
             DealRules.Lapse(world, entity, deal);
-            return;
-        }
-        // The doors of a neighbor can be open again before its messenger is home. Then the threat has no reason.
-        var isOld = deal.From != Ownership.FirstCity && Relations.Of(world, deal.From, deal.To).Stance == Stance.Open;
-        if (deal.IsUltimatum && !isOld)
-        {
-            world.Set(entity, deal with { State = DealState.Refused, Since = world.Now });
-            News.Report(world, NoticeKind.WarNear, Severity.Danger, DealRules.MiddleOfNeighbor(world, deal), 0, 1, DealRules.Reader(deal));
             return;
         }
         world.Destroy(entity);
@@ -134,22 +121,6 @@ public static class DealTalks
         {
             News.Report(world, NoticeKind.DealRefused, Severity.Info, DealRules.MiddleOfNeighbor(world, deal));
         }
-    }
-
-    /// <summary>Nobody met the last demand in time. This is the only way in which a deal ends in a war.</summary>
-    internal static void Strike(World world, Entity entity, Deal deal)
-    {
-        world.Destroy(entity);
-        DealRules.DropAll(world, deal.From, deal.To);
-        Wars.Begin(world, deal.From, deal.To);
-        foreach (var (city, other) in ((int, int)[])[(deal.From, deal.To), (deal.To, deal.From)])
-        {
-            if (city != Ownership.FirstCity && Relations.Of(world, city, other).Stance == Stance.Open)
-            {
-                Outcomes.Close(world, city, other);
-            }
-        }
-        News.Report(world, NoticeKind.WarBegan, Severity.Danger, DealRules.MiddleOfNeighbor(world, deal), 0, 1, DealRules.Reader(deal));
     }
 
     private static (Entity Entity, DealReply Reply)? FindReply(World world, int city, int listener)

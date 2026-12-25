@@ -45,6 +45,10 @@ internal static class Outcomes
         {
             Demolishing.Clear(world, building);
         }
+        if (choice == Choice.TakeAway && journey.Purpose == Purpose.AskToShare && world.Has<Building>(new(journey.Subject)))
+        {
+            Demolishing.Clear(world, new(journey.Subject));
+        }
         world.Set(messenger, journey with { Answer = choice });
         return Refusal.None;
     }
@@ -149,6 +153,14 @@ internal static class Outcomes
                     Trust(RelationCause.RefusedHelp, -10);
                 }
                 break;
+            case (Purpose.AskToDig or Purpose.AskToShare, _):
+                var hasGoods = world.Get<Hands>(person).Amount > 0;
+                if (journey.Answer == Choice.GiveGift && hasGoods)
+                {
+                    Owe(world, city, journey, 0);
+                }
+                DigTalks.Home(world, city, journey, hasGoods, Trust);
+                break;
             case var (purpose, _) when Journey.IsAboutLand(purpose):
                 Land(world, city, person, journey, Trust);
                 break;
@@ -159,7 +171,6 @@ internal static class Outcomes
                 View(world, city, person, journey);
                 break;
             case (Purpose.OfferPeace, Choice.Accept):
-                Wars.End(world, city, host);
                 Relations.Change(world, city, host, relation => relation with { Stance = Stance.Open, Since = world.Now, NextOffer = 0 });
                 break;
             case (Purpose.OfferPeace, Choice.Refuse):
@@ -202,7 +213,7 @@ internal static class Outcomes
         {
             return; // The building is already gone, so no answer matters.
         }
-        var isWarning = journey.Purpose is Purpose.Warn or Purpose.WarnOfTrees;
+        var isWarning = journey.Purpose is Purpose.Warn or Purpose.WarnOfTrees || Journey.IsThreat(journey.Purpose);
         var excuses = Relations.Of(world, city, journey.Host).Excuses + 1;
         var (talks, points) = journey.Answer switch
         {
@@ -235,6 +246,10 @@ internal static class Outcomes
         if (talks == Talks.Failed && Relations.Of(world, city, journey.Host).Stance == Stance.Open)
         {
             Close(world, city, journey.Host);
+        }
+        if (talks == Talks.Failed && Journey.IsThreat(journey.Purpose))
+        {
+            Raids.Plan(world, city, journey.Host, entity.Id);
         }
     }
 

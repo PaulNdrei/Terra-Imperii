@@ -54,8 +54,13 @@ public enum NoticeKind : byte
 
     // These are news. They stay for one day, and the count is the number of people.
     Birth,
+
+    /// <summary>Two people married. The place is the number of the woman.</summary>
+    Wedding,
     FamilyCame,
     FamilyLeft,
+
+    // The place of a death is the number of the grave.
     DiedOfAge,
     DiedOfHunger,
     DiedOfThirst,
@@ -89,7 +94,7 @@ public enum NoticeKind : byte
     /// <summary>The city learned something. The place is the number of the person who brought it, or 0.</summary>
     Learned,
 
-    /// <summary>A person had an idea. The place is the number of that person.</summary>
+    /// <summary>A person had an idea. The place is the number of the piece that is closer now.</summary>
     NewIdea,
 
     /// <summary>The city forgot something. The place is the number of the piece.</summary>
@@ -97,6 +102,12 @@ public enum NoticeKind : byte
 
     /// <summary>It lasts like a problem: people will have no warm clothes in the next winter. The count is their number.</summary>
     FewClothes,
+
+    /// <summary>It lasts like a problem: the ground under a quarry is nearly empty. The count is the units that are left.</summary>
+    LittleLeftToDig,
+
+    /// <summary>It lasts like a problem: quarries with nothing in the ground any more. The count is their number.</summary>
+    NothingLeftToDig,
 
     /// <summary>We and a neighbor agreed on a deal.</summary>
     DealAgreed,
@@ -115,15 +126,20 @@ public enum NoticeKind : byte
     WeBrokeADeal,
     TheyBrokeADeal,
 
-    /// <summary>The answer to a last demand was no. A war begins on its last day.</summary>
-    WarNear,
-    WarBegan,
-
     /// <summary>A neighbor and our city see now what the other one sees.</summary>
     ViewShared,
 
     /// <summary>That is over.</summary>
     ViewEnded,
+
+    /// <summary>It lasts as long as the soldiers of a neighbor fetch weapons to come here. The place is the number of the city.</summary>
+    SoldiersGather,
+
+    /// <summary>It lasts as long as they are on the way or here. The place is the number of the first one.</summary>
+    SoldiersCome,
+
+    /// <summary>The soldiers of a neighbor went home.</summary>
+    SoldiersLeft,
 }
 
 public enum Severity : byte

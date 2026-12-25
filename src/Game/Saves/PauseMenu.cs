@@ -31,7 +31,16 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
 
     protected override Start? Current() => keeper.Now();
 
-    protected override void BeforeLeaving(Action leave) => Finish(leave);
+    protected override async Task<bool> CanLeave(Action leave)
+    {
+        if (await keeper.FinishSoftly())
+        {
+            return true;
+        }
+        Open();
+        Interrupt(() => AskLoss(leave));
+        return false;
+    }
 
     /// <summary>The player closes the window. The menu opens only when the city cannot go to the disk.</summary>
     public void Quit() => Finish(() =>
@@ -96,7 +105,7 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
     // reads it.
     public override void _Input(InputEvent @event)
     {
-        if (IsOpen && _deaf > 0 && @event is (InputEventKey { Pressed: true } or InputEventMouseButton { Pressed: true }))
+        if (IsOpen && _deaf > 0 && !(@event is InputEventKey key && Keyboard.IsScreen(key)) && @event is (InputEventKey { Pressed: true } or InputEventMouseButton { Pressed: true }))
         {
             GetViewport().SetInputAsHandled();
             return;

@@ -100,9 +100,6 @@ public enum DealState : byte
 
     /// <summary>Both sides said yes, and each part is a <see cref="Promise"/> now.</summary>
     Agreed,
-
-    /// <summary>An ultimatum with a bad answer. On its last day, a war begins.</summary>
-    Refused,
 }
 
 /// <summary>What two cities give each other. It is the component of its own entity.</summary>
@@ -112,12 +109,9 @@ public enum DealState : byte
 /// <param name="Gets">What the other one gives.</param>
 /// <param name="State">How far it is.</param>
 /// <param name="Since">The tick of the last change of the state.</param>
-/// <param name="LastDay">For an ultimatum: the tick when the patience ends. Else 0.</param>
 /// <param name="IsCut">One part could not happen, and it was nobody's fault.</param>
-public sealed record Deal(int From, int To, DealParts Gives, DealParts Gets, DealState State, long Since, long LastDay = 0, bool IsCut = false)
+public sealed record Deal(int From, int To, DealParts Gives, DealParts Gets, DealState State, long Since, bool IsCut = false)
 {
-    public bool IsUltimatum => LastDay > 0;
-
     public bool IsBetween(int a, int b) => (From == a && To == b) || (From == b && To == a);
 
     public int OtherOf(int city) => city == From ? To : From;

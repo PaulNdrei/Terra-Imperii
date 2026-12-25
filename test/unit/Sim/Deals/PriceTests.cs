@@ -26,13 +26,6 @@ public sealed class PriceTests
         return entity;
     }
 
-    private static Entity Threat(DealTown town)
-    {
-        var entity = town.World.Create();
-        town.World.Set(entity, new Deal(town.City, 0, Parts(DealPart.Peace), Parts(DealPart.Goods(Good.Stone, 2)), DealState.Refused, 0, town.World.Now + (2 * Day)));
-        return entity;
-    }
-
     [Fact]
     public void An_attack_ends_two_deals_with_a_peace()
     {
@@ -65,16 +58,30 @@ public sealed class PriceTests
         Assert.Equal(Stance.Closed, town.Feels.Stance);
     }
 
+    // Who gives something small does not send the soldiers home. A peace does, and it keeps the whole wrong until somebody pays.
     [Theory]
-    [InlineData(1, false, true)]
-    [InlineData(2, false, false)]
-    [InlineData(1, true, false)]
-    public void Only_a_peace_or_the_demand_itself_stops_a_threat(int loads, bool hasPeace, bool isThreat)
+    [InlineData(RaidStage.Plan, false)]
+    [InlineData(RaidStage.Gather, true)]
+    [InlineData(RaidStage.March, false)]
+    [InlineData(RaidStage.March, true)]
+    public void Only_a_deal_about_peace_ends_a_raid(RaidStage stage, bool hasPeace)
     {
         var town = new DealTown();
-        Threat(town);
-        town.Agree(0, [DealPart.Goods(Good.Stone, loads)], hasPeace ? [DealPart.Peace] : []);
-        Assert.Equal(isThreat, town.World.All<Deal>().Any(item => item.Component.State == DealState.Refused));
+        Outcomes.Close(town.World, town.City, 0);
+        var wrong = Wrong(town, 60);
+        town.World.Set(town.World.Create(), new Raid(town.City, 0, wrong.Id, stage, town.World.Now, 2));
+        if (stage == RaidStage.March)
+        {
+            Wars.Begin(town.World, town.City, 0);
+        }
+        var deal = town.Agree(0, [DealPart.Goods(Good.Stone, 2)], hasPeace ? [DealPart.Peace] : []);
+        Assert.Equal(!hasPeace, Raids.Of(town.World, town.City, 0) != null);
+        Assert.Equal(!hasPeace && stage == RaidStage.March, Wars.IsOn(town.World, 0, town.City));
+        if (hasPeace)
+        {
+            DealRules.End(town.World, deal, 0);
+            Assert.Equal(60, town.World.Get<Grievance>(wrong).Points);
+        }
     }
 
     [Fact]
@@ -115,7 +122,7 @@ public sealed class PriceTests
     [Fact]
     public void Nobody_sells_the_same_thing_twice()
     {
-        var town = new DealTown(hasKnowledge: true);
+        var town = new DealTown();
         town.Run(1);
         var house = town.Guest(true);
         var piece = DealRules.Lessons(town.World, town.City, 0).First();

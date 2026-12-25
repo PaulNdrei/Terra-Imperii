@@ -8,7 +8,7 @@ using Terra.Sim.Sight;
 
 namespace Terra.Sim.Diplomacy;
 
-/// <summary>Two cities fight each other. It is the component of its own entity. An ultimatum that nobody met begins it.</summary>
+/// <summary>Two cities fight each other. It is the component of its own entity. A <see cref="Raid"/> begins and ends it.</summary>
 public sealed record War(int First, int Second, long Since);
 
 public static class Wars
@@ -25,6 +25,8 @@ public static class Wars
         return false;
     }
 
+    internal static bool IsAny(World world, int city) => world.All<War>().Any(item => item.Component.First == city || item.Component.Second == city);
+
     internal static void Begin(World world, int a, int b)
     {
         if (!IsOn(world, a, b))
@@ -33,10 +35,8 @@ public static class Wars
         }
     }
 
-    /// <summary>Each peace comes through here. It ends the war, and also the threat of one.</summary>
     internal static void End(World world, int a, int b)
     {
-        DealRules.ForgetThreats(world, a, b);
         foreach (var (entity, war) in world.All<War>())
         {
             if ((war.First == a && war.Second == b) || (war.First == b && war.Second == a))

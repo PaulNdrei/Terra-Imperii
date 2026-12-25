@@ -29,8 +29,8 @@ public sealed class DealWordTests
 
     private static readonly DealPart Wood = DealPart.Goods(Good.Wood, 1);
 
-    private static Terra.Sim.Deals.Deal Offer(int from, int to, DealPart[] gives, DealPart[] gets, DealState state = DealState.Offered, long lastDay = 0) =>
-        new(from, to, new(gives), new(gets), state, 0, lastDay);
+    private static Terra.Sim.Deals.Deal Offer(int from, int to, DealPart[] gives, DealPart[] gets, DealState state = DealState.Offered) =>
+        new(from, to, new(gives), new(gets), state, 0);
 
     private static DealOption Option(DealTown town, bool isGift, string id) =>
         DealWords.Options(town.World, English, town.City, isGift).Single(option => option.Id == id);
@@ -148,7 +148,7 @@ public sealed class DealWordTests
     public void A_notice_about_a_deal_opens_the_page_with_the_reason()
     {
         Terra.Play.Words.Notice Of(NoticeKind kind) => new("", 0, Key: $"notice.{kind}");
-        Assert.All((NoticeKind[])[NoticeKind.DealAgreed, NoticeKind.DealRefused, NoticeKind.DealLapsed, NoticeKind.PartLapsed, NoticeKind.WarNear], kind =>
+        Assert.All((NoticeKind[])[NoticeKind.DealAgreed, NoticeKind.DealRefused, NoticeKind.DealLapsed, NoticeKind.PartLapsed], kind =>
             Assert.True(RelationWords.IsOnThePage(Of(kind)) && RelationWords.IsAboutDeals(Of(kind))));
         Assert.False(RelationWords.IsAboutDeals(Of(NoticeKind.DoorsClosed)));
     }
@@ -203,7 +203,7 @@ public sealed class DealWordTests
     [Fact]
     public void The_page_offers_only_what_each_side_can_give()
     {
-        var town = new DealTown([(Good.Wood, 70), (Good.Bread, 90)], [(Good.Stone, 40), (Good.Bread, 90)], hasKnowledge: true);
+        var town = new DealTown([(Good.Wood, 70), (Good.Bread, 90)], [(Good.Stone, 40), (Good.Bread, 90)]);
         string[] Ids(bool isGift) => [.. DealWords.Options(town.World, English, town.City, isGift).Select(option => option.Id)];
         Assert.Contains("GiveWood", Ids(true));
         Assert.DoesNotContain("GiveStone", Ids(true));
@@ -334,31 +334,22 @@ public sealed class DealWordTests
     }
 
     [Fact]
-    public void The_player_always_sees_a_war_come_and_what_stops_it()
+    public void The_page_says_that_there_is_a_war()
     {
         var town = new DealTown();
-        var entity = town.World.Create();
-        town.World.Set(entity, Offer(town.City, 0, [DealPart.Peace], [DealPart.Goods(Good.Wood, 2)], DealState.Refused, Calendar.TicksPerDay * 2));
-        var name = RelationWords.Name(town.World, town.City);
-        Assert.Equal($"{name} said its last word. The last day: Autumn, year 1. Then a war begins. Peace stops it, or what they want: 4 logs.", RelationWords.Summary(town.World, English, town.City));
-        Assert.Equal(Terra.Play.Words.Level.Bad, RelationWords.LevelOf(town.World, town.City));
-        town.World.Destroy(entity);
         Wars.Begin(town.World, town.City, 0);
         Assert.Equal(("There is a war", true), RelationWords.StanceOf(town.World, English, town.City));
-        Assert.Equal($"There is a war with {name}. A peace can end it at any time.", RelationWords.Summary(town.World, English, town.City));
     }
 
-    [Theory]
-    [InlineData(false, " proposes a deal. We give you peace. You give us 4 logs")]
-    [InlineData(true, "This is the last word of ")]
-    public void A_messenger_says_the_whole_deal_and_an_empty_store_cannot_accept(bool isUltimatum, string words)
+    [Fact]
+    public void A_messenger_says_the_whole_deal_and_an_empty_store_cannot_accept()
     {
         var town = new DealTown();
         var deal = town.World.Create();
-        town.World.Set(deal, Offer(town.City, 0, [DealPart.Peace], [DealPart.Goods(Good.Wood, 2)], lastDay: isUltimatum ? 3 * Calendar.TicksPerDay : 0));
+        town.World.Set(deal, Offer(town.City, 0, [DealPart.Peace], [DealPart.Goods(Good.Wood, 2)]));
         var person = Ownership.All<Citizen>(town.World, town.City)[0].Entity;
-        town.World.Set(person, new Journey(0, Purpose.Propose, deal.Id, Stage.Wait, 0, Load.None, Load.None, IsClosed: isUltimatum));
-        Assert.Contains(words, MessengerWords.Says(town.World, English, person.Id), StringComparison.Ordinal);
+        town.World.Set(person, new Journey(0, Purpose.Propose, deal.Id, Stage.Wait, 0, Load.None, Load.None));
+        Assert.Contains(" proposes a deal. We give you peace. You give us 4 logs", MessengerWords.Says(town.World, English, person.Id), StringComparison.Ordinal);
         Assert.DoesNotContain(MessengerWords.Answers(town.World, English, person.Id), answer => answer.Obstacle is not null);
         town.World.Set(town.Ours, Stock.Empty);
         Assert.Contains(MessengerWords.Answers(town.World, English, person.Id), answer => answer.Obstacle is not null);

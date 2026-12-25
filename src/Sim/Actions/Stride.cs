@@ -1,5 +1,6 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Forests;
 using Terra.Sim.Paths;
@@ -34,12 +35,27 @@ public static class Stride
     }
 
     /// <summary>
-    /// The place after a short step, shorter than a cell. At a wall, the part of the step along the wall stays.
+    /// The place after a short step, shorter than a cell. At a wall, the part of the step along the wall stays. An enemy
+    /// keeps some room.
     /// </summary>
-    public static Position Slide(World world, Ways ways, Position from, Position to) => Slide(world, ways, from, to, true);
+    /// <param name="world">The world.</param>
+    /// <param name="ways">The ways of this body.</param>
+    /// <param name="person">The body. An enemy keeps some room.</param>
+    /// <param name="from">The place of the body.</param>
+    /// <param name="to">The end of the step.</param>
+    /// <param name="goal">Where the body goes after the step. It can be far away. Null is the end of the step.</param>
+    public static Position Slide(World world, Ways ways, Entity person, Position from, Position to, Position? goal = null) => Slide(world, ways, person, from, to, true, goal);
 
     // The search for the trees is slow, and nobody else who walks goes around a trunk.
-    internal static Position Slide(World world, Ways ways, Position from, Position to, bool seesTrees)
+    internal static Position Slide(World world, Ways ways, Entity person, Position from, Position to, bool seesTrees, Position? goal = null)
+    {
+        var place = Slide(world, ways, from, to, seesTrees, goal);
+        var free = Elbows.Around(world, person, from, place);
+        return free == place || IsFree(world, ways, from, free) ? free : from;
+    }
+
+    /// <summary>The same for a thing with no enemy, such as the wheels of a cart.</summary>
+    internal static Position Slide(World world, Ways ways, Position from, Position to, bool seesTrees, Position? goal = null)
     {
         var land = Placement(world);
         to = BeforeRock(world, from, to);
@@ -47,7 +63,7 @@ public static class Stride
         var z = Math.Clamp(to.Z, Girth, (land.Rows * Land.CellSize) - Girth - 1);
         var side = Along(from.X, x, at => IsFree(world, ways, from, new(at, from.Z)));
         var place = new Position(side, Along(from.Z, z, at => IsFree(world, ways, new(side, from.Z), new(side, at))));
-        return seesTrees ? AroundTrees(world, ways, from, place) : place;
+        return seesTrees ? AroundTrees(world, ways, from, place, goal ?? to) : place;
     }
 
     // The body slides along the rock. Someone who already stands in it, such as a worker, can only go out.
@@ -75,30 +91,59 @@ public static class Stride
     // The rock shows with the first work.
     private static bool IsOnlyPlanned(World world, Entity building) => world.Has<Site>(building) && Construction.Progress(world, building) <= 0;
 
-    // The body slides around a trunk. Someone who already stands in one can only go out.
-    private static Position AroundTrees(World world, Ways ways, Position from, Position to)
+    // The body goes around a trunk. Someone who already stands in one can only go out.
+    private static Position AroundTrees(World world, Ways ways, Position from, Position to, Position goal)
     {
         foreach (var (entity, size) in Trunks(world))
         {
             var trunk = world.Get<Position>(entity);
-            long dx = to.X - trunk.X;
-            long dz = to.Z - trunk.Z;
             var wide = Trunk * size / 1000;
-            if (Math.Abs(dx) >= wide || Math.Abs(dz) >= wide)
+            if (Math.Abs(to.X - trunk.X) >= wide || Math.Abs(to.Z - trunk.Z) >= wide)
             {
                 continue;
             }
-            long oldX = from.X - trunk.X;
-            long oldZ = from.Z - trunk.Z;
-            var least = Math.Min(wide, WholeMath.Root((oldX * oldX) + (oldZ * oldZ)));
-            var apart = WholeMath.Root((dx * dx) + (dz * dz));
-            if (apart < least)
+            var least = Math.Min(wide, Apart(from, trunk));
+            if (Apart(to, trunk) < least)
             {
-                var round = apart == 0 ? from : new Position(trunk.X + (int)(dx * least / apart), trunk.Z + (int)(dz * least / apart));
-                return IsFree(world, ways, from, round) ? round : from;
+                // Who wants to stand in the trunk comes as near as possible. Everybody else goes around it, if no wall is there.
+                var next = Apart(goal, trunk) < wide ? to : Beside(trunk, from, goal, Apart(from, to));
+                var round = OnRing(trunk, next, least);
+                return round is not null && IsFree(world, ways, from, round) ? round : from;
             }
         }
         return to;
+    }
+
+    // A step at a right angle to the trunk. The far goal says to which side, because a short step has no exact direction.
+    private static Position Beside(Position trunk, Position from, Position goal, long step)
+    {
+        long x = from.X - trunk.X;
+        long z = from.Z - trunk.Z;
+        step = ((goal.Z - trunk.Z) * x) - ((goal.X - trunk.X) * z) < 0 ? -step : step;
+        var far = Math.Max(1, Apart(from, trunk));
+        return new(from.X - Whole(z * step, far), from.Z + Whole(x * step, far));
+    }
+
+    // The place at this distance from the trunk, on the line to another place. It is never nearer, or the next step would
+    // begin in the trunk. In the middle of the trunk, there is no such line.
+    private static Position? OnRing(Position trunk, Position at, long far)
+    {
+        long x = at.X - trunk.X;
+        long z = at.Z - trunk.Z;
+        var apart = Apart(at, trunk);
+        return apart == 0 ? null : new(trunk.X + Outward(x * far, apart), trunk.Z + Outward(z * far, apart));
+    }
+
+    // The steps of a fast screen have only some millimetres. Without the nearest number, the body would stand still.
+    private static int Whole(long value, long by) => (int)((value + (Math.Sign(value) * by / 2)) / by);
+
+    private static int Outward(long value, long by) => (int)((value + (Math.Sign(value) * (by - 1))) / by);
+
+    private static long Apart(Position a, Position b)
+    {
+        long x = a.X - b.X;
+        long z = a.Z - b.Z;
+        return WholeMath.Root((x * x) + (z * z));
     }
 
     /// <summary>A body can stand here and touches no wall.</summary>
@@ -127,7 +172,7 @@ public static class Stride
         long dz = to.Z - from.Z;
         var length = WholeMath.Root((dx * dx) + (dz * dz));
         var next = length <= pace ? to : new(from.X + (int)(dx * pace / length), from.Z + (int)(dz * pace / length));
-        var place = Slide(world, ways, from, next, seesTrees);
+        var place = Slide(world, ways, person, from, next, seesTrees, to);
         world.Set(person, place);
         return place != to && place != from;
     }

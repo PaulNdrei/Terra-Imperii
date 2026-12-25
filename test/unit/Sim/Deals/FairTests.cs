@@ -33,9 +33,9 @@ public sealed class FairTests
         town.World.Set(town.World.Create(), new Grievance(town.City, 0, GrievanceCause.Trees, Zone.West, 0, SmallTown.At(70, 58), points, Talks.Refused, 0, 1));
 
     // Our messenger gets a yes, and then something happens before the way home ends.
-    private static void AgreeAtTheDoor(DealTown town, DealParts gives, DealParts gets, Action happens, bool isUltimatum = false)
+    private static void AgreeAtTheDoor(DealTown town, DealParts gives, DealParts gets, Action happens)
     {
-        Assert.Equal(Refusal.None, DealTalks.Propose(town.World, 0, town.City, gives, gets, isUltimatum));
+        Assert.Equal(Refusal.None, DealTalks.Propose(town.World, 0, town.City, gives, gets));
         town.Until(() => town.World.All<Journey>().Any(item => item.Component is { Purpose: Purpose.Propose, Answer: not Choice.None }), Day);
         Assert.Contains(town.World.All<Journey>(), item => item.Component is { Purpose: Purpose.Propose, Answer: Choice.Accept });
         happens();
@@ -61,15 +61,13 @@ public sealed class FairTests
         Assert.False(IsBlamed(town));
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void Peace_costs_the_same_whoever_gives_it(bool isUltimatum)
+    [Fact]
+    public void Peace_costs_the_same_whoever_gives_it()
     {
         var town = new DealTown();
         Wrong(town, 40);
         Relations.Remember(town.World, town.City, 0, RelationPart.Fear, RelationCause.Threat, 40);
-        Verdict Of(DealParts gives, DealParts gets) => DealJudge.Of(town.World, town.City, 0, gives, gets, isUltimatum);
+        Verdict Of(DealParts gives, DealParts gets) => DealJudge.Of(town.World, town.City, 0, gives, gets);
         var (given, got) = (Of(Parts(DealPart.Peace), None), Of(None, Parts(DealPart.Peace)));
         Assert.Equal((Objection.TooLittle, Objection.TooLittle), (given.Why, got.Why));
         Assert.Equal(given.Wants!.Items.Sum(part => part.Loads), got.Wants!.Items.Sum(part => part.Loads));
@@ -78,52 +76,6 @@ public sealed class FairTests
         // After the first peace, nothing is open and a new one has no price.
         var calm = new DealTown();
         Assert.Equal(Objection.None, DealJudge.Of(calm.World, calm.City, 0, None, Parts(DealPart.Peace)).Why);
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void Any_peace_takes_the_ultimatum_away(bool isGift)
-    {
-        var town = new DealTown();
-        Outcomes.Close(town.World, town.City, 0);
-        Wrong(town, 10);
-        town.World.Set(town.World.Create(), new Deal(town.City, 0, Parts(DealPart.Peace), Parts(DealPart.Goods(Good.Stone, 2)), DealState.Refused, 0, town.World.Now + Day));
-        if (isGift)
-        {
-            Amends.Give(town.World, town.City, 0, new(Good.Stone, 20));
-        }
-        else
-        {
-            var person = Ownership.All<Citizen>(town.World, town.City)[0].Entity;
-            Outcomes.Home(town.World, town.City, person, new(0, Purpose.OfferPeace, 0, Stage.Return, 0, Load.None, Load.None, Choice.Accept));
-        }
-        Assert.Equal(Stance.Open, town.Feels.Stance);
-        town.Run(Day + 200);
-        Assert.False(Wars.IsOn(town.World, 0, town.City));
-    }
-
-    // A yes that nobody can keep does not stop a threat. Doors that are open again do.
-    [Theory]
-    [InlineData(Choice.Accept, false, true)]
-    [InlineData(Choice.Refuse, true, false)]
-    [InlineData(Choice.Refuse, false, true)]
-    public void A_last_demand_ends_only_with_its_reason(Choice answer, bool isOpenAgain, bool isThreat)
-    {
-        var town = new DealTown();
-        Outcomes.Close(town.World, town.City, 0);
-        Assert.True(Envoys.Send(town.World, town.City, DealTalks.Offer(town.World, town.City, 0, Parts(DealPart.Peace), Parts(DealPart.Goods(Good.Stone, 2)), true)!));
-        town.Until(() => town.Town.Messenger(Purpose.Propose) != 0, Day);
-        town.Town.Order(new AnswerMessenger(town.Town.Messenger(Purpose.Propose), answer));
-        town.Run(2);
-        town.World.Set(town.Ours, Stock.Empty);
-        if (isOpenAgain)
-        {
-            Amends.Give(town.World, town.City, 0, new(Good.Stone, 1));
-        }
-        town.Until(() => town.World.All<Journey>().All(item => item.Component.Purpose != Purpose.Propose), Day);
-        Assert.Equal(isThreat, town.World.All<Deal>().Any(item => item.Component.State == DealState.Refused));
-        Assert.False(IsBlamed(town));
     }
 
     [Fact]
@@ -202,14 +154,6 @@ public sealed class FairTests
     }
 
     [Fact]
-    public void Nobody_threatens_a_city_during_a_peace()
-    {
-        var town = new DealTown();
-        town.Agree(town.City, [DealPart.Peace], DealPart.Goods(Good.Wood, 1));
-        Assert.NotEqual(Refusal.None, DealTalks.Propose(town.World, 0, town.City, None, Parts(DealPart.Goods(Good.Stone, 1)), true));
-    }
-
-    [Fact]
     public void One_who_is_lost_on_the_way_brings_no_second_family()
     {
         var town = new DealTown();
@@ -265,7 +209,7 @@ public sealed class FairTests
     [Fact]
     public void With_fog_a_neighbor_does_not_know_what_we_can_do_or_who_lives_here()
     {
-        var town = new DealTown(hasKnowledge: true);
+        var town = new DealTown();
         town.Run(1);
         Relations.Remember(town.World, town.City, 0, RelationPart.Trust, RelationCause.Welcome, 20);
         Journey? Choose() => Proposals.Choose(town.World, town.City, 0, town.Feels);

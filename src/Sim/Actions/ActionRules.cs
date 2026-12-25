@@ -3,11 +3,13 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Pastimes;
@@ -113,6 +115,7 @@ public static class ActionRules
             Deed.Sow or Deed.Harvest => CheckPlot(world, person, act.Deed, target),
             Deed.Learn => Reach.Inside(world, from, target) && Schools.HasSeat(world, target, person) ? Refusal.None : Refusal.NotReady,
             Deed.Train => Reach.Inside(world, from, target) && Drills.HasPlace(world, target, person) ? Refusal.None : Refusal.NotReady,
+            Deed.Mourn => world.Has<Grave>(target) ? Refusal.None : Refusal.WrongPlace,
             _ => CheckCraft(world, from, act.Deed, target),
         };
     }
@@ -125,6 +128,7 @@ public static class ActionRules
             * Mood.Pace(world, person) / 100;
         work = work * Gains.Percent(world, Ownership.Of(world, person), Gains.OfWork(act.Deed)) / 100
             * (act.Deed == Deed.Teach ? Schools.Pupils(world, new(act.Target)).Count : 1);
+        work = act.Deed == Deed.Dig ? work * Digging.Pace(world, world.Get<Building>(new(act.Target))) / 100 : work;
         var needsTool = act.Deed is Deed.Chop or Deed.Dig or Deed.Sow or Deed.Harvest;
         return Math.Max(1, needsTool && !HasToolFor(world, person, skill) ? work * BareHands / 100 : work);
     }
@@ -170,6 +174,7 @@ public static class ActionRules
             Deed.Harvest => HarvestTicks * 100 / Work(world, person, act),
             Deed.Learn => Schools.SitTicks,
             Deed.Train => Drills.Ticks,
+            Deed.Mourn => Graves.Ticks,
             Deed.Strike or Deed.Guard or Deed.Dodge => Fighting.Ticks(act),
             Deed.Herd => Flocks.WatchTicks,
             >= Deed.Browse => Math.Max(1, act.Amount),

@@ -11,6 +11,7 @@ using Terra.Sim.Families;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Lives;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
 using Terra.Sim.Sight;
@@ -78,6 +79,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
             ReleaseControl release => Has(release.Person),
             StartDuty duty => Has(duty.Person),
             EndDuty duty => Has(duty.Person),
+            Remember remember => Has(remember.Person),
             _ => true,
         };
 
@@ -116,10 +118,12 @@ public sealed class OrderSystem(Ways ways) : ISystem
         ReleaseControl release => Release(world, new(release.Person)),
         StartDuty duty => Duties.Start(world, new(duty.Person), duty),
         EndDuty duty => Duties.End(world, new(duty.Person)),
+        GiveIn give => Raids.GiveIn(world, give.City, city),
+        Remember remember => LifeBook.Mark(world, new(remember.Person), remember.IsOn),
         AnswerMessenger answer => Outcomes.Answer(world, city, new(answer.Messenger), answer.Choice),
         SendGift gift => Gift(world, gift, city),
         EndAgreement end => End(world, new(end.Agreement), city),
-        ProposeDeal deal => DealTalks.Propose(world, city, deal.City, deal.Gives, deal.Gets, deal.IsUltimatum),
+        ProposeDeal deal => DealTalks.Propose(world, city, deal.City, deal.Gives, deal.Gets),
         EndDeal end => DealRules.End(world, new(end.Deal), city),
         ChooseEffort choose => Choose(world, city, choose),
         Study study => KnowledgeRules.Choose(world, city, study.Piece),
@@ -322,6 +326,10 @@ public sealed class OrderSystem(Ways ways) : ISystem
         }
         Stop(world, person);
         world.Set(person, errand);
+        if (errand.Kind == ErrandKind.Mourn)
+        {
+            Graves.Wish(world, person, new(errand.To));
+        }
         return Refusal.None;
     }
 

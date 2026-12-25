@@ -32,21 +32,6 @@ internal static class Proposals
         world.Set(last.Component is null ? world.Create() : last.Entity, new LastProposal(city, other, world.Now));
     }
 
-    /// <summary>
-    /// The last demand before a war. It comes only behind closed doors, when nobody paid for an attack, and the city is not
-    /// afraid. It wants the goods that the messengers asked for before.
-    /// </summary>
-    public static Journey? LastDemand(World world, int city, int other, Relation relation, Grievance wrong)
-    {
-        if (wrong is not { Cause: GrievanceCause.Violence, Asked: >= 2 } || relation.Stance != Stance.Closed || relation.Fear >= Afraid
-            || Wars.IsOn(world, city, other) || DealRules.Between(world, city, other).Count > 0)
-        {
-            return null;
-        }
-        var (load, loads) = Market.Price(world, city, Outlook.Stores(world, city, other), wrong);
-        return DealTalks.Offer(world, city, other, new([DealPart.Peace]), new([DealPart.Goods(load.Good, loads)]), true);
-    }
-
     private static (Entity Entity, LastProposal Component) Last(World world, int city, int other) =>
         world.All<LastProposal>().FirstOrDefault(item => item.Component.From == city && item.Component.To == other);
 

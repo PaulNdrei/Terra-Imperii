@@ -96,8 +96,7 @@ public sealed record EndAgreement(int Agreement) : Order;
 /// <param name="City">The other city.</param>
 /// <param name="Gives">What we give.</param>
 /// <param name="Gets">What we want.</param>
-/// <param name="IsUltimatum">When they do not agree, a war begins after some days.</param>
-public sealed record ProposeDeal(int City, DealParts Gives, DealParts Gets, bool IsUltimatum = false) : Order;
+public sealed record ProposeDeal(int City, DealParts Gives, DealParts Gets) : Order;
 
 /// <summary>Ends an agreed deal before its time. The other side remembers it.</summary>
 public sealed record EndDeal(int Deal) : Order;
@@ -114,6 +113,12 @@ public sealed record StartDuty(int Person, DutyKind Kind, int Target, CellList R
 
 /// <summary>Ends the military job. The person brings the weapons back and works again.</summary>
 public sealed record EndDuty(int Person) : Order;
+
+/// <summary>Gives the soldiers of another city what they came for: the building goes away, or the stores pay. They go home.</summary>
+public sealed record GiveIn(int City) : Order;
+
+/// <summary>Marks a person, so that the player gets news of this life and of the family. Or it takes the mark away.</summary>
+public sealed record Remember(int Person, bool IsOn) : Order;
 
 /// <summary>An order that waits for its tick. It is a component of its own entity.</summary>
 /// <param name="Tick">The tick.</param>

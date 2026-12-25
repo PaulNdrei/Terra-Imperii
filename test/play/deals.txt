@@ -1,4 +1,4 @@
-# options: --knowledge=1 --size=1280x720 --quality=low
+# options: --size=1280x720 --quality=low
 # The neighbor teaches how to build a market, for the price that it names. `deals-peace.txt` buys a peace.
 wait 1.5
 speed 40

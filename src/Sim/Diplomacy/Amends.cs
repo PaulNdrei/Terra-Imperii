@@ -48,7 +48,6 @@ public static class Amends
         {
             return;
         }
-        Wars.End(world, victim, offender);
         Relations.Change(world, victim, offender, relation => relation with { Stance = Stance.Open, Since = world.Now, NextOffer = 0 });
         Relations.Reconcile(world, victim, offender);
         News.Report(world, NoticeKind.DoorsOpened, Severity.Info, Ownership.Middle(world, victim), 0, 1, offender);

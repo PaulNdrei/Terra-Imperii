@@ -88,7 +88,8 @@ internal sealed partial class PointerWords : Control
                 _state.AddThemeColorOverride("font_color", Style.Ink);
                 break;
             case Mode.Attacking:
-                (_title.Text, _state.Text, _price.Text, _help.Text) = (Texts["command.Attack"], Texts["attack.pick"], "", Texts["attack.help"]);
+                (_title.Text, _state.Text, _wait.Text, _help.Text) = (Texts["command.Attack"], Texts["attack.pick"], "", Texts["attack.help"]);
+                _price.Set([]);
                 _state.AddThemeColorOverride("font_color", Style.Ink);
                 break;
             case Mode.Placing when _placer.Draft is { } draft:

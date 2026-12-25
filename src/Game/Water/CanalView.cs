@@ -54,7 +54,7 @@ internal sealed partial class CanalView : Node3D
         }
         _seen = now;
         var ready = _world.All<Channel>().ToDictionary(item => _world.Get<Building>(item.Entity).Entrance, item => item.Component);
-        var sites = _world.All<Site>().Select(item => _world.Get<Building>(item.Entity)).Where(building => building.Type == BuildingType.Canal)
+        var sites = _world.All<Site>().Select(item => _world.Get<Building>(item.Entity)).Where(building => building.Role == Role.Canal)
             .Select(building => building.Entrance).ToHashSet();
         if (ready.Count > 0 || _tiles.Count > 0)
         {
@@ -75,7 +75,7 @@ internal sealed partial class CanalView : Node3D
     {
         var shape = new ChannelShape(_land.Ground, ready);
         _opened = [.. shape.Cells.Select(item => item.Cell)];
-        var roads = _world.All<Building>().Where(item => item.Component.Type == BuildingType.Road && !_world.Has<Site>(item.Entity))
+        var roads = _world.All<Building>().Where(item => item.Component.Role == Role.Road && !_world.Has<Site>(item.Entity))
             .Select(item => item.Component.Entrance).ToHashSet();
         var bridges = ready.Keys.Where(roads.Contains).ToHashSet();
         _land.Dig(shape, bridges);

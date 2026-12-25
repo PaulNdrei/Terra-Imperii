@@ -35,7 +35,7 @@ public static class Footings
         {
             if (building.Covers(cell) && !world.Has<Site>(entity) && !world.Has<Demolition>(entity))
             {
-                if (building.Type != BuildingType.Canal)
+                if (building.Role != Role.Canal)
                 {
                     return Floor(building);
                 }

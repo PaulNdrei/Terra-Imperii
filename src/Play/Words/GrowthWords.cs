@@ -203,7 +203,7 @@ public static class GrowthWords
         }
         var isFirst = GoodsLog.Of(world).Made[people.Of(BuildingType.Farm).Gathers] == 0;
         return isFirst || Clock.IsWinter(world.Now)
-            ? (texts[isFirst ? "growth.advice.harvest" : "growth.advice.spring"], null, world.Ours<Building>().First(item => item.Component.Type == BuildingType.Farm).Entity.Id, [])
+            ? (texts[isFirst ? "growth.advice.harvest" : "growth.advice.spring"], null, world.Ours<Building>().First(item => item.Component.Role == Role.Farm).Entity.Id, [])
             : Workplace(world, texts, BuildingType.Farm);
     }
 

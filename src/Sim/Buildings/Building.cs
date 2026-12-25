@@ -19,6 +19,9 @@ public sealed record Building(BuildingType Type, int Column, int Row, int Turn)
 
     public BuildingKind Kind => BuildingKinds.Of(Type, Builders, Length);
 
+    /// <summary>What it is for the city. The rules ask for this, and not for the type.</summary>
+    public Role Role => BuildingKinds.RoleOf(Type);
+
     public int Columns => Turn % 2 == 0 ? Kind.Width : Kind.Depth;
 
     public int Rows => Turn % 2 == 0 ? Kind.Depth : Kind.Width;

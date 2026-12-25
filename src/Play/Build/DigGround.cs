@@ -137,7 +137,7 @@ public sealed class DigGround
     private (long Buildings, long Time, int Zones) Now() => (
         _world.Revision<Building>(), _world.Now / (Calendar.TicksPerDay / 8), _world.All<Deposit>().Count(item => !item.Component.IsLow));
 
-    private Position Home() => _world.Ours<Building>().Where(item => item.Component.Type == BuildingType.Store)
+    private Position Home() => _world.Ours<Building>().Where(item => item.Component.Role == Role.Store)
         .Select(item => (Position?)_world.Get<Position>(item.Entity)).FirstOrDefault() ?? _world.All<Land>()[0].Component.Start;
 
     private (Building Place, bool IsLow)? Find(World world, Position from)

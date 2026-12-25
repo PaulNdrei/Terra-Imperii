@@ -137,7 +137,7 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
     /// <param name="waiting">The plans that wait. A canal can go on from one of them.</param>
     public static Draft Canal(World world, Cell from, Cell to, IReadOnlyList<Draft>? waiting = null)
     {
-        Cell[] planned = [.. (waiting ?? []).Where(draft => draft.Building.Type == BuildingType.Canal).SelectMany(draft => draft.Cells)];
+        Cell[] planned = [.. (waiting ?? []).Where(draft => draft.Building.Role == Role.Canal).SelectMany(draft => draft.Cells)];
         var cells = CanalRoute.Between(world, from, to, planned) ?? new(Line(from, to));
         return new(Culture.Plan(world, BuildingType.Canal, cells[0].C, cells[0].R, 0), cells, Canals.Check(world, cells, planned: planned), []);
     }

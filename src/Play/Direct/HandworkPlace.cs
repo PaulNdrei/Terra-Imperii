@@ -37,7 +37,7 @@ public sealed partial class Handwork
             var isUseful = !building.Kind.Open && (building.Kind.Jobs > 0 || Storage.IsStore(world, entity) || !Storage.IsReady(world, entity) || _body.IsMine(entity));
             if (isUseful && building.Cells().Any(cell => Apart(cell) < Seen))
             {
-                return texts[building.Type == BuildingType.Well ? "hand.closer" : "hand.to-door"];
+                return texts[building.Role == Role.Water ? "hand.closer" : "hand.to-door"];
             }
         }
         return "";

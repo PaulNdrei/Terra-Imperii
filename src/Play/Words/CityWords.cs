@@ -123,7 +123,7 @@ public static class CityWords
 
                 // The camp needs wood itself, so without a first tree nothing goes on.
                 var isStuck = type == BuildingType.WoodCamp && good == Good.Wood && help is null
-                    && !world.Ours<Building>().Any(item => item.Component.Type == BuildingType.WoodCamp && Storage.IsReady(world, item.Entity));
+                    && !world.Ours<Building>().Any(item => item.Component.Role == Role.Wood && Storage.IsReady(world, item.Entity));
                 notices.Add(new(
                     texts[isStuck ? "notice.needs.Tree" : help is null ? "notice.site-waits" : $"notice.needs.{help}", BuildingWords.Name(world, texts, building), texts[$"good.{good}"]], entity.Id, help));
             }

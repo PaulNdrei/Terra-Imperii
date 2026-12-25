@@ -95,7 +95,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
             }
         }
         // One look at the buildings of the city for all homes: a look for each home made megabytes of lists.
-        var (temples, markets) = (Services(world, city, BuildingType.Temple), Services(world, city, BuildingType.Market));
+        var (temples, markets) = (Services(world, city, Role.Temple), Services(world, city, Role.Market));
         foreach (var (home, building, people) in homes.All())
         {
             if (people == 0)
@@ -119,12 +119,12 @@ public sealed class HomeSystem(Ways ways) : ISystem
         }
     }
 
-    private static List<Building> Services(World world, int city, BuildingType type)
+    private static List<Building> Services(World world, int city, Role role)
     {
         List<Building> open = [];
         foreach (var (entity, building) in Ownership.All<Building>(world, city))
         {
-            if (building.Type == type && Storage.IsReady(world, entity))
+            if (building.Role == role && Storage.IsReady(world, entity))
             {
                 open.Add(building);
             }
@@ -136,7 +136,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
     {
         foreach (var service in services)
         {
-            if (Metres(home, service) <= ServiceMetres)
+            if (Metres(home, service) <= service.Kind.Reach)
             {
                 return true;
             }
@@ -160,7 +160,7 @@ internal sealed class HomeList
         _world = world;
         foreach (var (entity, building) in Ownership.All<Building>(world, city))
         {
-            if (HomeKinds.Of(building.Type) is { } kind && Storage.IsReady(world, entity))
+            if (building.Kind.Home is { } kind && Storage.IsReady(world, entity))
             {
                 _homes.Add((entity, building, kind));
                 _people[entity.Id] = 0;

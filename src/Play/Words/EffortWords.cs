@@ -79,7 +79,7 @@ public static class EffortWords
 
     /// <summary>A wood camp with trees waits for people, so another camp would not bring more wood.</summary>
     internal static bool HasFreeCamp(World world) => world.Ours<Building>().Any(item =>
-        item.Component.Type == BuildingType.WoodCamp && Storage.IsReady(world, item.Entity) && OpenJobs(world, item.Entity) > 0);
+        item.Component.Role == Role.Wood && Storage.IsReady(world, item.Entity) && OpenJobs(world, item.Entity) > 0);
 
     /// <summary>Another camp is good advice only when the city needs its wood.</summary>
     internal static bool NeedsCamp(World world)

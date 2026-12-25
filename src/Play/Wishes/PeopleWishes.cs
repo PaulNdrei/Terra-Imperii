@@ -89,15 +89,15 @@ public static class PeopleWishes
         }
         var ways = new Ways();
         return homes.Count(home => world.TryGet<Building>(new(home), out var building) && IsNear(place, building)
-            && (place.Type != BuildingType.Well || (ways.CanReach(world, building.Entrance, place.Entrance) && Walk(world, ways, building.Entrance, place.Entrance) <= NearWell)));
+            && (place.Role != Role.Water || (ways.CanReach(world, building.Entrance, place.Entrance) && Walk(world, ways, building.Entrance, place.Entrance) <= NearWell)));
     }
 
     private static long Walk(World world, Ways ways, Cell from, Cell to) => ways.Distance(world, from, to) * (long)Land.CellSize / 10_000;
 
-    private static bool IsComfortable(World world, Entity home) => HomeKinds.Of(world.Get<Building>(home).Type) is { Comfort: > 0 };
+    private static bool IsComfortable(World world, Entity home) => world.Get<Building>(home).Kind.Home is { Comfort: > 0 };
 
     private static bool IsNear(Building place, Building home) =>
-        Metres(place.Middle, home.Middle) <= (place.Type == BuildingType.Well ? NearWell + Doors : HomeSystem.ServiceMetres);
+        Metres(place.Middle, home.Middle) <= (place.Role == Role.Water ? NearWell + Doors : HomeSystem.ServiceMetres);
 
     private static int Metres(Position a, Position b) =>
         (int)(Math.Sqrt(Math.Pow(a.X - (double)b.X, 2) + Math.Pow(a.Z - (double)b.Z, 2)) / 1000);
@@ -167,7 +167,7 @@ public static class PeopleWishes
 
         // A family moves there soon, so nobody needs to build another one.
         private bool HasEmptyComfort() => world.Ours<Building>().Any(item =>
-            HomeKinds.Of(item.Component.Type) is { Comfort: > 0 } && Storage.IsReady(world, item.Entity) && !world.Has<Household>(item.Entity));
+            item.Component.Kind.Home is { Comfort: > 0 } && Storage.IsReady(world, item.Entity) && !world.Has<Household>(item.Entity));
 
         // An adult who lacks this reason and has no worse trouble, or 0.
         private int Asker(int home, MoodCause gives) => _people[home].Where(person =>

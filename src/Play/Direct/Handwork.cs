@@ -243,12 +243,12 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         {
             var words = kind.NeedsTool ? WithTool($"hand.{recipe.Deed}", building.Type) : texts[$"hand.{recipe.Deed}"];
             Work(thing, recipe.Deed, words, Storage.CanCraft(world, thing));
-            if (building.Type == BuildingType.School)
+            if (building.Role == Role.School)
             {
                 Work(thing, Deed.Learn, texts["hand.Learn"], Schools.HasSeat(world, thing, new(_me.Id)));
             }
         }
-        else if (building.Type == BuildingType.TrainingGround)
+        else if (building.Role == Role.Training)
         {
             Work(thing, Deed.Train, texts["hand.Train"], Drills.HasPlace(world, thing, new(_me.Id)));
         }
@@ -326,7 +326,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         else
         {
             // A well has no room and no roof.
-            var isWell = world.Get<Building>(thing).Type == BuildingType.Well;
+            var isWell = world.Get<Building>(thing).Role == Role.Water;
             Offer(Act.Enter(thing), isWell ? texts["hand.to-well"] : texts["hand.enter", words]);
         }
     }

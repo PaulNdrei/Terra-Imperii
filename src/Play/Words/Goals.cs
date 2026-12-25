@@ -151,7 +151,7 @@ public static class Goals
         if (goal.Name == Winter)
         {
             // A ready camp only needs people. Without it, the player must build one first.
-            var camps = world.Ours<Building>().Where(item => item.Component.Type == BuildingType.WoodCamp).ToArray();
+            var camps = world.Ours<Building>().Where(item => item.Component.Role == Role.Wood).ToArray();
             var hasTrees = RuleNotices.Find(world, NoticeKind.NoTrees) is not { Severity: Severity.Warning };
             var key = hasTrees && camps.Any(item => !world.Has<Site>(item.Entity)) ? "goal.Winter" : camps.Any(item => world.Has<Site>(item.Entity)) ? "goal.Winter.site" : "goal.Winter.camp";
             return texts[key, Logs(world), Pantry.LogsPerWinterDay, Spare(world)];
@@ -179,7 +179,7 @@ public static class Goals
     // What brings the stone. A quarry that goes away gives none, and its own goal is done and does not come back.
     private static string? StoneAdvice(World world)
     {
-        var quarries = world.Ours<Building>().Where(item => item.Component.Type == BuildingType.Quarry).ToArray();
+        var quarries = world.Ours<Building>().Where(item => item.Component.Role == Role.Stone).ToArray();
         return quarries.Any(item => Storage.IsReady(world, item.Entity)) ? "goal.waits.quarry"
             : quarries.Any(item => world.Has<Site>(item.Entity)) ? "goal.waits.quarry-site"
             : Culture.PeopleOf(world).Builds(BuildingType.Quarry) ? "notice.needs.Quarry"

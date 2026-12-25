@@ -99,6 +99,7 @@ RECIPES: dict[str, Recipe] = dict([
     loop("murmur", voices.murmur, -10),
     loop("market", voices.market, -7),
     loop("town", voices.town, -3),
+    loop("school", voices.school, -8),
     placed("baby", voices.baby, 4, -8, 0.15),
     placed("bark", voices.bark, 4, -4, 0.20),
     placed("meow", voices.meow, 4, -10, 0.12),

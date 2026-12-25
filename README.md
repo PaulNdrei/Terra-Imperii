@@ -18,7 +18,7 @@ Each person has a name, an age, a body and a trade. Someone carries each log and
 
 ![The town in winter, with snow on the roofs](site/media/winter.webp)
 
-A new city has a neighbor with its own character. It sends messengers, trades with you and guards its borders.
+A new city has a neighbor with its own character. It sends messengers, trades with you and guards its borders. Your people learn from their work, from trade and in a school, and what they know opens new buildings.
 
 The game is young. Later come other peoples, from old Egypt to Mali and the Aztecs, between 2000 BC and AD 1500. The game updates itself, so it arrives on its own.
 

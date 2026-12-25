@@ -75,6 +75,34 @@ def market(rng, length: float = 24) -> np.ndarray:
     return talk + 0.55 * mass * (0.7 + 0.3 * _tide(rng, count, (2, 3, 7)))
 
 
+def school(rng, length: float = 26) -> np.ndarray:
+    """A lesson: the teacher says a line, and the class says it again together. Nobody can hear a word."""
+    total = np.zeros(seconds(length))
+    class_ = [(rng.uniform(245, 330), rng.uniform(0.5, 1), rng.uniform(0, 0.05)) for _ in range(6)]
+    at = 0.4
+    while at < length - 5.2:
+        size = int(rng.integers(4, 7))
+        # The tune of a line: it rises a little, and falls at its end.
+        tune = [1 + 0.12 * np.sin(np.pi * (part + 0.5) / size) - 0.10 * (part == size - 1) for part in range(size)]
+        mouths = MOUTHS[rng.integers(len(MOUTHS), size=size + 1)]
+        beats = rng.uniform(0.21, 0.29, size)
+
+        def line(low: float, loud: float, start: float, pace: float, soft: float) -> float:
+            for part in range(size):
+                points = seconds(beats[part] * pace * 1.08)
+                pitch = low * tune[part] * np.linspace(1.02, 0.98, points) * (1 + 0.010 * wander(rng, points, 8))
+                sound = fade(_voice(rng, pitch, mouths[part], mouths[part + 1], soft), 0.04, 0.06)
+                _into_circle(total, sound * loud, start % length)
+                start += beats[part] * pace
+            return start
+
+        at = line(128, 1.0, at, 1.0, 1.0) + rng.uniform(0.25, 0.4)
+        # Children are never together to the point, and they are slower than the teacher.
+        ends = [line(low * rng.uniform(0.985, 1.015), 0.42 * loud, at + late + rng.uniform(0, 0.03), 1.12, 1.2) for low, loud, late in class_]
+        at = max(ends) + rng.uniform(0.7, 1.5)
+    return _circle_filter(total, lambda f: high_pass(f, 90) * low_pass(f, 1250, 2))
+
+
 def town(rng, length: float = 26) -> np.ndarray:
     """A whole town from far: the lowest part of many voices and of all work, as one warm and even sound."""
     count = seconds(length)

@@ -97,6 +97,11 @@ window.spanish = {
     "Una página cuenta cómo cambian tu gente, su comida, su trabajo y su ánimo. Una frase sobre cada gráfico dice lo que significa, y así ves un problema cuando aún hay tiempo.",
   "life.alt":
     "La página sobre la vida de la ciudad, con gráficos de la comida, el pan, el grano y la madera, y una frase sobre cada uno.",
+  "knowledge.title": "Tu gente aprende",
+  "knowledge.text":
+    "Los panaderos descubren un horno mejor mientras trabajan, un pueblo amigo comparte lo que sabe y una escuela enseña lo que tú deseas. Así llegan la casa de ladrillo, el mercado y el templo.",
+  "knowledge.alt":
+    "La página de los conocimientos, con cuatro familias: tierra, piedra, manos y gente. El ladrillo cocido tiene una estrella, y la página dice qué permite construir y cómo aprenderlo.",
   "person.alt":
     "El juego con un habitante elegido. El panel muestra su nombre, su edad, su trabajo, lo que lleva en las manos y su ánimo.",
   "grave.alt":

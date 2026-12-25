@@ -198,6 +198,27 @@ public sealed class StrideTests
     }
 
     [Fact]
+    public void A_trunk_exactly_on_the_way_does_not_stop_it()
+    {
+        var town = new SmallTown();
+        town.Tree(24, 20);
+        var me = town.Puppet(20, 20);
+        Go(town, me, SmallTown.At(28, 20), 120);
+        Assert.Equal(SmallTown.At(28, 20), Place(town, me));
+    }
+
+    [Fact]
+    public void It_stops_before_a_trunk_when_its_goal_is_there()
+    {
+        var town = new SmallTown();
+        var trunk = town.World.Get<Position>(town.Tree(24, 20))!;
+        var me = town.Puppet(20, 20);
+        Go(town, me, trunk with { Z = trunk.Z + 100 }, 120);
+        Assert.False(town.World.Has<Doing>(me));
+        Assert.True(Reach.Near(Place(town, me), trunk, 700));
+    }
+
+    [Fact]
     public void It_never_leaves_the_map()
     {
         var town = new SmallTown();

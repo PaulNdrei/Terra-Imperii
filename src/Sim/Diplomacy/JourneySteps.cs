@@ -194,7 +194,7 @@ internal static class JourneySteps
     private static Act? Drink(World world, Ways ways, Springs springs, Entity person, Journey journey, int most = int.MaxValue)
     {
         var at = Cell.Of(world.Get<Position>(person));
-        if (!world.TryGet<Needs>(person, out var needs) || needs.Water >= Thirsty || springs.Nearest(world, at, journey.Host) is not { } water
+        if (!world.TryGet<Needs>(person, out var needs) || needs.Water >= Thirsty || springs.Nearest(world, at, journey.Host, Ownership.Of(world, person)) is not { } water
             || water.Cost > most)
         {
             return null;

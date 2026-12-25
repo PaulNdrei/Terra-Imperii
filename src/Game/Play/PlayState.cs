@@ -7,6 +7,7 @@ using Terra.Play.Build;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
 using Terra.Play.Keys;
+using Terra.Play.Knowledge;
 using Terra.Play.Orders;
 using Terra.Play.Selections;
 using Terra.Play.Time;
@@ -146,6 +147,10 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     /// <summary>A building of the menu, for a new place or in the place of the selected ones.</summary>
     public void Choose(Design design)
     {
+        if (OpenIfUnknown(design))
+        {
+            return;
+        }
         if (Mode != Mode.Replacing)
         {
             Hold(design);
@@ -240,6 +245,11 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     /// <summary>A click on a notice: it goes to the place, and starts the building that would help.</summary>
     public async void Help(Notice notice)
     {
+        if (KnowledgeSheet.Of(world, notice) is { } piece)
+        {
+            OpenKnowledge(piece);
+            return;
+        }
         if (RelationWords.IsOnThePage(notice))
         {
             IsRelationOpen = true;
@@ -256,6 +266,10 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
             camera.GoTo(new(at.X / 1000f, at.Z / 1000f));
         }
         if (notice.Build is not { } type)
+        {
+            return;
+        }
+        if (OpenIfUnknown(type))
         {
             return;
         }

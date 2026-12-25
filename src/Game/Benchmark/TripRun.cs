@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Terra.Game.Curtains;
 using Terra.Game.Camera;
 using Terra.Game.Play;
 using Terra.Game.Saves;
@@ -70,13 +71,13 @@ internal sealed partial class TripRun(StrategyCamera camera, GameView game, Vect
 
     public override void _Input(InputEvent @event)
     {
-        if (_isAlone || _isMovie || _isLeaving || !IsEnd(@event))
+        if (Passage.IsBusy || _isAlone || _isMovie || _isLeaving || !IsEnd(@event))
         {
             return;
         }
         GetViewport().SetInputAsHandled();
         _isLeaving = true;
-        Session.Go(GetTree(), Session.TakeWaiting());
+        _ = Passage.Go(GetTree(), Session.TakeWaiting);
     }
 
     /// <summary>The player wants to go on: Esc, Enter, Space or a click.</summary>
@@ -91,6 +92,12 @@ internal sealed partial class TripRun(StrategyCamera camera, GameView game, Vect
     public override void _Process(double delta)
     {
         var now = Time.GetTicksUsec();
+        if (Passage.IsBusy)
+        {
+            // The curtain still covers the first pictures, so the wait before the trip begins later.
+            _last = now;
+            return;
+        }
         var length = (now - _last) / 1e6;
         _last = now;
         var isFirst = _at < 0;

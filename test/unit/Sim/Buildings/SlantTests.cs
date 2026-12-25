@@ -57,7 +57,7 @@ public sealed class SlantTests
                     Assert.False(building.Covers(building.Entrance), why);
                     var (outside, before) = walls.Into(building.Entrance.Center);
                     Assert.True(before >= walls.HalfDeep + TurnedGround.Edge, why);
-                    Assert.True(Math.Abs(outside) <= 2_000, $"{why}: {outside}");
+                    Assert.True(Math.Abs(outside - building.DoorAside) <= 2_000, $"{why}: {outside}");
                 }
             }
         }
@@ -186,9 +186,9 @@ public sealed class SlantTests
             {
                 var (before, front) = walls.Into(from);
                 var through = before + ((aside - before) * (walls.HalfDeep - front) / Math.Max(1, Math.Abs(ahead - front)) * Math.Sign(ahead - front));
-                Assert.True(Math.Max(front, ahead) >= walls.HalfDeep && Math.Abs(through) < 200, $"{from} to {to} goes through a wall of {house}: {before},{front} to {aside},{ahead}");
+                Assert.True(Math.Max(front, ahead) >= walls.HalfDeep && Math.Abs(through - house.DoorAside) < 200, $"{from} to {to} goes through a wall of {house}: {before},{front} to {aside},{ahead}");
             }
-            if (!isIn && !(ahead >= walls.HalfDeep && Math.Abs(aside) < 2_500))
+            if (!isIn && !(ahead >= walls.HalfDeep && Math.Abs(aside - house.DoorAside) < 2_500))
             {
                 near = Math.Min(near, walls.Far(to));
             }
@@ -263,6 +263,7 @@ public sealed class SlantTests
             }
             town.World.Set(me, house.Entrance.Center);
             Go(Doorway.Step(house));
+            Go(Doorway.In(house, Doorway.Step(house)));
             Go(house.Middle);
             Assert.Equal(house.Middle, town.World.Get<Position>(me));
             Go(walls.Out(0, -2 * walls.HalfDeep));

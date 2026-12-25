@@ -48,7 +48,7 @@ internal sealed class TurnedGround
         {
             _closed[((cell.R - north) * Bounds.Columns) + cell.C - west] = true;
         }
-        (Door, Entrance) = FindDoor();
+        (Door, Entrance) = FindDoor(building.DoorAside);
     }
 
     public WallBox Walls { get; }
@@ -69,9 +69,9 @@ internal sealed class TurnedGround
 
     public bool Covers(Cell cell) => Bounds.Has(cell) && _closed[((cell.R - Bounds.Row) * Bounds.Columns) + cell.C - Bounds.Column];
 
-    // The straight way through the front that is nearest to its middle, from a cell inside to an open cell. When a wall cuts
+    // The straight way through the front that is nearest to the true door, from a cell inside to an open cell. When a wall cuts
     // the cells between them, the open one is two cells away. A long way and a way aslant are a little worse.
-    private (Cell Door, Cell Entrance) FindDoor()
+    private (Cell Door, Cell Entrance) FindDoor(int middle)
     {
         var best = (Rooms[0], Rooms[0]);
         var least = long.MaxValue;
@@ -86,7 +86,7 @@ internal sealed class TurnedGround
                 {
                     continue;
                 }
-                var through = Math.Abs(aside + ((nextAside - aside) * (Walls.HalfDeep - ahead) / (nextAhead - ahead)));
+                var through = Math.Abs(aside + ((nextAside - aside) * (Walls.HalfDeep - ahead) / (nextAhead - ahead)) - middle);
                 var bad = through + (Math.Abs(nextAside - aside) / 2) + ((nextAhead - ahead) / 4);
                 if (bad < least)
                 {

@@ -46,7 +46,7 @@ internal static class Patch
             var way = new Vector2(x, z) - middle;
             var place = new Vector2(way.Dot(aside), way.Dot(ahead));
             var far = (place.Abs() - half).Max(Vector2.Zero).Length();
-            far = withDoor ? Mathf.Min(far, Mathf.Max(0, place.DistanceTo(new(0, half.Y + step)) - step + 0.2f)) : far;
+            far = withDoor ? Mathf.Min(far, Mathf.Max(0, place.DistanceTo(new(building.DoorAside / 1000f, half.Y + step)) - step + 0.2f)) : far;
             return Mathf.Clamp(Border + ((edge - far) / soft), 0, 1.2f);
         };
     }

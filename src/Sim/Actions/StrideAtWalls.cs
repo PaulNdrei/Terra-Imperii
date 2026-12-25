@@ -39,14 +39,15 @@ public static partial class Stride
     {
         var walls = building.Walls;
         var ((side, front), (aside, ahead)) = (walls.Into(from), walls.Into(to));
-        var isAtDoor = hasDoor && Math.Abs(aside) <= Opening;
+        long middle = building.DoorAside;
+        var isAtDoor = hasDoor && Math.Abs(aside - middle) <= Opening;
         if (walls.Holds(from))
         {
             // Someone who already stands at a wall can only go away from it.
             var (wide, deep) = ((long)walls.HalfWide - Girth, (long)walls.HalfDeep - Girth);
-            var isInDoor = front > deep + Rounding && Math.Abs(side) <= Opening + Rounding;
+            var isInDoor = front > deep + Rounding && Math.Abs(side - middle) <= Opening + Rounding;
             var most = isAtDoor || isInDoor ? long.MaxValue : Math.Max(front, deep);
-            var (left, right) = isInDoor && !isAtDoor ? ((long)-Opening, (long)Opening) : (Math.Min(side, -wide), Math.Max(side, wide));
+            var (left, right) = isInDoor && !isAtDoor ? (middle - Opening, middle + Opening) : (Math.Min(side, -wide), Math.Max(side, wide));
             var (x, z) = (Math.Clamp(aside, left, right), Math.Clamp(ahead, Math.Min(front, -deep), most));
             return x == aside && z == ahead ? to : walls.Out(x, z);
         }
@@ -55,10 +56,10 @@ public static partial class Stride
         {
             return to;
         }
-        if (front >= walls.HalfDeep && front < walls.HalfDeep + air && ahead < front && Math.Abs(side) <= Opening + Rounding && hasDoor)
+        if (front >= walls.HalfDeep && front < walls.HalfDeep + air && ahead < front && Math.Abs(side - middle) <= Opening + Rounding && hasDoor)
         {
             // Between the posts of the door.
-            return walls.Out(Math.Clamp(aside, -Opening, Opening), ahead);
+            return walls.Out(Math.Clamp(aside, middle - Opening, middle + Opening), ahead);
         }
 
         // The wall that the body comes from holds it, however long the step is.

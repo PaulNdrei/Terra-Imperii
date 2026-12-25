@@ -83,6 +83,9 @@ public sealed record Building(BuildingType Type, int Column, int Row, int Turn)
         return cell.C >= Math.Min(a.C, b.C) && cell.C <= Math.Max(a.C, b.C) && cell.R >= Math.Min(a.R, b.R) && cell.R <= Math.Max(a.R, b.R);
     }
 
+    /// <summary>The place of the door along the front, in millimetres from its middle.</summary>
+    public int DoorAside => Doors.AsideOf(Type, Builders);
+
     /// <summary>The two buildings need the same ground. Two walls can touch.</summary>
     public bool Overlaps(Building other) => Placement.Overlap(this, other);
 

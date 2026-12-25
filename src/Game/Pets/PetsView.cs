@@ -111,8 +111,9 @@ internal sealed partial class PetsView(GameClock clock, LandView land, CityView 
         var now = PetList.Of(world).ToDictionary(pet => pet.Id);
         foreach (var (id, known) in _pets)
         {
-            known.IsGone = !now.TryGetValue(id, out var pet);
-            if (pet is null)
+            // Another kind has another body and another mind, so the old one goes first, and the new one comes after it.
+            known.IsGone = !now.TryGetValue(id, out var pet) || pet.Kind != known.Pet.Kind;
+            if (pet is null || known.IsGone)
             {
                 continue;
             }

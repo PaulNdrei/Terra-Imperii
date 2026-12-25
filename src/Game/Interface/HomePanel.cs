@@ -44,7 +44,7 @@ internal sealed partial class SelectionPanel
             food.Set([lines.Food]);
             wood.Set([lines.Wood]);
         });
-        return Style.Column(5, beds, faces, PetOf(() => PetList.AtHome(World, home.Id)), food, wood);
+        return Style.Column(5, beds, faces, PetsOf(() => PetList.AtHome(World, home.Id)), food, wood);
     }
 
     private Tip TipOf(GoodSign? sign, string part) => new(sign is null ? Texts[part] : TopBar.Capital(sign.Name), Texts[$"{part}.help"]);

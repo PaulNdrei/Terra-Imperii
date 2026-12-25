@@ -27,24 +27,26 @@ internal sealed partial class SelectionPanel
             faces);
     }
 
-    // The picture of the pet with its name. A click selects it. A family without a pet has no line.
-    private HBoxContainer PetOf(Func<Pet?> find)
+    // The picture of each pet with its name. A click selects it. A family without a pet has no line.
+    private VBoxContainer PetsOf(Func<IReadOnlyList<Pet>> find)
     {
-        var row = Style.Row(6);
-        var before = 0;
+        var rows = Style.Column(4);
+        int[] before = [];
         _live.Add(() =>
         {
-            var pet = find();
-            row.Visible = pet is not null;
-            if (pet is null || pet.Id == before)
+            var pets = find();
+            rows.Visible = pets.Count > 0;
+            if (pets.Select(pet => pet.Id).SequenceEqual(before))
             {
                 return;
             }
-            before = pet.Id;
-            Style.Clear(row);
-            row.AddChild(Face(pet.Id, 38));
-            row.AddChild(Style.Text(PetWords.Title(Texts, pet), Style.Body, Style.SoftInk));
+            before = [.. pets.Select(pet => pet.Id)];
+            Style.Clear(rows);
+            foreach (var pet in pets)
+            {
+                rows.AddChild(Style.Row(6, Face(pet.Id, 38), Style.Text(PetWords.Title(Texts, pet), Style.Body, Style.SoftInk)));
+            }
         });
-        return row;
+        return rows;
     }
 }

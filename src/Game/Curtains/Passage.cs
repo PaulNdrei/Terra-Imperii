@@ -23,15 +23,6 @@ internal sealed partial class Passage : Node
     private const double Turn = 0.022;
     private const double TurnInWay = 0.008;
 
-    // So many parts of a city wake in one picture, when the pictures before were fast.
-    private const int MostAtOnce = 5;
-
-    // After the build, the first pictures of the city make the shaders ready below the curtain.
-    private const int LeastPictures = 8;
-    private const int MostPictures = 32;
-    private const int MostCalm = 3;
-    private const double Calm = 0.045;
-
     private const string Section = "loading";
     private static Passage _current = null!;
 
@@ -241,7 +232,8 @@ internal sealed partial class Passage : Node
                 return;
             }
             Film.Mark("built");
-            await WarmUp(main);
+            Enter(LoadingBar.Picture);
+            await Waking.Wake(main, Picture);
         }
         catch (Exception error)
         {
@@ -260,55 +252,6 @@ internal sealed partial class Passage : Node
             Settings.Set(Section, "times", _bar.Memory);
         }
         await Open(main);
-    }
-
-    // Shows one part of the city after another below the curtain, so the card prepares them in small groups.
-    private async Task WarmUp(Main main)
-    {
-        Enter(LoadingBar.Picture);
-        List<(Node Node, bool IsShown, ProcessModeEnum Mode)> parts = [.. main.GetChildren().SelectMany(child => child is Node3D ? child.GetChildren().Prepend(child) : [child]).SelectMany(child => child is PlayInterface ? child.GetChildren().Prepend(child) : [child]).Select(part => (part, part is Node3D { Visible: true } and not Camera3D, part.ProcessMode))];
-        foreach (var (node, isShown, _) in parts)
-        {
-            node.ProcessMode = ProcessModeEnum.Disabled;
-            if (isShown)
-            {
-                ((Node3D)node).Visible = false;
-            }
-        }
-        (main.Visible, main.ProcessMode) = (true, ProcessModeEnum.Inherit);
-        GetViewport().Disable3D = false;
-        World.WarmUp.Hold();
-        await Picture();
-        var (group, inGroup, from) = (1, 0, Now);
-        foreach (var (part, isShown, mode) in parts.Where(part => IsInstanceValid(part.Node)))
-        {
-            part.ProcessMode = mode;
-            if (isShown)
-            {
-                ((Node3D)part).Visible = true;
-            }
-            if (++inGroup < group)
-            {
-                continue;
-            }
-            await Picture();
-            var seconds = Now - from;
-            Film.Step(new(LoadingBar.Picture, What: part.GetType().Name), seconds);
-            (group, inGroup, from) = (seconds < Calm ? Math.Min(group + 1, MostAtOnce) : 1, 0, Now);
-        }
-
-        // Now the first pictures with all, until they are as fast as in the game and the buttons have their photos.
-        var studio = main.FindChildren("*", owned: false).OfType<IconStudio>().FirstOrDefault();
-        World.WarmUp.Begin();
-        var last = Now;
-        for (var (i, calm) = (0, 0); i < MostPictures && (i < LeastPictures || calm < MostCalm); i++)
-        {
-            await Picture();
-            var now = Now;
-            Film.Step(new(LoadingBar.Picture), now - last);
-            calm = now - last < Calm && studio is not { IsAsked: true } ? calm + 1 : 0;
-            last = now;
-        }
     }
 
     // The curtain goes away. From its first moment on, the player can act.

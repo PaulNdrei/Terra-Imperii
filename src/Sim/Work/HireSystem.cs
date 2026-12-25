@@ -63,11 +63,12 @@ public sealed class HireSystem(Ways ways) : ISystem
 
     /// <summary>
     /// What is short now and calls people from the jobs that the player gave. An order in such a time counts for one day,
-    /// or the person would leave at once.
+    /// or the person would leave at once. Wood calls only the first cutter of the city.
     /// </summary>
     public static Urgency Urgent(World world, int city) =>
         Ownership.All<Building>(world, city).Where(item => item.Component.Kind.Jobs > 0 && Storage.IsReady(world, item.Entity)).Select(item => item.Component.Type).Distinct()
             .Where(type => Supply.UrgencyOf(BuildingKinds.RoleOf(type)) != Urgency.None && Supply.Of(world, city, type) == SupplyLevel.Low && Supply.EffortNow(world, city, type) != Effort.Less)
+            .Where(type => BuildingKinds.RoleOf(type) != Role.Wood || !Ownership.All<Building>(world, city).Any(item => item.Component.Role == Role.Wood && Workers(world, item.Entity).Count > 0))
             .Select(type => Supply.UrgencyOf(BuildingKinds.RoleOf(type))).DefaultIfEmpty().Min();
 
     private void Hire(World world, int city)

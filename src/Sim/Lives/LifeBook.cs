@@ -146,7 +146,7 @@ internal static class LifeBook
         List<LifeLine> kept = [.. rest ?? []];
         while (lines.Count > Life.MostLines)
         {
-            var least = Least(lines[^1].Event == LifeEvent.Worked ? lines : lines[..^1]);
+            var least = Least(lines[^1].Event is LifeEvent.Worked or LifeEvent.Called ? lines : lines[..^1]);
             lines.Remove(least);
             if (least.Event == LifeEvent.Worked)
             {

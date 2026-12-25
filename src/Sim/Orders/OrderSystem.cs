@@ -272,7 +272,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
         {
             return Refusal.UnderControl;
         }
-        world.Set(person, job with { IsFixed = isFixed, Until = 0 });
+        world.Set(person, job with { IsFixed = isFixed });
         return Refusal.None;
     }
 

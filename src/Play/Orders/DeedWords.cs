@@ -287,7 +287,8 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
 
         // How long it counts. The same rule decides it after the click.
         var stays = isFixed ? texts["deed.work.fixed", people.Length]
-            : HireSystem.Urgent(world, Ownership.Of(world, new(workplace))) is not Urgency.None and var urgent ? texts[$"deed.work.day.{urgent}", people.Length]
+            : HireSystem.Urgent(world, Ownership.Of(world, new(workplace))) is not Urgency.None and var urgent
+                ? Supply.UrgencyOf(world.Get<Building>(new(workplace)).Role) == urgent ? texts[$"deed.work.helps.{urgent}"] : texts[$"deed.work.day.{urgent}", people.Length]
             : texts["deed.work.stays", people.Length];
         Job?[] jobs = [.. people.Select(person => world.TryGet<Job>(new(person), out var job) ? job : null)];
         if (jobs.All(job => job?.Workplace == workplace))

@@ -23,7 +23,7 @@ public sealed class JobWordTests
         Assert.Equal(JobHold.Alone, Now());
         Assert.Equal(JobHold.Fixed, Now(new FixJob(me.Id, true)));
         Assert.Equal(JobHold.Alone, Now(new FixJob(me.Id, true), new FixJob(me.Id, false)));
-        Assert.Equal((JobHold.Fixed, JobHold.Alone), (Now(new AssignJob(me.Id, camp.Id, true)), Now(new AssignJob(me.Id, camp.Id))));
+        Assert.Equal((JobHold.Fixed, JobHold.Yours), (Now(new AssignJob(me.Id, camp.Id, true)), Now(new AssignJob(me.Id, camp.Id))));
         _town.World.Set(me, new Job(camp.Id, true));
         Assert.Equal(JobHold.Yours, Now());
         _town.World.Set(me, new Job(camp.Id, true, true));

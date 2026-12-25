@@ -33,7 +33,7 @@ key Space
 look WoodCamp
 move WoodCamp
 wait 0.7
-expect tells:orks_here
+expect tells:Wood_camp:_work_here
 right WoodCamp
 key Space
 until job:WoodCamp 5

@@ -32,13 +32,14 @@ public static class JobWords
         {
             return JobHold.None;
         }
-        var isFixed = waiting.Aggregate(job.IsFixed, (now, order) => order switch
+        // The same steps as the rules take later.
+        job = waiting.Aggregate(job, (now, order) => order switch
         {
-            FixJob fix when fix.Person == person => fix.IsFixed,
-            AssignJob { IsFixed: true } assign when assign.Person == person && assign.Workplace == job.Workplace => true,
+            FixJob fix when fix.Person == person => now with { IsFixed = fix.IsFixed },
+            AssignJob assign when assign.Person == person => new(assign.Workplace, true, assign.IsFixed || (now.IsFixed && now.Workplace == assign.Workplace)),
             _ => now,
         });
-        return isFixed ? JobHold.Fixed : job.ByOrder ? JobHold.Yours : JobHold.Alone;
+        return job.IsFixed ? JobHold.Fixed : job.ByOrder ? JobHold.Yours : JobHold.Alone;
     }
 
     /// <summary>The meaning of the hold, and why the person left the job that the player gave.</summary>

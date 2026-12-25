@@ -133,6 +133,10 @@ public sealed class HoldTests
     [Fact]
     public void The_story_keeps_only_the_last_call()
     {
+        // A full life loses a short work, and never a child, for a line about a call.
+        World.Set(_cutters[1], new Life(new(Enumerable.Range(0, Life.MostLines).Select(i => new LifeLine(LifeEvent.HadChild, i)))));
+        LifeBook.Called(World, _cutters[1], BuildingType.Mill);
+        Assert.All(Life.Of(World, _cutters[1]).Lines, line => Assert.Equal(LifeEvent.HadChild, line.Event));
         for (var i = 0; i < 3; i++)
         {
             LifeBook.Called(World, _cutters[0], BuildingType.Mill);

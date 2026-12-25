@@ -189,8 +189,10 @@ internal sealed partial class BuildingView : Node3D
             part.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
             part.SetInstanceShaderParameter("answer", answer);
         }
-        SetProcess(false);
     }
+
+    // The engine starts the process of each node that comes to the scene. In a ghost, it would bring back the solid paint.
+    public override void _Ready() => SetProcess(!IsGhost);
 
     public override void _Process(double delta)
     {

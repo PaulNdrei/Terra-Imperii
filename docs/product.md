@@ -364,7 +364,7 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 
 - Three kinds: procedural, prepared, and made from a real part of the Earth. [P]
 - The player chooses the size of a new land. The large one is at least twice as wide as the first lands were. [P] It is the first choice, and the page offers only sizes with 30 pictures in a second on the laptop of the person. [A] (#307)
-- A large land has two rivers with a ford each few hundred metres, parts with deep woods and parts with open country, and rich stone 500 to 900 m from the start. So a second place to live makes sense later. The neighbors live twice as far away as on a small land. [A] (#307)
+- A large land has two rivers with a ford each few hundred metres, parts with deep woods and parts with open country, and rich stone 500 to 900 m from the start. So a second place to live makes sense later. The neighbors live half as far away again as on a small land. With twice the way, a carrier needs more than a day, and the trade died in a trial. [A] (#307)
 - The woods go on outside the area of play. [P] The haze hides their end. [A] (#361)
 - Real maps use ETOPO 2022 for height and RESOLVE Ecoregions 2017 for biomes. Show the credit for both in the game and in the README. [P]
 - Campaigns by region on large maps: North America, South America, Europe, the Mediterranean with North Africa, Africa, and regions of Asia. Place the important cities of the time. [P]

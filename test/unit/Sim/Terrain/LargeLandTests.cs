@@ -95,7 +95,7 @@ public sealed class LargeLandTests
             var start = LandOf(world).Start;
             var away = world.All<City>().Select(item => double.Hypot(item.Component.Middle.X - start.X, item.Component.Middle.Z - start.Z)).ToArray();
             Assert.Equal(GameChoices.MostNeighbors, away.Length);
-            Assert.InRange(away[0], 340_000, 700_000);
+            Assert.InRange(away[0], 260_000, 560_000);
         }
     }
 }

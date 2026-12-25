@@ -132,7 +132,7 @@ public sealed partial class Picture(Action<string, Quality> say) : Node
 
     private void Apply()
     {
-        HoldLimit(false);
+        HoldLimit(_isHeld);
         Fit();
     }
 

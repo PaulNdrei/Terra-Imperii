@@ -39,7 +39,8 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
     {
     }
 
-    public override void _Ready()
+    /// <summary>Makes the forms of the wood. Another thread does it before the view is in the scene.</summary>
+    public FallsView Prepare()
     {
         AddChild(_debris = new FallDebris());
         foreach (var shape in Enum.GetValues<TreeShape>())
@@ -51,6 +52,7 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
         AddChild(new WarmUp(
             Scatter.Make(_forms[TreeShape.Oak].Butt, paint, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.On),
             new MeshInstance3D { Mesh = GoodLooks.Wood.Mesh, MaterialOverride = _logs }));
+        return this;
     }
 
     public override void _Process(double delta)

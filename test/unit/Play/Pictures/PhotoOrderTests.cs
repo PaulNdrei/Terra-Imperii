@@ -55,4 +55,18 @@ public sealed class PhotoOrderTests
         Assert.Equal("hut", All());
         Assert.False(_queue.TryPeek(out _));
     }
+
+    [Fact]
+    public void Only_a_photo_that_the_screen_shows_is_asked()
+    {
+        var order = new PhotoOrder<string>();
+        order.Ask("hut", PhotoOrder<string>.Never);
+        Assert.False(order.IsAsked);
+
+        order.Ask("wood", 1);
+        Assert.True(order.IsAsked);
+
+        order.Take("wood");
+        Assert.False(order.IsAsked);
+    }
 }

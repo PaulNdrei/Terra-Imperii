@@ -107,7 +107,8 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
     public void Export(string target) => Write(SaveKind.Own, target);
 
     /// <summary>
-    /// Saves the last moment and waits for the disk. Use it before the game closes or shows another city. It is false when
+    /// Saves the last moment and waits for the disk. Use it before the game closes. For another city, use
+    /// <see cref="FinishSoftly"/>. It is false when
     /// the player would lose something: then ask first.
     /// </summary>
     public bool Finish()
@@ -120,6 +121,29 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
             _saver.Wait();
         }
         return IsSafe;
+    }
+
+    /// <summary>The same, but the picture goes on while the disk works.</summary>
+    public async Task<bool> FinishSoftly()
+    {
+        if (play.Clock.IsShared)
+        {
+            // A shared city never stands still, so each save would be older than the city.
+            return Finish();
+        }
+        for (var i = 0; ; i++)
+        {
+            while (_saver.IsBusy)
+            {
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            }
+            if (IsSafe || i == TriesAtTheEnd)
+            {
+                return IsSafe;
+            }
+            _picture ??= Photo(() => SmallPicture.Take(GetViewport()));
+            SaveByItself();
+        }
     }
 
     /// <summary>The city of this moment, for a new scene with another language.</summary>

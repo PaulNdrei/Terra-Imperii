@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Terra.Game.Curtains;
 using Terra.Game.Land;
 using Terra.Game.Shell;
 using Terra.Play.Keys;
@@ -129,6 +130,11 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
     // Asks for the keys that are down, so no menu can keep them away.
     private void Steer(float step)
     {
+        if (Passage.IsBusy)
+        {
+            // The city opens at the place that the player left.
+            return;
+        }
         var letters = HasLetters ? 1 : 0;
         var side = Mathf.Clamp((letters * Keyboard.Axis(KeyActions.CameraRight, KeyActions.CameraLeft)) + Keyboard.Arrows.X, -1, 1);
         var back = Mathf.Clamp((letters * Keyboard.Axis(KeyActions.CameraBack, KeyActions.CameraAhead)) + Keyboard.Arrows.Y, -1, 1);

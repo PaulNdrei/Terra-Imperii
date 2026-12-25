@@ -123,7 +123,7 @@ A job has a target. The target is a place or another entity. [P]
 - The joy comes from the visit and not from the building. It lasts three and a half days, so it carries a person over the winter day. A market or a temple that is far from home helps less, and the mood says so. [A]
 - The stalls show the bread, grain, flour, tools and water that the city has. Before coins it is only a picture: no good leaves a store. The cloth and the pots are always there. [A]
 - A very unhappy family leaves the city after a day and a half. It stays if the mood becomes bearable before that. The game always shows the reasons. [A]
-- New families come only to a city with free beds, food, a good mood and about two logs for each home. So hunger and cold have a price. [A]
+- New families come only to a city with free beds, food, a good mood and about four logs for each home. So hunger and cold have a price. [A] It was two logs. Since people gather food by hand, fewer die of hunger, and more of them would come to a city whose woods are empty. (#330)
 - Each person has the story of a life in a few lines: the birth, the work, the wedding, the children and the losses. Each line comes from a real event. A person keeps ten lines at most, so a save stays small. The first people have no birth in their story, because nobody saw it. [A]
 - The player can choose to remember a person. Then calm news tells what happens to this person and to the family. The news never blinks and has no sound of its own. [A]
 - A death says the name and what the person did. The family walks to a grave outside the houses. The first visitor lays the stone, and the grave stays for ever. Nobody can build on it, so no grave lies in a zone of a material. Each people has its own form of a grave. [A]

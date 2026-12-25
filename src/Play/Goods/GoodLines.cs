@@ -127,12 +127,11 @@ public static class GoodLines
         var goesAway = world.Has<Demolition>(building);
         if (place.Kind.ShelfLimit > 0 || goesAway)
         {
-            GoodSign[] all = [.. Used(held).Select(good => Of(texts, good, held[good], Limit(good)))];
-            if (all.Length == 0 && goesAway)
-            {
-                return [];
-            }
-            return [new(texts["goods.inside"], all) { Words = all.Length == 0 ? texts["goods.nothing"] : "" }];
+            // The same groups as in the top bar, each on a line of its own. All that people build with is one of them.
+            var rows = Used(held).GroupBy(good => BarGroups.Of(good) is var group && BarGroups.IsAlone(group) ? BarGroup.Materials : group)
+                .OrderBy(row => row.Key).Select(row => row.OrderBy(BarGroups.Of).Select(good => Of(texts, good, held[good], Limit(good))));
+            GoodLine[] all = [.. rows.Select((row, i) => new GoodLine(i == 0 ? texts["goods.inside"] : "", [.. row]))];
+            return all.Length > 0 || goesAway ? all : [new(texts["goods.inside"], []) { Words = texts["goods.nothing"] }];
         }
         var recipe = place.Kind.Recipe;
         List<GoodLine> lines = [];

@@ -2,6 +2,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Costs;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Xunit;
@@ -38,6 +39,14 @@ public sealed class CostTests
         Assert.True(made < unknown);
         _town.Building(BuildingType.Store, 34, 34, 0, (Good.Stone, 40));
         Assert.True(Of(BuildingType.Well, 30, 30).Total < made);
+    }
+
+    // A village begins like this: older sites wait for all the wood, and no camp stands yet.
+    [Fact]
+    public void A_far_place_costs_more_also_when_nobody_has_the_good()
+    {
+        World.Set(_town.Building(BuildingType.Hut, 8, 8), new Household(4, true, 0, false, false));
+        Assert.True(Of(BuildingType.Hut, 55, 55).Carry[Good.Wood] * 2 > Of(BuildingType.Hut, 12, 6).Carry[Good.Wood] * 3);
     }
 
     [Fact]

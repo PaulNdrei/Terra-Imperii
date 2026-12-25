@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Land;
 using Terra.Play.Water;
+using Terra.Sim.Terrain;
 
 namespace Terra.Game.Water;
 
@@ -20,14 +21,19 @@ internal sealed record DitchMap(byte[] Values, int Columns, int Rows, Vector2 St
     /// <summary>The largest distance that the picture knows, in widths of the ditch.</summary>
     public const float Far = 2;
 
+    // The ground is whole from `ChannelShape.Cut`, and the first blade grows a little farther away: see `grass.gdshader`.
+    private const double Bare = 1.08;
+
     private const int Steps = (int)(Relief.Cell / Pixel);
 
     /// <summary>The place and the size of the picture in metres.</summary>
     public Vector4 Area => new(Start.X, Start.Y, Columns * Pixel, Rows * Pixel);
 
-    public static DitchMap Of(ChannelShape shape)
+    /// <param name="shape">All canals.</param>
+    /// <param name="sites">Where people still dig. The ground has no hole there, but no grass.</param>
+    public static DitchMap Of(ChannelShape shape, HashSet<Cell> sites)
     {
-        var cells = shape.Cells.Select(item => item.Cell).ToList();
+        var cells = shape.Cells.Select(item => item.Cell).Union(sites).ToList();
         if (cells.Count == 0)
         {
             return new([255], 1, 1, Vector2.Zero);
@@ -44,6 +50,7 @@ internal sealed record DitchMap(byte[] Values, int Columns, int Rows, Vector2 St
             {
                 var (column, row) = (((cell.C - left) * Steps) + (i % Steps), ((cell.R - top) * Steps) + (i / Steps));
                 var side = shape.At((left * Relief.Cell) + ((column + 0.5f) * Pixel), (top * Relief.Cell) + ((row + 0.5f) * Pixel))?.Side ?? Far;
+                side = sites.Contains(cell) ? Math.Min(side, Bare) : side;
                 values[(row * columns) + column] = (byte)Math.Min(255, (side / Far * 255) + 0.5);
             }
         }

@@ -36,6 +36,22 @@ public sealed class CanalFloorTests
     }
 
     [Fact]
+    public void A_foot_is_dry_until_the_water_comes_in_the_picture()
+    {
+        // The rules already have the water.
+        var now = 50f;
+        var shape = new ChannelShape(null, new Dictionary<Cell, Channel> { [new(10, 10)] = new(4_600, true) }, new() { Since = _ => new(50, 60) });
+        var floor = new CanalFloor(shape, []) { Now = () => now };
+        Assert.Equal((Ground, float.MinValue), (floor.At(21, 21, Ground), floor.WaterAt(21, 21)));
+        now = 59;
+        Assert.InRange(floor.At(21, 21, Ground), 4, 4.5f);
+        Assert.Equal(float.MinValue, floor.WaterAt(21, 21));
+        now = 63;
+        Assert.Equal(4.6f, floor.WaterAt(21, 21)!.Value, 0.001f);
+        Assert.Null(floor.WaterAt(30, 30));
+    }
+
+    [Fact]
     public void A_cart_in_a_new_ditch_stands_on_its_bed_and_feet_do_too()
     {
         var wheels = new Vector2(21, 31);

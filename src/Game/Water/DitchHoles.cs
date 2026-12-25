@@ -26,10 +26,13 @@ internal sealed class DitchHoles(Relief relief)
     public void Begin(List<TerrainMesh.Piece> pieces, Material whole, ShaderMaterial dug, ShaderMaterial grass) =>
         (_pieces, _whole, _dug, _painted) = (pieces, whole, dug, [dug, grass]);
 
-    public void Show(ChannelShape shape, HashSet<Cell> bridges)
+    /// <param name="floor">The canals of now.</param>
+    /// <param name="sites">Where people dig. No grass grows there.</param>
+    public void Show(CanalFloor floor, HashSet<Cell> sites)
     {
-        _floor = new(shape, bridges);
-        Paint(DitchMap.Of(shape));
+        _floor = floor;
+        var shape = floor.Shape;
+        Paint(DitchMap.Of(shape, sites));
         const int tile = 16;
         var tiles = shape.Cells.SelectMany(item => Patch.Around(item.Cell)).Select(cell => (cell.C / tile, cell.R / tile)).ToHashSet();
         foreach (var piece in _pieces)
@@ -64,9 +67,6 @@ internal sealed class DitchHoles(Relief relief)
     /// <summary>The heights below a cart with its middle at this place.</summary>
     public Func<float, float, float> BelowWheels(Vector2 middle) => _floor?.BelowWheels(middle, relief.HeightAt) ?? relief.HeightAt;
 
-    /// <summary>The height of the water around a foot in a canal, or null outside. A dry canal has it far below.</summary>
-    public float? WaterAt(float x, float z) =>
-        _floor is null || _floor.IsBridge(x, z) ? null
-            : _floor.Shape.At(x, z) is { Side: < ChannelShape.Edge } point ? point.HasWater ? (float)point.Level : float.MinValue
-            : null;
+    /// <summary>The height of the water around a foot in a canal, or null outside: see <see cref="CanalFloor.WaterAt"/>.</summary>
+    public float? WaterAt(float x, float z) => _floor?.WaterAt(x, z);
 }

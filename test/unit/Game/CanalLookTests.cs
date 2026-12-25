@@ -22,7 +22,7 @@ public sealed class CanalLookTests
     [Fact]
     public void The_hole_in_the_ground_is_always_below_the_bank()
     {
-        var map = DitchMap.Of(Shape);
+        var map = DitchMap.Of(Shape, []);
         float Pixel(int column, int row) => map.Values[(row * map.Columns) + column] / 255f * DitchMap.Far;
         for (var x = 21f; x < 102; x += 0.13f)
         {
@@ -46,6 +46,20 @@ public sealed class CanalLookTests
             }
         }
         Assert.Equal(255, map.Values[0]);
+    }
+
+    [Fact]
+    public void No_grass_grows_where_people_dig_and_the_ground_has_no_hole_there()
+    {
+        // One cell with nothing around it, as the first work of a city.
+        var map = DitchMap.Of(new(null, new Dictionary<Cell, Channel>()), [new(30, 30)]);
+        float Side(float x, float z) =>
+            map.Values[(Mathf.FloorToInt((z - map.Start.Y) / DitchMap.Pixel) * map.Columns) + Mathf.FloorToInt((x - map.Start.X) / DitchMap.Pixel)] / 255f * DitchMap.Far;
+        for (var i = 0; i < 16; i++)
+        {
+            Assert.InRange(Side(60.25f + (i % 4 * 0.5f), 60.25f + (i / 4 * 0.5f)), (float)ChannelShape.Cut + 0.01f, 1.09f);
+        }
+        Assert.Equal(DitchMap.Far, Side(63.25f, 61));
     }
 
     [Fact]

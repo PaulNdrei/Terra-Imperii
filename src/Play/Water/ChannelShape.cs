@@ -123,7 +123,8 @@ public sealed class ChannelShape
             foreach (var line in lines)
             {
                 var point = line.At(x, z);
-                best = best is { } old && old.Side <= point.Side ? old : point;
+                // At a border both cells are equally near. The old one must not change there.
+                best = best is not { } old || (Math.Abs(old.Side - point.Side) < 0.01 ? point.DugSince < old.DugSince : point.Side < old.Side) ? point : old;
             }
         }
         return best is { } found ? found with { Side = Math.Max(0, found.Side + (Rough * Uneven(x, z) * Soft(0.2, 0.8, found.Side))) } : null;
@@ -144,9 +145,18 @@ public sealed class ChannelShape
         return ground < point.Level ? Math.Min(height, ground - (0.03 * Soft(Cut, 1.12, point.Side))) : height;
     }
 
-    /// <summary>The ground of a person, or null outside a ditch.</summary>
-    public double? FloorAt(double x, double z, double ground) =>
-        At(x, z) is { Side: < Edge } point ? HeightOf(point, ground) : null;
+    /// <summary>The ground of a person, or null outside a ditch. A new cell is still on its way down.</summary>
+    /// <param name="x">In metres to the east.</param>
+    /// <param name="z">In metres to the south.</param>
+    /// <param name="ground">The height of the ground.</param>
+    /// <param name="now">The moment on the clock of <see cref="ChannelTimes"/>. Without one, all is ready.</param>
+    public double? FloorAt(double x, double z, double ground, double now = double.MaxValue) =>
+        At(x, z) is { Side: < Edge } point ? ground + ((HeightOf(point, ground) - ground) * ChannelClock.DugAt(now, point.DugSince)) : null;
+
+    /// <summary>The height of the water that the player sees now, or null where there is none yet.</summary>
+    public double? WaterAt(double x, double z, double now = double.MaxValue) =>
+        At(x, z) is { Side: < Edge, HasWater: true } point && ChannelClock.FilledAt(now, point.WetSince) is > 0 and var filled
+            ? point.Level - (ChannelClock.Rise * (1 - filled)) : null;
 
     internal static Cell Beside(Cell cell, (Ways Way, int C, int R) side) => new(cell.C + side.C, cell.R + side.R);
 

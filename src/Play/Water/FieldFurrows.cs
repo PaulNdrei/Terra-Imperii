@@ -27,7 +27,8 @@ public static class FieldFurrows
     /// <param name="field">The cells of the field.</param>
     /// <param name="across">The way from one row to the next, with the length 1. The low places are at each whole row.</param>
     /// <param name="row">The width of a row.</param>
-    public static IReadOnlyList<FurrowPoint[]> From(ChannelEnd end, IReadOnlySet<Cell> field, (double X, double Z) across, double row)
+    /// <param name="firm">The cells of roads and houses. No furrow crosses one.</param>
+    public static IReadOnlyList<FurrowPoint[]> From(ChannelEnd end, IReadOnlySet<Cell> field, (double X, double Z) across, double row, IReadOnlySet<Cell> firm)
     {
         bool IsIn(double x, double z) => field.Contains(new((int)Math.Floor(x / Size), (int)Math.Floor(z / Size)));
         var along = (X: -across.Z, Z: across.X);
@@ -43,6 +44,8 @@ public static class FieldFurrows
             }
             return length;
         }
+
+        bool IsFree(FurrowPoint point) => IsIn(point.X, point.Z) || !firm.Contains(new((int)Math.Floor(point.X / Size), (int)Math.Floor(point.Z / Size)));
 
         List<(double Away, int Number, double Step)> starts = [];
         var nearest = (int)Math.Round(atRow / row);
@@ -63,9 +66,9 @@ public static class FieldFurrows
             var same = (end.WayX * along.X) + (end.WayZ * along.Z);
             var way = Math.Abs(same) > 0.4 ? Math.Sign(same) : Run(number, step, 1) >= Run(number, step, -1) ? 1 : -1;
             var length = Math.Min(Run(number, step, way), Lengths[furrows.Count]);
-            if (length >= Shortest)
+            if (length >= Shortest && Line(end, [Place(number, step), .. Enumerable.Range(2, (int)(length / Step) - 1).Select(i => Place(number, step + (way * i * Step)))]) is var line && line.All(IsFree))
             {
-                furrows.Add(Line(end, [Place(number, step), .. Enumerable.Range(2, (int)(length / Step) - 1).Select(i => Place(number, step + (way * i * Step)))]));
+                furrows.Add(line);
             }
         }
         return furrows;

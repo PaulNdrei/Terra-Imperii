@@ -4,30 +4,44 @@ using Terra.Sim.Water;
 namespace Terra.Play.Water;
 
 /// <summary>One short straight piece of the middle line of a ditch.</summary>
-internal readonly record struct ChannelLine(ChannelNode From, ChannelNode To, bool HasWater)
+/// <param name="From">The first point.</param>
+/// <param name="To">The last point.</param>
+/// <param name="HasWater">Water flows here.</param>
+/// <param name="Since">When people were ready at the first point, and when its water came.</param>
+/// <param name="Then">The same at the last point.</param>
+/// <param name="Walls">People still dig behind the first point or the last one, so the ditch ends there with a wall.</param>
+internal readonly record struct ChannelLine(
+    ChannelNode From, ChannelNode To, bool HasWater, ChannelTimes Since, ChannelTimes Then, (bool AtFrom, bool AtTo) Walls)
 {
+    // A place behind the wall counts as this many times farther away.
+    private const double Steep = 4;
+
     /// <summary>The ditch at a place. Its side counts in widths of the ditch, so that a wide part has the same form.</summary>
     public ChannelPoint At(double x, double z)
     {
         var (dx, dz) = (To.X - From.X, To.Z - From.Z);
         var length = Math.Sqrt((dx * dx) + (dz * dz));
-        var share = length == 0 ? 0 : Math.Clamp((((x - From.X) * dx) + ((z - From.Z) * dz)) / (length * length), 0, 1);
+        var along = length == 0 ? 0 : (((x - From.X) * dx) + ((z - From.Z) * dz)) / (length * length);
+        var share = Math.Clamp(along, 0, 1);
         var here = From.Toward(To, share);
-        var side = Math.Sqrt(Math.Pow(x - here.X, 2) + Math.Pow(z - here.Z, 2)) / here.Wide;
+        var behind = (along < 0 && Walls.AtFrom) || (along > 1 && Walls.AtTo) ? Math.Abs(along - share) * length * Steep : 0;
+        var side = Math.Sqrt(Math.Pow(x - here.X, 2) + Math.Pow(z - here.Z, 2) + (behind * behind)) / here.Wide;
         var way = length == 0 ? 0 : Math.Sign(To.Order - From.Order) / length;
-        return new(side, here.Level, HasWater, dx * way, dz * way, here.Deep, here.DugSince, here.WetSince, here.Own);
+        return new(side, here.Level, HasWater, dx * way, dz * way, here.Deep, Mix(Since.Dug, Then.Dug), Mix(Since.Wet, Then.Wet), here.Own);
+
+        double Mix(double from, double to) => from + ((to - from) * share);
     }
 }
 
 /// <summary>What the ditch is like at one point of its middle line.</summary>
-internal readonly record struct ChannelNode(double X, double Z, double Level, double Order, double Wide, double Deep, double DugSince, double WetSince, double Own)
+internal readonly record struct ChannelNode(double X, double Z, double Level, double Order, double Wide, double Deep, double Own)
 {
     public ChannelNode Toward(ChannelNode other, double share)
     {
         double Mix(double from, double to) => from + ((to - from) * share);
         return new(
             Mix(X, other.X), Mix(Z, other.Z), Mix(Level, other.Level), Mix(Order, other.Order),
-            Mix(Wide, other.Wide), Mix(Deep, other.Deep), Mix(DugSince, other.DugSince), Mix(WetSince, other.WetSince), Mix(Own, other.Own));
+            Mix(Wide, other.Wide), Mix(Deep, other.Deep), Mix(Own, other.Own));
     }
 }
 
@@ -113,15 +127,46 @@ internal sealed class ChannelLines
             }
             var middle = _nodes[from].Toward(_nodes[to], 0.5);
             var last = Top(from);
+            var (since, then) = (TimesAt(cell, from), TimesAt(cell, to));
+            var (isWallAtFrom, isWallAtTo) = (IsWall(from), IsWall(to));
             for (var i = 1; i <= Pieces * 2; i++)
             {
                 var share = i <= Pieces ? i / (double)Pieces : 2 - (i / (double)Pieces);
                 var next = Curve(i <= Pieces ? from : to, middle, share);
-                yield return new(last, next, part.HasWater);
+                yield return new(
+                    last, next, part.HasWater, Between(since, then, (i - 1) / (Pieces * 2.0)), Between(since, then, i / (Pieces * 2.0)),
+                    (isWallAtFrom && i == 1, isWallAtTo && i == Pieces * 2));
                 last = next;
             }
         }
     }
+
+    private static ChannelTimes Between(ChannelTimes from, ChannelTimes to, double share) =>
+        new(from.Dug + ((to.Dug - from.Dug) * share), from.Wet + ((to.Wet - from.Wet) * share));
+
+    // The moments of a ready cell at one of its points.
+    private ChannelTimes TimesAt(Cell cell, (int X, int Z) point)
+    {
+        var (one, other) = CellsAt(point);
+        var beside = one == cell ? other : one;
+        return ChannelClock.Border(TimesOf(cell), TimesOf(_parts.ContainsKey(beside) ? beside : cell));
+    }
+
+    // The river was always there, but its mouth opens with the first cell of the canal.
+    private ChannelTimes TimesOf(Cell cell)
+    {
+        while (IsRiver(cell))
+        {
+            var (ways, order) = (_parts[cell].Ways, _parts[cell].Order);
+            cell = ChannelShape.Sides.Where(side => ways.HasFlag(side.Way)).Select(side => ChannelShape.Beside(cell, side))
+                .First(next => _parts.TryGetValue(next, out var part) && part.Order > order);
+        }
+        return _plan.Since(cell);
+    }
+
+    // The border between a ready cell and one where people still dig.
+    private bool IsWall((int X, int Z) point) => CellsAt(point) is var (one, other) && _parts.ContainsKey(one) != _parts.ContainsKey(other)
+        && (_plan.Planned.Contains(one) || _plan.Planned.Contains(other));
 
     // From the top of the curve at a point (0) to the middle of the way to the next point (1).
     private ChannelNode Curve((int X, int Z) point, ChannelNode middle, double share)
@@ -259,7 +304,6 @@ internal sealed class ChannelLines
         var (isOne, isOther) = (_parts.TryGetValue(one, out var a), _parts.TryGetValue(other, out var b));
         // Only a planned cell is here. Nobody sees this point yet.
         (a, b) = (isOne ? a : b, isOther ? b : a);
-        var (since, then) = (_plan.Since(isOne ? one : other), _plan.Since(isOther ? other : one));
         var wide = 1 + ((IsBesideHouse(point) ? 0 : MouthWide - 1) * ChannelShape.Soft(MouthLength, 0, toRiver));
         return new(
             place.X, place.Z,
@@ -268,8 +312,6 @@ internal sealed class ChannelLines
             (a.Order + b.Order) / 2.0,
             wide * (toEnd < EndWide.Length ? EndWide[toEnd] : 1),
             toEnd < EndDeep.Length ? EndDeep[toEnd] : 1,
-            Math.Min(since.Dug, then.Dug),
-            Math.Min(since.Wet, then.Wet),
             1);
     }
 
@@ -284,7 +326,7 @@ internal sealed class ChannelLines
         _nodes[point] = node = node with { X = node.X + (wayX * reach), Z = node.Z + (wayZ * reach), Level = node.Level + EndRise };
         if (_parts.TryGetValue(cell, out var part))
         {
-            _ends.Add(new(cell, node.X, node.Z, wayX, wayZ, node.Level, part.HasWater, node.WetSince));
+            _ends.Add(new(cell, node.X, node.Z, wayX, wayZ, node.Level, part.HasWater, _plan.Since(cell).Wet));
         }
     }
 }

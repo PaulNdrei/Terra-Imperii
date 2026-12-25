@@ -15,6 +15,7 @@ internal sealed partial class FieldView : Node3D
 
     /// <summary>How far the soil of a plot reaches, for <see cref="Patch"/>.</summary>
     public const float Spread = 1.32f;
+    private const int Steps = 5;
     private const float Between = 0.62f;
     private const float Lift = 0.07f;
 
@@ -40,7 +41,7 @@ internal sealed partial class FieldView : Node3D
         soil.SetShaderParameter("row_width", Row);
         AddChild(_soil = new MeshInstance3D
         {
-            Mesh = Patch.Over(land, field.Cells, 5, Spread, Lift, Bump(across)),
+            Mesh = Patch.Over(land, field.Cells, Steps, Spread, Lift, Bump(across)),
             MaterialOverride = soil,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         });
@@ -108,8 +109,8 @@ internal sealed partial class FieldView : Node3D
         _plants.Buffer = _values;
     }
 
-    /// <summary>How high the earth of a field lies over the ground at a place.</summary>
-    public static float SoilOver(IReadOnlySet<Cell> cells, Vector2 across, float x, float z) => Patch.HeightOver(cells, Spread, Lift, Bump(across), x, z);
+    /// <summary>The height of the earth of a field at a place, or of the ground beside it.</summary>
+    public static Func<float, float, float> SoilOf(LandView land, IReadOnlySet<Cell> cells, Vector2 across) => Patch.Surface(land, cells, Steps, Spread, Lift, Bump(across));
 
     private static Func<float, float, float, float> Bump(Vector2 across) => (x, z, value) =>
     {

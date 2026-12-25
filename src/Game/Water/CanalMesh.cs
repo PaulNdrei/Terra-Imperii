@@ -20,8 +20,8 @@ internal static class CanalMesh
     /// <param name="cells">The cells to cover, also the ones beside the ditch.</param>
     /// <param name="ground">The height of the ground at a place.</param>
     /// <param name="roads">The cells of the roads. No bank stands on them.</param>
-    /// <param name="before">Everything before this moment is over, on the clock of <see cref="ChannelTimes"/>.</param>
-    public static (ArrayMesh Banks, ArrayMesh Water) Make(ChannelShape shape, IEnumerable<Cell> cells, Func<float, float, float> ground, HashSet<Cell> roads, float before = 0)
+    /// <param name="now">The clock of <see cref="ChannelTimes"/>.</param>
+    public static (ArrayMesh Banks, ArrayMesh Water) Make(ChannelShape shape, IEnumerable<Cell> cells, Func<float, float, float> ground, HashSet<Cell> roads, float now = 0)
     {
         var (banks, water) = (new Sheet(), new Sheet());
         // Up to four squares share a corner, and the search of its line is the slow part.
@@ -55,8 +55,8 @@ internal static class CanalMesh
                     {
                         height = Math.Min(height, high - 0.04f);
                     }
-                    // Without a limit, the way from an old time to a new one would be one jump.
-                    var (dug, wet) = (Math.Max((float)point.DugSince, before), Math.Max((float)point.WetSince, before));
+                    // An old moment beside a new one would be a jump, so each one that is over counts as just over.
+                    var (dug, wet) = ((float)Math.Max(point.DugSince, now - ChannelClock.DigSeconds), (float)Math.Max(point.WetSince, now - ChannelClock.FillSeconds));
                     var level = (float)point.Level;
                     bank[corner] = banks.Point(corners[corner], new(x, height, z), new((float)point.Side, height - level), new(dug, high - height, wet, point.HasWater ? 1 : 0));
                     wave[corner] = water.Point(corners[corner], new(x, level, z), new((float)point.FlowX, (float)point.FlowZ), new(wet, level - height, (float)point.Side, (float)point.Own));

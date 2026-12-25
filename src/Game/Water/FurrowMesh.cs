@@ -16,11 +16,18 @@ internal static class FurrowMesh
     private const float Narrows = 2.2f;
 
     // The strip lies like paint on the earth.
-    private const float Over = 0.012f;
-    private static readonly float[] Sides = [-1, -0.5f, 0, 0.5f, 1];
+    private const float Over = 0.02f;
+
+    // The rows go up and down, so the points are near to each other. With fewer ones, the earth cuts the water.
+    private const float Step = 0.1f;
+    private static readonly float[] Sides = [-1, -0.75f, -0.5f, -0.25f, 0, 0.25f, 0.5f, 0.75f, 1];
 
     /// <summary>All furrows of the canals in these fields, or null.</summary>
-    public static ArrayMesh? Make(LandView land, ChannelShape shape, IEnumerable<CellList> fields)
+    /// <param name="land">The land below.</param>
+    /// <param name="shape">All canals.</param>
+    /// <param name="fields">The fields near them.</param>
+    /// <param name="firm">The cells of roads and houses.</param>
+    public static ArrayMesh? Make(LandView land, ChannelShape shape, IEnumerable<CellList> fields, HashSet<Cell> firm)
     {
         var sheet = new SurfaceTool();
         sheet.Begin(Mesh.PrimitiveType.Triangles);
@@ -35,24 +42,42 @@ internal static class FurrowMesh
                 continue;
             }
             var across = FieldView.Across(land, field);
+            var soil = FieldView.SoilOf(land, cells, across);
             foreach (var end in near)
             {
-                foreach (var furrow in FieldFurrows.From(end with { X = end.X - (end.WayX * Back), Z = end.Z - (end.WayZ * Back) }, cells, (across.X, across.Y), FieldView.Row))
+                foreach (var furrow in FieldFurrows.From(end with { X = end.X - (end.WayX * Back), Z = end.Z - (end.WayZ * Back) }, cells, (across.X, across.Y), FieldView.Row, firm))
                 {
-                    count = Add(sheet, furrow, (float)end.WetSince, count, (x, z, along) => Mathf.Max(
+                    count = Add(sheet, [.. Fine(furrow)], (float)end.WetSince, count, (x, z, along) => Mathf.Max(
                         along < Back ? (float)end.Level : 0,
-                        Mathf.Max((float)(shape.FloorAt(x, z, land.HeightAt(x, z)) ?? 0), land.HeightAt(x, z) + FieldView.SoilOver(cells, across, x, z))));
+                        Mathf.Max((float)(shape.FloorAt(x, z, land.HeightAt(x, z)) ?? 0), soil(x, z))));
                 }
             }
         }
         return count == 0 ? null : sheet.Commit();
     }
 
+    // More points on the same way.
+    private static IEnumerable<FurrowPoint> Fine(FurrowPoint[] furrow)
+    {
+        for (var i = 0; i < furrow.Length - 1; i++)
+        {
+            var (from, to) = (furrow[i], furrow[i + 1]);
+            var count = Math.Max(1, Mathf.CeilToInt((to.Along - from.Along) / Step));
+            for (var j = 0; j < count; j++)
+            {
+                var share = j / (double)count;
+                yield return new(Mathf.Lerp(from.X, to.X, share), Mathf.Lerp(from.Z, to.Z, share), Mathf.Lerp(from.Along, to.Along, share), Mathf.Lerp(from.Left, to.Left, share));
+            }
+        }
+        yield return furrow[^1];
+    }
+
     private static int Add(SurfaceTool sheet, FurrowPoint[] furrow, float since, int count, Func<float, float, float, float> floor)
     {
         for (var i = 0; i < furrow.Length; i++)
         {
-            var (before, after) = (furrow[Math.Max(i - 1, 0)], furrow[Math.Min(i + 1, furrow.Length - 1)]);
+            // The way over some points, so that the border has no corners.
+            var (before, after) = (furrow[Math.Max(i - 3, 0)], furrow[Math.Min(i + 3, furrow.Length - 1)]);
             var side = new Vector2((float)(after.X - before.X), (float)(after.Z - before.Z)).Normalized().Orthogonal();
             var along = (float)furrow[i].Along;
             var wide = HalfWidth * Mathf.Lerp(1.7f, 1, Mathf.SmoothStep(0, Narrows, along));

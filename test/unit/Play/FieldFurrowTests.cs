@@ -18,7 +18,7 @@ public sealed class FieldFurrowTests
     [InlineData(0.1197, 0.9928)]
     public void Three_thin_furrows_go_from_the_canal_between_the_rows(double acrossX, double acrossZ)
     {
-        var furrows = FieldFurrows.From(End, Field, (acrossX, acrossZ), 0.8);
+        var furrows = FieldFurrows.From(End, Field, (acrossX, acrossZ), 0.8, new HashSet<Cell>());
         Assert.Equal(3, furrows.Count);
         Assert.All(furrows, furrow =>
         {
@@ -37,5 +37,13 @@ public sealed class FieldFurrowTests
 
     [Fact]
     public void A_field_that_is_not_beside_the_end_gets_none() =>
-        Assert.Empty(FieldFurrows.From(End with { X = 30 }, Field, (0, 1), 0.8));
+        Assert.Empty(FieldFurrows.From(End with { X = 30 }, Field, (0, 1), 0.8, new HashSet<Cell>()));
+
+    [Fact]
+    public void No_furrow_crosses_a_road_between_the_canal_and_the_field()
+    {
+        HashSet<Cell> road = [.. Enumerable.Range(5, 15).Select(r => new Cell(19, r))];
+        Assert.NotEmpty(FieldFurrows.From(End with { X = 37.5 }, Field, (0, 1), 0.8, new HashSet<Cell>()));
+        Assert.Empty(FieldFurrows.From(End with { X = 37.5 }, Field, (0, 1), 0.8, road));
+    }
 }

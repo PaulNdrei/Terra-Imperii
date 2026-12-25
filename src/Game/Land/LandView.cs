@@ -73,8 +73,11 @@ public sealed partial class LandView : Node3D
     /// <summary>The height of the water around a foot, also in a canal. Without water, it is the ground or lower.</summary>
     public float WaterAround(float x, float z) => _ditches.WaterAt(x, z) ?? SurfaceAt(x, z);
 
-    /// <summary>The canals changed. The ground gets holes for them.</summary>
-    internal void Dig(ChannelShape shape, HashSet<Cell> bridges) => _ditches.Show(shape, bridges);
+    /// <summary>How deep the water around a foot is, also in a canal, as the player sees it now.</summary>
+    internal float WadeAt(float x, float z) => _ditches.WaterAt(x, z) is { } water ? Mathf.Max(water - FloorAt(x, z), 0) : DepthAt(x, z);
+
+    /// <summary>The canals changed. The ground gets holes for them, and no grass grows where people dig.</summary>
+    internal void Dig(CanalFloor floor, HashSet<Cell> sites) => _ditches.Show(floor, sites);
 
     /// <summary>How wet the ground looks.</summary>
     internal WetGround Wet { get; private set; } = null!;

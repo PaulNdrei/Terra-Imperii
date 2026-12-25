@@ -5,8 +5,6 @@ using Terra.Game.Land;
 using Terra.Game.World;
 using Terra.Play.Maps;
 using Terra.Play.Water;
-using Terra.Sim.Buildings;
-using Terra.Sim.Farming;
 using Terra.Sim.Terrain;
 using Terra.Sim.Water;
 using SimWorld = Terra.Sim.Core.World;
@@ -21,7 +19,7 @@ internal sealed partial class CanalView : Node3D
 {
     private const int TileCells = 24;
 
-    private readonly SimWorld _world;
+    private readonly CanalCity _city;
     private readonly LandView _land;
     private readonly Paints _paints;
     private readonly ShaderMaterial _bank;
@@ -37,11 +35,10 @@ internal sealed partial class CanalView : Node3D
 
     // The ready canals, with the cells of the river where they open.
     private HashSet<Cell> _opened = [];
-    private (long, long, long, long) _seen;
 
     public CanalView(SimWorld world, LandView land, Paints paints)
     {
-        (_world, _land, _paints) = (world, land, paints);
+        (_city, _land, _paints) = (new(world), land, paints);
         (_bank, _water, _furrow) = (land.PaintAsGround("res://Water/bank.gdshader"), land.Paint("res://Water/canal_water.gdshader"), land.Paint("res://Water/furrow.gdshader"));
         var look = WaterLook.Of(NewGame.MapOf(land.Ground));
         WaterView.Paint(_water, look);
@@ -72,19 +69,12 @@ internal sealed partial class CanalView : Node3D
 
     public void Follow()
     {
-        var now = (_world.Revision<Building>(), _world.Revision<Site>(), _world.Revision<Channel>(), _world.Revision<Field>());
-        if (now == _seen)
+        if (!_city.Follow())
         {
             return;
         }
-        _seen = now;
-        var ready = _world.All<Channel>().ToDictionary(item => _world.Get<Building>(item.Entity).Entrance, item => item.Component);
-        var sites = _world.All<Site>().Select(item => _world.Get<Building>(item.Entity)).Where(building => building.Type == BuildingType.Canal)
-            .Select(building => building.Entrance).ToHashSet();
-        if (ready.Count > 0 || _tiles.Count > 0)
-        {
-            Dig(ready, sites);
-        }
+        var (ready, sites) = (_city.Ready, _city.Sites);
+        Dig(ready, sites, _city.Firm, _city.Roads);
         Mark(sites);
         // The leaves of a plant beside the ditch would hide the water, so the banks are free too.
         const float free = 0.8f;
@@ -96,12 +86,8 @@ internal sealed partial class CanalView : Node3D
         _covered.RemoveWhere(cell => !_opened.Contains(cell) && !sites.Contains(cell));
     }
 
-    private void Dig(Dictionary<Cell, Channel> ready, HashSet<Cell> sites)
+    private void Dig(Dictionary<Cell, Channel> ready, HashSet<Cell> sites, HashSet<Cell> firm, HashSet<Cell> roads)
     {
-        var buildings = _world.All<Building>().Where(item => item.Component.Type != BuildingType.Canal).ToList();
-        var roads = buildings.Where(item => item.Component.Type == BuildingType.Road && !_world.Has<Site>(item.Entity))
-            .Select(item => item.Component.Entrance).ToHashSet();
-        var firm = buildings.SelectMany(item => item.Component.Cells()).ToHashSet();
         var plan = new ChannelPlan { Planned = sites, Firm = firm, Since = _times.Of };
         var shape = new ChannelShape(_land.Ground, ready, plan);
         if (_times.Follow(ready, shape.OrderOf))
@@ -111,7 +97,7 @@ internal sealed partial class CanalView : Node3D
         }
         _opened = [.. shape.Cells.Select(item => item.Cell)];
         var bridges = ready.Keys.Where(roads.Contains).ToHashSet();
-        _land.Dig(shape, bridges);
+        _land.Dig(new CanalFloor(shape, bridges) { Now = () => _times.Now }, sites);
         Cross(bridges, roads, shape);
 
         // A cell beside the ditch belongs to one square only, so no bank is there two times.
@@ -133,7 +119,7 @@ internal sealed partial class CanalView : Node3D
             if (cells.Count > 0)
             {
                 var node = new Node3D();
-                var (banks, water) = CanalMesh.Make(shape, cells, _land.HeightAt, roads, _times.Now - CanalTimes.LongestChange);
+                var (banks, water) = CanalMesh.Make(shape, cells, _land.HeightAt, roads, _times.Now);
                 node.AddChild(Flat(banks, _bank));
                 node.AddChild(Flat(water, _water));
                 var plants = new CanalPlants(CanalPlants.Find(shape, cells, _land.HeightAt, firm), _land.Small, _times.Now);
@@ -143,7 +129,7 @@ internal sealed partial class CanalView : Node3D
             }
         }
         _furrows?.QueueFree();
-        _furrows = FurrowMesh.Make(_land, shape, _world.All<Field>().Select(item => item.Component.Cells)) is { } mesh ? Flat(mesh, _furrow) : null;
+        _furrows = FurrowMesh.Make(_land, shape, _city.Fields.Select(field => field.Cells), firm) is { } mesh ? Flat(mesh, _furrow) : null;
         if (_furrows is not null)
         {
             AddChild(_furrows);

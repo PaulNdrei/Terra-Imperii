@@ -40,8 +40,10 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
 	ALBEDO = seen(paint) * (1.0 - share);
 	EMISSION = sky_color(normalize(mirror)) * share + paint * lamp_light(place.xz);
+	// It begins softly on the water of the canal.
+	float begin = smoothstep(0.05, 0.85, UV.y + (small.g - 0.5) * 0.3);
 	// From far, a line that is thinner than a pixel would flicker.
-	ALPHA = max(water * 0.9, wet * 0.7) * (1.0 - smoothstep(90.0, 180.0, length(VERTEX)));
+	ALPHA = max(water * 0.9, wet * 0.7) * begin * (1.0 - smoothstep(90.0, 180.0, length(VERTEX)));
 	ROUGHNESS = 1.0;
 	FOG = air_at(place, CAMERA_POSITION_WORLD);
 }

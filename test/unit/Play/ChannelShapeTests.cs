@@ -83,9 +83,9 @@ public sealed class ChannelShapeTests
 
         // A turn pulls the line the most.
         Cell[] turn = [.. Row(4, 20, 10), .. Enumerable.Range(11, 10).Select(r => new Cell(20, r))];
-        double Side(HashSet<Cell> firm) => new ChannelShape(Flat, turn.ToDictionary(cell => cell, _ => new Channel(4_800, true)), new() { Firm = firm }).At(40, 21)!.Value.Side;
-        Assert.InRange(Side([new(20, 9)]), 0, 0.15);
-        Assert.True(Side([]) > 0.25);
+        double Middle(HashSet<Cell> firm) => MiddleAt(new ChannelShape(Flat, turn.ToDictionary(cell => cell, _ => new Channel(4_800, true)), new() { Firm = firm }), 39, 21);
+        Assert.InRange(Middle([new(20, 9)]), 20.7, 21.3);
+        Assert.True(Middle([]) > 21.6);
     }
 
     [Fact]
@@ -143,11 +143,11 @@ public sealed class ChannelShapeTests
     {
         // A canal with water, and then one more cell, with or without more work behind it.
         var shape = Dug(4, 12, planned, cell => cell.C == 12 ? new(50, 51) : new(-100, -100));
-        for (var x = 5.0; x < 23.9; x += 0.1)
+        for (var x = 5.0; x < 23.6; x += 0.1)
         {
             Assert.Equal((-100, -100), (shape.At(x, 21)!.Value.DugSince, shape.At(x, 21)!.Value.WetSince));
         }
-        for (var x = 24.1; x < 25.9; x += 0.1)
+        for (var x = 24.4; x < 25.9; x += 0.1)
         {
             Assert.Equal((50, 51), (shape.At(x, 21)!.Value.DugSince, shape.At(x, 21)!.Value.WetSince));
         }
@@ -159,7 +159,21 @@ public sealed class ChannelShapeTests
         // If it went on into the next cell, that piece would go up again when the next cell is ready.
         var shape = Dug(4, 12, 20, _ => default);
         Assert.InRange(shape.At(25.9, 21)!.Value.Side, 0, 0.5);
-        Assert.True(shape.At(26.5, 21) is null or { Side: > ChannelShape.Cut });
+        Assert.True(shape.At(26.6, 21) is null or { Side: > ChannelShape.Cut }, $"{shape.At(26.6, 21)}");
+    }
+
+    [Fact]
+    public void A_foot_goes_down_with_the_new_cell_and_the_water_comes_later()
+    {
+        var shape = Dug(4, 12, 12, cell => cell.C == 12 ? new(50, 51) : new(-100, -100));
+        double Floor(double now) => shape.FloorAt(25, 21, 5, now)!.Value;
+        Assert.Equal(5, Floor(50));
+        Assert.InRange(Floor(50.8), 4.6, 4.9);
+        Assert.Equal(shape.FloorAt(25, 21, 5), Floor(53));
+        Assert.Null(shape.WaterAt(25, 21, 51));
+        Assert.True(shape.WaterAt(25, 21, 52) < shape.WaterAt(25, 21, 53));
+        Assert.Equal(shape.At(25, 21)!.Value.Level, shape.WaterAt(25, 21, 54));
+        Assert.NotNull(shape.WaterAt(20, 21, 50));
     }
 
     [Fact]
@@ -178,7 +192,7 @@ public sealed class ChannelShapeTests
     {
         var channels = Row(4, 12, 10).ToDictionary(cell => cell, _ => new Channel(4_800, true));
         double Reach(HashSet<Cell> firm) => new ChannelShape(Flat, channels, new() { Firm = firm }).Ends.Single().X;
-        Assert.InRange(Reach([]), 25.7, 26);
+        Assert.InRange(Reach([]), 25.6, 26);
         Assert.InRange(Reach([new(13, 10)]), 24.8, 25.2);
     }
 

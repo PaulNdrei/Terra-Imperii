@@ -64,9 +64,30 @@ internal static class Patch
         return Build(places, colors, faces);
     }
 
-    /// <summary>The height of the same surface over the ground at one place.</summary>
-    public static float HeightOver(IReadOnlySet<Cell> cells, float spread, float lift, Func<float, float, float, float>? bump, float x, float z) =>
-        Over(Value(cells, spread, x, z), lift, bump, x, z);
+    /// <summary>The height of the same surface at a place, with its flat faces. So a thing can lie on it.</summary>
+    public static Func<float, float, float> Surface(LandView land, IReadOnlySet<Cell> cells, int steps, float spread, float lift, Func<float, float, float, float>? bump)
+    {
+        var known = new Dictionary<(int, int), float>();
+        float Corner(int column, int row)
+        {
+            if (!known.TryGetValue((column, row), out var height))
+            {
+                var (x, z) = (column * Cell / steps, row * Cell / steps);
+                known[(column, row)] = height = land.HeightAt(x, z) + Over(Value(cells, spread, x, z), lift, bump, x, z);
+            }
+            return height;
+        }
+        return (x, z) =>
+        {
+            var (column, row) = (Mathf.FloorToInt(x * steps / Cell), Mathf.FloorToInt(z * steps / Cell));
+            var (right, down) = ((x * steps / Cell) - column, (z * steps / Cell) - row);
+            var (b, c) = (Corner(column + 1, row), Corner(column, row + 1));
+            // The two faces of `Over`.
+            return right + down <= 1
+                ? Corner(column, row) is var a ? a + ((b - a) * right) + ((c - a) * down) : 0
+                : Corner(column + 1, row + 1) is var d ? d + ((c - d) * (1 - right)) + ((b - d) * (1 - down)) : 0;
+        };
+    }
 
     // At the border it goes into the ground, so nobody sees an edge in the air.
     private static float Over(float value, float lift, Func<float, float, float, float>? bump, float x, float z) =>

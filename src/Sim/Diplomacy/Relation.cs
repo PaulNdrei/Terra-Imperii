@@ -180,11 +180,21 @@ public static class Relations
     }
 
     /// <summary>
-    /// A neighbor closed its doors to the city. Travellers hear of it on the road. When nobody lives in that neighbor any
-    /// more, nobody tells it, and nobody could ever open the doors.
+    /// The neighbors that closed their doors to the city. When nobody lives in a neighbor any more, nobody tells it, and
+    /// nobody could ever open the doors.
     /// </summary>
-    public static bool IsShunned(World world, int city) => world.All<Relation>().Any(item =>
-        item.Component.To == city && item.Component.Stance == Stance.Closed && Ownership.HasPeople(world, item.Component.From));
+    public static IReadOnlyList<int> ClosedTo(World world, int city) =>
+    [
+        .. world.All<Relation>().Select(item => item.Component)
+            .Where(relation => relation.To == city && relation.Stance == Stance.Closed && Ownership.HasPeople(world, relation.From)).Select(relation => relation.From).Order(),
+    ];
+
+    /// <summary>
+    /// At least half of the neighbors closed their doors to the city. Travellers hear of it on the road. One quarrel out of
+    /// many does not make a bad name. For a computer city, the city of the player is a neighbor too, and it closes no doors.
+    /// </summary>
+    public static bool IsShunned(World world, int city) => ClosedTo(world, city).Count is > 0 and var closed
+        && 2 * closed >= Ownership.Cities(world).Count(other => other != city && Ownership.HasPeople(world, other));
 
     /// <summary>An honest act: the bad words lose half of their weight, and an excuse can help again.</summary>
     internal static void Reconcile(World world, int from, int to) =>

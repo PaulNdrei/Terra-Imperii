@@ -3,7 +3,6 @@ using Terra.Game.Goods;
 using Terra.Game.Net;
 using Terra.Game.Play;
 using Terra.Play.Cities;
-using Terra.Play.Diplomacy;
 using Terra.Play.Goods;
 using Terra.Play.History;
 using Terra.Play.Keys;
@@ -27,10 +26,10 @@ internal sealed partial class TopBar : HFlowContainer
     private const float NarrowSides = 9;
 
     // Each plate has one line in its middle, with letters and signs of the same height. A thin mark can hang below it.
-    private const float High = 48;
-    private const float SignSide = 22;
+    internal const float High = 48;
+    internal const float SignSide = 22;
     private const float PictureSide = 26;
-    private const float ButtonSide = 30;
+    internal const float ButtonSide = 30;
     private PlayerSigns? _players;
     private readonly PlayState _play;
     private readonly Dictionary<Good, Label> _goods = [];
@@ -48,10 +47,7 @@ internal sealed partial class TopBar : HFlowContainer
     private readonly Glyph _foodSign = new(Sign.Food, SignSide);
     private readonly Glyph _fuelSign = new(Sign.Warmth, SignSide);
     private readonly Glyph _face = new(Sign.Happy, SignSide);
-    private readonly Label _neighborName = Style.Text("", Style.Lead);
-    private readonly Glyph _neighborFace = new(Sign.Calm, SignSide);
-    private MarblePlate? _neighborPlate;
-    private SlotButton? _neighbor;
+    private readonly NeighborFlags _neighbors;
     private SlotButton? _life;
     private SlotButton? _knowledge;
     private CityState _state = new(0, Level.Good, 0, Level.Good, 0, Level.Good, 0, 0, Level.Good);
@@ -69,7 +65,7 @@ internal sealed partial class TopBar : HFlowContainer
         AddChild(TimePlate());
         AddChild(PeoplePlate());
         AddChild(HealthPlate());
-        AddChild(_neighborPlate = NeighborPlate());
+        AddChild(_neighbors = new(play));
         PlaceEnds();
     }
 
@@ -115,7 +111,7 @@ internal sealed partial class TopBar : HFlowContainer
         (_face.Sign, _face.Color) = (Style.FaceOf(_state.Face), Style.Of(_state.Face));
         _free.Text = $"{CityWords.Free(world).Count}";
         _idle.Text = $"{CityWords.Idle(world).Count}";
-        ShowNeighbor();
+        _neighbors.Refresh();
         _life!.IsActive = _play.IsLifeOpen;
         _knowledge!.IsActive = _play.IsKnowledgeOpen;
         _speeds[0].IsActive = _play.Clock.IsPaused;
@@ -170,7 +166,7 @@ internal sealed partial class TopBar : HFlowContainer
             return;
         }
         _isNarrow = isNarrow;
-        _neighborName.Visible = !isNarrow;
+        _neighbors.IsNarrow = isNarrow;
         AddThemeConstantOverride("h_separation", isNarrow ? 3 : 8);
         PlaceEnds();
     }
@@ -312,43 +308,6 @@ internal sealed partial class TopBar : HFlowContainer
             }
         };
         return sign;
-    }
-
-    // The sign is the pennant of their houses, so the player knows whom it means.
-    private MarblePlate NeighborPlate()
-    {
-        var plate = new MarblePlate(0) { CustomMinimumSize = new(0, High) };
-        _neighbor = new SlotButton(ButtonSide, "", _play.ToggleRelation, sign: Sign.Pennant) { Name = "Neighbors", Tip = NeighborTip };
-        _neighbor.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        plate.AddChild(Style.Row(5, _neighbor, TipLayer.For(Style.Row(5, _neighborName, _neighborFace), NeighborTip)));
-        return plate;
-    }
-
-    private Tip NeighborTip() => _play.Neighbor is { } city
-        ? new(NeighborNews.Name(_play.Whole, Texts, city), NeighborNews.Summary(_play.Whole, Texts, city), Texts["page.help"], Key: Texts.KeyOf(KeyActions.Neighbors))
-        : new("");
-
-    // Null before the first look, so an opened game has no old news.
-    private bool? _isFound;
-
-    private void ShowNeighbor()
-    {
-        _neighborPlate!.Visible = _play.Neighbor is not null;
-        if (_play.Neighbor is not { } city)
-        {
-            return;
-        }
-        var level = RelationWords.LevelOf(_play.Whole, city);
-        _neighborName.Text = NeighborNews.Name(_play.Whole, Texts, city);
-        var isFound = NeighborNews.Place(_play.Whole, city) is not null;
-        if (isFound && _isFound == false)
-        {
-            _play.Say(Texts["said.found", NeighborNews.Name(_play.Whole, Texts, city)]);
-        }
-        _isFound = isFound;
-        _neighborFace.Visible = NeighborNews.IsMet(_play.Whole, city);
-        (_neighborFace.Sign, _neighborFace.Color) = (Style.FaceOf(level), Style.Of(level));
-        _neighbor!.IsActive = _play.IsRelationOpen;
     }
 
     private void Show(Label label, Glyph sign, int days, Level level)

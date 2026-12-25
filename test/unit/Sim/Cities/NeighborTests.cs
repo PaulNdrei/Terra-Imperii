@@ -1,4 +1,5 @@
 using Terra.Sim.Actions;
+using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
@@ -25,13 +26,57 @@ public sealed class NeighborTests
     {
         for (ulong seed = 1; seed <= 6; seed++)
         {
-            HasAFairNeighbor(NewGame.Create(GameChoices.Land(seed) with { Neighbor = Civilization.Rome }, []));
+            HasAFairNeighbor(NewGame.Create(GameChoices.Land(seed) with { Neighbors = [Civilization.Rome] }, []));
         }
     }
 
     [Fact]
     public void A_map_of_a_real_place_has_a_neighbor_too() =>
-        Assert.All(NewGame.Maps, name => HasAFairNeighbor(NewGame.Create(GameChoices.At(name) with { Neighbor = Civilization.Rome }, [])));
+        Assert.All(NewGame.Maps, name => HasAFairNeighbor(NewGame.Create(GameChoices.At(name) with { Neighbors = [Civilization.Rome] }, [])));
+
+    // On each of these lands, all six cities lived for three years: see the pull request of #167.
+    [Fact]
+    public void Five_neighbors_have_a_good_place_each_and_no_two_share_one()
+    {
+        for (ulong seed = 1; seed <= 4; seed++)
+        {
+            var world = Create(GameChoices.Land(seed), 5);
+            Assert.Equal(5, world.All<City>().Count);
+            var territory = new Territory();
+            var land = world.All<Land>()[0].Component;
+            var cities = Ownership.Cities(world);
+            Assert.Equal(cities.Count, cities.Select(city => world.TryGet<City>(new(city), out var known) ? known.Name : "").Distinct().Count());
+            foreach (var city in cities.Skip(1))
+            {
+                Assert.All(Ownership.All<Building>(world, city), item => Assert.Equal(city, territory.At(world, Cell.Of(item.Component.Middle))));
+                Assert.True(new Ways().CanReach(world, Door(world, Ownership.FirstCity), Door(world, city)));
+                var middle = Cell.Of(Ownership.Middle(world, city));
+                Assert.All(cities.Where(other => other != city), other => Assert.True(Apart(middle, Cell.Of(Ownership.Middle(world, other))) >= 56));
+                Assert.InRange(land.FreshWaterDistance(middle.Center.X, middle.Center.Z), 0, 220_000);
+            }
+            Assert.True(world.All<City>().Select(item => Character.Of(world, item.Entity.Id)).Distinct().Count() == 5);
+        }
+    }
+
+    // So the flags on the page of a new game stay where they are when the player adds one more city.
+    [Fact]
+    public void One_more_neighbor_never_moves_the_others()
+    {
+        Position[] Places(int count) => [.. Create(GameChoices.Land(5), count).All<City>().Select(item => item.Component.Middle)];
+        var all = Places(5);
+        Assert.Equal(all[..1], Places(1));
+        Assert.Equal(all[..3], Places(3));
+        Assert.Empty(Places(0));
+    }
+
+    [Fact]
+    public void A_small_map_has_as_many_neighbors_as_it_has_room_for() =>
+        Assert.Equal(2, Create(GameChoices.At("naples"), 5).All<City>().Count);
+
+    private static World Create(GameChoices choices, int neighbors) =>
+        NewGame.Create(choices with { Neighbors = [.. Enumerable.Repeat(Civilization.Rome, neighbors)] }, []);
+
+    private static int Apart(Cell a, Cell b) => Math.Max(Math.Abs(a.C - b.C), Math.Abs(a.R - b.R));
 
     private static void HasAFairNeighbor(World world)
     {
@@ -53,14 +98,14 @@ public sealed class NeighborTests
     {
         var town = new SmallTown(200, (c, r) => c < 4 ? Ground.River : Math.Max(Math.Abs(c - 32), Math.Abs(r - 32)) <= meadow ? Ground.Grass : Ground.Sand,
             climate: Climate.Wet);
-        Assert.Equal(starts, NeighborSite.Find(town.World) != null);
+        Assert.Equal(starts, NeighborSite.Find(town.World, GameChoices.MostNeighbors).Count > 0);
     }
 
     // The save is from the moment when the first messenger is on the way.
     [Fact]
     public void A_loaded_game_with_a_neighbor_goes_on_in_the_same_way()
     {
-        var world = NewGame.Create(GameChoices.Land(1) with { Neighbor = Civilization.Rome }, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(1) with { Neighbors = [Civilization.Rome] }, GameRules.Systems());
         while (world.All<Journey>().Count == 0)
         {
             world.Tick();
@@ -299,7 +344,7 @@ public sealed class NeighborTests
     [Fact]
     public void A_year_with_a_neighbor_in_the_fog_brings_two_or_three_messengers_and_no_closed_doors()
     {
-        var world = NewGame.Create(GameChoices.Land(8) with { Neighbor = Civilization.Rome, Vision = new(IsMapKnown: true, HasFog: true) }, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(8) with { Neighbors = [Civilization.Rome], Vision = new(IsMapKnown: true, HasFog: true) }, GameRules.Systems());
         var city = world.All<City>().Single().Entity.Id;
         var people = Ownership.All<Citizen>(world, city).Count;
         List<int> messengers = [];
@@ -335,7 +380,7 @@ public sealed class NeighborTests
     {
         foreach (var seed in (ulong[])[2, 7, 12])
         {
-            var world = NewGame.Create(GameChoices.Land(seed) with { Neighbor = Civilization.Rome }, []);
+            var world = NewGame.Create(GameChoices.Land(seed) with { Neighbors = [Civilization.Rome] }, []);
             var middle = Ownership.Middle(world, world.All<City>().Single().Entity.Id);
             var near = world.All<Terra.Sim.Terrain.Tree>().Select(item => world.Get<Position>(item.Entity))
                 .Count(at => Math.Abs(at.X - middle.X) < 36_000 && Math.Abs(at.Z - middle.Z) < 36_000);

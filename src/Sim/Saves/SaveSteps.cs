@@ -130,7 +130,25 @@ internal static class SaveSteps
                 saved.AddField(Weapon, "Slides", _ => 0L);
             }
         },
+
+        // 25: zones of materials. An old land has none, so its stone never ends.
+        saved =>
+        {
+            saved.AddField("Terra.Sim.Terrain.Land", "_zone", _ => null);
+            saved.AddField("Terra.Sim.Terrain.Land", "_rich", _ => null);
+            Add(saved, "Terra.Sim.Terrain.GameChoices", "Materials", "Plenty");
+            Add(saved, "Terra.Sim.Diplomacy.Relation", "NextDig", 0L);
+        },
     ];
+
+    // Not each old save has the kind.
+    private static void Add(SavedWorld saved, string kind, string field, object value)
+    {
+        if (saved.Kinds.Any(known => known.Name == kind))
+        {
+            saved.AddField(kind, field, _ => value);
+        }
+    }
 
     /// <summary>The format that this game writes.</summary>
     public static int Newest => All.Count + 1;

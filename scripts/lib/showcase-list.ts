@@ -177,6 +177,15 @@ export const showcase: readonly Item[] = [
   },
   {
     ...picture,
+    name: "zones",
+    // A quarry in the hand over the rich heart of a zone, so the ground shines and the plate says the speed.
+    options: ["--time=16", "--neighbor=0", "--size=1280x720"],
+    steps: ["wait 1", "key B", "key S", "view ground:256,152 100 20 46", "move ground:256,152", "wait 3"],
+    width: 1400,
+    languages: ["en", "es"],
+  },
+  {
+    ...picture,
     name: "canal",
     // The village of a dry land. Its canal goes from the river to the field, and only the ground near the water is green.
     options: ["--map=alexandria", "--time=9.5", "--season=0.3"],

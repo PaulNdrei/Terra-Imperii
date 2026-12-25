@@ -1,5 +1,6 @@
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Sight;
 
 namespace Terra.Sim.Terrain;
@@ -20,6 +21,9 @@ public sealed record GameChoices
 
     /// <summary>The people of the other city, or null for a land with only one city.</summary>
     public Civilization? Neighbor { get; init; }
+
+    /// <summary>How much of each material the zones have.</summary>
+    public Materials Materials { get; init; }
 
     /// <summary>
     /// What the cities see. Until the picture (#162) follows the fog, a game without a choice has none.

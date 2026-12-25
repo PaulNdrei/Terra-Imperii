@@ -58,22 +58,31 @@ public static class Raids
     /// <summary>The raid of one city against the other one, or null.</summary>
     public static Raid? Of(World world, int city, int victim) => Find(world, city, victim)?.Raid;
 
+    // Somebody already sends soldiers to this city.
+    private static bool IsAny(World world, int victim) => world.All<Raid>().Any(item => item.Component.Victim == victim);
+
     /// <summary>A quarrel with closed doors. The city prepares, and everybody can see it.</summary>
     internal static bool WantsGround(World world, int city) => Relations.Of(world, city, Ownership.FirstCity).Stance == Stance.Closed
         && Grievances.Of(world, city, Ownership.FirstCity).Any(item => Grievances.IsOpen(world, item.Grievance));
 
-    /// <summary>The city has weapons and people, is not afraid, and did not fight a short time ago.</summary>
+    /// <summary>
+    /// The city has weapons and people, and is not afraid. Only the player meets soldiers, and only those of one neighbor at a
+    /// time. A fight of a short time ago gives peace from all of them, so more neighbors do not mean more wars.
+    /// A city with no people left has no opinion, and nothing fades in its memory, so it does not count.
+    /// </summary>
     internal static bool CanThreaten(World world, int city, int other)
     {
         var relation = Relations.Of(world, city, other);
-        return relation.Stance == Stance.Closed && relation.Fear < Dares && Of(world, city, other) == null
-            && !relation.Reasons.Items.Any(reason => reason.Cause == RelationCause.War && reason.Points >= Tired)
+        return other == Ownership.FirstCity && relation.Stance == Stance.Closed && relation.Fear < Dares && !IsAny(world, other)
+            && !world.All<Journey>().Any(item => item.Component.Host == other && Journey.IsThreat(item.Component.Purpose))
+            && !world.All<Relation>().Any(item => item.Component.To == other && Ownership.HasPeople(world, item.Component.From)
+                && item.Component.Reasons.Items.Any(reason => reason.Cause == RelationCause.War && reason.Points >= Tired))
             && Adults(world, city).Count() >= LeastAdults && HasArms(world, city);
     }
 
     internal static void Plan(World world, int city, int victim, int subject)
     {
-        if (Of(world, city, victim) == null)
+        if (!IsAny(world, victim))
         {
             world.Set(world.Create(), new Raid(city, victim, subject, RaidStage.Plan, world.Now));
         }
@@ -134,16 +143,7 @@ public static class Raids
             Duties.End(world, person);
         }
         // Our people can attack the soldiers before the war begins. So it does not depend on the war.
-        Duties.StopAttacks(world, raid.Victim, raid.City);
-        Duties.StopAttacks(world, raid.City, raid.Victim);
-        // Else the people of both cities would still come to arms against somebody who struck a moment ago.
-        foreach (var (person, aggressor) in world.All<Aggressor>())
-        {
-            if ((Ownership.Of(world, person), aggressor.Victim) is var (city, victim) && ((city, victim) == (raid.City, raid.Victim) || (city, victim) == (raid.Victim, raid.City)))
-            {
-                world.Remove<Aggressor>(person);
-            }
-        }
+        StopFights(world, raid.City, raid.Victim);
         if (raid.Stage == RaidStage.Plan)
         {
             return;
@@ -160,7 +160,22 @@ public static class Raids
             }
         }
         Relations.Change(world, raid.City, raid.Victim, relation => relation with { LastMessage = world.Now });
-        News.Report(world, NoticeKind.SoldiersLeft, Severity.Info, Ownership.Middle(world, raid.City), 0, 1, raid.Victim);
+        News.Report(world, NoticeKind.SoldiersLeft, Severity.Info, Ownership.Middle(world, raid.City), raid.City, 1, raid.Victim);
+    }
+
+    /// <summary>Nobody of the two cities goes on with an attack, also when no raid is there.</summary>
+    internal static void StopFights(World world, int a, int b)
+    {
+        Duties.StopAttacks(world, a, b);
+        Duties.StopAttacks(world, b, a);
+        // Else the people of both cities would still come to arms against somebody who struck a moment ago.
+        foreach (var (person, aggressor) in world.All<Aggressor>())
+        {
+            if ((Ownership.Of(world, person), aggressor.Victim) is var (city, victim) && ((city, victim) == (a, b) || (city, victim) == (b, a)))
+            {
+                world.Remove<Aggressor>(person);
+            }
+        }
     }
 
     /// <summary>How far the raid of this soldier is, or null for everybody else.</summary>

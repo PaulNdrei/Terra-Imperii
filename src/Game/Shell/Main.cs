@@ -29,8 +29,8 @@ namespace Terra.Game.Shell;
 /// <summary>
 /// The first scene. It builds the world, the camera and the screen parts. `--seed=2` chooses another land, and
 /// `--view=x,z,zoom,turn,tilt` another first view. `--look=` is the same, but x and z begin at the first village.
-/// `--people=1000` adds people with no rules, and `--neighbor=0` leaves out the second city.
-/// `--neighbor=egypt` gives it another civilization.
+/// `--people=1000` adds people with no rules, and `--neighbor=0` leaves out the other cities.
+/// `--neighbor=egypt,rome` gives them these civilizations, and `--neighbor=3` takes three by surprise.
 /// </summary>
 public sealed partial class Main : Node3D
 {
@@ -126,7 +126,7 @@ public sealed partial class Main : Node3D
             : flight?[0] ?? (Arguments.Value("view") is { } view ? CameraView.Parse(view) : CameraView.Saved(_start.Header.View, land.MapSize) ?? FirstView.Of(land, start.X / 1000f, start.Z / 1000f)));
         AddChild(camera);
         yield return new(LoadingBar.City, clock);
-        AddChild(_game = new GameView(_start, clock.Result, land, camera, lamps, life));
+        AddChild(_game = new GameView(_start, clock.Result, land, camera, lamps, life, dayLight));
         foreach (var step in _game.Build())
         {
             yield return step;
@@ -152,9 +152,11 @@ public sealed partial class Main : Node3D
         }
         else if (_start.IsMenu && Arguments.Value("motion") is null)
         {
-            AddChild(new StartMenu(camera));
+            AddChild(new StartMenu(camera, _game));
         }
-        var center = new Vector2(start.X / 1000f, start.Z / 1000f);
+        // `--at=x,z` shows the people or the animals at another place, away from the village.
+        var at = Arguments.Value("at")?.Split(',').Select(part => float.Parse(part, CultureInfo.InvariantCulture)).ToArray();
+        var center = at is null ? new Vector2(start.X / 1000f, start.Z / 1000f) : new(at[0], at[1]);
         if (Arguments.Value("people") is { } people)
         {
             AddChild(new PeopleDemo(land, center, int.Parse(people, CultureInfo.InvariantCulture), Arguments.Value("parade"), life.IsBuilt));
@@ -195,7 +197,7 @@ public sealed partial class Main : Node3D
     /// <summary>The player sees the city, so its time begins.</summary>
     internal void Release()
     {
-        _game?.Clock.Release();
+        _game?.Open();
         SoundSwitch.Greet();
     }
 

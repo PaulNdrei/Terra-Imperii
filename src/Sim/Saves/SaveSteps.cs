@@ -131,18 +131,43 @@ internal static class SaveSteps
             }
         },
 
-        // 25: a computer city has a skill and a plan. In an old game, it goes on as a normal one, with no plan yet.
+        // 25: zones of materials. An old land has none, so its stone never ends.
         saved =>
         {
-            // A save from before the choices has none.
+            saved.AddField("Terra.Sim.Terrain.Land", "_zone", _ => null);
+            saved.AddField("Terra.Sim.Terrain.Land", "_rich", _ => null);
+            Add(saved, "Terra.Sim.Terrain.GameChoices", "Materials", "Plenty");
+            Add(saved, "Terra.Sim.Diplomacy.Relation", "NextDig", 0L);
+        },
+
+        // 26: a game can have several neighbors, so the people of the one neighbor became a list.
+        saved =>
+        {
             const string Choices = "Terra.Sim.Terrain.GameChoices";
             if (saved.Kinds.Any(kind => kind.Name == Choices))
             {
-                saved.AddField(Choices, "NeighborSkill", _ => "Normal");
-                saved.AddField(Choices, "NeighborTrait", _ => "None");
+                saved.AddField(Choices, "Neighbors", choices => saved.MakeList(
+                    "Terra.Sim.Civilizations.PeopleList", "_items", choices["Neighbor"] is { } one ? [one] : []));
+                saved.DropField(Choices, "Neighbor");
             }
         },
+
+        // 27: a computer city has a skill and a plan. In an old game, it goes on as a normal one, with no plan yet.
+        saved =>
+        {
+            Add(saved, "Terra.Sim.Terrain.GameChoices", "NeighborSkill", "Normal");
+            Add(saved, "Terra.Sim.Terrain.GameChoices", "NeighborTrait", "None");
+        },
     ];
+
+    // Not each old save has the kind.
+    private static void Add(SavedWorld saved, string kind, string field, object value)
+    {
+        if (saved.Kinds.Any(known => known.Name == kind))
+        {
+            saved.AddField(kind, field, _ => value);
+        }
+    }
 
     /// <summary>The format that this game writes.</summary>
     public static int Newest => All.Count + 1;

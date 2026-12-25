@@ -37,6 +37,12 @@ internal static class Outlook
             ? StoreNews.Look(world, city, other)
             : StoreNews.Last(world, city, other);
 
+    /// <summary>
+    /// The city knows what the people of the other one can do, and who has a free home. From far, nobody sees that. A friend
+    /// who shares the view tells it.
+    /// </summary>
+    public static bool KnowsLife(World world, int city, int other) => Vision.Of(world).IsAbsolute || SharedViews.Friends(world, city).Contains(other);
+
     public static bool IsHungry(World world, int city, int other) => Stores(world, city, other) is { } news && Market.IsHungry(news);
 
     /// <summary>Where the other city lives. Ask <see cref="Knows"/> first.</summary>

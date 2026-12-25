@@ -128,22 +128,8 @@ record Terra.Sim.Buildings.Site
 record Terra.Sim.Cities.City
   Middle Thing Terra.Sim.Core.Position
   Name Text
-record Terra.Sim.Cities.Leadership
-  Skill Name Terra.Sim.Cities.RivalSkill
 record Terra.Sim.Cities.Owner
   City Number
-record Terra.Sim.Cities.Planning.CityPlan
-  Goal Name Terra.Sim.Buildings.BuildingType
-  NoPlace Thing Terra.Sim.Cities.Planning.TypeList
-  NoPlaceUntil Number
-  Since Number
-record Terra.Sim.Cities.Planning.TypeList
-  _types List Name Terra.Sim.Buildings.BuildingType
-enum Terra.Sim.Cities.RivalSkill
-  Easy
-  Hard
-  Normal
-  VeryHard
 record Terra.Sim.Citizens.Citizen
   Born Number
   Fitness Number
@@ -227,6 +213,8 @@ enum Terra.Sim.Core.Refusal
   BanksTooDifferent
   BlocksAnEntrance
   CanalNeedsWater
+  DugOut
+  EnoughDeals
   FieldInParts
   Gone
   GoodsInTheWay
@@ -235,6 +223,7 @@ enum Terra.Sim.Core.Refusal
   HandsFull
   LeavesTheCity
   Malformed
+  MessengerOnTheWay
   NeedsStone
   NoJobs
   NoRoom
@@ -268,6 +257,84 @@ enum Terra.Sim.Core.Refusal
   WrongPlace
 record Terra.Sim.Core.WorkDone
   Amount Number
+record Terra.Sim.Deals.Deal
+  From Number
+  Gets Thing Terra.Sim.Deals.DealParts
+  Gives Thing Terra.Sim.Deals.DealParts
+  IsCut Number
+  Since Number
+  State Name Terra.Sim.Deals.DealState
+  To Number
+enum Terra.Sim.Deals.DealKind
+  Goods
+  Knowledge
+  Land
+  Peace
+  People
+  Trade
+  Tribute
+  View
+record Terra.Sim.Deals.DealPart
+  Kind Name Terra.Sim.Deals.DealKind
+  Load Thing Terra.Sim.Diplomacy.Load
+  Loads Number
+  Piece Name Terra.Sim.Knowledge.Piece
+  Place Number
+record Terra.Sim.Deals.DealParts
+  _items List Thing Terra.Sim.Deals.DealPart
+record Terra.Sim.Deals.DealReply
+  About Thing Terra.Sim.Deals.DealParts
+  At Number
+  City Number
+  Gets Thing Terra.Sim.Deals.DealParts
+  Gives Thing Terra.Sim.Deals.DealParts
+  Listener Number
+  Why Name Terra.Sim.Deals.Objection
+enum Terra.Sim.Deals.DealState
+  Agreed
+  Offered
+record Terra.Sim.Deals.Grant
+  From Number
+  Middle Thing Terra.Sim.Core.Position
+  To Number
+record Terra.Sim.Deals.LastProposal
+  At Number
+  From Number
+  To Number
+enum Terra.Sim.Deals.Objection
+  Distrust
+  NoHome
+  None
+  TooLittle
+  Useless
+  WeCannot
+  YouCannot
+record Terra.Sim.Deals.OldWrong
+  Before Thing Terra.Sim.Diplomacy.Grievance
+  Deal Number
+  Wrong Number
+record Terra.Sim.Deals.Promise
+  Deal Number
+  Due Number
+  Giver Number
+  Land Number
+  Left Number
+  Next Number
+  Part Thing Terra.Sim.Deals.DealPart
+  Taker Number
+record Terra.Sim.Deposits.Deposit
+  Good Name Terra.Sim.Goods.Good
+  Heart Thing Terra.Sim.Core.Position
+  Left Number
+  Whole Number
+  Zone Number
+record Terra.Sim.Deposits.DigRight
+  City Number
+  Zone Number
+enum Terra.Sim.Deposits.Materials
+  Endless
+  Plenty
+  Scarce
 record Terra.Sim.Diplomacy.Agreement
   Brings Thing Terra.Sim.Diplomacy.Load
   Carrier Number
@@ -308,6 +375,7 @@ record Terra.Sim.Diplomacy.Grievance
   Victim Number
   Zone Name Terra.Sim.Diplomacy.Zone
 enum Terra.Sim.Diplomacy.GrievanceCause
+  BrokenDeal
   Building
   Trees
   Violence
@@ -342,8 +410,11 @@ enum Terra.Sim.Diplomacy.Pause
 enum Terra.Sim.Diplomacy.Purpose
   AskForFood
   AskForWood
+  AskToDig
+  AskToShare
   BringGift
   Complain
+  ComplainOfDeal
   ComplainOfTrees
   ComplainOfViolence
   Greet
@@ -351,6 +422,9 @@ enum Terra.Sim.Diplomacy.Purpose
   OfferPeace
   OfferTrade
   OfferView
+  Propose
+  Settle
+  Teach
   Threaten
   ThreatenForHarm
   Trade
@@ -374,6 +448,7 @@ record Terra.Sim.Diplomacy.Relation
   Ignored Number
   LastMessage Number
   NextAsk Number
+  NextDig Number
   NextOffer Number
   NextPresent Number
   Reasons Thing Terra.Sim.Diplomacy.RelationReasons
@@ -388,6 +463,7 @@ enum Terra.Sim.Diplomacy.RelationCause
   Apology
   Attacked
   BrokenAgreement
+  BrokenDeal
   BrokenPromise
   BuildsClose
   Defiance
@@ -395,10 +471,12 @@ enum Terra.Sim.Diplomacy.RelationCause
   EndedAgreement
   Exchanges
   Gift
+  HeardOfBrokenDeal
   Helped
   IgnoredMessenger
   Insult
   KeptAgreement
+  KeptDeal
   Killed
   LandReturned
   Larger
@@ -793,6 +871,10 @@ record Terra.Sim.Notices.Notice
   Until Number
 enum Terra.Sim.Notices.NoticeKind
   Birth
+  DealAgreed
+  DealDone
+  DealLapsed
+  DealRefused
   DiedInCombat
   DiedOfAge
   DiedOfCold
@@ -813,16 +895,20 @@ enum Terra.Sim.Notices.NoticeKind
   Learned
   LittleFood
   LittleFuel
+  LittleLeftToDig
   MatterSolved
   MessengerWaits
   NewIdea
   NoFamilies
   NoHome
   NoTrees
+  NothingLeftToDig
   OnForeignLand
+  PartLapsed
   SoldiersCome
   SoldiersGather
   SoldiersLeft
+  TheyBrokeADeal
   Thirsty
   TradeMissed
   TradeStopped
@@ -831,6 +917,7 @@ enum Terra.Sim.Notices.NoticeKind
   ViewEnded
   ViewShared
   WaterFar
+  WeBrokeADeal
   Wedding
 enum Terra.Sim.Notices.Severity
   Danger
@@ -851,6 +938,8 @@ record Terra.Sim.Orders.Demolish
   Building Number
 record Terra.Sim.Orders.EndAgreement
   Agreement Number
+record Terra.Sim.Orders.EndDeal
+  Deal Number
 record Terra.Sim.Orders.EndDuty
   Person Number
 record Terra.Sim.Orders.GiveIn
@@ -886,6 +975,10 @@ record Terra.Sim.Orders.PlaceFarm
   Turn Number
 record Terra.Sim.Orders.PlaceRoad
   Cells Thing Terra.Sim.Terrain.CellList
+record Terra.Sim.Orders.ProposeDeal
+  City Number
+  Gets Thing Terra.Sim.Deals.DealParts
+  Gives Thing Terra.Sim.Deals.DealParts
 record Terra.Sim.Orders.RefusedOrder
   Order Thing Terra.Sim.Orders.Order
   Reason Name Terra.Sim.Core.Refusal
@@ -986,9 +1079,8 @@ record Terra.Sim.Terrain.Cell
 record Terra.Sim.Terrain.CellList
   _cells List Thing Terra.Sim.Terrain.Cell
 record Terra.Sim.Terrain.GameChoices
+  Materials Name Terra.Sim.Deposits.Materials
   Neighbor Name Terra.Sim.Civilizations.Civilization
-  NeighborSkill Name Terra.Sim.Cities.RivalSkill
-  NeighborTrait Name Terra.Sim.Diplomacy.Trait
   Number Number
   People Name Terra.Sim.Civilizations.Civilization
   Place Text
@@ -1007,7 +1099,9 @@ record Terra.Sim.Terrain.Land
   _fresh Numbers
   _ground List Name Terra.Sim.Terrain.Ground
   _height Numbers
+  _rich Numbers
   _water Numbers
+  _zone Numbers
 record Terra.Sim.Terrain.StoneOutcrop
   SizePermille Number
   Turn Number

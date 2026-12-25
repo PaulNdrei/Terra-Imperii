@@ -4,6 +4,7 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
@@ -35,16 +36,19 @@ public static class MessengerWords
     private const int Near = 120_000;
 
     /// <summary>The messenger who waits for the player, or null.</summary>
-    public static int? Waiting(World world) =>
-        world.All<Journey>().Where(item => IsWaiting(item.Component)).Select(item => (int?)item.Entity.Id).FirstOrDefault();
+    /// <param name="world">The world.</param>
+    /// <param name="city">Only a messenger of this city, or of each one with null.</param>
+    public static int? Waiting(World world, int? city = null) =>
+        world.All<Journey>().Where(item => IsWaiting(item.Component) && (city is null || Ownership.Of(world, item.Entity) == city))
+            .Select(item => (int?)item.Entity.Id).FirstOrDefault();
 
     public static bool IsWaiting(World world, int person) => world.TryGet<Journey>(new(person), out var journey) && IsWaiting(journey);
 
     /// <summary>
-    /// Somebody carries our answer home. The city hears it only then, so the relation does not change before.
+    /// Somebody carries our answer home to this city. The city hears it only then, so the relation does not change before.
     /// </summary>
-    public static bool IsAnswerOnTheWay(World world) =>
-        world.All<Journey>().Any(item => item.Component is { Host: Ownership.FirstCity, Answer: not Choice.None } && item.Component.Choices.Contains(item.Component.Answer));
+    public static bool IsAnswerOnTheWay(World world, int city) =>
+        world.All<Journey>().Any(item => Ownership.Of(world, item.Entity) == city && item.Component is { Host: Ownership.FirstCity, Answer: not Choice.None } && item.Component.Choices.Contains(item.Component.Answer));
 
     /// <summary>
     /// How far the talk about this wrong is, or null when nobody speaks about it now. The city of the messenger hears the
@@ -76,6 +80,8 @@ public static class MessengerWords
         var name = world.CityName(person);
         return journey.Purpose switch
         {
+            Purpose.Propose when world.TryGet<Deal>(new(journey.Subject), out var deal) =>
+                texts[journey.Key, name, DealWords.List(world, texts, deal.Gives, deal.From), DealWords.List(world, texts, deal.Gets, deal.To)],
             _ when Grievances.IsSolved(world, journey) => texts["message.solved"],
             Purpose.Complain or Purpose.Warn or Purpose.Threaten when Building(world, journey) is { } building =>
                 texts[journey.Key, name, BuildingWords.NameInside(world, texts, building), Units(texts, journey.Price)],
@@ -95,8 +101,11 @@ public static class MessengerWords
     public static string Doing(Texts texts, Journey journey) => texts[journey switch
     {
         { Stage: Stage.Wait, Answer: Choice.None } => "journey.waits",
-        { Stage: Stage.Return, Purpose: Purpose.Trade or Purpose.BringGift or Purpose.Look } => "journey.home",
+        { Stage: Stage.Return, Purpose: Purpose.Trade or Purpose.BringGift or Purpose.Teach or Purpose.Look } => "journey.home",
         { Stage: Stage.Wait or Stage.Return or Stage.Collect, Choices.Count: > 0 } => "journey.answer",
+        { Purpose: Purpose.Teach } => "journey.teach",
+        { Purpose: Purpose.Settle } => "journey.settle",
+        { Purpose: Purpose.Propose } => "journey.deal",
         { Purpose: Purpose.Trade } => "journey.trade",
         { Purpose: Purpose.BringGift } => "journey.gift",
         { Purpose: Purpose.Look } => "journey.look",
@@ -156,6 +165,7 @@ public static class MessengerWords
 
     private static string? Obstacle(World world, Texts texts, Journey journey, Choice choice) =>
         choice is Choice.GiveGift or Choice.Pay && CityGoods.Count(world)[(int)journey.Gets.Good].Stored < journey.Price.Amount
+            || (choice == Choice.Accept && world.TryGet<Deal>(new(journey.Subject), out var deal) && DealTalks.Check(world, Ownership.FirstCity, deal.From, deal.Gets) != Refusal.None)
             ? texts["choice.not-enough"]
             : null;
 

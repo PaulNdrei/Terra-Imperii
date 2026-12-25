@@ -43,7 +43,8 @@ internal sealed class Prospect(World world, int city, Mayor mayor, Plans plans, 
 
     private int? _foodDays;
 
-    private int Homes => Buildings.Count(item => HomeKinds.Of(item.Building.Type) != null);
+    /// <summary>The homes, also the ones that are still a site.</summary>
+    public int Homes => Buildings.Count(item => HomeKinds.Of(item.Building.Type) != null);
 
     /// <summary>From 0 to 100. The city asks some of them many times, so it looks only once.</summary>
     public int Of(Fear fear) => _fears[(int)fear] >= 0 ? _fears[(int)fear] : _fears[(int)fear] = fear switch

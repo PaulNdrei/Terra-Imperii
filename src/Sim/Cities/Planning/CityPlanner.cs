@@ -2,6 +2,8 @@ using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
+using Terra.Sim.Deposits;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
@@ -56,7 +58,7 @@ internal sealed class CityPlanner
         _character = Character.Of(world, city);
         _prospect = new(world, city, mayor, plans, woods);
         _surveyor = new(world, city);
-        _places = new(world, city, _prospect, ways, woods, territory, _surveyor);
+        _places = new(world, city, mayor, _prospect, woods, territory, _surveyor);
     }
 
     // The first city has no entity of its own.
@@ -68,6 +70,7 @@ internal sealed class CityPlanner
         plan = plan.NoPlaceUntil <= _world.Now ? plan with { NoPlace = TypeList.None } : plan;
         Share();
         ChooseStudy();
+        LeaveEmptyGround();
         plan = Dig(plan, out var isDone);
         var next = isDone ? plan : Follow(plan, out isDone);
         if (next != known)
@@ -96,6 +99,15 @@ internal sealed class CityPlanner
         OrderSystem.Give(_world, new PlaceCanal(canal), 0, _city);
         isDone = true;
         return plan;
+    }
+
+    // Nothing is left below an old quarry, so it makes room and its people do other work.
+    private void LeaveEmptyGround()
+    {
+        foreach (var (entity, _) in _prospect.Buildings.Where(item => !Digging.HasLeft(_world, item.Building) && !_world.Has<Demolition>(item.Entity)))
+        {
+            OrderSystem.Give(_world, new Demolish(entity.Id), 0, _city);
+        }
     }
 
     // It fits nowhere now, so the city does not look again for a day.
@@ -134,13 +146,15 @@ internal sealed class CityPlanner
         CityPlan? saving = null;
         foreach (var (want, type, _) in wishes)
         {
+            // A city with no wood dies. So the first camp waits for no goods, and it looks each time at some other trees.
+            var isFirstCamp = want == Want.Wood && !_prospect.Camps.Any();
             // A wish that waits for goods that nobody makes here must not lock the goods of the others. A trade can still bring them.
-            if (plan.NoPlace.Contains(type) || !CanSaveFor(type))
+            if (plan.NoPlace.Contains(type) || !(isFirstCamp || CanSaveFor(type)))
             {
                 continue;
             }
             var isLooking = false;
-            var canPay = CanPay(type, kept);
+            var canPay = isFirstCamp || CanPay(type, kept);
             if (canPay && Begin(want, type, out isLooking))
             {
                 return saving ?? plan with { Goal = default, Since = -1 };
@@ -153,6 +167,10 @@ internal sealed class CityPlanner
                     saving = plan with { Goal = type, Since = plan.IsSaving && plan.Goal == type ? plan.Since : _world.Now };
                     kept = _people.Of(type).Cost;
                 }
+                continue;
+            }
+            if (isFirstCamp)
+            {
                 continue;
             }
             plan = Without(plan, type);
@@ -191,8 +209,7 @@ internal sealed class CityPlanner
         {
             foreach (var type in Types(wish, plan))
             {
-                var has = wish.Want == Want.Wood ? _prospect.Buildings.Count(item => item.Building.Type == type) - Empty.Count
-                    : _prospect.Buildings.Count(item => item.Building.Type == type);
+                var has = _prospect.Buildings.Count(item => item.Building.Type == type && !IsLow(item.Building)) - (wish.Want == Want.Wood ? Empty.Count : 0);
                 if (!IsMissing(wish, has) || plan.NoPlace.Contains(type) || !Knows(type)
                     || (luck.Next(100) < _plans.Forgets && !(wish.Want == Want.Wood && has == 0)))
                 {
@@ -221,7 +238,7 @@ internal sealed class CityPlanner
         var usual = _plans.Wishes.Where(wish => wish.From == 0).SelectMany(wish => WishTypes.Of(_people, wish)).ToArray();
         foreach (var (_, wanted, points) in all.ToArray())
         {
-            foreach (var type in WishTypes.ForCost(_people, wanted, good => Supply.Spare(_world, _city, good) < _people.Of(wanted).Cost[good]))
+            foreach (var type in WishTypes.ForCost(_people, wanted, good => Spare(good) < _people.Of(wanted).Cost[good]))
             {
                 if (!usual.Contains(type) && Knows(type) && !plan.NoPlace.Contains(type) && all.All(item => item.Type != type)
                     && _prospect.Buildings.All(item => item.Building.Type != type))
@@ -290,15 +307,23 @@ internal sealed class CityPlanner
 
     // The goods are here, or somebody here makes them.
     private bool CanSaveFor(BuildingType type) => GoodKinds.All.All(good => _people.Of(type).Cost[good] is var cost
-        && (cost == 0 || Supply.Spare(_world, _city, good) >= cost
+        && (cost == 0 || Spare(good) >= cost
             || (good == Good.Wood ? _prospect.Camps.Any() : _people.Makers(good) is { Count: > 0 } makers
-                && makers.All(type => _prospect.Buildings.Any(item => item.Building.Type == type)))));
+                && makers.All(type => _prospect.Buildings.Any(item => item.Building.Type == type && Digging.HasLeft(_world, item.Building))))));
+
+    // The zone below has few years left, so the city needs the next place soon. It is false for all that does not dig.
+    private bool IsLow(Building building) => Digging.Under(_world, building) is (_, { IsLow: true });
+
+    // The goods that a deal gives to another city are not for the own houses. Then the winter wood of the homes stays too, and
+    // the one of a home that comes next.
+    private int Spare(Good good) => Supply.Spare(_world, _city, good) - (DealRules.Owed(_world, _city, good, DealParts.None, true) is > 0 and var promised
+        ? promised + (good == Good.Wood ? (_prospect.Homes + 1) * Pantry.LogsPerWinterDay : 0) : 0);
 
     // A site that waits for goods which the city does not have stops everything else.
     private bool CanPay(BuildingType type, Amounts kept)
     {
         var cost = _people.Of(type).Cost;
-        return GoodKinds.All.All(good => cost[good] == 0 || Supply.Spare(_world, _city, good) >= cost[good] + kept[good]
+        return GoodKinds.All.All(good => cost[good] == 0 || Spare(good) >= cost[good] + kept[good]
             + (good == Good.Wood && type != BuildingType.WoodCamp ? _plans.WoodReserve : 0));
     }
 
@@ -321,7 +346,7 @@ internal sealed class CityPlanner
     private Amounts? _later;
 
     // One road at a time, and only of stones that no house needs.
-    private PlaceRoad? Road() => _plans.RoadFrom == 0 || Supply.Spare(_world, _city, Good.Stone) < Later[Good.Stone] + StonesForRoad
+    private PlaceRoad? Road() => _plans.RoadFrom == 0 || Spare(Good.Stone) < Later[Good.Stone] + StonesForRoad
         || _prospect.Buildings.Any(item => item.Building.Type == BuildingType.Road && !Storage.IsReady(_world, item.Entity))
             ? null
             : Paving.Find(_world, _city, _prospect.Buildings, _ways, _plans.RoadFrom);
@@ -348,5 +373,5 @@ internal sealed class CityPlanner
 
     /// <summary>In a better home, people are happier. But a city without a quarry keeps its stones for the wells.</summary>
     private bool CanSpare(BuildingType home) => _plans.BetterHomesFrom > 0 && _people.Of(home).Cost is var cost
-        && GoodKinds.All.All(good => cost[good] == 0 || Supply.Spare(_world, _city, good) >= Later[good] + (cost[good] * _plans.BetterHomesFrom));
+        && GoodKinds.All.All(good => cost[good] == 0 || Spare(good) >= Later[good] + (cost[good] * _plans.BetterHomesFrom));
 }

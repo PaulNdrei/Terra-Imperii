@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Forests;
@@ -23,8 +24,8 @@ namespace Terra.Play.Sight;
 /// </summary>
 /// <remarks>
 /// People, goods and work of others are there only while somebody looks. A building of others stays as it was at the last
-/// look. The trees, the graves and the paths also stay so. A save keeps only the houses, and if each one was ready: an opened game begins
-/// with the trees, the paths, the fields and the progress of the sites of now. A house from the story of a traveller, too.
+/// look. The trees, the graves, the paths and the zones of materials also stay so. A save keeps only the houses, and if each one was ready: an opened game begins
+/// with the trees, the paths, the zones, the fields and the progress of the sites of now. A house from the story of a traveller, too.
 /// </remarks>
 public sealed class Veil
 {
@@ -169,6 +170,13 @@ public sealed class Veil
         if (type == typeof(SightMap))
         {
             return id => id == land ? Taking.Follow : Taking.Leave;
+        }
+        // Else the ground and the notices would tell that others dig there.
+        if (type == typeof(Deposit))
+        {
+            var ours = Ownership.All<Building>(whole, Us).Select(item => Digging.Under(whole, item.Component)?.Entity.Id).ToHashSet();
+            return id => _isFirst || ours.Contains(id) || !whole.TryGet<Deposit>(new(id), out var zone) || Sights.Of(whole, Us, zone.Heart) == View.Seen
+                ? Taking.Follow : Taking.Keep;
         }
         // A stranger in sight has a home and a work place. Out of sight, that house has no people, no light and no sound. And
         // before we know it, it is a secret that it is there.

@@ -20,16 +20,16 @@ internal static class Match
     /// <summary>One game, or null when the land has no place for a second city.</summary>
     /// <param name="land">The number of the land.</param>
     /// <param name="first">The mayor in the place of the player, or null for the robot that plays like a person.</param>
-    /// <param name="second">The mayor in the place of the neighbor.</param>
+    /// <param name="second">The mayor of each neighbor.</param>
     /// <param name="years">The years of the game.</param>
-    /// <param name="choices">The people of the first city, which are also those of the second one, and what both see.</param>
+    /// <param name="choices">The people of the first city, which are also those of the others, how many others there are, and what all see.</param>
     /// <param name="atTheEnd">Gets the last moment of the world.</param>
     public static Game? Play(ulong land, Mayor? first, Mayor second, int years, GameChoices choices, Action<World>? atTheEnd = null)
     {
         var clock = new DecisionClock(first, second);
         var robot = first == null ? new Player(true) : null;
         ISystem[] systems = [.. GameRules.Systems(clock.Leader).Select(clock.Of)];
-        var world = NewGame.Create(choices with { Number = land, Neighbor = choices.People }, systems);
+        var world = NewGame.Create(choices with { Number = land, Neighbors = [.. Enumerable.Repeat(choices.People, Math.Max(1, choices.Neighbors.Count))] }, systems);
         var cities = Ownership.Cities(world);
         if (cities.Count < 2)
         {
@@ -54,8 +54,8 @@ internal static class Match
         return new(
             land, [.. watches.Select((watch, place) => watch.Tell((place == 0 ? first?.Name ?? Robot : second.Name), land) with
             {
-                DecisionTime = clock.Tell(place).Mean,
-                SlowestDecision = clock.Tell(place).Slowest,
+                DecisionTime = clock.Tell(Math.Min(place, 1)).Mean,
+                SlowestDecision = clock.Tell(Math.Min(place, 1)).Slowest,
             })], wars.Tell());
     }
 

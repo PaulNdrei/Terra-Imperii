@@ -13,7 +13,7 @@ using Terra.Sim.Terrain;
 const int LeagueLands = 1_001;
 const int QuickLands = 10;
 const int QuickYears = 3;
-string[] options = ["--lands=", "--years=", "--from=", "--save=", "--file=", "--people=", "--vision=", "--place="];
+string[] options = ["--lands=", "--years=", "--from=", "--save=", "--file=", "--people=", "--vision=", "--place=", "--neighbors="];
 
 string[] words = [.. args.Where(word => !word.StartsWith("--", StringComparison.Ordinal))];
 try
@@ -49,10 +49,10 @@ int Compare()
     var games = Play(lands, one, other, years);
     var all = games.SelectMany(game => game.Cities).ToArray();
     Console.WriteLine(one == other
-        ? $"{one.Name} leads both cities on {games.Length} lands (from {lands[0]}) for {years} years.\n"
+        ? $"{one.Name} leads all cities on {games.Length} lands (from {lands[0]}) for {years} years.\n"
         : $"{one.Name} against {other.Name} on {games.Length / 2} lands (from {lands[0]}) for {years} years, each two times with changed places.\n");
     Console.WriteLine(Table.Of(one == other
-        ? [("In place 1", [.. all.Where(city => city.Place == 0)]), ("In place 2", [.. all.Where(city => city.Place == 1)]), ("Both", all)]
+        ? [.. all.GroupBy(city => city.Place).OrderBy(place => place.Key).Select(place => ($"In place {place.Key + 1}", place.ToArray())), ("All", all)]
         : [(one.Name, [.. all.Where(city => city.Mayor == one.Name)]), (other.Name, [.. all.Where(city => city.Mayor == other.Name)])]));
     Console.WriteLine(Table.Wars(games));
     if (one != other)
@@ -206,7 +206,7 @@ string? Option(string name) =>
 int Number(string name, int usual) => Option(name) is not { } text ? usual
     : int.Parse(text, CultureInfo.InvariantCulture) is > 0 and var number ? number : throw new ArgumentException($"--{name} must be more than 0.");
 
-GameChoices Choices() => new() { People = People(), Vision = Sight(), Place = Place() };
+GameChoices Choices() => new() { People = People(), Vision = Sight(), Place = Place(), Neighbors = [.. Enumerable.Repeat(People(), Number("neighbors", 1))] };
 
 // On a real place, the number of the land is only the luck of the people.
 string Place() => Option("place") is not { } name ? "" : NewGame.Maps.Contains(name) ? name

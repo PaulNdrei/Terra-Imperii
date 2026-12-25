@@ -221,7 +221,7 @@ public sealed class CityPlannerTests
     [InlineData(RivalSkill.VeryHard, "very-hard")]
     public void The_choice_of_the_game_says_how_well_the_neighbor_plans(RivalSkill skill, string name)
     {
-        var world = NewGame.Create(GameChoices.Land(1) with { Neighbor = Civilization.Rome, NeighborSkill = skill, NeighborTrait = Trait.Proud }, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(1) with { Neighbors = [Civilization.Rome], NeighborSkill = skill, NeighborTrait = Trait.Proud }, GameRules.Systems());
         var city = Ownership.Cities(world)[1];
         Assert.EndsWith(name, Mayors.Of(world, city)!.Name, StringComparison.Ordinal);
         Assert.Null(Mayors.Of(world, Ownership.FirstCity));
@@ -253,7 +253,7 @@ public sealed class CityPlannerTests
         // Paving, canals and guards are no wish: the planner has rules for the first two, and the relation asks for the third. No city
         // of the computer needs a bridge yet.
         BuildingType[] others = [BuildingType.Road, BuildingType.Canal, BuildingType.Footbridge, BuildingType.TrainingGround];
-        foreach (var people in PeopleKinds.Known)
+        foreach (var people in Enum.GetValues<Civilization>().Select(PeopleKinds.Of))
         {
             foreach (var wishes in Mayors.Skills.Select(mayor => mayor.Plans!.Wishes))
             {

@@ -21,6 +21,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
 
     // The rules look around once in a second.
     private const int NewSite = 2 * SightSystem.Round;
+    private const int TicksBetweenLooks = 5;
 
     private readonly Dictionary<int, BuildingView> _views = [];
     private readonly Dictionary<int, BridgeView> _bridges = [];
@@ -28,8 +29,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
     private readonly bool _isVeiled = !Vision.Of(world).IsAbsolute;
     private HashSet<int> _watched = [];
     private bool _isFirst = true;
-    private long _litAt = -1;
-    private HashSet<int> _lit = [];
+    private long _litAt = -TicksBetweenLooks;
 
     /// <summary>A building needs its ground free of flowers and grass. The land can listen to it.</summary>
     public event Action<Vector2[]>? Covered;
@@ -37,6 +37,9 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
     public IReadOnlyDictionary<int, BuildingView> Views => _views;
 
     public IReadOnlyDictionary<int, BridgeView> Bridges => _bridges;
+
+    /// <summary>The buildings with a burning fire: homes, workplaces and temples.</summary>
+    public HashSet<int> Burning { get; private set; } = [];
 
     /// <summary>The things below the pointer and in the selection, which get light and an open roof.</summary>
     public int Hovered { get; set; }
@@ -63,6 +66,10 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
             Read(watched);
         }
         _watched = watched;
+        if (world.Now - _litAt >= TicksBetweenLooks)
+        {
+            (_litAt, Burning) = (world.Now, [.. HomeFires.Lit(world), .. WorkFires.Lit(world)]);
+        }
     }
 
     // The buildings of others that somebody sees now. The player hears and sees only the changes of these.
@@ -110,7 +117,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
                 // A new site has only its stakes. All else stood there before somebody looked.
                 var isFound = _isVeiled && !_isFirst && world.IsForeign(entity.Id)
                     && !(watched.Contains(entity.Id) && world.TryGet<Site>(entity, out var site) && world.Now - site.Since < NewSite);
-                _views[entity.Id] = view = new(land, paints, building, world.IsForeign(entity.Id), !_isFirst && !isFound);
+                _views[entity.Id] = view = new(land, paints, building, world.IsForeign(entity.Id) ? CityFlag.Of(world, Ownership.Of(world, entity)) : null, !_isFirst && !isFound);
                 if (isFound)
                 {
                     view.BecomeFound();
@@ -171,10 +178,6 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
             (bridge.IsHovered, bridge.Speed) = (id == Hovered || IsSelected(id), Speed);
         }
         var eye = GetViewport().GetCamera3D()?.GlobalPosition ?? Vector3.Zero;
-        if (_litAt != world.Now)
-        {
-            (_litAt, _lit) = (world.Now, HomeFires.Lit(world));
-        }
         foreach (var (id, view) in _views)
         {
             // The stalls of a market have no walls, so its cloth hides nothing and stays.
@@ -183,7 +186,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
             view.IsOpen = OnlyOpen is { } only ? id == only : hasWalls && (IsSelected(id) || apart < (view.IsOpen ? CloseFrom : OpenFrom));
             view.IsHovered = id == Hovered;
             view.Speed = Speed;
-            view.IsLit = _lit.Contains(id);
+            view.IsLit = Burning.Contains(id);
         }
     }
 

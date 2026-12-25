@@ -30,10 +30,10 @@ A rival must be interesting to live beside, not only strong. It uses the orders 
 3. **Add a new row** in `Mayors.All`, just before the four skills, such as `new("mayor-5-hard") { ... }`. `Mayors.Skills` always takes the last four rows. Copy the numbers of the skill that you want to improve, and change one thing.
    - **An old row never changes,** and neither does what it does. When the change needs new code, add a number to `Mayor` whose usual value leaves the old rows as they were. Write a test for the new code first.
    - **Prove it:** `bun run rivals mayor-1` gives the same table as before your change.
-4. **Play on the lands of the work:** `bun run rivals mayor-5-hard mayor-4-hard`. The tool plays each land two times, with the places changed, and says if the result is better by more than chance.
+4. **Play on the lands of the work:** `bun run rivals mayor-6-hard mayor-5-hard`. The tool plays each land two times, with the places changed, and says if the result is better by more than chance.
    - Read the whole table too. The row "No new family" says what kept the town small: beds, food, wood or mood. More people with more hunger, more messages or more quiet days is not better.
 5. **Play on lands that nobody used:** the same command with `--from=<number>`. Take a new number for each try, such as the number of your issue times 1,000 plus 100 for each try. Never look for a cause on these lands. Without this step, the version only learns the test by heart.
-6. **Look at one game in pictures.** Run `bun run rivals watch <land> mayor-4-hard --save=captures/<file>.terra`. It prints a `capture` command for each place. On a cloud machine, begin it with `xvfb-run -s "-screen 0 1920x1080x24"`. A message that the scene is too heavy does not matter here: the picture is there. Open both. Does it look like a city that people planned?
+6. **Look at one game in pictures.** Run `bun run rivals watch <land> mayor-5-hard --save=captures/<file>.terra`. It prints a `capture` command for each place. On a cloud machine, begin it with `xvfb-run -s "-screen 0 1920x1080x24"`. A message that the scene is too heavy does not matter here: the picture is there. Open both. Does it look like a city that people planned?
 7. **Decide.**
    - **Keep it** only when both step 4 and step 5 say "better by more than chance", and the table and the pictures are not worse.
    - **Else take the row and its code out.** Write in your notes what you tried and what came out.

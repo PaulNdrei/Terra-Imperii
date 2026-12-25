@@ -42,7 +42,7 @@ public static class GrowthWords
 
     /// <summary>What comes next, when it is none of the four conditions. It is null while the player can repair one of them.</summary>
     public static string? Outlook(World world, Texts texts, IReadOnlyList<GrowthLine> families) =>
-        Relations.IsShunned(world, Ownership.FirstCity) ? texts["growth.doors"]
+        Relations.IsShunned(world, Ownership.FirstCity) ? texts["growth.doors", RelationWords.ClosedTo(world, texts)]
         : Clock.IsWinter(world.Now) ? texts["growth.winter"]
         : families.All(line => line.IsMet) ? texts["growth.soon"]
         : null;

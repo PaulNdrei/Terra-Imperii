@@ -19,7 +19,9 @@ internal sealed class Surveyor(World world, int city)
     public const int MostTries = 3;
 
     private readonly List<Building> _refused = [];
-    private bool _isLooking;
+
+    /// <summary>In this look, somebody goes to see the best place.</summary>
+    public bool IsLooking { get; private set; }
 
     /// <summary>
     /// The work can begin there now. If not, either the order would fail, and then <see cref="IsRefused"/> knows the place, or
@@ -29,11 +31,11 @@ internal sealed class Surveyor(World world, int city)
     {
         if (Scouts.IsLooking(world, city, place.Entrance.Center))
         {
-            _isLooking = true;
+            IsLooking = true;
             return false;
         }
         // Only one person looks at a time. Another place that nobody saw waits too, or the work begins there blind.
-        if (_isLooking && !Scouts.IsFresh(world, city, place.Entrance.Center))
+        if (IsLooking && !Scouts.IsFresh(world, city, place.Entrance.Center))
         {
             return false;
         }

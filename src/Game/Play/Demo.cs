@@ -1,4 +1,5 @@
 using System.Globalization;
+using Terra.Game.Saves;
 using Terra.Game.Shell;
 using Terra.Play.Build;
 using Terra.Play.Cities;
@@ -25,8 +26,8 @@ namespace Terra.Game.Play;
 /// `--scene=hamlet` gives the same ones ready and two full stores, with nothing learned,
 /// `--scene=town` gives forty ready ones, `--citizens=100` adds people, and `--play-for=120` runs the rules for that
 /// many seconds of the game. `--scene=crossing` gives a bridge, and `--bridge=400` stops its work there.
-/// `--deaths=8` lets the oldest people die after `--play-for`. `--neighbors=60` makes the other city larger. `--almost=Crafts` gives all achievements of a branch but the first one.
-/// `--raid=5` begins a raid of the neighbor, and gives us so many trained soldiers with arms.
+/// `--deaths=8` lets the oldest people die after `--play-for`. `--neighbors=60` makes each other city larger. `--almost=Crafts` gives all achievements of a branch but the first one.
+/// `--raid=5` begins a raid of the first neighbor, and gives us so many trained soldiers with arms.
 /// `--bring=Quarry` puts three people there. `--knows=Mortar,Arch` gives a scene some knowledge.
 /// </summary>
 internal static partial class Demo
@@ -55,19 +56,18 @@ internal static partial class Demo
             }
         }
         static double Number(string name) => double.Parse(Arguments.Value(name) ?? "0", CultureInfo.InvariantCulture);
-        GrowNeighbor(world, (int)Number("neighbors"));
+        GrowNeighbors(world, (int)Number("neighbors"));
         Raid(world, (int)Number("raid"));
         Prepare(world, Arguments.Value("scene"), (int)Number("citizens"), Number("play-for"), (int)Number("deaths"));
     }
 
-    /// <summary>Gives the other city this number of people and the buildings for them. Without a neighbor it does nothing.</summary>
-    public static void GrowNeighbor(SimWorld world, int people)
+    /// <summary>Gives each other city this number of people and the buildings for them.</summary>
+    public static void GrowNeighbors(SimWorld world, int people)
     {
-        var neighbor = world.All<City>().Select(item => item.Entity.Id).FirstOrDefault();
-        if (people > 0 && neighbor != 0)
+        foreach (var city in people > 0 ? Ownership.Cities(world).Skip(1) : [])
         {
-            AddPeople(world, people, neighbor);
-            AddTown(world, neighbor);
+            AddPeople(world, people, city);
+            AddTown(world, city);
         }
     }
 
@@ -200,7 +200,7 @@ internal static partial class Demo
     // The stone is far from the first village, so a wish near the village would find no place.
     private static Draft? Quarry(SimWorld world)
     {
-        var ground = new QuarryGround(world);
+        var ground = new DigGround(world);
         ground.Look(world.All<SimLand>()[0].Component.Start).Wait();
         return ground.Nearest is { } place ? Draft.At(world, place.Type, place.Middle, place.Turn) : null;
     }

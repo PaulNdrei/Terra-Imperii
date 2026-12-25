@@ -62,6 +62,14 @@ public sealed class Mayor(string name)
     /// farmers have no time for more. With 0, the mayor counts the farms and does not look at their soil.
     /// </summary>
     public int SoilPerPerson { get; init; }
+
+    /// <summary>
+    /// A new building is only a little farther from the stores on foot than it looks: this much, at most. 10 is one cell of
+    /// flat grass. A camp may be so much farther than its trees, and a building near the middle so much farther than the
+    /// edge of the town. When no place is so near, the mayor takes a farther one. The camp and the quarry also look for the
+    /// shortest walk. With 0, the mayor counts only the straight line, and that can lead over a river.
+    /// </summary>
+    public int MostDetour { get; init; }
 }
 
 /// <summary>All versions of the intelligence. The old ones stay, so that a new one can play against them.</summary>
@@ -73,39 +81,44 @@ public static class Mayors
         new("mayor-1"),
         new("mayor-2") { DigsCanals = true },
         new("mayor-3") { DigsCanals = true, SoilPerPerson = 130 },
-        new("mayor-4-easy")
+        new("mayor-4") { DigsCanals = true, SoilPerPerson = 130, MostDetour = 200 },
+        new("mayor-5-easy")
         {
             Interval = 1_800,
             MostBeds = 70,
             DigsCanals = true,
             SoilPerPerson = 130,
+            MostDetour = 200,
             SpareBeds = 4,
             Plans = new() { Wishes = PlanTable.Simple, Forgets = 50, BetterHomesFrom = 4 },
         },
-        new("mayor-4-normal")
+        new("mayor-5-normal")
         {
             Interval = 1_200,
             MostBeds = 70,
             DigsCanals = true,
             SoilPerPerson = 130,
+            MostDetour = 200,
             SpareBeds = 5,
             Plans = new() { Wishes = PlanTable.Simple, DaysAhead = 1, Forgets = 38, RoadFrom = 500, BetterHomesFrom = 3 },
         },
-        new("mayor-4-hard")
+        new("mayor-5-hard")
         {
             Interval = 550,
             MostBeds = 70,
             DigsCanals = true,
             SoilPerPerson = 130,
+            MostDetour = 200,
             SpareBeds = 6,
             Plans = new() { Wishes = PlanTable.Usual, DaysAhead = 2, Forgets = 12, RoadFrom = 350, BetterHomesFrom = 2 },
         },
-        new("mayor-4-very-hard")
+        new("mayor-5-very-hard")
         {
             Interval = 100,
             MostBeds = 70,
             DigsCanals = true,
             SoilPerPerson = 130,
+            MostDetour = 200,
             SpareBeds = 15,
             Plans = new() { Wishes = PlanTable.Early, DaysAhead = 4, Sites = 3, MoreFoodBelow = 500, RoadFrom = 250, BetterHomesFrom = 1 },
         },

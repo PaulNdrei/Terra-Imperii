@@ -25,6 +25,7 @@ public sealed partial class UpdateChecker : Node
 
     public override void _Ready()
     {
+        GuideTaskBar();
         // Only an installed copy updates itself. The launcher sets this variable.
         if (System.Environment.GetEnvironmentVariable("TERRA_INSTALL_ROOT") is not { Length: > 0 } root)
         {
@@ -33,6 +34,25 @@ public sealed partial class UpdateChecker : Node
         }
         _versions = new InstalledVersions(root);
         _ = Task.Run(() => CheckForever(root, _versions, _closing.Token));
+    }
+
+    // An old pin starts the game with no launcher, so its folder can tell the install too.
+    private static void GuideTaskBar()
+    {
+        if (!OperatingSystem.IsWindows()
+            || (System.Environment.GetEnvironmentVariable("TERRA_INSTALL_ROOT") is { Length: > 0 } root ? root : TaskBar.RootOf(System.Environment.ProcessPath ?? "")) is not { } install)
+        {
+            return;
+        }
+        if (TaskBar.Guide((nint)DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle), install))
+        {
+            GD.Print("TASKBAR a pin opens the launcher");
+        }
+        _ = Task.Run(() =>
+        {
+            TaskBar.RepairPins(install, TaskBar.PinFolder);
+            TaskBar.Repair(install, StartShortcut.File);
+        });
     }
 
     // A crash in the first seconds never reaches this line, so the launcher sees a bad start.

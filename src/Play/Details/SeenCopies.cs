@@ -13,7 +13,7 @@ public sealed class SeenCopies
     private const float Room = 2;
 
     private readonly Vector3[] _middles;
-    private readonly float _around;
+    private readonly Vector2[] _halves;
     private readonly bool[] _seen;
     private readonly Vector3 _middle;
     private readonly float _reach;
@@ -22,12 +22,12 @@ public sealed class SeenCopies
     private bool? _all = false;
 
     /// <param name="middles">The middle of each copy.</param>
-    /// <param name="around">No part of a copy is farther from its middle.</param>
-    public SeenCopies(Vector3[] middles, float around)
+    /// <param name="halves">Half of the width and half of the height of each copy. It can turn, so it is an upright cylinder.</param>
+    public SeenCopies(Vector3[] middles, Vector2[] halves)
     {
-        (_middles, _around, _seen) = (middles, around, new bool[middles.Length]);
+        (_middles, _halves, _seen) = (middles, halves, new bool[middles.Length]);
         (_middle, _reach) = DetailGroup.Around(middles);
-        _reach += around;
+        _reach += halves.Max(half => half.Length());
     }
 
     public bool this[int copy] => _seen[copy];
@@ -41,7 +41,7 @@ public sealed class SeenCopies
     /// </summary>
     public bool Follow(ReadOnlySpan<Vector4> planes, Vector3 eye, float farthest)
     {
-        var away = Outside(planes, _middle);
+        var away = Outside(planes, _middle, default);
         if (away > _reach + Room)
         {
             return SetAll(false);
@@ -58,7 +58,7 @@ public sealed class SeenCopies
         var isNew = false;
         for (var i = 0; i < _seen.Length; i++)
         {
-            var seen = Outside(planes, _middles[i]) - _around < Room;
+            var seen = Outside(planes, _middles[i], _halves[i]) < Room;
             isNew |= seen != _seen[i];
             _seen[i] = seen;
         }
@@ -70,7 +70,7 @@ public sealed class SeenCopies
     {
         for (var i = 0; i < _seen.Length; i++)
         {
-            var away = Outside(planes, _middles[i]) - _around;
+            var away = Outside(planes, _middles[i], _halves[i]);
             if (_seen[i] ? away > 3 * Room : away < 0)
             {
                 return true;
@@ -90,13 +90,14 @@ public sealed class SeenCopies
         return true;
     }
 
-    // The distance to the side of the picture that is the farthest behind the place. It is negative inside.
-    private static float Outside(ReadOnlySpan<Vector4> planes, Vector3 place)
+    // The distance from a cylinder to the side of the picture that is the farthest behind it. It is negative inside.
+    private static float Outside(ReadOnlySpan<Vector4> planes, Vector3 place, Vector2 half)
     {
         var most = float.MinValue;
         foreach (var plane in planes)
         {
-            most = MathF.Max(most, (plane.X * place.X) + (plane.Y * place.Y) + (plane.Z * place.Z) - plane.W);
+            most = MathF.Max(most, (plane.X * place.X) + (plane.Y * place.Y) + (plane.Z * place.Z) - plane.W
+                - (MathF.Sqrt((plane.X * plane.X) + (plane.Z * plane.Z)) * half.X) - (MathF.Abs(plane.Y) * half.Y));
         }
         return most;
     }

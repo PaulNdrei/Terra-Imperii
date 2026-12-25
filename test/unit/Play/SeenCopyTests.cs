@@ -13,7 +13,7 @@ public sealed class SeenCopyTests
     private static readonly Vector4[] Walls = [new(1, 0, 0, 10), new(-1, 0, 0, 10)];
     private static readonly ViewSpace AtNoon = new(Walls, [], Vector3.UnitY);
 
-    private static SeenCopies At(params float[] places) => new([.. places.Select(place => new Vector3(place, 0, 0))], Around);
+    private static SeenCopies At(params float[] places) => new([.. places.Select(place => new Vector3(place, 0, 0))], [.. places.Select(_ => new Vector2(Around, Around))]);
 
     private static ViewSpace Moved(float x) => new([new(1, 0, 0, 10 + x), new(-1, 0, 0, 10 - x)], [], Vector3.UnitY);
 
@@ -105,7 +105,7 @@ public sealed class SeenCopyTests
     {
         var ground = new Vector4(0, -1, 0, 0);
         var space = new ViewSpace(Walls, [ground], Vector3.Normalize(new(1, 1, 0)));
-        var copies = new SeenCopies([new(x, 20, 0), new(0, 0, 0)], 1);
+        var copies = new SeenCopies([new(x, 20, 0), new(0, 0, 0)], [Vector2.One, Vector2.One]);
 
         copies.Follow(space.Shadows, Vector3.Zero, Farthest);
 
@@ -118,12 +118,33 @@ public sealed class SeenCopyTests
     {
         // No shadow is visible beyond z = 50, but the rock itself is.
         var space = new ViewSpace(Walls, [new Vector4(0, 0, 1, 50)], Vector3.UnitY);
-        var (rock, shadow) = (new SeenCopies([new(0, 0, 100)], Around), new SeenCopies([new(0, 0, 100)], Around));
+        var (rock, shadow) = (new SeenCopies([new(0, 0, 100)], [Vector2.One]), new SeenCopies([new(0, 0, 100)], [Vector2.One]));
 
         rock.Follow(space.Both, Vector3.Zero, Farthest);
         shadow.Follow(space.Shadows, Vector3.Zero, Farthest);
 
         Assert.True(rock[0]);
         Assert.False(shadow[0]);
+    }
+
+    [Fact]
+    public void AHighTreeBesideThePictureIsNotInIt()
+    {
+        // It is 20 m high, but its leaves end 3 m from its middle.
+        var tree = new SeenCopies([new(18, 0, 0), new(0, 0, 0)], [new(3, 10), new(3, 10)]);
+
+        Look(tree, AtNoon);
+
+        Assert.Equal([false, true], Seen(tree, 2));
+    }
+
+    [Fact]
+    public void ASmallCopyDoesNotCountAsLargeAsItsNeighbor()
+    {
+        var copies = new SeenCopies([new(17, 0, 0), new(-17, 0, 0), new(0, 0, 0)], [new(1, 1), new(6, 6), new(1, 1)]);
+
+        Look(copies, AtNoon);
+
+        Assert.Equal([false, true, true], Seen(copies, 3));
     }
 }

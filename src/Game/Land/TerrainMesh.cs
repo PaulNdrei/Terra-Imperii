@@ -10,7 +10,7 @@ internal static class TerrainMesh
     private const float RimEnd = 420;
 
     // Farther than the camera goes away from the city. A coarse ground would cover parts of the roads.
-    private const float MapEnd = 1300;
+    private const float MapEnd = 1100;
 
     /// <summary>A piece of the ground, with the corners that it covers.</summary>
     public readonly record struct Piece(int Column, int Row, int Cells, MeshInstance3D Node);

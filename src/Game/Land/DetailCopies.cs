@@ -46,8 +46,10 @@ internal sealed partial class DetailCopies : Node3D
         _group = new([.. copies.Select(copy => new System.Numerics.Vector3(copy.Place.X, copy.Place.Y, copy.Place.Z))], limits);
         var shape = largest.GetAabb();
         _box = Scatter.Around(copies, shape);
-        var (up, around) = Scatter.Ball(copies, shape);
-        _seen = new([.. copies.Select(copy => new System.Numerics.Vector3(copy.Place.X, copy.Place.Y + up, copy.Place.Z))], around);
+        var rooms = copies.Select(copy => Scatter.Cylinder(copy, shape)).ToArray();
+        _seen = new(
+            [.. rooms.Select(room => new System.Numerics.Vector3(room.Middle.X, room.Middle.Y, room.Middle.Z))],
+            [.. rooms.Select(room => new System.Numerics.Vector2(room.Half.X, room.Half.Y))]);
         var shadows = details.SelectMany(shapes => shapes).Select(one => one.Shadow).ToHashSet();
         _isShadow = shadows.SetEquals([GeometryInstance3D.ShadowCastingSetting.ShadowsOnly]);
         _hasShadow = !shadows.SetEquals([GeometryInstance3D.ShadowCastingSetting.Off]);

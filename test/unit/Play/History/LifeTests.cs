@@ -65,7 +65,7 @@ public sealed class LifeTests
         var food = Pantry.FoodDays(town.World);
         Assert.StartsWith($"The food lasts {CityWords.Days(English, food)} days, ", Sentence(town, LifePage.Food));
         Assert.Contains(" fewer than yesterday", Sentence(town, LifePage.Food));
-        Assert.Matches(@"^\d+ loaves in the city\. In the last day: 0 made, \d+ used$", Sentence(town, LifePage.Food, 1));
+        Assert.Matches(@"^\d+ (loaf|loaves) in the city\. In the last day: 0 made, \d+ used$", Sentence(town, LifePage.Food, 1));
     }
 
     // The reason must be true: a present is no harvest, and a load for a neighbor is no meal.

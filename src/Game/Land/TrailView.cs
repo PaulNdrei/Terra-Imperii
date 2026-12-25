@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Shell;
 using Terra.Play.Maps;
 using Terra.Play.Trails;
 using Terra.Sim.Trails;
@@ -61,7 +62,7 @@ internal sealed partial class TrailView(SimWorld world, int size, IReadOnlyList<
             _seen = now;
             // The wear never changes in place, so a thread can read it while the rules go on.
             var ground = WornGround.Of(world);
-            _work = Task.Run(() => _painter.Paint(ground));
+            _work = Closing.Work(() => _painter.Paint(ground));
         }
     }
 

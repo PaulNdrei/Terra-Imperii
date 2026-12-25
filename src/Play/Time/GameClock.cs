@@ -121,6 +121,9 @@ public sealed class GameClock : IDisposable
         }
     }
 
+    /// <summary>No tick runs yet.</summary>
+    public bool IsHeld => _isHeld;
+
     /// <summary>The player sees the city now, so its time begins.</summary>
     public void Release()
     {

@@ -27,7 +27,7 @@ public sealed partial class SaveTests
         "Springs._banks", "Springs._floors", "Springs._nearest", "Springs._seen", "Springs._wells", "Springs._world", "Springs.ways",
         "Territory.*",
         "TrailSystem.ways", "TransportSystem.ways", "TravellerSystem.ways", "TreeMap._seen", "TreeMap._trees", "TreeMap._world", "WaterSystem._canals", "WaterSystem._seen", "WaterSystem._world", "WaySystem.ways",
-        "Ways._blocks", "Ways._changes", "Ways._cleanedAt", "Ways._fields", "Ways._fresh", "Ways._map", "Ways._others", "Ways._pages", "Ways._seen", "Ways._spare", "Ways._told", "Ways._world", "Ways.travel",
+        "Ways._blocks", "Ways._changes", "Ways._cleanedAt", "Ways._fields", "Ways._fresh", "Ways._map", "Ways._others", "Ways._pages", "Ways._seen", "Ways._spare", "Ways._swims", "Ways._told", "Ways._world", "Ways.travel",
         "Woods._borders", "Woods._known", "Woods._trees", "Woods.ways",
     ];
 

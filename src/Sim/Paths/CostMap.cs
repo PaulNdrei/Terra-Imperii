@@ -26,7 +26,7 @@ internal sealed class CostMap
     private const int Ford = 26;
 
     /// <summary>Down into the water of a canal and up again. A road over it is a bridge.</summary>
-    private const int Ditch = 30;
+    public const int Ditch = 30;
 
     // For the wheels: soft grass, and the steepest land, in millimetres from the lowest corner of a cell to the highest one.
     public const int Rolling = 14;

@@ -85,6 +85,11 @@ public sealed partial record Land
         return depth / 4 > WadingDepth;
     }
 
+    /// <summary>The highest water at the corners of the cell, or <see cref="NoWater"/>. It can end under the ground.</summary>
+    public int SurfaceAt(Cell cell) => Math.Max(
+        Math.Max(CornerWater(cell.C, cell.R), CornerWater(cell.C + 1, cell.R)),
+        Math.Max(CornerWater(cell.C, cell.R + 1), CornerWater(cell.C + 1, cell.R + 1)));
+
     // The rise from one side of a cell to the other, to the east and to the south.
     private static bool TooSteep(long east, long south)
     {

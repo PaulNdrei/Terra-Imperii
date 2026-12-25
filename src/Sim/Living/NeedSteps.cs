@@ -28,7 +28,7 @@ internal static class NeedSteps
             ErrandKind.Sleep => !NeedPlan.StaysInBed(world, needs) ? null
                 : errand.To == 0 ? new Act(Deed.Sleep)
                 : GoIn(world, ways, person, home) ?? Kindle(world, home) ?? new Act(Deed.Sleep, home.Id),
-            _ => !NeedPlan.StaysAtTheFire(world, home, needs) ? null
+            _ => !NeedPlan.StaysAtTheFire(world, person, home, needs) ? null
                 : GoIn(world, ways, person, home) ?? Kindle(world, home) ?? Act.Wait(RestTicks),
         };
     }

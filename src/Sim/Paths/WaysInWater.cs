@@ -17,6 +17,13 @@ public sealed partial class Ways
         return travel == Travel.Feet && Placement.TheLand(world).Has(cell) && _map.IsDeep(_map.Index(cell));
     }
 
+    /// <summary>A bridge is over this cell.</summary>
+    internal bool HasFloor(World world, Cell cell)
+    {
+        Refresh(world);
+        return IsOverFloor(cell);
+    }
+
     /// <summary>All places where people can swim over.</summary>
     internal SwimPlace[] Swims(World world)
     {

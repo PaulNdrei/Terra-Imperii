@@ -39,7 +39,8 @@ class Part:
         self.inside = inside
         self.piece = None  # the number of the piece that is drawn now
         self.windows = []  # the middle, the direction to the outside, the width and the height of each
-        self.fires, self.lamps = [], []  # the middles of the flames: the game lights them
+        self.fires = []  # the middle of the flames of each fire
+        self.lamps = []  # the foot of the flame of each lamp, and the direction away from its wall
         self.flame = None  # the part for the flames of the fires in this part
 
     @property
@@ -71,9 +72,12 @@ class Part:
         yield fire
         fire.frame = before
 
-    def light(self, x, y, z):
-        """The foot of the small flame of a lamp. The game draws it in the evening."""
-        self.lamps.append(self.frame @ Vector((x, y, z)))
+    def light(self, x, y, z, way=(0, 0, 1)):
+        """The foot of the small flame of a lamp. The game draws it in the evening.
+
+        `way` looks away from the wall behind the lamp, so that nobody sees the flame through this wall.
+        """
+        self.lamps.append((self.frame @ Vector((x, y, z)), (self.frame.to_3x3() @ Vector(way)).normalized()))
 
     @contextmanager
     def indoors(self):

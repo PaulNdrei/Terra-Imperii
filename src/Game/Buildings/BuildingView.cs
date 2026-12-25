@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Farms;
+using Terra.Game.Lamps;
 using Terra.Game.Land;
 using Terra.Play.Build;
 using Terra.Play.Details;
@@ -26,6 +27,9 @@ internal sealed partial class BuildingView : Node3D
 
     // A pennant is higher than its house.
     private const float Everything = 1000;
+
+    // A fire needs some time to catch and to die down.
+    private const float FireSeconds = 1.8f;
 
     // Farther than this, nobody can see a pot on a shelf.
     private const float InteriorRange = 95;
@@ -109,7 +113,7 @@ internal sealed partial class BuildingView : Node3D
 
     public bool IsHovered { get; set; }
 
-    /// <summary>The fire of the home burns.</summary>
+    /// <summary>The fire of the home or of the work burns.</summary>
     public bool IsLit { get; set; }
 
     public bool IsReady => _stageShown == Whole;
@@ -212,13 +216,20 @@ internal sealed partial class BuildingView : Node3D
         _furnished = _isFirst ? furnished : Mathf.MoveToward(_furnished, furnished, step * Math.Max(1, Speed));
         SetPart(_interior, Mathf.Min(_furnished, inside));
         var burning = IsLit && Stands(Whole) >= 1 ? 1f : 0f;
-        _burning = _isFirst ? burning : Mathf.MoveToward(_burning, burning, step);
+        _burning = _isFirst ? burning : Mathf.MoveToward(_burning, burning, (float)delta / FireSeconds);
         SetPart(_flame, Mathf.Min(_burning, inside));
 
         // The first stage has its own stakes. These ones wait until they stand.
         var isStaked = _hasStakes || (!IsGone && _change is { Before: 0, Risen: < 1 });
         _staked = Mathf.MoveToward(_staked, isStaked ? 1 : 0, step);
         SetPart(_stakes, Mathf.Min(_staked, _small.Follow(far, (float)delta)));
+
+        // The light of the fire reaches only an open room, so a closed house never glows through its wall.
+        var layers = IsOpen ? 1 | RoomLights.Layer : 1u;
+        if (_body.Layers != layers)
+        {
+            _body.Layers = _interior.Layers = layers;
+        }
 
         // An open roof does not come back while the walls below it go away.
         var roof = IsOpen && IsReady ? 0f : IsGone || (_change.Now != Whole && Stands(Whole) > 0) ? _roofShown : 1f;
@@ -318,8 +329,9 @@ internal sealed partial class BuildingView : Node3D
         shown *= _found;
         part.Visible = shown > 0 && stands > 0;
         var isSoft = shown < 1 || stands < 1 || goes;
-        var paint = isSoft ? _paints.Fading : _paints.Solid;
-        if (part.Visible && (isSoft || part.MaterialOverride != paint))
+        var isFire = part == _flame;
+        var paint = isFire ? _paints.Fire : isSoft ? _paints.Fading : _paints.Solid;
+        if (part.Visible && (isSoft || isFire || part.MaterialOverride != paint))
         {
             part.MaterialOverride = paint;
             part.SetInstanceShaderParameter("shown", shown);

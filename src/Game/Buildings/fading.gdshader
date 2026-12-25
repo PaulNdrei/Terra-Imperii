@@ -36,5 +36,6 @@ void fragment() {
 }
 
 void light() {
-	DIFFUSE_LIGHT += soft_light(NORMAL, LIGHT) * ATTENUATION * cloud * LIGHT_COLOR / PI;
+	// A cloud hides the sun, but not the fire in a room.
+	DIFFUSE_LIGHT += soft_light(NORMAL, LIGHT) * ATTENUATION * (LIGHT_IS_DIRECTIONAL ? cloud : 1.0) * LIGHT_COLOR / PI;
 }

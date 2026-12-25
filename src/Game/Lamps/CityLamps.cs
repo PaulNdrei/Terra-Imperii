@@ -6,8 +6,8 @@ using SimWorld = Terra.Sim.Core.World;
 namespace Terra.Game.Lamps;
 
 /// <summary>
-/// Gives the lamps of the real city to the light: the windows and the lamp at the door of each building whose people are
-/// awake. A window goes dark slowly, as an oil lamp does.
+/// Gives the lamps of the real city to the light: the windows and the lamps of each building whose people are awake, and
+/// the fires that burn under the open sky. A window goes dark slowly, as an oil lamp does.
 /// </summary>
 internal sealed class CityLamps(SimWorld world, CityView city, LampLight light)
 {
@@ -16,6 +16,7 @@ internal sealed class CityLamps(SimWorld world, CityView city, LampLight light)
     private const float Step = 0.1f;
 
     private readonly Dictionary<int, float> _shown = [];
+    private readonly Dictionary<int, float> _burning = [];
     private long _lookedAt = -TicksOfStep;
     private bool _isFirst = true;
 
@@ -27,29 +28,39 @@ internal sealed class CityLamps(SimWorld world, CityView city, LampLight light)
             return;
         }
         _lookedAt = world.Now;
-        var lit = HouseLights.Lit(world);
-        var hasChanged = false;
-        foreach (var id in lit.Concat(_shown.Keys).Distinct().ToArray())
+        var hasChanged = Follow(_shown, HouseLights.Lit(world)) | Follow(_burning, city.Burning);
+        _isFirst = false;
+        if (hasChanged)
         {
-            var before = _shown.GetValueOrDefault(id);
+            light.Show(_shown.Keys.Union(_burning.Keys).Order().SelectMany(Of), _shown);
+        }
+    }
+
+    private IEnumerable<Lamp> Of(int id)
+    {
+        var (view, lit, burning) = (city.Views[id], _shown.GetValueOrDefault(id), _burning.GetValueOrDefault(id));
+        return Lamp.OfBuilding(view.Model.Places.All, view.Transform, burning > 0)
+            .Select(lamp => lamp with { Strength = lamp.Strength * (lamp.Kind == LampKind.Fire ? burning : lit) }).Where(lamp => lamp.Strength > 0);
+    }
+
+    private bool Follow(Dictionary<int, float> shown, IReadOnlySet<int> lit)
+    {
+        var hasChanged = false;
+        foreach (var id in lit.Concat(shown.Keys).Distinct().ToArray())
+        {
+            var before = shown.GetValueOrDefault(id);
             var goal = lit.Contains(id) && city.Views.ContainsKey(id) ? 1 : 0;
             var now = _isFirst || !city.Views.ContainsKey(id) ? goal : Mathf.MoveToward(before, goal, Step);
             hasChanged |= now != before;
             if (now > 0)
             {
-                _shown[id] = now;
+                shown[id] = now;
             }
             else
             {
-                _shown.Remove(id);
+                shown.Remove(id);
             }
         }
-        _isFirst = false;
-        if (hasChanged)
-        {
-            light.Show(_shown.OrderBy(item => item.Key).SelectMany(item =>
-                Lamp.OfBuilding(city.Views[item.Key].Model.Places.All, city.Views[item.Key].Transform)
-                    .Select(lamp => lamp with { Strength = lamp.Strength * item.Value })));
-        }
+        return hasChanged;
     }
 }

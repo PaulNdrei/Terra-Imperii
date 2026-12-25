@@ -67,14 +67,14 @@ def _wall(tree, start, way, most):
 
 
 def _hang(part, place, normal, draw):
-    """Draws a lamp at a wall, and gives the place of its flame."""
+    """Draws a lamp at a wall."""
     with part.placed(place.x, place.y, 0, turn=math.degrees(math.atan2(normal.x, -normal.y))):
-        return part.frame @ Vector(draw(part, place.z))
+        part.light(*draw(part, place.z), way=(0, -1, 0))
 
 
 def at_door(model):
     """One lamp beside the door of each house that has light in the evening."""
-    if not (model.body.windows or "Bed1" in model.markers) or model.outside:
+    if not (model.body.windows or "Bed1" in model.markers) or model.porch.lamps:
         return
     x, y, _z, _turn = model.markers["Door"]
     tree = tree_of([model.body, model.roof])
@@ -84,17 +84,17 @@ def at_door(model):
         for shift in (0.85, -0.85, 1.0, -1.0, 1.2, -1.2, 1.45, -1.45, 1.75, -1.75, 2.1, -2.1):
             found = _wall(tree, Vector((x + shift, y - 0.4, height)), Vector((0, 1, 0)), 4.0)
             if found:
-                model.outside.append(_hang(model.body, *found, draw))
+                _hang(model.porch, *found, draw)
                 return
     for shift in (1.05, -1.05, 1.4, -1.4):
         foot = Vector((x + shift, y + 0.45, 1.3))
         if not any(tree.ray_cast(foot + Vector((0, 0, 0.6)), Vector((math.cos(a), math.sin(a), 0)), 0.3)[0] for a in (math.tau * k / 8 for k in range(8))):
             floor = tree.ray_cast(foot, Vector((0, 0, -1)), 1.5)[0]
             low = floor.z if floor else 0.0
-            with model.body.placed(foot.x, foot.y, low):
-                model.outside.append(model.body.frame @ Vector(stand(model.body, 0.95)))
+            with model.porch.placed(foot.x, foot.y, low):
+                model.porch.light(*stand(model.porch, 0.95), way=(0, -1, 0))
             return
-    raise ValueError(f"{model.name} has no place for a lamp at its door. Draw one, and add it to `model.outside`.")
+    raise ValueError(f"{model.name} has no place for a lamp at its door. Draw one into `model.porch`.")
 
 
 def in_room(model):
@@ -114,6 +114,6 @@ def in_room(model):
                 found = _wall(tree, start + Vector((0, 0, max(floor, 0) + height)), Vector((math.cos(a), math.sin(a), 0)), 4.0)
                 # The wall behind a fire is hot, and it has light already.
                 if found and all((found[0] - fire).to_2d().length > 0.7 for fire in fires):
-                    model.interior.lamps.append(_hang(model.interior, *found, bowl))
+                    _hang(model.interior, *found, bowl)
                     return
     raise ValueError(f"{model.name} has no wall for a lamp in its room. Draw one with `furniture.lamp`.")

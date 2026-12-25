@@ -36,8 +36,8 @@ const roomless = [
   ...["aksum/reservoir", "maya/reservoir"],
 ];
 const withRooms = names.filter((name) => !roomless.includes(name));
-// The fire of a home can go out, so its flames are a part of their own.
-const withFlame = [
+// Each home has a fire, and it can go out.
+const homes = [
   ...["hut", "brick-house", "egypt/house", "egypt/villa"],
   ...["carthage/house", "carthage/mansion", "greece/house", "greece/porch-house"],
   ...["celts/house", "celts/hall"],
@@ -48,6 +48,9 @@ const withFlame = [
   ...["aksum/hut", "aksum/town-house"],
   ...["maya/house", "maya/palace"],
 ];
+const markersOf = (name: string): Model["markers"] =>
+  readModel(readFileSync(join(models, `${name}.glb`))).markers;
+const withFire = names.filter((name) => /Fire1/.test(Object.keys(markersOf(name)).join()));
 const sleepers: Record<string, number> = {
   ...{ hut: 2, "brick-house": 2, domus: 3, "farm-house": 2 },
   ...{ "egypt/house": 2, "egypt/villa": 3 },
@@ -176,7 +179,7 @@ test.each(names)("%s fits the game", (name) => {
 });
 
 // It does not know which thing is the hearth, so it does not see a fire on a table.
-test.each(withFlame)("the fire of %s lies on something, and no floor is over it", (name) => {
+test.each(homes)("the fire of %s lies on something, and no floor is over it", (name) => {
   const bytes = readFileSync(join(models, `${name}.glb`));
   const flame = trianglesOf(bytes, ["Flame"]);
   const [body, things] = [trianglesOf(bytes, ["Body"]), trianglesOf(bytes, ["Body", "Interior"])];
@@ -185,6 +188,26 @@ test.each(withFlame)("the fire of %s lies on something, and no floor is over it"
   const moved = (up: number) => flame.map((v, i) => (i % 3 === 1 ? v + up : v));
   const faults = [0.3, 0.7].flatMap((up) => fireFaults(moved(up), body, things));
   expect(faults).toContain("in the air");
+});
+
+test("each home has a fire", () => {
+  expect(homes.filter((name) => !withFire.includes(name))).toEqual([]);
+});
+
+test.each(names)("each lamp of %s stands or hangs on something", (name) => {
+  const bytes = readFileSync(join(models, `${name}.glb`));
+  const places = trianglesOf(bytes, ["Body", "Interior"]);
+  const markers = Object.entries(markersOf(name));
+  for (const [lamp, [x, y, z]] of markers.filter(([marker]) => /^(Room)?Lamp/.test(marker)))
+    expect([lamp, y - topBelow(places, x, z, y + 0.03) < 0.08]).toEqual([lamp, true]);
+
+  // A house with windows is lit in the evening, so somebody needs a lamp to find its door.
+  if (markers.some(([marker]) => marker === "Window1") || name in sleepers) {
+    const [door, lamp] = [markersOf(name)["Door"]!, markersOf(name)["Lamp1"]];
+    expect(lamp).toBeDefined();
+    expect(Math.hypot(lamp![0] - door[0], lamp![2] - door[2])).toBeLessThan(4.5);
+  }
+  if (name in sleepers) expect(markersOf(name)["RoomLamp1"]).toBeDefined();
 });
 
 test.each(names)("a person can walk to each place of work of %s", (name) => {
@@ -305,7 +328,7 @@ function expectStages({ pieces }: Model): void {
 function expectParts(model: Model, name: string): void {
   const { pieces } = model;
   const rooms = withRooms.includes(name) ? ["Interior"] : [];
-  const flame = withFlame.includes(name) ? ["Flame"] : [];
+  const flame = withFire.includes(name) ? ["Flame"] : [];
   expect(Object.keys(pieces).sort()).toEqual([
     "Body",
     ...flame,
@@ -331,7 +354,7 @@ function expectMarkers({ markers, pieces }: Model, name: string): void {
   const works = found.filter((marker) => marker.startsWith("Work"));
   const beds = found.filter((marker) => marker.startsWith("Bed"));
   const goods = found.filter((marker) => stock.test(marker));
-  const numbered = ["Mat", "Seat", "Corner"].flatMap((kind) => {
+  const numbered = ["Mat", "Seat", "Corner", "Fire", "YardFire", "Lamp", "RoomLamp"].flatMap((kind) => {
     const some = found.filter((marker) => marker.startsWith(kind));
     expect(some).toEqual(some.map((_, i) => `${kind}${i + 1}`));
     return some;
@@ -350,7 +373,7 @@ function expectMarkers({ markers, pieces }: Model, name: string): void {
   const { low, high } = pieces["Body"]!;
   for (const [marker, [x, y, z]] of Object.entries(markers)) {
     // The corners are the site and not a place in the model. The goods stay on the own ground, as `StockPlaceTests` says.
-    if (/^(Corner|Smoke|Stock|Site)/.test(marker)) continue;
+    if (/^(Corner|Smoke|Stock|Site|Fire|YardFire|Lamp|RoomLamp)/.test(marker)) continue;
     expect(x).toBeWithin(low[0] - 1, high[0] + 1);
     expect(z).toBeWithin(low[2] - 1, high[2] + 2);
     expect(y).toBeWithin(0, marker.startsWith("Window") ? 3 : (towers[name]?.floor ?? 2));

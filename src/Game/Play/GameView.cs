@@ -38,7 +38,7 @@ namespace Terra.Game.Play;
 /// The living city: it runs the rules beside the picture, and draws the buildings, the fields, the goods and the
 /// people. Add it after the land and the camera.
 /// </summary>
-public sealed partial class GameView(Start start, Veil? veil, LandView land, StrategyCamera camera, LampLight light, WildLife life) : Node3D
+public sealed partial class GameView(Start start, Veil? veil, LandView land, StrategyCamera camera, LampLight light, WildLife life, DayLight day) : Node3D
 {
     private readonly SimWorld world = start.World;
 
@@ -116,6 +116,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         life.Watch(_people.Figures);
         AddChild(new FallsView(_clock, land, life, paints));
         (_lamps, _finished) = (new(world, _city, light), new(world, land));
+        AddChild(new RoomLights(_city, light, day));
         AddPlay(paints);
         Follow();
     }

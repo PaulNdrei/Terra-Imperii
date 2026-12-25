@@ -25,21 +25,10 @@ expect part:Story:0
 pause off
 back
 
-# One click on the lock fixes the person in the job, and the next one opens it.
-catch worker 240
-expect locked:0
-click part:Lock
-expect locked:1
-shot 322-locked.png
-click part:Lock
-expect locked:0
-click part:Lock
-
 # The workplace leads to its own panel, and a face there leads back.
 click part:Workplace
 expect is:Building
 expect near:selected:8
-shot 322-workplace.png
 pause off
 back
 
@@ -48,4 +37,20 @@ catch any-child 60
 click part:Relative0
 expect is:Adult
 expect near:selected:8
+pause off
+back
+
+# One click on the lock fixes the person in the job, and the next one opens it.
+catch worker 240
+expect locked:0
+click part:Lock
+expect locked:1
+move 640,300
+shot person-locked.png
+click part:Workplace
+shot person-at-work.png
+click part:Worker0
+expect locked:1
+click part:Lock
+expect locked:0
 pause off

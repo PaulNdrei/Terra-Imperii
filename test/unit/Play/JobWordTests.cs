@@ -17,16 +17,16 @@ public sealed class JobWordTests
     public void The_screen_says_who_chose_a_job_and_a_click_on_the_lock_counts_at_once()
     {
         var (me, camp) = (_town.Person(20, 20), _town.Building(BuildingType.WoodCamp, 30, 30));
-        Hold Now(params Order[] waiting) => JobWords.Of(_town.World, waiting, me.Id);
-        Assert.Equal(Hold.None, Now(new FixJob(me.Id, true)));
+        JobHold Now(params Order[] waiting) => JobWords.Of(_town.World, waiting, me.Id);
+        Assert.Equal(JobHold.None, Now(new FixJob(me.Id, true)));
         _town.World.Set(me, new Job(camp.Id, false));
-        Assert.Equal(Hold.Alone, Now());
-        Assert.Equal(Hold.Fixed, Now(new FixJob(me.Id, true)));
-        Assert.Equal(Hold.Alone, Now(new FixJob(me.Id, true), new FixJob(me.Id, false)));
+        Assert.Equal(JobHold.Alone, Now());
+        Assert.Equal(JobHold.Fixed, Now(new FixJob(me.Id, true)));
+        Assert.Equal(JobHold.Alone, Now(new FixJob(me.Id, true), new FixJob(me.Id, false)));
         _town.World.Set(me, new Job(camp.Id, true));
-        Assert.Equal(Hold.Yours, Now());
+        Assert.Equal(JobHold.Yours, Now());
         _town.World.Set(me, new Job(camp.Id, true, true));
-        Assert.Equal((Hold.Fixed, Hold.Yours), (Now(), Now(new FixJob(me.Id, false))));
+        Assert.Equal((JobHold.Fixed, JobHold.Yours), (Now(), Now(new FixJob(me.Id, false))));
     }
 
     [Fact]
@@ -38,6 +38,6 @@ public sealed class JobWordTests
         _town.World.Set(me, new Job(camp.Id, true));
         _town.Until(() => _town.World.Get<Job>(me).Workplace == farm.Id, 30);
         Assert.StartsWith("Went to the farm, because food was short.", JobWords.Help(_town.World, _english, JobWords.Of(_town.World, [], me.Id), me.Id), StringComparison.Ordinal);
-        Assert.Equal("", JobWords.Help(_town.World, _english, Hold.None, store.Id));
+        Assert.Equal("", JobWords.Help(_town.World, _english, JobHold.None, store.Id));
     }
 }

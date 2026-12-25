@@ -218,9 +218,11 @@ internal sealed partial class SelectionPanel : MarblePlate
             }
             before = now;
             Style.Clear(row);
-            foreach (var worker in workers)
+            foreach (var (worker, number) in workers.Select((worker, number) => (worker, number)))
             {
-                row.AddChild(Badged(Face(worker.Id, WorkerSize), _play.HoldOf(worker.Id)));
+                var face = Badged(Face(worker.Id, WorkerSize), _play.HoldOf(worker.Id));
+                face.Name = $"Worker{number}";
+                row.AddChild(face);
             }
             for (var i = workers.Count; i < jobs; i++)
             {
@@ -232,13 +234,13 @@ internal sealed partial class SelectionPanel : MarblePlate
     }
 
     // A flag for the choice of the player, and a lock for a person who always stays. Who came alone has no sign.
-    private static SlotButton Badged(SlotButton face, Hold hold)
+    private static SlotButton Badged(SlotButton face, JobHold hold)
     {
-        if (hold is Hold.Yours or Hold.Fixed)
+        if (hold is JobHold.Yours or JobHold.Fixed)
         {
             var ground = Style.Quiet(new Panel { Size = Vector2.One * BadgeSize, Position = Vector2.One * (WorkerSize - BadgeSize + 2) });
             ground.AddThemeStyleboxOverride("panel", Style.Box(Style.StoneLight, Style.Line, BadgeSize / 2));
-            ground.AddChild(new Glyph(hold == Hold.Fixed ? Sign.Lock : Sign.Pennant, BadgeSize - 6, Style.TerracottaDark) { Size = Vector2.One * (BadgeSize - 6), Position = Vector2.One * 3 });
+            ground.AddChild(new Glyph(hold == JobHold.Fixed ? Sign.Lock : Sign.Pennant, BadgeSize - 6, Style.TerracottaDark) { Size = Vector2.One * (BadgeSize - 6), Position = Vector2.One * 3 });
             face.AddChild(ground);
         }
         return face;
@@ -325,7 +327,7 @@ internal sealed partial class SelectionPanel : MarblePlate
         return new SlotButton(size, "", press ?? (() => _play.Selection.Click(id, Input.IsKeyPressed(Key.Shift))), picture)
         {
             Tip = () => Kind.Of(World, id).IsPerson
-                ? new(PersonWords.Name(World, Texts, id), $"{(kin.Length > 0 ? $"{kin}\n" : "")}{PersonWords.Doing(World, Texts, id)}\n{PersonWhy.Of(World, Texts, id)}".TrimEnd(), string.Join(" · ", new[] { PersonWords.Job(World, Texts, id), _play.HoldOf(id) is not Hold.None and var hold ? Texts[$"work.{hold}"] : "" }.Where(part => part.Length > 0)))
+                ? new(PersonWords.Name(World, Texts, id), $"{(kin.Length > 0 ? $"{kin}\n" : "")}{PersonWords.Doing(World, Texts, id)}\n{PersonWhy.Of(World, Texts, id)}".TrimEnd(), string.Join(" · ", new[] { PersonWords.Job(World, Texts, id), _play.HoldOf(id) is not JobHold.None and var hold ? Texts[$"work.{hold}"] : "" }.Where(part => part.Length > 0)))
                 : World.TryGet<Grave>(new(id), out var stone) ? new(StoryWords.NameOn(World, Texts, id), StoryWords.Years(Texts, stone))
                 : World.TryGet<Building>(new(id), out var building) ? new(BuildingWords.Name(World, Texts, building), BuildingWords.StateBesideGoods(World, Texts, id))
                 {

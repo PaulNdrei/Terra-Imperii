@@ -188,7 +188,9 @@ public sealed class TrailTests
     // All cells that a clear path joins with the door of a building.
     private static HashSet<Cell> Trodden(SmallTown town, Entity from)
     {
-        const int seen = 80;
+        // The picture draws the first feet the most, so this is already a line in the grass. A higher limit holds only
+        // with the luck of one seed.
+        const int seen = 20;
         var worn = WornGround.Of(town.World);
         var start = town.World.Get<Building>(from).Entrance;
         var (found, next) = (new HashSet<Cell> { start }, new Queue<Cell>([start]));

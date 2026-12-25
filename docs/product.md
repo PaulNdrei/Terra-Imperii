@@ -156,13 +156,16 @@ A job has a target. The target is a place or another entity. [P]
 - There are many goods, and several ways to the same goal, such as berries, hunting, herds and fields for food. The top bar joins the goods in groups. [P] (#325, #330, #343, #350)
 - Tools have kinds, and materials: wood, stone, then iron. Better tools work faster. Somebody makes each tool, and the player can see where it comes from. [P] An axe and a pick begin with a head of stone. Tools wear out slowly, and the city makes the next one alone. [A] (#338)
 - Small stones are for tools, and people can gather them by hand. Large blocks for a temple need another quarry. [P] (#330, #344)
+- The land gives berries and wild apples, wild food of the spring (leaves, roots and eggs), straw and small stones. The player sees them, and one click sends somebody. Bushes give fruit each year, grass grows again in a day, and stones do not come back. [A] (#330)
+- The gatherers' camp has two people who bring what the city lacks most. No goal asks for it. Without a camp, free people gather only for a site that waits, or when there is almost no food. Wood for the winter comes first. [A] (#330)
+- Until people cut blocks, the quarry gives small stones. [A] (#330, #344)
 - People melt metal, and make tools and weapons of it in a forge. [P] Ore lies far from the start. [A] (#356)
 - People hunt, and better weapons hunt better. They keep pigs and cattle, and can tame the animals that allow it. [P] Hunters always leave a pair. [A] (#343, #350)
 - A well stands only over ground water, and some dry places have it too. [P] Each start has one place near. [A] (#331)
 - Bread needs flour, water and fire. [P] (#342)
 - Clay lies only in some places. It gives pots, bricks and roof tiles. [P] (#342, #352)
 - Food never rots. A store takes only a little fresh food, and more with pots. [A] (#330, #342)
-- Different foods and a warm meal make people a little happier. No food is a duty. [A] (#330, #349)
+- Different foods and a warm meal make people a little happier. A home gets 4 points of mood for each kind of food after the first one, up to three kinds, for two days. No food is a duty. [A] (#330, #349)
 
 ## The forest
 

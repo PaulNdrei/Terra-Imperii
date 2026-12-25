@@ -47,12 +47,12 @@ public sealed class CostTests
         var alone = Of(BuildingType.Hut, 12, 6).Total;
         var older = _town.Site(BuildingType.Hut, 20, 6);
         Assert.True(Of(BuildingType.Hut, 12, 6).Total > alone);
-        Assert.Equal(CostEstimates.Of(World, _ways, World.Get<Building>(older), city: 0).Clear, CostEstimates.Left(World, _ways, older).Clear);
+        Assert.Equal(CostEstimates.Of(World, _ways, World.Get<Building>(older)).Clear, CostEstimates.Left(World, _ways, older).Clear);
         Assert.True(CostEstimates.Left(World, _ways, older).Total < Of(BuildingType.Hut, 12, 6).Total);
     }
 
     [Fact]
-    public void A_tree_on_the_place_is_work_too_and_its_logs_save_a_way()
+    public void A_tree_on_the_place_is_work_too()
     {
         _town.Building(BuildingType.Store, 4, 4, 0, (Good.Wood, 40));
         var open = Of(BuildingType.Hut, 40, 40);
@@ -60,7 +60,17 @@ public sealed class CostTests
         var wood = Of(BuildingType.Hut, 40, 40);
         Assert.Equal(0, open.Clear);
         Assert.True(wood.Clear > 0);
-        Assert.True(wood.Carry[Good.Wood] < open.Carry[Good.Wood]);
+    }
+
+    [Fact]
+    public void The_menu_names_the_least_work_and_a_road_costs_for_each_cell()
+    {
+        _town.Building(BuildingType.Store, 4, 4, 0, (Good.Wood, 40), (Good.Stone, 40));
+        var hut = Of(BuildingType.Hut, 12, 6);
+        Assert.InRange(CostEstimates.Least(BuildingKinds.Of(BuildingType.Hut, default)).Total, 1, hut.Total);
+        var (one, ten) = (Of(BuildingType.Road, 20, 20), CostEstimates.Of(World, _ways, new(BuildingType.Road, 20, 20, 0), copies: 10));
+        Assert.Equal(one.Total * 10, ten.Total);
+        Assert.InRange(CostEstimates.Down(World, _ways, new(BuildingType.Hut, 12, 6, 0), 0).Total, 1, hut.Build);
     }
 
     [Fact]

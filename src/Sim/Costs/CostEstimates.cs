@@ -45,10 +45,10 @@ public static class CostEstimates
     private const int MostComing = 1_000;
 
     /// <summary>The builders come again for each delivery, so they walk more when the goods are far. In percent of the work to carry.</summary>
-    private const int ComingAgain = 24;
+    private const int ComingAgain = 22;
 
     /// <summary>In a tick, with the time until the tree falls and the walk to the next one.</summary>
-    private const int CutInTick = 20;
+    private const int CutInTick = 24;
 
     /// <summary>The way for a good that nobody in the city has or makes: 80 m of grass.</summary>
     private const int UnknownWay = 400;
@@ -58,13 +58,30 @@ public static class CostEstimates
     /// <param name="ways">The ways of the people.</param>
     /// <param name="plan">The building with its place.</param>
     /// <param name="cells">The other cells that must be free, such as the field of a farm.</param>
+    /// <param name="copies">The number of equal sites beside each other, such as the cells of a road.</param>
     /// <param name="city">The city that builds it.</param>
-    public static CostEstimate Of(World world, Ways ways, Building plan, IReadOnlyList<Cell>? cells = null, int city = Ownership.FirstCity)
+    public static CostEstimate Of(World world, Ways ways, Building plan, IReadOnlyList<Cell>? cells = null, int copies = 1, int city = Ownership.FirstCity)
     {
         var ground = plan.Cells().Concat(cells ?? []).ToHashSet();
         var trees = world.All<Tree>().Where(item => ground.Contains(Cell.Of(world.Get<Position>(item.Entity)))).Select(item => item.Component);
-        return new Search(world, ways, city, default).Of(plan.Entrance, plan.Kind.Cost, plan.Kind.Work, trees);
+        var one = new Search(world, ways, city, default).Of(plan.Entrance, plan.Kind.Cost, plan.Kind.Work, trees);
+        return one with { Carry = one.Carry.Times(copies), Build = one.Build * copies };
     }
+
+    /// <summary>The least work for such a building, when all its goods lie beside it. A menu shows it before a place exists.</summary>
+    public static CostEstimate Least(BuildingKind kind)
+    {
+        var carry = Amounts.Empty;
+        foreach (var good in GoodKinds.All)
+        {
+            carry = carry.With(good, Loads(good, kind.Cost[good]) * Handling);
+        }
+        return new(carry, (kind.Work / BuildInTick) + (carry.Total * ComingAgain / 100), 0);
+    }
+
+    /// <summary>The work to take a building down.</summary>
+    public static CostEstimate Down(World world, Ways ways, Building building, int city) =>
+        new Search(world, ways, city, default).Of(building.Entrance, Amounts.Empty, (int)((long)building.Kind.Work * building.Kind.Down / 1000), []);
 
     /// <summary>The work that a site still needs.</summary>
     public static CostEstimate Left(World world, Ways ways, Entity site)
@@ -76,6 +93,8 @@ public static class CostEstimates
         return new Search(world, ways, Ownership.Of(world, site), site).Of(building.Entrance, missing, building.Kind.Work - done, trees);
     }
 
+    private static int Loads(Good good, int units) => (units + GoodKinds.Of(good).MostInLoad - 1) / Math.Max(1, GoodKinds.Of(good).MostInLoad);
+
     /// <summary>One question about one city.</summary>
     /// <param name="world">The world.</param>
     /// <param name="ways">The ways of the people.</param>
@@ -85,29 +104,24 @@ public static class CostEstimates
     {
         public CostEstimate Of(Cell entrance, Amounts goods, int work, IEnumerable<Tree> trees)
         {
-            var (clear, logs) = (0, 0);
-            foreach (var tree in trees)
-            {
-                (clear, logs) = (clear + Timber.Work(tree), logs + Timber.Logs(tree));
-            }
             var carry = Amounts.Empty;
             foreach (var good in GoodKinds.All)
             {
                 if (goods[good] > 0)
                 {
-                    carry = carry.With(good, Carry(entrance, good, goods[good], good == Good.Wood ? logs : 0));
+                    carry = carry.With(good, Carry(entrance, good, goods[good]));
                 }
             }
             var build = work <= 0 ? 0 : (work / BuildInTick) + (FromHome(entrance) * Coming / 10) + (carry.Total * ComingAgain / 100);
-            return new(carry, build, clear / CutInTick);
+            return new(carry, build, trees.Sum(Timber.Work) / CutInTick);
         }
 
         // Carriers take the good from the nearest place, and then from the next one. What the city does not have must still
-        // be made. The logs of the trees on the place already lie there.
-        private int Carry(Cell entrance, Good good, int units, int here)
+        // be made.
+        private int Carry(Cell entrance, Good good, int units)
         {
-            var (ticks, left, promised) = (Loads(good, Math.Min(units, here), 0), Math.Max(0, units - here), Promised(good));
-            foreach (var (place, there) in left == 0 ? [] : Places(good).OrderBy(item => CostMap.Straight(entrance, item.Goal) - Work.TaskBoard.Late(world, item.Place)).Select(item => (item.Goal, item.Units)))
+            var (ticks, left, promised) = (0, units, Promised(good));
+            foreach (var (place, there) in Places(good).OrderBy(item => CostMap.Straight(entrance, item.Goal) - Work.TaskBoard.Late(world, item.Place)).Select(item => (item.Goal, item.Units)))
             {
                 var kept = Math.Min(promised, there);
                 promised -= kept;
@@ -116,20 +130,19 @@ public static class CostEstimates
                 {
                     continue;
                 }
-                ticks += Loads(good, taken, way);
+                ticks += Ticks(good, taken, way);
                 left -= taken;
                 if (left == 0)
                 {
                     return ticks;
                 }
             }
-            return ticks + Loads(good, left, (FromMaker(entrance, good) ?? UnknownWay) + BeyondMaker);
+            return ticks + Ticks(good, left, (FromMaker(entrance, good) ?? UnknownWay) + BeyondMaker);
         }
 
-        private int Loads(Good good, int units, int way)
+        private int Ticks(Good good, int units, int way)
         {
-            var most = GoodKinds.Of(good).MostInLoad;
-            var ticks = (units + most - 1) / most * (Handling + (way * WayAndBack / 10));
+            var ticks = Loads(good, units) * (Handling + (way * WayAndBack / 10));
             return units >= CartLoad && Ownership.All<Transport.Carrier>(world, city).Count > 0 ? ticks * (100 - CartSaves) / 100 : ticks;
         }
 

@@ -21,6 +21,8 @@ internal sealed partial class DirectControl
     // A dog of the height of a knee gets the hand of `Stroke`, and a smaller animal the lower one.
     private const float LowPet = 0.7f;
 
+    private const float Aside = 1.0f; // radians
+
     private Stroking? _stroked;
 
     /// <summary>The name of the pet under the hand, or null.</summary>
@@ -35,7 +37,7 @@ internal sealed partial class DirectControl
         var near = play.Pets.Shown.Where(pet => pet.Mind.IsNear && Math.Abs(pet.Place.Y - _feet.Y) < MostHigh)
             .Select(pet => (Pet: pet, Way: new Vector2(pet.Place.X, pet.Place.Z) - Place))
             .Where(item => item.Way.Length() < NearPet && item.Way.Dot(front) > item.Way.Length() * 0.4f)
-            .MinBy(item => item.Way.Length()).Pet;
+            .OrderBy(item => item.Way.Length()).Select(item => item.Pet).FirstOrDefault();
         return near is null ? hand : hand.With(new(new Act(Deed.Wait), play.Texts["hand.pet", near.Pet.Name], near.Pet.Id));
     }
 
@@ -51,7 +53,9 @@ internal sealed partial class DirectControl
             _stroked = new(pet);
             (_rest, _wanted) = (Rest, "");
             var way = new Vector2(pet.Place.X, pet.Place.Z) - Place;
-            _camera.Face(way, 0.75f);
+
+            // From behind, the back of the person would hide the animal.
+            _camera.Face(_camera.IsFirstPerson ? way : way.Rotated(Aside), _camera.IsFirstPerson ? 0.75f : 0.35f);
         }
     }
 

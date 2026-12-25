@@ -201,7 +201,7 @@ internal sealed partial class Robot
 
     private static Vector2 Door(Building building) => new(building.Entrance.Center.X / 1000f, building.Entrance.Center.Z / 1000f);
 
-    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "other-person" or "carrier" or "parent" or "free-hands" or "their-person" or "doing" => Thing.Adult, "tree" => Thing.Tree, "pet" => Thing.Pet, _ => Thing.None };
+    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "other-person" or "carrier" or "parent" or "free-hands" or "their-person" or "doing" or "dog-friend" => Thing.Adult, "tree" => Thing.Tree, "pet" => Thing.Pet, _ => Thing.None };
 
     private static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
 
@@ -316,7 +316,7 @@ internal sealed partial class Robot
         "leading" => number == 0 ? direct.Person == 0 : direct.Person > 0,
         "first-person" => direct.IsFirstPerson,
         "hands" => play.World.TryGet<Hands>(new(direct.Person), out var hands) && hands.Holds(Enum.Parse<Good>(parts[1])) is var held && (number == 0 ? held == 0 : held >= number),
-        "offer" => direct.Pick >= 0 && direct.Hand.Choices[direct.Pick].Act is var act && (act is { Deed: Deed.Put, Target: 0 } ? "Drop" : $"{act.Deed}") == parts[1] && (parts.Length < 3 || $"{act.Good}" == parts[2]),
+        "offer" => direct.Pick >= 0 && direct.Hand.Choices[direct.Pick] is var (act, _, pet) && (pet != 0 ? "Pet" : act is { Deed: Deed.Put, Target: 0 } ? "Drop" : $"{act.Deed}") == parts[1] && (parts.Length < 3 || $"{act.Good}" == parts[2]),
         "busy" => direct.Progress is not null == (number != 0),
         // The work of the hands is so far, in hundredths.
         "work" => direct.Progress is { } part && part * 100 >= number,

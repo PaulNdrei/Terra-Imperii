@@ -137,11 +137,11 @@ internal static class Session
 
     /// <summary>
     /// The town of the benchmark, and a neighbor that grew as much as in a long game. It is the same each time.
-    /// `--neighbor=0` leaves the neighbor out, to measure what it costs.
+    /// `--neighbor=0` leaves the neighbor out, to measure what it costs, and `--land=large` takes the trip on a larger land.
     /// </summary>
     public static Start ForTrip()
     {
-        var land = GameChoices.Land(Trip.Map);
+        var land = GameChoices.Land(Trip.Map) with { Scale = ScaleOfOptions() };
         var world = NewGame.Create(land with { Neighbors = NeighborsOf(land.People, land.Number) }, []);
         Demo.GrowNeighbors(world, Trip.Neighbors);
         Demo.Prepare(world, "town", Trip.People, Trip.SecondsBefore);

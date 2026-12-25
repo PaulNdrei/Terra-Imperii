@@ -73,16 +73,16 @@ public sealed class JourneyTests
     [Fact]
     public void A_messenger_from_a_far_city_has_the_time_to_arrive()
     {
-        var town = new SmallTown(400, (_, _) => Ground.Grass);
-        var city = town.City(385, 55);
+        var town = new SmallTown(560, (_, _) => Ground.Grass);
+        var city = town.City(545, 55);
         town.Building(BuildingType.Store, 14, 50, 0, Full);
-        town.Building(BuildingType.Store, 383, 50, 0, (Good.Bread, 90)).For(town, city);
-        town.Building(BuildingType.Well, 389, 50).For(town, city);
-        var person = town.Settler(383, 58).For(town, city);
+        town.Building(BuildingType.Store, 543, 50, 0, (Good.Bread, 90)).For(town, city);
+        town.Building(BuildingType.Well, 549, 50).For(town, city);
+        var person = town.Settler(543, 58).For(town, city);
         town.Until(() => town.World.Has<Journey>(person), Day);
 
-        // A sleep and a detour on the way take time too, so it arrives after more than a day.
-        town.World.Set(person, town.World.Get<Journey>(person) with { Since = town.World.Now - (Day / 2) - 200 });
+        // The land starts in its middle, so the other city is 700 m away for the rules. A sleep and a detour on the way take time too, so it arrives after more than a day.
+        town.World.Set(person, town.World.Get<Journey>(person) with { Since = town.World.Now - (Day / 2) });
         town.Until(() => town.World.Get<Journey>(person).Stage == Stage.Wait, Day);
     }
 

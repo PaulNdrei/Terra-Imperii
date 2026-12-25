@@ -74,6 +74,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
             Demolish demolish => Has(demolish.Building),
             Replace replace => Has(replace.Building),
             AssignJob assign => Has(assign.Person) && Has(assign.Workplace),
+            FixJob fix => Has(fix.Person),
             LeaveJob leave => Has(leave.Person),
             Send send => Has(send.Person),
             GoOut visit => Has(visit.Person) && Has(visit.Building),
@@ -113,7 +114,8 @@ public sealed class OrderSystem(Ways ways) : ISystem
         GoFirst first => SiteOrder.Choose(world, new(first.Site), first.IsOn),
         Demolish demolish => Demolishing.Start(world, new(demolish.Building), null),
         Replace replace => Exchange(world, new(replace.Building), new(replace.Type, replace.Builders)),
-        AssignJob assign => Assign(world, new(assign.Person), new(assign.Workplace)),
+        AssignJob assign => Assign(world, new(assign.Person), new(assign.Workplace), assign.IsFixed),
+        FixJob fix => Fix(world, new(fix.Person), fix.IsFixed),
         LeaveJob leave => Leave(world, new(leave.Person)),
         Send send => SendTo(world, new(send.Person), send.Errand),
         GoOut visit => Visits.Send(world, ways, new(visit.Person), new(visit.Building)),
@@ -224,7 +226,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
             : refusal;
     }
 
-    private static Refusal Assign(World world, Entity person, Entity workplace)
+    private static Refusal Assign(World world, Entity person, Entity workplace, bool isFixed)
     {
         if (!world.TryGet<Citizen>(person, out var citizen) || !world.TryGet<Building>(workplace, out var building))
         {
@@ -252,8 +254,25 @@ public sealed class OrderSystem(Ways ways) : ISystem
             world.Remove<Job>(leaver);
             Stop(world, leaver);
         }
-        world.Set(person, new Job(workplace.Id, true));
+        // The lock stays after another click on the same place.
+        isFixed |= world.TryGet<Job>(person, out var old) && old.Workplace == workplace.Id && old.IsFixed;
+        var isUrgent = !isFixed && HireSystem.Urgent(world, Ownership.Of(world, workplace)) != Urgency.None;
+        world.Set(person, new Job(workplace.Id, true, isFixed, isUrgent ? world.Now + Calendar.TicksPerDay : 0));
         Stop(world, person);
+        return Refusal.None;
+    }
+
+    private static Refusal Fix(World world, Entity person, bool isFixed)
+    {
+        if (!world.TryGet<Job>(person, out var job))
+        {
+            return Refusal.NoJobs;
+        }
+        if (world.Has<Controlled>(person))
+        {
+            return Refusal.UnderControl;
+        }
+        world.Set(person, job with { IsFixed = isFixed, Until = 0 });
         return Refusal.None;
     }
 

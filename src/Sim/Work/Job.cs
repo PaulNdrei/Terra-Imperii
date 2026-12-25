@@ -4,8 +4,18 @@ namespace Terra.Sim.Work;
 
 /// <summary>The workplace of a person.</summary>
 /// <param name="Workplace">The number of the entity of the building.</param>
-/// <param name="ByOrder">The player chose it, so the automatic plan does not take it away.</param>
-public sealed record Job(int Workplace, bool ByOrder);
+/// <param name="ByOrder">The player chose it. So the person leaves it only for something urgent, such as food.</param>
+/// <param name="IsFixed">The player locked the person in it, also when the person took it alone. Nothing takes it away.</param>
+/// <param name="Until">The person stays at least to this tick. It is for an order in a time when something urgent is short already.</param>
+public sealed record Job(int Workplace, bool ByOrder, bool IsFixed = false, long Until = 0);
+
+/// <summary>What is so short that a person leaves the job that the player gave.</summary>
+public enum Urgency : byte
+{
+    None,
+    Food,
+    Wood,
+}
 
 /// <summary>The player controls this body directly. The automatic plan does not touch it.</summary>
 public sealed record Controlled;

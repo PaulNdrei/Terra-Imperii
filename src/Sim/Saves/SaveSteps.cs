@@ -177,6 +177,21 @@ internal static class SaveSteps
 
         // 29: a new land has a size. All lands before it were small.
         saved => Add(saved, "Terra.Sim.Terrain.GameChoices", "Scale", "Small"),
+
+        // 30: a job is fixed or free. Each job from the player was fixed before.
+        saved =>
+        {
+            if (saved.Kinds.Any(kind => kind.Name == "Terra.Sim.Work.Job"))
+            {
+                saved.AddField("Terra.Sim.Work.Job", "IsFixed", job => job["ByOrder"]);
+            }
+            Add(saved, "Terra.Sim.Work.Job", "Until", 0L);
+            Add(saved, "Terra.Sim.Orders.AssignJob", "IsFixed", true);
+            if (saved.Kinds.Any(kind => kind.Name == "Terra.Sim.Lives.LifeLine"))
+            {
+                saved.AddField("Terra.Sim.Lives.LifeLine", "Place", _ => null);
+            }
+        },
     ];
 
     // Not each old save has the kind.

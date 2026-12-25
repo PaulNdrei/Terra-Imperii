@@ -736,6 +736,8 @@
   "hand.Rest": "Sentarte junto al fuego",
   "hand.Talk": "Hablar con {0}",
   "hand.no-fuel": "No hay leña en casa. Trae un tronco",
+  "hand.pet": "Acariciar a {0}",
+  "hand.busy.pet": "Acariciando a {0}. Camina para parar",
   "hand.busy.Eat": "Comiendo",
   "hand.busy.Drink": "Bebiendo",
   "hand.busy.Sleep": "Durmiendo. Camina para levantarte",

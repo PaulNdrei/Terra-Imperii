@@ -192,6 +192,7 @@ internal sealed partial class Robot
         var needs = world.All<Needs>().Select(item => item.Component).ToArray();
         GD.Print($"ROBOT   {CityWords.Date(play.Texts, world.Now)}, tick {world.Now}: {CityState.Of(world)}");
         GD.Print($"ROBOT   no home {needs.Length - world.All<Resident>().Count}, food 0: {needs.Count(need => need.Food == 0)}, water 0: {needs.Count(need => need.Water == 0)}, warmth 0: {needs.Count(need => need.Warmth == 0)}, wood {Pantry.Wood(world)}, {CityLog.Of(world)}");
+        TellPets();
         foreach (var notice in CityWords.AllNotices(world, play.Texts))
         {
             GD.Print($"ROBOT   {notice.Severity}: {notice.Text}");

@@ -3,14 +3,20 @@ using System.Numerics;
 namespace Terra.Play.Pets;
 
 /// <summary>What a dog and a cat have in common: where they are, and the ways between the fire, the land and a wall.</summary>
-public abstract class PetMind(PetBody body, Random random)
+public abstract class PetMind(PetBody body, PetKindRow kind, Random random)
 {
+    private const float MostToHand = 4; // seconds
+
     private PetHouse? _in;
     private Perch? _on;
     private double _answers;
     private Vector2 _friend;
+    private float _comes;
+    private bool _goesToHand;
 
     protected PetBody Body => body;
+
+    protected PetKindRow Kind => kind;
 
     protected Random Random => random;
 
@@ -20,10 +26,10 @@ public abstract class PetMind(PetBody body, Random random)
     protected float Pace { get; set; } = 1;
 
     /// <summary>It is at the fire of its home, or on the way to it.</summary>
-    protected bool IsInside => _in is not null;
+    public bool IsInside => _in is not null;
 
     /// <summary>The wall where it is, or where it goes.</summary>
-    protected Perch? On => _on;
+    public Perch? On => _on;
 
     /// <summary>It is on a wall or a roof.</summary>
     public bool IsHigh => _on is not null && !body.Goes;
@@ -31,8 +37,11 @@ public abstract class PetMind(PetBody body, Random random)
     /// <summary>It found no way to the place where it must be. The picture lets it go away softly and calls <see cref="Begin"/>.</summary>
     public bool IsLost { get; protected set; }
 
-    /// <summary>It is awake, on its feet or not, and no wall is below it. So a person can stroke it.</summary>
-    public bool IsNear => !body.Goes && _on is null;
+    /// <summary>No wall and no step of a house is below it, or it rests at the fire. So a person can stroke it.</summary>
+    public bool IsNear => _on is null && !(body.Goes && body.OnFloor);
+
+    /// <summary>It comes to a hand, or a hand is on it.</summary>
+    public bool IsAnswering => _answers > 0;
 
     /// <summary>Puts it where it is at this hour, for the first picture.</summary>
     public void Begin(PetScene scene)
@@ -52,10 +61,7 @@ public abstract class PetMind(PetBody body, Random random)
         }
         if (_answers > 0)
         {
-            _answers -= seconds;
-            body.Face = _friend;
-            body.Way.Clear();
-            body.Live(PetWish.Greet, 0, seconds);
+            LiveAtHand(seconds);
             return;
         }
         Think(scene, seconds);
@@ -65,10 +71,40 @@ public abstract class PetMind(PetBody body, Random random)
     /// <summary>Somebody at this place strokes it for some seconds, and it answers.</summary>
     public void Answer(Vector2 friend, double seconds)
     {
-        if (IsNear)
+        if (!IsNear)
         {
-            (_answers, _friend) = (seconds, friend);
+            return;
         }
+        if (body.Goes)
+        {
+            // It leaves its way before the door.
+            _in = null;
+            body.Way.Clear();
+        }
+        (_answers, _friend, _comes) = (seconds, friend, MostToHand);
+    }
+
+    /// <summary>The person goes away.</summary>
+    public void LetGo() => _answers = Math.Min(_answers, 0);
+
+    // First to the place where the hand reaches its head. The seconds of the answer begin there.
+    private void LiveAtHand(float seconds)
+    {
+        var way = body.Flat - _friend;
+        var goal = _friend + ((way.Length() < 0.05f ? Vector2.UnitX : Vector2.Normalize(way)) * kind.Hand);
+        _comes -= seconds;
+        body.Face = _friend;
+        body.Way.Clear();
+        if (_comes > 0 && Math.Abs(way.Length() - kind.Hand) > (_goesToHand ? 0.04f : 0.12f))
+        {
+            _goesToHand = true;
+            body.Way.Add(new(new(goal.X, body.At.Y, goal.Y), body.OnFloor));
+            body.Live(PetWish.Stand, kind.Walk * 0.7f, seconds);
+            return;
+        }
+        (_goesToHand, _comes) = (false, 0);
+        _answers -= seconds;
+        body.Live(PetWish.Greet, 0, seconds);
     }
 
     protected abstract void Start(PetScene scene);

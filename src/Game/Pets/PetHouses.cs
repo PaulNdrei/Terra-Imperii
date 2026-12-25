@@ -63,14 +63,14 @@ internal sealed class PetHouses(CityView city, LandView land)
         if (climbs)
         {
             // The walls of a neighbor that is not ready yet come later, when something new stands there.
-            foreach (var near in city.Views.Values.Where(other => other.IsWhole && other.IsForeign == view.IsForeign && other.Position.DistanceTo(view.Position) < Beside)
-                .OrderBy(other => other.Position.DistanceTo(view.Position)).Take(Houses))
+            foreach (var (wall, near) in city.Views.Where(other => other.Value.IsWhole && other.Value.IsForeign == view.IsForeign && other.Value.Position.DistanceTo(view.Position) < Beside)
+                .OrderBy(other => other.Value.Position.DistanceTo(view.Position)).Take(Houses))
             {
                 if (!IsReady(near, out var its))
                 {
                     return null;
                 }
-                perches.AddRange(its.Up.Select(perch => World(near.Transform, perch)).Where(perch => ground.IsFree(perch.Start.Flat)));
+                perches.AddRange(its.Up.Select(perch => World(near.Transform, perch, wall)).Where(perch => ground.IsFree(perch.Start.Flat)));
             }
         }
         return _known[id] = new(id, outside, way, perches);
@@ -109,11 +109,11 @@ internal sealed class PetHouses(CityView city, LandView land)
 
     private static Spot World(Transform3D site, Plain place) => new(Of(site * new Vector3(place.X, place.Y, place.Z)), true);
 
-    private Perch World(Transform3D site, Perch perch)
+    private Perch World(Transform3D site, Perch perch, int building)
     {
         var start = site * new Vector3(perch.Start.At.X, 0, perch.Start.At.Z);
         var side = site.Basis * new Vector3(perch.Side.X, 0, perch.Side.Y);
-        return new(On(new(start.X, start.Z)), [.. perch.Up.Select(spot => World(site, spot.At) with { Jump = spot.Jump })], new(side.X, side.Z));
+        return new(On(new(start.X, start.Z)), [.. perch.Up.Select(spot => World(site, spot.At) with { Jump = spot.Jump })], new(side.X, side.Z), building);
     }
 
     private Spot On(Flat at) => new(new(at.X, land.FloorAt(at.X, at.Y), at.Y));

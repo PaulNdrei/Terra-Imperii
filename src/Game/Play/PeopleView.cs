@@ -145,10 +145,11 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
             // The way of this picture, in the same form as the way between two ticks.
             (now, before, place, pace) = (own.Place, own.Place - own.Speed, own.Place, own.Speed.Length());
         }
-        doing = body.Nap.Follow(doing, world.Now, pace > 0.05f);
+        var does = pace > 0.05f ? null : led?.Does;
+        doing = does is null ? body.Nap.Follow(doing, world.Now, pace > 0.05f) : null;
         var deed = doing is { } work ? DigWork.Seen(world, work.Act) : Deed.Wait;
-        var home = pace > 0.05f ? null : _homes.Place(person, doing?.Act, now, led is not null);
-        var motion = pace > 0.05f ? Move.Walk : home?.Motion ?? Motions.Of(deed, Motions.HasNoAxe(world, person.Id));
+        var home = pace > 0.05f || does is not null ? null : _homes.Place(person, doing?.Act, now, led is not null);
+        var motion = pace > 0.05f ? Move.Walk : does ?? home?.Motion ?? Motions.Of(deed, Motions.HasNoAxe(world, person.Id));
 
         var pulls = _carts.TryGetValue(person.Id, out var cart);
         if (pulls && motion is Move.Walk or Move.Idle)

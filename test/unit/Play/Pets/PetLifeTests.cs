@@ -136,7 +136,26 @@ public class PetLifeTests
         game.Begin(6.5);
         game.Run(6.5, 1);
         game.Mind.Answer(new(23, 30), 3);
-        Assert.Contains(Act.Greet, game.Run(6.5, 3));
+        Assert.Contains(Act.Greet, game.Run(6.5, 5));
+    }
+
+    [Theory]
+    [InlineData(1.6f)]
+    [InlineData(1.0f)]
+    public void It_comes_to_the_hand_and_looks_at_the_person(float apart)
+    {
+        var game = new Game(PetKind.WatchDog, new DogRun());
+        game.Begin(12);
+        game.Run(12, 1);
+        var friend = game.Body.Flat + new Vector2(apart, 0);
+        game.Mind.Answer(friend, 4);
+        game.Run(12, 4);
+        Assert.True(game.Mind.IsAnswering);
+        Assert.Equal(PetKinds.Of(PetKind.WatchDog).Hand, Vector2.Distance(friend, game.Body.Flat), 0.15f);
+        var way = Vector2.Normalize(friend - game.Body.Flat);
+        Assert.True(Vector2.Dot(way, new(MathF.Sin(game.Body.Heading), MathF.Cos(game.Body.Heading))) > 0.9f);
+        game.Run(12, 6);
+        Assert.False(game.Mind.IsAnswering);
     }
 
     [Fact]

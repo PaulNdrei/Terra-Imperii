@@ -43,6 +43,9 @@ internal sealed partial class PetsView(GameClock clock, LandView land, CityView 
     /// <summary>The pets of the last picture that show, for the pointer and the marks.</summary>
     public IEnumerable<LivingPet> Shown => _pets.Values.Where(pet => pet.Shown > 0.5f && pet.Slot >= 0);
 
+    /// <summary>All pets that live, also those without a body in the picture.</summary>
+    public IEnumerable<LivingPet> All => _pets.Values.Where(pet => !pet.IsNew);
+
     /// <summary>A dog barks at this place, or a cat purrs.</summary>
     public event Action<PetKind, Act, Vector3>? Spoke;
 
@@ -112,7 +115,7 @@ internal sealed partial class PetsView(GameClock clock, LandView land, CityView 
                 continue;
             }
             // After a move, the old walls are not its home. And the wall below it can be gone.
-            known.IsLost |= known.Body.OnFloor && (pet.Home != known.Pet.Home || (!known.Body.Goes && _ground.BuildingAt(known.Body.Flat) == 0));
+            known.IsLost |= known.Body.OnFloor && (pet.Home != known.Pet.Home || known.Mind.On is { Building: var wall } && !city.Views.ContainsKey(wall));
             known.Pet = pet;
         }
         foreach (var pet in now.Values.Where(pet => !_pets.ContainsKey(pet.Id)))

@@ -199,6 +199,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "parent" => Parents().Any(),
             "person" => Adults(false).Any(),
             "idle" => CityWords.Idle(world).Count >= number,
+            "pet" => PetOf(parts) is not null,
             "home" => world.Ours<Resident>().Count >= number,
             // The first plate shows this problem.
             "notice" => CityWords.Notices(world, play.Texts) is [var first, ..] && first.Key == $"notice.{parts[1]}",
@@ -294,10 +295,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "gulls":
                 return GetTree().Root.FindChildren("*", owned: false).OfType<Life.Gulls>().Single().Middle;
             case "pet":
-                // `pet:Cat` is the first one of its kind that shows.
-                var pet = play.Pets.Shown.First(pet => parts.Length < 2 || $"{pet.Pet.Kind}" == parts[1]).Place;
-                _floor = pet.Y;
-                return new(pet.X, pet.Z);
+                return PlaceOfPet(parts);
             case "flock":
                 return Flock();
             case "family":

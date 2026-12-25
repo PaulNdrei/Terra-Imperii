@@ -6,7 +6,8 @@ namespace Terra.Play.Pets;
 /// <param name="Start">The place on the ground where the way begins.</param>
 /// <param name="Up">The way from there. The last point is the place itself.</param>
 /// <param name="Side">The way along the wall, 1 long. The cat lies along it.</param>
-public sealed record Perch(Spot Start, IReadOnlyList<Spot> Up, Vector2 Side)
+/// <param name="Building">The number of the building, or 0 for a place on a model.</param>
+public sealed record Perch(Spot Start, IReadOnlyList<Spot> Up, Vector2 Side, int Building = 0)
 {
     public Spot Top => Up[^1];
 }

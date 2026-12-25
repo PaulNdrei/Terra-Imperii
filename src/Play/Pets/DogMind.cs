@@ -7,7 +7,7 @@ namespace Terra.Play.Pets;
 /// for a door or a bridge. Where the person works, it waits. It lies at the door when all are at home, and at night it
 /// sleeps at the fire.
 /// </summary>
-public sealed class DogMind(PetBody body, PetKindRow kind, Random random) : PetMind(body, random)
+public sealed class DogMind(PetBody body, PetKindRow kind, Random random) : PetMind(body, kind, random)
 {
     // Metres.
     private const float Crumb = 0.3f;
@@ -126,7 +126,7 @@ public sealed class DogMind(PetBody body, PetKindRow kind, Random random) : PetM
             }
             else if (scene.House is { } house && !IsInside && !Body.Goes && IsNight(scene.Hour))
             {
-                Pace = kind.Walk;
+                Pace = Kind.Walk;
                 IsLost |= !GoIn(scene, house);
             }
             return;
@@ -162,7 +162,7 @@ public sealed class DogMind(PetBody body, PetKindRow kind, Random random) : PetM
             Leave();
             if (scene.House is { } house && IsNight(scene.Hour))
             {
-                Pace = kind.Walk;
+                Pace = Kind.Walk;
                 IsLost |= !GoIn(scene, house);
             }
             return;
@@ -206,7 +206,7 @@ public sealed class DogMind(PetBody body, PetKindRow kind, Random random) : PetM
             StepAside(scene, friend);
         }
         IsLost |= apart > Lost;
-        Pace = Math.Clamp(Body.Rest * 1.1f, kind.Walk * 0.9f, kind.Trot * 2);
+        Pace = Math.Clamp(Body.Rest * 1.1f, Kind.Walk * 0.9f, Kind.Trot * 2);
     }
 
     // The dog stands where the friend wants to go.

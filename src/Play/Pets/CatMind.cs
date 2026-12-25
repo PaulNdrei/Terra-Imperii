@@ -6,7 +6,7 @@ namespace Terra.Play.Pets;
 /// The day of a cat. It goes alone. In the day it sits, washes itself and sleeps on a wall in the sun, at dusk it creeps
 /// around its home, and at night it sleeps at the fire.
 /// </summary>
-public sealed class CatMind(PetBody body, PetKindRow kind, Random random) : PetMind(body, random)
+public sealed class CatMind(PetBody body, PetKindRow kind, Random random) : PetMind(body, kind, random)
 {
     private const float Far = 13; // metres from the door
     private const float Tries = 6;
@@ -80,14 +80,14 @@ public sealed class CatMind(PetBody body, PetKindRow kind, Random random) : PetM
             // A family without a home keeps its cat near.
             if (scene.Owners.Count > 0 && Around(scene, scene.Owners[0].Flat, 4) is { } near && Vector2.Distance(near, Body.Flat) > 2)
             {
-                Pace = Vector2.Distance(near, Body.Flat) > 15 ? kind.Trot : kind.Walk * 0.8f;
+                Pace = Vector2.Distance(near, Body.Flat) > 15 ? Kind.Trot : Kind.Walk * 0.8f;
                 IsLost |= !GoTo(scene, near) && Vector2.Distance(near, Body.Flat) > 40;
             }
             return;
         }
         if (IsNight(scene.Hour))
         {
-            Pace = kind.Walk;
+            Pace = Kind.Walk;
             if (GoIn(scene, house))
             {
                 Stay(40, 60);
@@ -97,7 +97,7 @@ public sealed class CatMind(PetBody body, PetKindRow kind, Random random) : PetM
         var isTwilight = IsTwilight(scene.Hour);
         if (!isTwilight && house.Perches.Count > 0 && Random.NextSingle() < (On is null ? 0.8f : 0.25f))
         {
-            Pace = kind.Walk;
+            Pace = Kind.Walk;
             if (GoUp(scene, house.Perches[Random.Next(house.Perches.Count)]))
             {
                 Stay(45, 60);
@@ -105,7 +105,7 @@ public sealed class CatMind(PetBody body, PetKindRow kind, Random random) : PetM
         }
         else if (Around(scene, house.Outside.Flat, Far) is { } place && GoTo(scene, place))
         {
-            Pace = isTwilight ? 0.45f : kind.Walk * 0.8f;
+            Pace = isTwilight ? 0.45f : Kind.Walk * 0.8f;
             Body.Creeps = isTwilight;
             Stay(isTwilight ? 4 : 14, 14);
         }

@@ -736,6 +736,8 @@
   "hand.Rest": "Sit at the fire",
   "hand.Talk": "Talk with {0}",
   "hand.no-fuel": "There is no wood at home. Bring a log",
+  "hand.pet": "Stroke {0}",
+  "hand.busy.pet": "Stroking {0}. Walk to stop",
   "hand.busy.Eat": "Eating",
   "hand.busy.Drink": "Drinking",
   "hand.busy.Sleep": "Sleeping. Walk to get up",

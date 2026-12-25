@@ -23,6 +23,7 @@ namespace Terra.Sim.Notices;
 public sealed class NoticeSystem(Ways ways) : ISystem
 {
     private readonly Woods _woods = new(ways);
+    private readonly WoodNear _near = new(ways);
     private readonly Territory _territory = new();
 
     private const int Interval = 100;
@@ -33,6 +34,10 @@ public sealed class NoticeSystem(Ways ways) : ISystem
     private const int Relief = 40;
 
     private const int FarWater = 150;
+
+    // In tenths of a year. The player has time to look for another wood, and a few young trees do not end the notice.
+    private const int LittleWood = 10;
+    private const int EnoughWood = 13;
 
     /// <summary>One bad morning is not worth a message.</summary>
     private const int BadDay = Calendar.TicksPerDay / 2;
@@ -93,7 +98,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         Cold(world, people, Add);
         Fuel(world, Add);
         Clothes(world, Add);
-        Trees(world, Add);
+        Trees(world, known.ContainsKey(NoticeKind.FewTrees), Add);
         Ground(world, Add);
         Fields(world, Add);
         Homes(world, people, Add);
@@ -197,7 +202,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
     }
 
     // The people of such a camp wait for ever, and the player sees only that the wood does not grow.
-    private void Trees(World world, Action<NoticeKind, Severity, Position, int, int> add)
+    private void Trees(World world, bool isKnown, Action<NoticeKind, Severity, Position, int, int> add)
     {
         var camps = Ownership.All<Building>(world, Ownership.FirstCity)
             .Where(item => item.Component.Role == Role.Wood && Storage.IsReady(world, item.Entity)).ToArray();
@@ -218,6 +223,13 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         {
             var severity = empty.Length == camps.Length ? Severity.Warning : Severity.Info;
             add(NoticeKind.NoTrees, severity, empty[0].Component.Middle, empty.Length, empty[0].Entity.Id);
+        }
+        // A camp with nothing left has its own notice.
+        var few = camps.Except(empty).Select(item => (item.Entity, item.Component, Wood: _near.Of(world, item.Component, Ownership.FirstCity, item.Entity)))
+            .Where(item => item.Wood.Tenths < (isKnown ? EnoughWood : LittleWood)).OrderBy(item => item.Wood.Tenths).ThenBy(item => item.Entity.Id).ToArray();
+        if (few.Length > 0)
+        {
+            add(NoticeKind.FewTrees, Severity.Info, few[0].Component.Middle, few[0].Wood.Logs, few[0].Entity.Id);
         }
     }
 

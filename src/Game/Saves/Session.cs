@@ -108,15 +108,18 @@ internal static class Session
     // `--map=latium` is a real place, and `--seed=2` a new land. `--civilization=egypt` also opens a civilization that is not
     // ready for a player. `--neighbor=egypt,rome` chooses the people of the other cities,
     // `--neighbor=3` takes three by surprise, and `--neighbor=0` leaves them out.
+    // `--land=large` or `--land=verylarge` makes a new land larger.
     // `--materials=scarce` or `--materials=endless` changes what the ground has.
     private static GameChoices OfOptions()
     {
         var people = Arguments.Value("civilization") is { } name ? Enum.Parse<Civilization>(name, true) : Civilization.Rome;
         var land = Arguments.Value("map") is { } map
             ? GameChoices.At(map)
-            : GameChoices.Land(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap);
+            : GameChoices.Land(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap) with { Scale = ScaleOfOptions() };
         return land with { People = people, Vision = VisionOfOptions(), Neighbors = NeighborsOf(people, land.Number), Materials = Enum.TryParse<Materials>(Arguments.Value("materials"), true, out var materials) ? materials : Materials.Plenty };
     }
+
+    private static LandScale ScaleOfOptions() => Enum.TryParse<LandScale>(Arguments.Value("land"), true, out var scale) ? scale : LandScale.Small;
 
     private static PeopleList NeighborsOf(Civilization people, ulong number)
     {
@@ -134,11 +137,11 @@ internal static class Session
 
     /// <summary>
     /// The town of the benchmark, and a neighbor that grew as much as in a long game. It is the same each time.
-    /// `--neighbor=0` leaves the neighbor out, to measure what it costs.
+    /// `--neighbor=0` leaves the neighbor out, to measure what it costs, and `--land=large` takes the trip on a larger land.
     /// </summary>
     public static Start ForTrip()
     {
-        var land = GameChoices.Land(Trip.Map);
+        var land = GameChoices.Land(Trip.Map) with { Scale = ScaleOfOptions() };
         var world = NewGame.Create(land with { Neighbors = NeighborsOf(land.People, land.Number) }, []);
         Demo.GrowNeighbors(world, Trip.Neighbors);
         Demo.Prepare(world, "town", Trip.People, Trip.SecondsBefore);

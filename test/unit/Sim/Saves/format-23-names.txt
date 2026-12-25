@@ -123,8 +123,6 @@ record Terra.Sim.Buildings.Demolition
   Since Number
 record Terra.Sim.Buildings.Felling
   Site Number
-record Terra.Sim.Buildings.FirstSite
-  Since Number
 record Terra.Sim.Buildings.Site
   Since Number
 record Terra.Sim.Cities.City
@@ -256,13 +254,6 @@ enum Terra.Sim.Core.Refusal
   WrongPlace
 record Terra.Sim.Core.WorkDone
   Amount Number
-record Terra.Sim.Costs.CostEstimate
-  Build Number
-  Carry Thing Terra.Sim.Goods.Amounts
-  Clear Number
-record Terra.Sim.Costs.SiteWork
-  Done Thing Terra.Sim.Costs.CostEstimate
-  Planned Thing Terra.Sim.Costs.CostEstimate
 record Terra.Sim.Diplomacy.Agreement
   Brings Thing Terra.Sim.Diplomacy.Load
   Carrier Number
@@ -829,9 +820,6 @@ record Terra.Sim.Orders.EndAgreement
   Agreement Number
 record Terra.Sim.Orders.EndDuty
   Person Number
-record Terra.Sim.Orders.GoFirst
-  IsOn Number
-  Site Number
 record Terra.Sim.Orders.GoOut
   Building Number
   Person Number

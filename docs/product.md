@@ -287,6 +287,7 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - With fog, a neighbor that proposes a deal asks only for goods that somebody of it saw. When our messenger comes, it says what we have. It offers a lesson or a family only when it shares its view with us, because nobody sees from far what our people know and who has a free home. [A]
 - In a deal, news of what a city sees goes one way, once a day. The shared view of friends is more: each one sees all at once, and the neighbor offers it. Friends who share their view have no news to deal with. [A]
 - A neighbor proposes a deal at most once a year, in place of a visit. So the deals bring no more messengers. [A]
+- The computer cities also make deals with each other, and the player hears nothing of them. The player puts together one new deal for each neighbor, and the news name the city. [A]
 - Nobody pays for nothing. When the building goes away before the messenger is home, the messenger brings the payment back. With fog, a messenger on the way home knows only what its own city knows. When that city still believes in the building, it keeps the payment. [A]
 - A city with no people left has no opinion: its closed doors stop nobody. [A]
 - The first excuse helps, the second one is only words, and the third one is an insult. Good trade makes the neighbor patient, but each visit takes some patience away. [A]

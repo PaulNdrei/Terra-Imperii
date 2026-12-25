@@ -8,6 +8,7 @@ namespace Terra.Game.Play;
 /// <summary>What the player does with the other cities.</summary>
 internal sealed partial class PlayState
 {
+    private readonly Dictionary<int, DealDraft> _drafts = [];
     private int _chosen;
     private IReadOnlyList<int> _known = [];
     private (SimWorld? Of, long Tick) _knownAt;
@@ -54,8 +55,19 @@ internal sealed partial class PlayState
     /// <summary>The page of the deals takes the place of the page about the neighbor.</summary>
     public bool IsDealsOpen { get; private set; }
 
-    /// <summary>The deal that the player puts together. It stays when the page closes.</summary>
-    public DealDraft Draft => field ??= new(Neighbor ?? 0);
+    /// <summary>The deal that the player puts together with the neighbor of the page. It stays when the page closes, and each neighbor has its own.</summary>
+    public DealDraft Draft
+    {
+        get
+        {
+            var city = Neighbor ?? 0;
+            if (!_drafts.TryGetValue(city, out var draft))
+            {
+                _drafts[city] = draft = new(city);
+            }
+            return draft;
+        }
+    }
 
     public void OpenDeals() => IsDealsOpen = IsRelationOpen;
 

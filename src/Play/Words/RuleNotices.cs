@@ -108,6 +108,7 @@ internal static class RuleNotices
                     DigWords.Next(world, texts, dug, next)]).OfType<string>()),
             NoticeKind.SoldiersGather or NoticeKind.SoldiersCome => texts[notice.Key, name, notice.Count],
             NoticeKind.SoldiersLeft or NoticeKind.MatterSolved => texts[notice.Key, name],
+            >= NoticeKind.DealAgreed and <= NoticeKind.TheyBrokeADeal => texts[notice.Key, name],
             NoticeKind.OnForeignLand when Hosts(world, texts, notice.Count) is { } hosts => texts[notice.Count == 1 ? "notice.OnForeignLand.of-one" : "notice.OnForeignLand.of", notice.Count, hosts],
             NoticeKind.Learned or NoticeKind.NewIdea or NoticeKind.Forgotten or NoticeKind.KnowledgeFades => KnowledgeWords.Say(world, texts, notice),
             _ => texts[notice.Key, notice.Count],

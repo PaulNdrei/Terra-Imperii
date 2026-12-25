@@ -8,6 +8,7 @@ using Terra.Game.Falls;
 using Terra.Game.Water;
 using Terra.Game.Farms;
 using Terra.Game.Goods;
+using Terra.Game.Graves;
 using Terra.Game.Interface;
 using Terra.Game.Lamps;
 using Terra.Game.Land;
@@ -43,12 +44,13 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
     private readonly SimWorld world = start.World;
 
     // A video has a fixed time for each picture, so the rules must wait for the pictures.
-    private readonly GameClock _clock = new(start.World, GameRules.Systems(), Engine.GetWriteMoviePath().Length == 0, start.Header.Speed, start.Turns, veil);
+    private readonly GameClock _clock = new(start.World, GameRules.Systems(), !Arguments.IsSteady, start.Header.Speed, start.Turns, veil);
 
     private CityView _city = null!;
     private FarmsView _farms = null!;
     private CanalView _canals = null!;
     private RoadView _roads = null!;
+    private GraveView _graves = null!;
     private GoodsView _goods = null!;
     private PeopleView _people = null!;
     private CartsView _carts = null!;
@@ -80,6 +82,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         AddChild(_city = new CityView(world, land, paints));
         AddChild(_farms = new FarmsView(world, land, paints));
         AddChild(_roads = new RoadView(world, land, paints));
+        AddChild(_graves = new GraveView(world, land, paints));
         AddChild(_canals = new CanalView(world, land, paints));
         AddChild(_goods = new GoodsView(world, land, _city, paints));
         AddChild(_smoke = new HearthSmoke(world, _city));
@@ -108,6 +111,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         _city.Covered += land.ClearPlants;
         _farms.Covered += land.ClearPlants;
         _roads.Covered += land.ClearPlants;
+        _graves.Covered += land.ClearPlants;
         _canals.Covered += land.ClearPlants;
         _city.Covered += life.LeaveTo;
         _farms.Covered += life.LeaveTo;
@@ -116,12 +120,12 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         life.Watch(_people.Figures);
         AddChild(new FallsView(_clock, land, life, paints));
         (_lamps, _finished) = (new(world, _city, light), new(world, land));
-        AddPlay(paints);
+        AddPlay(paints, crowd);
         Follow();
     }
 
     // The control and the panels. A panel comes after the controls, so it gets each click first.
-    private void AddPlay(Paints paints)
+    private void AddPlay(Paints paints, Crowd crowd)
     {
         _play = new PlayState(world, _clock, _city, camera, Language.Texts);
         AddChild(_direct = new DirectControl(_play, land, _people, _goods));
@@ -129,7 +133,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         var pointer = _pointer = new Pointer(world, land, _city, _people, _carts);
         if (Arguments.Value("robot") is { } script)
         {
-            AddChild(new Robot(script, _play, land, pointer, _direct, id => _people.Figures.Where(figure => figure.Id == id).Select(figure => (Vector3?)figure.Place).FirstOrDefault()));
+            AddChild(new Robot(script, _play, land, pointer, _direct, crowd.PlaceOf));
         }
         (_firstPose, _firstTarget) = (camera.Pose, camera.Target);
         if (start.IsMenu)
@@ -201,6 +205,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         _people.Show(delta);
         _carts.Show((float)delta, _clock.IsPaused ? 0 : _clock.Speed);
         _direct.Look(delta);
+        _play.Follow(_people, (float)delta);
         land.Wet.IsHelp = _play is { Mode: Mode.Placing, Type: BuildingType.Farm or BuildingType.Canal };
         _waders.Show(_people.Figures, _people.Led is { IsAtEyes: true } led ? led.Person : 0, _clock.IsPaused ? 0 : (float)delta);
         if (_play.Hints.Current == 0 && (camera.Pose.DistanceTo(_firstPose) > 0.25f || camera.Target.DistanceTo(_firstTarget) > 12))
@@ -268,6 +273,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         _city.Follow();
         _farms.Follow();
         _roads.Follow();
+        _graves.Follow();
         _canals.Follow();
         _goods.Follow();
         _lamps.Follow();

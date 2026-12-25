@@ -85,6 +85,9 @@ public enum Refusal : byte
     /// <summary>In winter, the warmth of the person does not last for this walk and the way home.</summary>
     TooCold,
 
+    /// <summary>Nobody builds on a grave.</summary>
+    GraveInTheWay,
+
     /// <summary>Only a person with empty hands swims. See <c>Sim.Swimming</c>.</summary>
     TooHeavyToSwim,
 

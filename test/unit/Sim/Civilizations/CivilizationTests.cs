@@ -4,6 +4,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.History;
+using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Saves;
@@ -22,8 +23,8 @@ public sealed class CivilizationTests
         return town;
     }
 
-    // The numbers were the same before and after the civilizations came. The culture, the history and the choices stay out
-    // of them, so only another start or another rule changes them.
+    // The numbers were the same before and after the civilizations came. The culture, the history, the choices, the lives of
+    // the people and the news of a wedding stay out of them, so only another start or another rule changes them.
     [Fact]
     public void Rome_plays_as_before_the_civilizations()
     {
@@ -34,6 +35,10 @@ public sealed class CivilizationTests
             foreach (var (entity, _) in copy.All<Culture>())
             {
                 copy.Remove<Culture>(entity);
+            }
+            foreach (var (person, _) in copy.All<Life>())
+            {
+                copy.Remove<Life>(person);
             }
             foreach (var (land, _) in copy.All<Land>())
             {
@@ -51,7 +56,7 @@ public sealed class CivilizationTests
         {
             world.Tick();
         }
-        Assert.Equal(15845348064175651743UL, WithoutCulture());
+        Assert.Equal(502959111756356923UL, WithoutCulture());
     }
 
     [Fact]

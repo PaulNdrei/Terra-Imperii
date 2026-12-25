@@ -30,9 +30,15 @@ namespace Terra.Game.Play;
 /// </summary>
 internal sealed partial class Robot(string file, PlayState play, LandView land, Pointer pointer, DirectControl direct, Func<int, Vector3?> shown) : Node
 {
+    private const float FarFromLook = 5; // metres
+
     // A new game is a new scene with a new robot. It goes on with the steps that are left.
     private static Queue<string>? _left;
 
+    // The shadows and the light need some pictures to settle.
+    private const int FramesOfShot = 12;
+
+    private readonly bool _isSteady = Arguments.Value("steady") is not null;
     private readonly bool _isNext = _left is not null;
     private readonly Queue<string> _steps = _left ??= new(File.ReadAllLines(file).Select(line => line.Split('#')[0].Trim()).Where(line => line.Length > 0));
     private Vector2 _mouse;
@@ -66,6 +72,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         try
         {
             await Frames(20);
+            GetViewport().Disable3D = _isSteady;
             if (_isNext && _steps.TryPeek(out var first) && first == "reload")
             {
                 // The scene changed before the last robot could wait for it.
@@ -76,15 +83,34 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             {
                 GD.Print($"ROBOT {step}");
                 await Do(step.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+                await Draw(1);
             }
             GD.Print("ROBOT done");
             Closing.Quit(GetTree());
         }
         catch (Exception error)
         {
-            GD.PrintErr($"ROBOT failed: {error.Message}");
+            // A step that fails says why. Any other error is a mistake in the code, and its place helps more.
+            GD.PrintErr($"ROBOT failed: {(error is InvalidOperationException or FormatException ? error.Message : error)}");
             Closing.Quit(GetTree(), 1);
         }
+    }
+
+    // The land needs most of the time of a computer with no graphics card, and nobody looks at a steady game. So it shows
+    // the land only for a moment after each step. That still finds an error of the drawing.
+    private async Task Draw(int count, string? file = null)
+    {
+        GetViewport().Disable3D = false;
+        if (_isSteady)
+        {
+            await Frames(count);
+        }
+        if (file is not null)
+        {
+            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+            GetViewport().GetTexture().GetImage().SavePng(file);
+        }
+        GetViewport().Disable3D = _isSteady;
     }
 
     private async Task Do(string[] words)
@@ -110,12 +136,20 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 await Press(words[1], 2);
                 break;
             case "frames":
-                // Only for a person who looks for a stall. A test must not depend on it.
                 PrintFrames();
                 break;
             case "look":
-                play.Camera.GoTo(Ground(words[1]));
-                await Seconds(0.8f);
+                // An order needs a moment. Then its building stands there, and the nearest free place is somewhere else.
+                for (var tries = 0; tries < 5; tries++)
+                {
+                    var seen = Ground(words[1]);
+                    play.Camera.GoTo(seen);
+                    await Seconds(0.8f);
+                    if (seen.DistanceTo(Ground(words[1])) < FarFromLook)
+                    {
+                        break;
+                    }
+                }
                 break;
             case "view":
                 // `view family 9 40 50`: a thing, then the zoom, the turn and the tilt of `--view=`.
@@ -131,8 +165,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 Tell();
                 break;
             case "shot":
-                await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-                GetViewport().GetTexture().GetImage().SavePng(words[1]);
+                await Draw(FramesOfShot, words[1]);
                 break;
             case "expect":
                 await Frames(8);
@@ -142,7 +175,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 await Until(words[1], Number(words[2]));
                 break;
             default:
-                if (!await DoBody(words) && !await DoSave(words))
+                if (!await DoBody(words) && !await DoSave(words) && !await DoLife(words))
                 {
                     throw new FormatException($"The robot does not know \"{words[0]}\".");
                 }
@@ -195,7 +228,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "steady" => _jumps == 0,
             "clear" => _heads == 0,
             "led" => !_isPulled,
-            _ when (InBody(parts, number) ?? IsCart(parts, number) ?? Life(parts, number) ?? Plate(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
+            _ when (Followed(parts, number) ?? InBody(parts, number) ?? IsCart(parts, number) ?? Life(parts, number) ?? Story(parts, number) ?? Plate(parts, number) ?? Neighbor(parts, number)) is { } answer => answer,
             _ => IsSaveTrue(parts[0], parts[^1], number) ?? throw new FormatException($"The robot cannot ask \"{what}\"."),
         };
     }
@@ -225,7 +258,16 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             return MenuButton(text);
         }
         var at = Ground(text);
-        var high = Kinds(text) is Thing.Adult ? 0.9f : Kinds(text) is Thing.Tree ? 1.5f : text.Split(':')[0] is "ground" or "bridge" ? 0 : text == "wheels" ? 0.7f : 1.2f;
+
+        // A place on the land has no height. A pixel above it shows the land some metres behind it, where a building may not fit.
+        var high = Kinds(text) switch
+        {
+            Thing.Adult => 0.9f,
+            Thing.Tree => 1.5f,
+            _ when text == "wheels" => 0.7f,
+            _ when text == "grave" => 0.5f,
+            _ => text.Split(':')[0] is "ground" or "place" or "theirs" or "their-place" or "bridge" or "shore" or "bank" ? 0 : 1.2f,
+        };
         var floor = Kinds(text) is Thing.Adult ? _floor : land.SurfaceAt(at.X, at.Y);
         var pixel = GetViewport().GetCamera3D().UnprojectPosition(new(at.X, floor + high, at.Y));
         return GetViewport().GetVisibleRect().HasPoint(pixel) ? pixel : throw new InvalidOperationException($"\"{text}\" is not on the screen.");
@@ -257,6 +299,10 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return Of(world.Ours<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now) && world.Get<Hands>(item.Entity) == Hands.Empty).Select(item => item.Entity).First(CanClick));
             case "deer" or "rabbits":
                 return Herd(parts[0]);
+            case "birds" or "landing":
+                return Birds(parts[0] == "landing");
+            case "gulls":
+                return GetTree().Root.FindChildren("*", owned: false).OfType<Life.Gulls>().Single().Middle;
             case "flock":
                 return Flock();
             case "family":
@@ -305,6 +351,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return new(draft.Building.Middle.X / 1000f, draft.Building.Middle.Z / 1000f);
             case "traveller" or "messenger" or "theirs" or "their-place" or "their-person" or "their-tree" or "cart" or "wheels":
                 return Abroad(parts);
+            case "small-child" or "told" or "grave":
+                return LifePlace(parts[0]) ?? throw new InvalidOperationException($"No {parts[0]} here.");
             default:
                 var type = Enum.Parse<BuildingType>(parts[0]);
                 return Of(world.Ours<Building>().Where(item => item.Component.Type == type).ElementAt(number).Entity);
@@ -315,14 +363,17 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
     {
         for (var i = 0; i < count; i++)
         {
-            if (!IsInsideTree())
-            {
-                // The scene of this robot is gone. The next robot has the steps.
-                await new TaskCompletionSource().Task;
-            }
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await StopWhenGone();
         }
     }
 
-    private async Task Seconds(float seconds) => await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+    private async Task Seconds(float seconds)
+    {
+        await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+        await StopWhenGone();
+    }
+
+    // Each wait ends here, because the scene of this robot can go away in it. Then the next robot has the steps.
+    private Task StopWhenGone() => IsInsideTree() ? Task.CompletedTask : new TaskCompletionSource().Task;
 }

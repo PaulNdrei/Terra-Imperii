@@ -287,6 +287,11 @@ internal sealed partial class Robot
 
     private Vector2 Flock() => play.World.All<Sim.Herding.Flock>()[0].Component.At is var at ? new(at.X / 1000f, at.Z / 1000f) : default;
 
+    // The birds that hop in the grass, or the place where some will land.
+    private Vector2 Birds(bool fly) =>
+        GetTree().Root.FindChildren("*", owned: false).OfType<Life.SmallBirds>().SelectMany(birds => birds.InGrass(fly)).Cast<Vector2?>().FirstOrDefault()
+        ?? throw new InvalidOperationException(fly ? "No bird flies to the grass." : "No bird is in the grass.");
+
     private Vector2 Herd(string kind) =>
         GetTree().Root.FindChildren("*", owned: false).OfType<Life.Grazers>().Where(group => group.Kind == kind).Select(group => group.Home).FirstOrDefault(at => at is not null)
         ?? throw new InvalidOperationException($"No {kind} came.");

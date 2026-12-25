@@ -288,6 +288,10 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return Of(world.Ours<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now) && world.Get<Hands>(item.Entity) == Hands.Empty).Select(item => item.Entity).First(CanClick));
             case "deer" or "rabbits":
                 return Herd(parts[0]);
+            case "birds" or "landing":
+                return Birds(parts[0] == "landing");
+            case "gulls":
+                return GetTree().Root.FindChildren("*", owned: false).OfType<Life.Gulls>().Single().Middle;
             case "flock":
                 return Flock();
             case "family":

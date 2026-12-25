@@ -1,6 +1,7 @@
 using Terra.Game.Land;
 using Terra.Sim.Core;
 using Terra.Sim.Terrain;
+using SimWorld = Terra.Sim.Core.World;
 using Xunit;
 
 namespace Terra.Game.Tests;
@@ -8,7 +9,7 @@ namespace Terra.Game.Tests;
 /// <summary>One tree that falls must not make the whole wood again.</summary>
 public sealed class TreeChangesTests
 {
-    private readonly World _world = new(1, []);
+    private readonly SimWorld _world = new(1, []);
     private readonly TreeChanges _changes = new();
 
     private Entity Plant(int x, int size = 1000)

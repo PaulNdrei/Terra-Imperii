@@ -154,6 +154,17 @@ public sealed class VisitTests
     }
 
     [Fact]
+    public void A_person_with_no_home_does_not_sleep_before_a_door()
+    {
+        var town = new SmallTown();
+        var door = town.World.Get<Building>(town.Building(BuildingType.Market, 30, 30)).Entrance;
+        var person = town.Settler(door.C, door.R, needs: Needs.Fresh with { Sleep = 0 });
+        town.Until(() => town.Does(person) == Deed.Sleep, 200);
+        var at = Cell.Of(town.World.Get<Position>(person));
+        Assert.True(Math.Max(Math.Abs(at.C - door.C), Math.Abs(at.R - door.R)) is > 1 and < 6, $"{at} at {door}");
+    }
+
+    [Fact]
     public void A_visitor_goes_to_work_when_work_comes()
     {
         var (town, _) = Around(BuildingType.Market, 5);

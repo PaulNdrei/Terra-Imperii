@@ -26,7 +26,7 @@ internal static class NeedSteps
             ErrandKind.Eat => Eat(world, ways, person, errand, needs),
             ErrandKind.Drink => needs.Water >= Needs.Full * 9 / 10 ? null : Drink(world, ways, springs, person, errand),
             ErrandKind.Sleep => !NeedPlan.StaysInBed(world, needs) ? null
-                : errand.To == 0 ? new Act(Deed.Sleep)
+                : errand.To == 0 ? Leisure.Aside(world, ways, person) ?? new Act(Deed.Sleep)
                 : GoIn(world, ways, person, home) ?? Kindle(world, home) ?? new Act(Deed.Sleep, home.Id),
             _ => !NeedPlan.StaysAtTheFire(world, home, needs) ? null
                 : GoIn(world, ways, person, home) ?? Kindle(world, home) ?? Act.Wait(RestTicks),

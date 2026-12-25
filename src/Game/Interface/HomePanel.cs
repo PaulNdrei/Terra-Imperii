@@ -1,9 +1,9 @@
 using Godot;
+using Terra.Play.Goods;
 using Terra.Play.Pets;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
-using Terra.Sim.Goods;
 
 namespace Terra.Game.Interface;
 
@@ -36,31 +36,16 @@ internal sealed partial class SelectionPanel
                 faces.AddChild(place);
             }
         });
-        var food = Style.Row(4);
-        foreach (var good in GoodKinds.Foods)
-        {
-            food.AddChild(Supply(home, good));
-        }
-        food.AddChild(Live(Style.Text("", Style.Body, Style.SoftInk), () => World.Has<Building>(home) ? HomeWords.Food(World, Texts, home.Id) : ""));
-        var words = Style.Text("", Style.Body);
+        var food = new GoodTable(_studio, Wide, sign => TipOf(sign, "home.pantry"));
+        var wood = new GoodTable(_studio, Wide, sign => TipOf(sign, "fire"));
         _live.Add(() =>
         {
-            if (World.Has<Building>(home))
-            {
-                (words.Text, var level) = HomeWords.Firewood(World, Texts, home.Id);
-                words.AddThemeColorOverride("font_color", level == Level.Good ? Style.SoftInk : Style.Of(level));
-            }
+            var lines = GoodLines.Home(World, Texts, home);
+            food.Set([lines.Food]);
+            wood.Set([lines.Wood]);
         });
-        return Style.Column(
-            5, beds, faces, PetOf(() => PetList.AtHome(World, home.Id)),
-            TipLayer.For(food, () => new(Texts["home.pantry"], Texts["home.pantry.help"])),
-            TipLayer.For(Style.Row(4, Supply(home, Good.Wood), words), () => new(Texts["fire"], Texts["fire.help"])));
+        return Style.Column(5, beds, faces, PetOf(() => PetList.AtHome(World, home.Id)), food, wood);
     }
 
-    private HBoxContainer Supply(Entity home, Good good)
-    {
-        var amount = Live(Style.Text("", Style.Body), () => $"{(World.TryGet<Stock>(home, out var stock) ? stock.Held[good] : 0)}");
-        amount.CustomMinimumSize = new(20, 0);
-        return Style.Row(2, TopBar.Picture(_studio.Of(good), 24), amount);
-    }
+    private Tip TipOf(GoodSign? sign, string part) => new(sign is null ? Texts[part] : TopBar.Capital(sign.Name), Texts[$"{part}.help"]);
 }

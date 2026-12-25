@@ -168,6 +168,7 @@ public enum Load : byte
 /// <param name="Tool">In the right hand.</param>
 /// <param name="Load">In the arms or on the shoulder.</param>
 /// <param name="Left">In the left hand.</param>
+/// <param name="Slip">The metres that the tool goes back through the hand, along its shaft.</param>
 /// <param name="Shown">Below 1, a stranger comes into sight or goes out of it.</param>
 public readonly record struct PersonView(
     int Id,
@@ -179,6 +180,7 @@ public readonly record struct PersonView(
     Tool Tool = Tool.None,
     Load Load = Load.None,
     LeftHand Left = LeftHand.None,
+    float Slip = 0,
     float Shown = 1)
 {
     /// <summary>The hands work at one place before the body.</summary>

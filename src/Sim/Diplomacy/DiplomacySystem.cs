@@ -73,6 +73,11 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
             return;
         }
         SendCarriers(world, city, other);
+        // Soldiers are the answer now, and nobody talks.
+        if (Raids.Of(world, city, other) != null)
+        {
+            return;
+        }
         var isOnTheWay = Ownership.All<Journey>(world, city).Any(item => item.Component.Choices.Count > 0);
         var relation = Relations.Of(world, city, other);
         if (!isOnTheWay && (relation.LastMessage < 0 || world.Now - relation.LastMessage >= Day / 2)

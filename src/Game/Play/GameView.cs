@@ -118,12 +118,13 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         {
             crowd.UseClouds(clouds);
         }
-        _people = new PeopleView(_clock, land, _city, crowd);
+        _people = new PeopleView(_clock, land, _city, crowd, new FightView(_clock));
         AddChild(_carts = new CartsView(_clock, land, _people, paints));
         AddChild(_pets = new PetsView(_clock, land, _city, _people));
         yield return part;
         var chips = new Chips();
         AddChild(chips);
+        AddChild(new Stones(_clock, land));
         var sounds = new PeopleSounds(_clock, land);
         _people.Worked += sounds.Work;
         crowd.Stepped += sounds.Step;
@@ -180,6 +181,10 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
             AddChild(new Robot(script, _play, land, pointer, _direct, crowd.PlaceOf));
         }
         (_firstPose, _firstTarget) = (camera.Pose, camera.Target);
+        if (Arguments.Value("duel") is not null && Arguments.Value("lead") is null)
+        {
+            AddChild(new DuelScene(_clock, land));
+        }
         yield return part;
         if (start.IsMenu)
         {
@@ -213,7 +218,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         yield return part;
         var studio = Task.Run(() => new IconStudio(paints, _people.Models));
         yield return new(part, studio);
-        var panels = new PlayInterface(_play, controls, placer, _direct, studio.Result, place => land.SurfaceAt(place.X, place.Y));
+        var panels = new PlayInterface(_play, controls, placer, _direct, _people, studio.Result, place => land.SurfaceAt(place.X, place.Y));
         yield return part;
         AddChild(panels);
         foreach (var step in panels.Build())
@@ -240,7 +245,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         if (Arguments.Value("lead") is { } view)
         {
             // `--lead=first` or `--lead=third` starts in the body of a person, for a picture or a measure.
-            _direct.Start(world.Ours<Citizen>().First(item => Body.IsAdult(item.Component, world.Now)).Entity.Id, view == "first");
+            _direct.Start(DuelScene.Mine ?? world.Ours<Citizen>().First(item => Body.IsAdult(item.Component, world.Now)).Entity.Id, view == "first");
         }
     }
 

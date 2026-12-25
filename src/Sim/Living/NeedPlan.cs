@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
@@ -17,6 +18,9 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
     // In the evening, a person eats and drinks a little earlier, and then sleeps through the night.
     private const int EveningFood = 700;
     private const int EveningWater = 600;
+
+    // Soldiers who go to another city find no well and no bread there, and must not turn back for them.
+    private const int DepartureWater = 850;
     private const int Exhausted = 100;
     private const int Chilly = 300;
     private const int Rested = 500;
@@ -52,6 +56,10 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         {
             return urgent;
         }
+        if (home != default && Wounds.NeedsBed(world, person, needs))
+        {
+            return new(ErrandKind.Sleep, home.Id);
+        }
         var isBedtime = IsBedtime(world, person);
         if (now is { Kind: ErrandKind.Haul, By: not 0 } && Carriers.Holds(world, person, now.Good) > 0 && needs.Sleep >= Exhausted && !(isBedtime && Clock.IsWinter(world.Now)))
         {
@@ -59,8 +67,16 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
             // must hold it.
             return null;
         }
-        return (isBedtime && needs.Water < EveningWater ? Drink(person) : DrinkInTime(person, needs))
-            ?? (needs.Food < (isBedtime ? EveningFood : Needs.Low) ? Eat(person) : null)
+        var raid = Diplomacy.Raids.StageOf(world, person);
+        if (raid == Diplomacy.RaidStage.March && !isBedtime)
+        {
+            return null;
+        }
+        // The hands must be free for a meal, so it comes before the weapon.
+        var leaves = raid == Diplomacy.RaidStage.Gather;
+        var eats = isBedtime || (leaves && hands.Weapon == Good.None);
+        return (needs.Water < (leaves ? DepartureWater : isBedtime ? EveningWater : 0) ? Drink(person) : DrinkInTime(person, needs))
+            ?? (needs.Food < (eats ? EveningFood : Needs.Low) ? Eat(person) : null)
             ?? Heat(person, needs, home, isBedtime)
             ?? (isBedtime || needs.Sleep < Exhausted ? new Errand(ErrandKind.Sleep, home.Id) : null)
             ?? (now == null ? Dress(person, hands) : null);
@@ -79,8 +95,8 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         Clock.NightStart + (person.Id % 7 * 40) + (Clock.IsWinter(world.Now) && Garment.IsWarm(world, person) ? Garment.LongerDay : 0);
 
     /// <summary>A person sleeps until the morning, and longer after a bad night.</summary>
-    public static bool StaysInBed(World world, Needs needs) =>
-        Clock.IsNight(world.Now) || needs.Sleep < Rested;
+    public static bool StaysInBed(World world, Entity person, Needs needs) =>
+        Clock.IsNight(world.Now) || needs.Sleep < Rested || Wounds.NeedsBed(world, person, needs);
 
     public static bool StaysAtTheFire(World world, Entity home, Needs needs) =>
         Clock.IsWinter(world.Now) && needs.Warmth < WarmAgain && Hearth.HasFuel(world, home);

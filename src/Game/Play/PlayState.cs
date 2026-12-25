@@ -22,27 +22,6 @@ using SimWorld = Terra.Sim.Core.World;
 
 namespace Terra.Game.Play;
 
-/// <summary>What the next click does.</summary>
-internal enum Mode
-{
-    Normal,
-
-    /// <summary>The menu of buildings is open, and its letters choose a building.</summary>
-    Menu,
-
-    /// <summary>The pointer holds a building.</summary>
-    Placing,
-
-    /// <summary>The pointer looks for a work for the selected people.</summary>
-    GivingWork,
-
-    /// <summary>The menu chooses the new type of the selected buildings.</summary>
-    Replacing,
-
-    /// <summary>The player is one of the people. See <see cref="DirectControl"/>.</summary>
-    Leading,
-}
-
 /// <summary>
 /// What the player does now, for the keys, the mouse and the panels. Each button and each key call the same method
 /// here, so both always do the same.
@@ -177,7 +156,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     public void AfterTick()
     {
         Selection.DropGone(world);
-        var needs = Mode switch { Mode.Replacing => Command.Replace, Mode.GivingWork => Command.GiveWork, _ => (Command?)null };
+        var needs = Mode switch { Mode.Replacing => Command.Replace, Mode.GivingWork => Command.GiveWork, Mode.Attacking => Command.Attack, _ => (Command?)null };
         if (needs is { } command && !Commands.Shared(world, Selection.Active(world)).Contains(command))
         {
             SetMode(Mode.Normal);
@@ -361,6 +340,9 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
         {
             case Command.GiveWork:
                 SetMode(Mode.GivingWork);
+                break;
+            case Command.Attack:
+                SetMode(Mode.Attacking);
                 break;
             case Command.Replace:
                 Page = 0;

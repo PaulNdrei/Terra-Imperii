@@ -36,6 +36,9 @@ internal sealed class VisitorView(GameClock clock, CityView city)
     private readonly HashSet<(int Building, int Number)> _taken = [];
     private long _readAt = -1;
 
+    /// <summary>This person leaves the building at once, for example to fight.</summary>
+    public void Forget(int person) => _visitors.Remove(person);
+
     /// <summary>Reads the groups and the visitors of this tick.</summary>
     public void Read()
     {

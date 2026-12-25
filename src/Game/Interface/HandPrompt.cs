@@ -1,5 +1,7 @@
 using Godot;
 using Terra.Game.Play;
+using Terra.Play.Direct;
+using Terra.Play.Fights;
 using Terra.Play.Keys;
 using Terra.Play.Words;
 using Terra.Sim.Actions;
@@ -25,6 +27,9 @@ internal sealed partial class HandPrompt : Control
     private readonly WordStrip _help = new(14);
     private readonly SeasonBar _done = new() { Visible = false };
     private readonly HBoxContainer _needs = Style.Row(12);
+    private readonly NeedLine _health = new(Sign.Trust);
+    private readonly NeedLine _breath = new(Sign.Breath);
+    private readonly HBoxContainer _fight;
     private string _shownNeeds = "";
     private float _sinceStart;
 
@@ -44,7 +49,9 @@ internal sealed partial class HandPrompt : Control
         }
         var row = Style.Row(9, Style.Quiet(_keyBox), _main);
         row.Alignment = BoxContainer.AlignmentMode.Center;
-        _plate.AddChild(Style.Column(2, row, _done, _why, _tip, _more, Style.Quiet(_needs)));
+        _fight = Style.Row(18, Style.Row(5, Style.Text(play?.Texts["hand.health"] ?? "", Style.Small, Style.SoftInk), _health), Style.Row(5, Style.Text(play?.Texts["hand.breath"] ?? "", Style.Small, Style.SoftInk), _breath));
+        _fight.Alignment = BoxContainer.AlignmentMode.Center;
+        _plate.AddChild(Style.Column(2, row, _done, _why, _tip, _more, Style.Quiet(_fight), Style.Quiet(_needs)));
         _needs.Alignment = BoxContainer.AlignmentMode.Center;
         AddChild(Style.Quiet(_plate));
         AddChild(_help);
@@ -71,6 +78,13 @@ internal sealed partial class HandPrompt : Control
         }
         var texts = _play.Texts;
         var hand = _direct.Hand;
+        var fight = _direct.IsInFight && _direct.Progress is null ? _direct.FightHand : null;
+        _fight.Visible = fight is not null;
+        if (fight is not null)
+        {
+            ShowFight(texts, fight);
+            return;
+        }
         var pick = _direct.Pick;
         var isBusy = _direct.Progress is not null;
         (_done.Visible, _done.Share) = (isBusy, _direct.Progress ?? 0);
@@ -83,6 +97,28 @@ internal sealed partial class HandPrompt : Control
         Say(_more, others.Length > 0 ? texts["hand.more", string.Join(" · ", others)] : "");
         ShowNeeds();
         _help.Text = texts["control.help"];
+        Place();
+    }
+
+    // In a fight, only the blow, the health and the breath matter.
+    private void ShowFight(Texts texts, FightHand fight)
+    {
+        (_done.Visible, _key.Text, _keyBox.Visible) = (false, texts["hand.mouse"], true);
+        Say(_main, texts[fight.HasSling ? "hand.throw" : "hand.fight"]);
+        foreach (var label in (Label[])[_why, _tip, _more])
+        {
+            Say(label, "");
+        }
+        var health = FightWords.Health(_play.World, _direct.Person) / 1000f;
+        _health.Set(health, health < 0.5f ? Level.Bad : health < 0.8f ? Level.Low : Level.Good);
+        _breath.Set(fight.Breath, fight.Breath < 0.25f ? Level.Bad : fight.Breath < 0.5f ? Level.Low : Level.Good);
+        ShowNeeds();
+        _help.Text = texts[fight.HasSling ? "control.sling" : "control.fight"];
+        Place();
+    }
+
+    private void Place()
+    {
         _plate.ResetSize();
 
         // The hands and the work fill the middle, so the words have the corners, as in the city.

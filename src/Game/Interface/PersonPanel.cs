@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Play.Fights;
 using Terra.Play.Pets;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
@@ -80,7 +81,7 @@ internal sealed partial class SelectionPanel
 
     private Label Health(int id)
     {
-        var label = Live(Style.Text("", Style.Body, Style.Bad), () => NeedWords.Health(World, Texts, id));
+        var label = Live(Style.Text("", Style.Body, Style.Bad), () => FightWords.Wound(World, Texts, id) ?? NeedWords.Health(World, Texts, id));
         _live.Add(() => label.Visible = label.Text.Length > 0);
         return label;
     }

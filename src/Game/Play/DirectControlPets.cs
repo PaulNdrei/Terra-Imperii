@@ -43,8 +43,8 @@ internal sealed partial class DirectControl
         return near is null ? hand : hand.With(new(new Act(Deed.Wait), play.Texts["hand.pet", near.Pet.Name], near.Pet.Id));
     }
 
-    // A load in the arms stays there, and nobody lets a cart go for a dog.
-    private bool IsFree() => _lead?.Puppet is { Wheels: null } puppet
+    // A load in the arms stays there, nobody lets a cart go for a dog, and a fight or a raised shield comes first.
+    private bool IsFree() => !IsInFight && !Stands && _lead?.Puppet is { Wheels: null } puppet
         && play.World.TryGet<Hands>(new(puppet.Person), out var hands) && hands.Load == Good.None;
 
     private void BeginStroke(int id)

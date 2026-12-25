@@ -64,6 +64,7 @@ internal sealed partial class Passage : Node
         {
             // The cloth comes before the first city, so it has the colors of Rome.
             Style.Take(CityLook.Kind.Palette!);
+            AudioBuses.Prepare();
             AddChild(_curtain = new());
             _curtain.CloseAtOnce();
             IsBusy = true;

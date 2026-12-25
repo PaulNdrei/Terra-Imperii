@@ -104,9 +104,16 @@ internal sealed partial class SelectionPanel : MarblePlate
             () => World.TryGet<Pile>(new(id), out var pile) ? TopBar.Capital(Texts[$"units.{pile.Good}", pile.Amount]) : "",
             () => Texts["pile"]),
         { Thing: Thing.Cart } => Cart(id),
-        { Thing: Thing.Tree } => Card(_studio.Of(Good.Wood), () => Texts["tree"], () => World.TryGet<Tree>(new(id), out var tree) ? Texts["tree.gives", Texts["units.Wood", Timber.Logs(tree)]] : ""),
+        { Thing: Thing.Tree } => TreeCard(id),
         _ => Card(_studio.Of(Good.Stone), () => Texts["stone"], () => Texts["stone.gives"]),
     };
+
+    private HBoxContainer TreeCard(int id)
+    {
+        var gives = new GoodTable(_studio, Wide, sign => new(TopBar.Capital(sign?.Name ?? "")));
+        _live.Add(() => gives.Set(World.TryGet<Tree>(new(id), out var tree) && GoodLines.Of(Texts, "goods.gives", new(Good.Wood, Timber.Logs(tree))) is { } line ? [line] : []));
+        return Card(_studio.Of(Good.Wood), () => Texts["tree"], () => "", gives);
+    }
 
     private HBoxContainer Card(Texture2D picture, Func<string> title, Func<string> text, params Control[] more) =>
         Card(picture, title, text, Wide, more);
@@ -114,7 +121,9 @@ internal sealed partial class SelectionPanel : MarblePlate
     private HBoxContainer Card(Texture2D picture, Func<string> title, Func<string> text, float width, params Control[] more)
     {
         // An Egyptian child has a long title, with the name of the father. It gets a second line, and not a wider panel.
-        var words = Style.Column(3, Live(Style.Paragraph("", width, Style.Part, Style.TerracottaDark, true), title), Live(Style.Paragraph("", width, Style.Body), text));
+        var state = Live(Style.Paragraph("", width, Style.Body), text);
+        _live.Add(() => state.Visible = state.Text.Length > 0);
+        var words = Style.Column(3, Live(Style.Paragraph("", width, Style.Part, Style.TerracottaDark, true), title), state);
         foreach (var part in more)
         {
             words.AddChild(part);
@@ -199,10 +208,7 @@ internal sealed partial class SelectionPanel : MarblePlate
     {
         var kind = World.Get<Building>(building).Kind;
         var isReady = Storage.IsReady(World, building);
-
-        // A site says there how much the city lacks, or what is on the way.
-        string More() => World.Has<Site>(building) ? BuildingWords.State(World, Texts, building.Id) : "";
-        var table = new GoodTable(_studio, Wide, sign => new(sign is null ? Texts["goods.makes"] : TopBar.Capital(sign.Name), More())
+        var table = new GoodTable(_studio, Wide, sign => new(sign is null ? Texts["goods.makes"] : TopBar.Capital(sign.Name), sign?.More ?? "")
         {
             Goods = new(isReady && GoodLines.Recipe(World, Texts, kind) is { } recipe ? [recipe] : []),
         });
@@ -255,7 +261,10 @@ internal sealed partial class SelectionPanel : MarblePlate
             Tip = () => Kind.Of(World, id).IsPerson
                 ? new(PersonWords.Name(World, Texts, id), kin.Length > 0 ? kin : PersonWords.Doing(World, Texts, id), PersonWords.Job(World, Texts, id))
                 : World.TryGet<Grave>(new(id), out var stone) ? new(StoryWords.NameOn(World, Texts, id), StoryWords.Years(Texts, stone))
-                : World.TryGet<Building>(new(id), out var building) ? new(BuildingWords.Name(World, Texts, building), BuildingWords.State(World, Texts, id))
+                : World.TryGet<Building>(new(id), out var building) ? new(BuildingWords.Name(World, Texts, building), BuildingWords.StateBesideGoods(World, Texts, id))
+                {
+                    Goods = new(HomeWords.IsHome(World, id) ? [] : GoodLines.Inside(World, Texts, new(id))),
+                }
                 : new(BuildingWords.Name(World, Texts, kind.Type, kind.Builders), ""),
         };
     }

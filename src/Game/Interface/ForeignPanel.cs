@@ -80,7 +80,8 @@ internal sealed partial class SelectionPanel
         var list = Style.Column(7, head);
         if (MessengerWords.Goods(World, Texts, id) is { Count: > 0 } trade)
         {
-            list.AddChild(new GoodTable(_studio, SpeechWide, sign => new(TopBar.Capital(sign?.Name ?? ""))).With(trade));
+            // Beside each other, because a messenger has much to show.
+            list.AddChild(Style.Row(Style.Wide, [.. trade.Select(line => new GoodTable(_studio, SpeechWide / 2, sign => new(TopBar.Capital(sign?.Name ?? ""))).With(line))]));
         }
         foreach (var answer in MessengerWords.Answers(World, Texts, id))
         {

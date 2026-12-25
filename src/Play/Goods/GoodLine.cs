@@ -36,7 +36,7 @@ public sealed record GoodLine(string Title, IReadOnlyList<GoodSign> Signs)
     /// <summary>The line as a sentence, for who cannot see the pictures.</summary>
     public string Name
     {
-        get => _name ?? $"{Title}: {string.Join(", ", Signs.Concat(Into).Select(sign => $"{sign.Name} {sign.Number}".TrimEnd()).Concat(Words.Length > 0 ? [Words] : []))}";
+        get => _name ?? $"{(Title.Length > 0 ? $"{Title}: " : "")}{string.Join(", ", Signs.Concat(Into).Select(sign => $"{sign.Name} {sign.Number}".TrimEnd()).Concat(Words.Length > 0 ? [Words] : []))}";
         init => _name = value;
     }
 

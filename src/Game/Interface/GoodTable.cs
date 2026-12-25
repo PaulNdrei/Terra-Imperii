@@ -21,6 +21,7 @@ internal sealed partial class GoodTable : Container
     private readonly Func<GoodSign?, Tip>? _tip;
     private readonly List<(Label? Title, List<Control> Parts)> _rows = [];
     private readonly List<(Label Number, Glyph Warning)> _signs = [];
+    private readonly List<Label> _words = [];
     private IReadOnlyList<GoodLine> _lines = [];
 
     public GoodTable()
@@ -45,7 +46,7 @@ internal sealed partial class GoodTable : Container
         return this;
     }
 
-    /// <summary>Shows these lines. When only a number changed, the pictures stay, so a tip below the mouse stays too.</summary>
+    /// <summary>Shows these lines. When only a number or the words changed, the pictures stay, so a tip below the mouse stays too.</summary>
     public void Set(IReadOnlyList<GoodLine> lines)
     {
         if (lines.SequenceEqual(_lines))
@@ -66,6 +67,10 @@ internal sealed partial class GoodTable : Container
             number.AddThemeColorOverride("font_color", sign.IsMissing ? Style.Care : Style.Ink);
             warning.Visible = sign.IsMissing;
         }
+        foreach (var (line, words) in lines.Where(line => line.Words.Length > 0).Zip(_words))
+        {
+            Say(words, line);
+        }
     }
 
     public override Vector2 _GetMinimumSize() => Place(false);
@@ -79,25 +84,26 @@ internal sealed partial class GoodTable : Container
     }
 
     private static string Shape(GoodLine line) =>
-        $"{line.Title}|{string.Join(',', line.Signs.Select(sign => sign.Good))}|{string.Join(',', line.Into.Select(sign => sign.Good))}|{line.Words}|{line.Level}";
+        $"{line.Title}|{string.Join(',', line.Signs.Select(sign => sign.Good))}|{string.Join(',', line.Into.Select(sign => sign.Good))}|{line.MakesWords}|{line.Words.Length > 0}";
 
     private void Build()
     {
         Style.Clear(this);
         _rows.Clear();
         _signs.Clear();
+        _words.Clear();
         foreach (var line in _lines)
         {
             var title = line.Title.Length > 0 ? Style.Text(line.Title, Style.Body, Style.SoftInk) : null;
             List<Control> parts = [.. line.Signs.Select(Sign)];
-            if (line.Into.Count > 0)
+            if (line.Into.Count > 0 || line.MakesWords)
             {
                 parts.Add(Style.Text("→", Style.Body, Style.SoftInk));
-                parts.AddRange(line.Into.Select(Sign));
             }
+            parts.AddRange(line.Into.Select(Sign));
             if (line.Words.Length > 0)
             {
-                parts.Add(Words(line));
+                parts.Add(Words());
             }
             if (title is not null)
             {
@@ -110,22 +116,34 @@ internal sealed partial class GoodTable : Container
 
     private HBoxContainer Sign(GoodSign sign)
     {
+        var place = _signs.Count;
         var number = Style.Text(sign.Number, Style.Body);
         var warning = new Glyph(Interface.Sign.Warning, WarningSide, Style.Care) { Visible = sign.IsMissing };
         _signs.Add((number, warning));
         var part = Style.Row(3, TopBar.Picture(_studio.Of(sign.Good), PictureSide), warning, number);
         part.Name = $"Good{sign.Good}";
-        return _tip is null ? part : TipLayer.For(part, () => _tip(sign));
+        
+        // The picture stays while its numbers change, so the tip asks for the sign of now.
+        return _tip is null ? part : TipLayer.For(part, () => _tip(_lines.SelectMany(line => line.Signs.Concat(line.Into)).ElementAt(place)));
     }
 
-    private Label Words(GoodLine line)
+    private Label Words()
     {
-        var words = Style.Text(line.Words, Style.Body, line.Level == Level.Good ? Style.SoftInk : Style.Of(line.Level));
+        var words = Style.Text("", Style.Body);
+        _words.Add(words);
+        return _tip is null ? words : TipLayer.For(words, () => _tip(null));
+    }
+
+    // Words that are wider than the table break into lines.
+    private void Say(Label words, GoodLine line)
+    {
+        words.Text = line.Words;
+        words.AddThemeColorOverride("font_color", line.Level == Level.Good ? Style.SoftInk : Style.Of(line.Level));
+        (words.AutowrapMode, words.CustomMinimumSize) = (TextServer.AutowrapMode.Off, Vector2.Zero);
         if (words.GetCombinedMinimumSize().X > _width)
         {
-            words = Style.Paragraph(line.Words, _width, Style.Body, line.Level == Level.Good ? Style.SoftInk : Style.Of(line.Level));
+            (words.AutowrapMode, words.CustomMinimumSize) = (TextServer.AutowrapMode.WordSmart, new(_width, 0));
         }
-        return _tip is null ? words : TipLayer.For(words, () => _tip(null));
     }
 
     // Finds the place of each part. The size and the places come from the same steps, so they always fit.

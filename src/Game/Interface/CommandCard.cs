@@ -161,7 +161,7 @@ internal sealed partial class CommandCard : MarblePlate
             fits.Length > 0 ? fits : KnowledgeWords.Missing(_play.World, Texts, design) ?? "",
             Texts.KeyOf(action))
         {
-            Goods = new([.. new[] { GoodLines.Recipe(_play.World, Texts, kind), GoodLines.Costs(Texts, kind.Cost.Times(copies), missing) }.OfType<GoodLine>()]),
+            Goods = new([.. new[] { GoodLines.Recipe(_play.World, Texts, kind), GoodLines.Costs(Texts, kind, copies, missing) }.OfType<GoodLine>()]),
         };
     }
 

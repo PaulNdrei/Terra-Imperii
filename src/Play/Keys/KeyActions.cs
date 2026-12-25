@@ -92,7 +92,7 @@ public static class KeyActions
     {
         var (group, at) = command switch
         {
-            Command.GiveWork or Command.TakeControl or Command.LeaveJob or Command.PutDown => (KeyGroup.People, KeyTime.People),
+            Command.GiveWork or Command.TakeControl or Command.LeaveJob or Command.PutDown or Command.Remember => (KeyGroup.People, KeyTime.People),
             Command.Center => (KeyGroup.People, KeyTime.City),
             Command.CancelSite => (KeyGroup.Building, KeyTime.Site),
             Command.KeepBuilding => (KeyGroup.Building, KeyTime.Demolition),

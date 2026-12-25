@@ -9,6 +9,7 @@ using Terra.Sim.Farming;
 using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Lives;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Trails;
@@ -23,7 +24,7 @@ namespace Terra.Play.Sight;
 /// </summary>
 /// <remarks>
 /// People, goods and work of others are there only while somebody looks. A building of others stays as it was at the last
-/// look. The trees, the paths and the zones of materials also stay so. A save keeps only the houses, and if each one was ready: an opened game begins
+/// look. The trees, the graves, the paths and the zones of materials also stay so. A save keeps only the houses, and if each one was ready: an opened game begins
 /// with the trees, the paths, the zones, the fields and the progress of the sites of now. A house from the story of a traveller, too.
 /// </remarks>
 public sealed class Veil
@@ -44,10 +45,14 @@ public sealed class Veil
 
     private static readonly HashSet<Type> OfWood = [typeof(Position), typeof(Tree), typeof(Stump), typeof(Sapling)];
 
+    // A grave stays for ever, so the city never forgets one that it saw.
+    private static readonly HashSet<Type> OfGrave = [typeof(Position), typeof(Owner), typeof(Grave), typeof(Sim.Lives.Life)];
+
     private readonly World _shown = new(0, []);
     private readonly Dictionary<int, long> _revisions = [];
     private readonly Dictionary<int, long> _seenAt = [];
     private Dictionary<int, Memory> _memories = [];
+    private HashSet<int> _graves = [];
     private SightMap? _map;
     private WornGround? _worn;
     private bool _isFirst = true;
@@ -90,6 +95,7 @@ public sealed class Veil
         var isSame = !_isFirst && ReferenceEquals(map, _map) && memories.Count == _memories.Count
             && memories.All(item => _memories.TryGetValue(item.Key, out var before) && before == item.Value);
         (_memories, _map) = (memories, map);
+        _graves = [.. _shown.All<Grave>().Where(item => item.Component.IsLaid).Select(item => item.Entity.Id)];
         _shown.Follow(whole, _revisions, type => TakingOf(type, whole, land.Id), isSame);
         foreach (var (id, item) in known)
         {
@@ -178,11 +184,16 @@ public sealed class Veil
         {
             return id => (_memories.TryGetValue(id, out var own) && own != Memory.Fading) || HasHiddenHouse(whole, new(id)) ? Taking.Leave : Taking.Follow;
         }
+        var staysOnGrave = OfGrave.Contains(type);
         var (staysOnBuilding, staysInWood, isFall, isEnd) = (OfBuilding.Contains(type), OfWood.Contains(type), type == typeof(Falling), type == typeof(Demolition));
         return id =>
         {
             if (_memories.TryGetValue(id, out var memory))
             {
+                if (memory == Memory.None && staysOnGrave && _graves.Contains(id))
+                {
+                    return Taking.Keep;
+                }
                 return staysOnBuilding && memory is Memory.Fading or Memory.Old ? Taking.Keep
                     : memory == Memory.Fading || (staysOnBuilding && memory == Memory.Fresh && !isEnd) ? Taking.Follow
                     : Taking.Leave;

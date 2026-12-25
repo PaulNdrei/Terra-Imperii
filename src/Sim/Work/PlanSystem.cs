@@ -10,6 +10,7 @@ using Terra.Sim.Families;
 using Terra.Sim.Herding;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
@@ -144,6 +145,10 @@ internal sealed class Planner
                     return Turn.Visits;
                 }
                 _world.Set(person, errand = FirstEmptyHands(person, need));
+            }
+            else if (!isBusy && Graves.Visit(_world, _ways, person) is { } farewell)
+            {
+                _world.Set(person, errand = farewell);
             }
             else if (!isBusy)
             {

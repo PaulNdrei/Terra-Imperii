@@ -14,6 +14,7 @@ using Terra.Game.Saves;
 using Terra.Game.Updates;
 using Terra.Game.World;
 using Terra.Play.Sight;
+using Terra.Play.Time;
 using Terra.Sim.Core;
 using Terra.Sim.Forests;
 using Terra.Sim.Terrain;
@@ -63,7 +64,7 @@ public sealed partial class Main : Node3D
         if (capture is null && measure is null && Arguments.Value("motion") is null)
         {
             // Before the world, because a thing of the world can sound from its first moment.
-            AddChild(new GameAudio(CityLook.Kind.Music!, key => hud.Say(Language.Texts[key])));
+            AddChild(new GameAudio(CityLook.Kind.Music!, _start.IsMenu, () => DayHour.At(_game?.Ticks ?? World.Now), key => hud.Say(Language.Texts[key])));
         }
         AddChild(new Letters());
         AddChild(new Picture((key, quality) => hud.Say(Language.Texts[key, Language.Texts[$"quality.{quality}"]])));
@@ -121,6 +122,11 @@ public sealed partial class Main : Node3D
         if (Arguments.Value("animals") is { } animals)
         {
             AddChild(new AnimalDemo(land, center, animals, life.IsBuilt));
+        }
+        if (Arguments.Value("fliers") is { } fliers)
+        {
+            var away = fliers.Split(',').Select(part => float.Parse(part, CultureInfo.InvariantCulture)).ToArray();
+            AddChild(new Life.FlierDemo(land, center + new Vector2(away[0], away[1])));
         }
         if (Arguments.Value("motion") is { } trip)
         {

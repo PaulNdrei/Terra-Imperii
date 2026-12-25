@@ -3,6 +3,7 @@ using Terra.Play.Build;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
 using Terra.Play.Knowledge;
+using Terra.Play.Stories;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
@@ -14,6 +15,7 @@ using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
@@ -85,6 +87,12 @@ internal static class RuleNotices
                 texts[notice.Count == 1 ? "notice.Freezing.fuel-one" : "notice.Freezing.fuel", notice.Count, texts["units.Wood", fuel.Count]],
             NoticeKind.Birth when notice.Count == 1 && Youngest(world) is { } child =>
                 texts[$"notice.Birth.{world.Get<Citizen>(new(child)).Sex}", PersonWords.Name(world, texts, child)],
+            NoticeKind.Wedding when Named.Of(world, notice.Place) is not null && Named.Of(world, Family.Of(world, new(notice.Place)).Partner) is { } groom =>
+                More(texts, texts["notice.Wedding.names", PersonWords.Name(world, texts, notice.Place), PersonWords.Name(world, texts, groom.Id)], "notice.married.more", notice),
+
+            // An old save has the news and no grave.
+            >= NoticeKind.DiedOfAge and <= NoticeKind.DiedInCombat when world.Has<Grave>(new(notice.Place)) =>
+                More(texts, StoryWords.Death(world, texts, notice.Place), "notice.died.more", notice),
             NoticeKind.MessengerWaits when notice.Count == 1 => texts["notice.messenger-waits", world.CityName(notice.Place)],
             NoticeKind.DoorsClosed or NoticeKind.NoFamilies when RelationWords.Neighbor(world) is { } city =>
                 $"{texts[notice.Key]}. {RelationWords.WayOut(world, texts, city)}",
@@ -110,6 +118,10 @@ internal static class RuleNotices
         DigGround.Of(world, place.Type).Refresh();
         return place;
     }
+
+    // The newest one by name, and then the number of the others.
+    private static string More(Texts texts, string newest, string key, RuleNotice notice) =>
+        notice.Count == 1 ? newest : $"{newest}. {texts[key, notice.Count - 1]}";
 
     // A person who suffers says more than a place on the ground: the panel shows the reasons.
     private static int? Person(World world, RuleNotice notice) => notice.Kind switch

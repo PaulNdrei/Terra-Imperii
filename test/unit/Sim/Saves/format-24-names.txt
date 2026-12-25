@@ -59,6 +59,7 @@ enum Terra.Sim.Actions.Deed
   Kindle
   Learn
   LetGo
+  Mourn
   Play
   Pray
   Put
@@ -216,6 +217,7 @@ enum Terra.Sim.Core.Refusal
   FieldInParts
   Gone
   GoodsInTheWay
+  GraveInTheWay
   HandsEmpty
   HandsFull
   LeavesTheCity
@@ -678,6 +680,55 @@ enum Terra.Sim.Knowledge.Way
   Practice
   School
   Trade
+record Terra.Sim.Lives.Farewell
+  Grave Number
+  Place Number
+  Since Number
+record Terra.Sim.Lives.Grave
+  Born Number
+  Builders Name Terra.Sim.Civilizations.Civilization
+  Cause Name Terra.Sim.Living.DeathCause
+  Died Number
+  Laid Number
+  Mother Number
+  Name Thing Terra.Sim.Lives.Named
+  Partner Number
+  Place Thing Terra.Sim.Core.Position
+  WasRemembered Number
+  Yard Number
+record Terra.Sim.Lives.Life
+  Lines Thing Terra.Sim.Lives.LifeLines
+  Rest Thing Terra.Sim.Lives.LifeLines
+enum Terra.Sim.Lives.LifeEvent
+  Born
+  Came
+  HadChild
+  LostChild
+  LostParent
+  LostPartner
+  Married
+  Worked
+record Terra.Sim.Lives.LifeLine
+  At Number
+  Days Number
+  Event Name Terra.Sim.Lives.LifeEvent
+  Last Number
+  Other Thing Terra.Sim.Lives.Named
+  Skill Name Terra.Sim.Citizens.Skill
+  Who Thing Terra.Sim.Lives.Named
+record Terra.Sim.Lives.LifeLines
+  _lines List Thing Terra.Sim.Lives.LifeLine
+record Terra.Sim.Lives.Named
+  Father Number
+  Id Number
+  Sex Name Terra.Sim.Citizens.Sex
+record Terra.Sim.Lives.Remembered
+enum Terra.Sim.Living.DeathCause
+  Cold
+  Combat
+  Hunger
+  OldAge
+  Thirst
 record Terra.Sim.Living.Garment
   Until Number
 record Terra.Sim.Living.Needs
@@ -766,6 +817,7 @@ enum Terra.Sim.Notices.NoticeKind
   ViewEnded
   ViewShared
   WaterFar
+  Wedding
 enum Terra.Sim.Notices.Severity
   Danger
   Info
@@ -823,6 +875,9 @@ record Terra.Sim.Orders.RefusedOrder
   Reason Name Terra.Sim.Core.Refusal
   Tick Number
 record Terra.Sim.Orders.ReleaseControl
+  Person Number
+record Terra.Sim.Orders.Remember
+  IsOn Number
   Person Number
 record Terra.Sim.Orders.Replace
   Builders Name Terra.Sim.Civilizations.Civilization
@@ -1014,6 +1069,7 @@ enum Terra.Sim.Work.ErrandKind
   Haul
   Herd
   Learn
+  Mourn
   Park
   Sleep
   Sow

@@ -6,12 +6,15 @@ using Terra.Sim;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Deposits;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Lives;
+using Terra.Sim.Living;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
@@ -197,6 +200,28 @@ public sealed class VeilTests
         shown = Go(veil, 12, 55);
         Assert.Equal((false, false, true), (shown.Has<Building>(store), shown.Has<Site>(site), shown.Has<Building>(later)));
         Assert.True(shown.Revision<Building>() > revision);
+    }
+
+    // Else a stone that nobody can take away goes and comes with the fog.
+    [Fact]
+    public void A_grave_of_others_stays_when_somebody_saw_it()
+    {
+        var (seen, never) = (GraveAt(16, 55), GraveAt(60, 5));
+        var veil = Begin();
+        Assert.Equal((true, false), (veil.First.Has<Grave>(seen), veil.First.Has<Grave>(never)));
+        var shown = Go(veil, 100, 55);
+        shown = Run(veil, 50);
+        Assert.Equal((true, true, true, _city), (shown.Has<Grave>(seen), shown.Has<Position>(seen), shown.Has<Sim.Lives.Life>(seen), Ownership.Of(shown, seen)));
+        Assert.False(shown.Has<Grave>(never));
+    }
+
+    private Entity GraveAt(int c, int r)
+    {
+        var grave = World.Create();
+        World.Set(grave, new Grave(new(1, Sex.Male, 0), 0, 0, DeathCause.OldAge, 0, 0, Civilization.Rome, false, 1));
+        World.Set(grave, Sim.Lives.Life.None);
+        World.Set(grave, SmallTown.At(c, r));
+        return grave.For(_town, _city);
     }
 
     [Fact]

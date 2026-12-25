@@ -27,6 +27,7 @@ test("every thing of the world stands in the mist", async () => {
       "Land/terrain.gdshaderinc",
       "People/people.gdshaderinc",
       "Animals/animal.gdshaderinc",
+      "Life/creature.gdshaderinc",
       "People/thing.gdshaderinc",
     ]) {
       if (text.includes(`${body.split("/")[1]}"`)) text += await Bun.file(`src/Game/${body}`).text();

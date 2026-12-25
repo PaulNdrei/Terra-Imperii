@@ -1,6 +1,7 @@
 using System.Globalization;
 using Terra.Game.Shell;
 using Terra.Play.Build;
+using Terra.Play.Cities;
 using Terra.Sim;
 using Terra.Sim.Achievements;
 using Terra.Sim.Actions;
@@ -8,6 +9,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
@@ -21,7 +23,7 @@ namespace Terra.Game.Play;
 /// Prepares a world for a picture or a measure, before the first frame. `--scene=village` orders some buildings,
 /// `--scene=town` gives forty ready ones, `--citizens=100` adds people, and `--play-for=120` runs the rules for that
 /// many seconds of the game. `--scene=crossing` gives a bridge, and `--bridge=400` stops its work there.
-/// `--neighbors=60` makes the other city larger. `--almost=Crafts` gives all achievements of a branch but the first one.
+/// `--deaths=8` lets the oldest people die after `--play-for`. `--neighbors=60` makes the other city larger. `--almost=Crafts` gives all achievements of a branch but the first one.
 /// `--bring=Quarry` puts three people there.
 /// </summary>
 internal static class Demo
@@ -51,7 +53,7 @@ internal static class Demo
         }
         static double Number(string name) => double.Parse(Arguments.Value(name) ?? "0", CultureInfo.InvariantCulture);
         GrowNeighbor(world, (int)Number("neighbors"));
-        Prepare(world, Arguments.Value("scene"), (int)Number("citizens"), Number("play-for"));
+        Prepare(world, Arguments.Value("scene"), (int)Number("citizens"), Number("play-for"), (int)Number("deaths"));
     }
 
     /// <summary>Gives the other city this number of people and the buildings for them. Without a neighbor it does nothing.</summary>
@@ -69,7 +71,8 @@ internal static class Demo
     /// <param name="scene">"village", "town", "crossing" or null.</param>
     /// <param name="people">The number of people, or 0 for the normal one.</param>
     /// <param name="seconds">How long the rules run before the first picture.</param>
-    public static void Prepare(SimWorld world, string? scene, int people, double seconds)
+    /// <param name="deaths">So many of the oldest people die after that, and the rules run until each one has a stone.</param>
+    public static void Prepare(SimWorld world, string? scene, int people, double seconds, int deaths = 0)
     {
         AddPeople(world, people, Ownership.FirstCity);
         var rules = world.Copy(GameRules.Systems());
@@ -99,11 +102,26 @@ internal static class Demo
         {
             rules.Tick();
         }
+        Bury(rules, deaths);
         if (Arguments.Value("bring") is { } place)
         {
             Bring(rules, Enum.Parse<BuildingType>(place));
         }
         world.Become(rules.Copy([]));
+    }
+
+    // The one with the longest story dies last, so a robot finds that grave first.
+    private static void Bury(SimWorld world, int deaths)
+    {
+        foreach (var person in world.Ours<Needs>().Select(item => item.Entity).OrderBy(person => world.Get<Citizen>(person).Born).Take(deaths)
+            .OrderBy(person => Sim.Lives.Life.Of(world, person).Lines.Count).ToList())
+        {
+            Deaths.Die(world, person, DeathCause.Cold);
+        }
+        while (world.All<Sim.Lives.Grave>().Any(item => item.Component.Laid == 0))
+        {
+            world.Tick();
+        }
     }
 
     // Nobody works at a place when the city has enough of its good, and a robot has no time for a long walk.
@@ -185,6 +203,7 @@ internal static class Demo
             world.Set(person, Hands.Empty);
             world.Set(person, Skills.None);
             world.Set(person, Needs.Fresh);
+            world.Set(person, Sim.Lives.Life.Of(world, model));
             if (city != Ownership.FirstCity)
             {
                 world.Set(person, new Owner(city));

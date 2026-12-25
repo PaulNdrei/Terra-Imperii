@@ -28,6 +28,7 @@ public static class Pantry
     internal static int Limit(Household household, Good good, long now) => GoodKinds.Of(good).Home switch
     {
         HomeUse.EachDay => household.People * Needs.FoodPerDay / Needs.FoodIn(good),
+        HomeUse.Fresh => household.People,
         HomeUse.WorseTimes => household.EatsGrain ? household.People + 1 : 0,
         HomeUse.Winter => Clock.SeasonOf(now) >= Season.Autumn ? WinterLogs : 0,
         _ => 0,

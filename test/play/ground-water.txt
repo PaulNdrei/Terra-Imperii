@@ -16,6 +16,5 @@ key B
 key E
 wait 1
 click place:Well:10,-10
-key Esc
 key Space
 until site:Well 5

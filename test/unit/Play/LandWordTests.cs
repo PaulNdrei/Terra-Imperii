@@ -5,6 +5,7 @@ using Terra.Sim.Notices;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
 using Terra.Sim.Water;
+using Terra.Sim.Wilds;
 using Xunit;
 using RuleNotice = Terra.Sim.Notices.Notice;
 
@@ -83,6 +84,19 @@ public sealed class LandWordTests
         Assert.True(Shade(42, 28) >= GiftPicture.Good);
         Assert.InRange(Shade(42, 72), GiftPicture.Fair, GiftPicture.Good - 1);
         Assert.Equal(0, Shade(150, 150));
+    }
+
+    [Fact]
+    public void A_camp_of_gatherers_says_when_nothing_is_near()
+    {
+        var town = new SmallTown(200);
+        var plan = new Building(BuildingType.GatherersCamp, 40, 40, 0);
+        Assert.Equal(("Nothing to gather near this place", false), Say(town, plan));
+
+        var bush = town.World.Create();
+        town.World.Set(bush, SmallTown.At(60, 40));
+        town.World.Set(bush, new Wild(WildType.BerryBush, 1000, 0, 4));
+        Assert.Null(LandWord.Of(town.World, English, plan, new()));
     }
 
     [Theory]

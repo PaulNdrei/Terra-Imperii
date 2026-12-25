@@ -34,6 +34,7 @@ public sealed record LandWord(string Text, bool IsGood)
         Role.Water when GroundWater.Of(world) is null => null,
         Role.Water => LandGifts.WaterUnder(world, building) == WaterBelow.Near ? new(texts["land.water-near"], true) : new(texts["land.water-deep"], false),
         Role.Wood => OfWood(texts, wood.Of(world, building, self)),
+        Role.Gather => WildWords.KnowsSomeNear(world, building.Entrance.Center) ? null : new(texts["land.wild-none"], false),
         _ => DigWords.Ground(world, texts, building) is { } ground ? new(ground, LandGifts.Percent(world, building) >= GoodPace) : null,
     };
 

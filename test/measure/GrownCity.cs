@@ -35,6 +35,9 @@ internal static class GrownCity
         (BuildingType.Sheepfold, 60), (BuildingType.Weaver, 60),
     ];
 
+    /// <summary>Each building stands at its own angle.</summary>
+    public static bool AreSlanted { get; set; }
+
     /// <param name="people">The people of the city.</param>
     /// <param name="vision">What each city sees, or null for all.</param>
     /// <param name="neighbors">How many cities the computer leads.</param>
@@ -90,7 +93,7 @@ internal static class GrownCity
         {
             return;
         }
-        OrderSystem.Give(world, new PlaceBuilding(home.Type, home.Column, home.Row, home.Turn));
+        OrderSystem.Give(world, new PlaceBuilding(home.Type, home.Column, home.Row, home.Turn, Slant: home.Slant));
         var door = home.Entrance;
         OrderSystem.Give(world, new PlaceRoad(new(Enumerable.Range(0, 8).Select(i => new Cell(door.C + i, door.R)))));
     }
@@ -195,6 +198,7 @@ internal static class GrownCity
                 var turn = i / (2 * ring);
                 var (c, r) = turn switch { 0 => (along, -ring), 1 => (ring, along), 2 => (-along, ring), _ => (-ring, -along) };
                 var place = new Building(type, middle.C + c, middle.R + r, turn);
+                place = AreSlanted ? place.StandAt(place.Middle, (turn * 90) + (((ring * 37) + (i * 13)) % 90)) : place;
                 if (others.All(other => HasLane(place, other)) && Placement.Check(world, place, city) == Refusal.None
                     && (type != BuildingType.Farm || Farms.Suggest(world, place, FieldCells).Count >= LeastField))
                 {
@@ -205,9 +209,7 @@ internal static class GrownCity
         return null;
     }
 
-    private static bool HasLane(Building place, Building other) =>
-        place.Column > other.Column + other.Columns || other.Column > place.Column + place.Columns
-        || place.Row > other.Row + other.Rows || other.Row > place.Row + place.Rows;
+    private static bool HasLane(Building place, Building other) => place.Bounds.HasLane(other.Bounds);
 
     private static void Fill(World world, Entity entity, BuildingType type)
     {

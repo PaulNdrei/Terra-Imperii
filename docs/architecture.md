@@ -91,6 +91,17 @@ No rule knows a pet. `Play/Pets/PetList` finds the pets of a world from its fami
 
 `--robot` knows `pet`, `pet:Cat:high` and `dog-friend` as places, and `tell` lists all pets.
 
+## Buildings at any angle
+
+A `Building` stands on the grid with one of four turns. A building at another angle also has a `Slant`: the degrees after the turn, and the exact middle in millimetres. `Building.Degrees` is the full angle, where 0 looks to the south.
+
+- **Two questions:** `Covers(cell)` and `Cells()` say which cells the building closes, with a small edge around its walls. `Holds(position)` says what is really between the walls. Use `Holds` for people and things, and `Covers` for the grid.
+- **The shape:** `WallBox` has the true walls and changes a place in the world to a place in the building. `Compass` has the sines in whole numbers. `TurnedGround` keeps the cells of each building.
+- **The door:** `Doorway` brings a body through the true door of the model. `Doors` says where that door is along the front, and `DoorTests` says the number of a new model.
+- **The people at the walls:** `CostMapSlants` tells the map of the ways which cells have a slanted wall. `WaysAtWalls` keeps a walker away from it, and `StrideAtWalls` lets a led body slide along it. A place with only straight buildings pays nothing.
+- **The hand:** `Play/Build/TurnHand` changes a tap or a hold of the key into degrees, and it snaps to the house next to it.
+- **The computer:** `Leaning` turns the houses of the first village and of the computer cities a little.
+
 ## Bridges and other floors over the ground
 
 A bridge is a building with a `Deck` in its row of `BuildingKinds`, and with a `Length` in the world. No rule asks for the type, so a new kind of bridge is a new row with a model. `Crossings.Plan` finds the banks from any cell before the water. The order, the plan at the pointer and the tests all use it.

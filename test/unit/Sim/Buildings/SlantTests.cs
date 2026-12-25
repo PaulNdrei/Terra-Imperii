@@ -4,7 +4,9 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Orders;
+using Terra.Sim.Saves;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 using Xunit;
@@ -108,6 +110,48 @@ public sealed class SlantTests
             Assert.False(Reach.Inside(town.World, town.World.Get<Position>(people[0]), home));
         }
     }
+
+    // The village and the computer city lean too, and each family gets a home at another angle.
+    [Fact]
+    public void Two_worlds_stay_equal_for_a_year_and_a_save_opens_again()
+    {
+        World[] worlds = [NewCity(), NewCity()];
+        var start = Cell.Of(Placement.TheLand(worlds[0]).Start);
+        var homes = 0;
+        for (var day = 0; day < Calendar.DaysPerYear; day++)
+        {
+            for (var tries = 0; homes < 8 && tries < 200; tries++)
+            {
+                var hut = At(BuildingType.Hut, new Cell(start.C + (tries * 7 % 40) - 20, start.R + (tries * 11 % 36) - 18).Center, (homes * 47) + 10);
+                if (Placement.Check(worlds[0], hut, Ownership.FirstCity) == Refusal.None)
+                {
+                    foreach (var world in worlds)
+                    {
+                        OrderSystem.Give(world, new PlaceBuilding(hut.Type, hut.Column, hut.Row, hut.Turn, Slant: hut.Slant));
+                    }
+                    homes++;
+                    break;
+                }
+            }
+            foreach (var world in worlds)
+            {
+                for (var tick = 0; tick < Calendar.TicksPerDay; tick++)
+                {
+                    world.Tick();
+                }
+            }
+            if (day == Calendar.DaysPerYear / 2)
+            {
+                worlds[1] = SaveFile.Read(Saves.SaveTests.Written(worlds[1]), GameRules.Systems());
+            }
+            Assert.Equal(worlds[0].StateHash(), worlds[1].StateHash());
+        }
+        var slanted = worlds[0].All<Building>().Where(item => item.Component.Slant != null && !worlds[0].Has<Site>(item.Entity)).ToArray();
+        Assert.True(slanted.Length > 6, $"{slanted.Length} slanted buildings");
+        Assert.Contains(slanted, item => worlds[0].All<Resident>().Any(resident => resident.Component.Home == item.Entity.Id));
+    }
+
+    private static World NewCity() => NewGame.Create(GameChoices.Land(3), GameRules.Systems());
 
     // The heart of it: many houses at many angles, some of them wall to wall, and people who visit one after another.
     [Fact]

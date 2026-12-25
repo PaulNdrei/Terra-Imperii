@@ -38,7 +38,7 @@ public sealed partial class LandView : Node3D
         _kinds = new GroundKinds(_relief, look);
         _textures = new LandTextures(_relief, _kinds, look);
         _ditches = new DitchHoles(_relief);
-        Watch = new(() => Light(), new(_relief.HeightAt, -Relief.Border, _relief.MapSize + Relief.Border));
+        Watch = new(() => Light(), new(_relief.HeightAt, -Relief.Border * Relief.Cell, _relief.MapSize + (Relief.Border * Relief.Cell)));
     }
 
     /// <summary>The strength of the winter now, from 0 to 1. Some trees lose their leaves with it.</summary>
@@ -240,8 +240,16 @@ public sealed partial class LandView : Node3D
 
         AddChild(Watch);
         AddChild(new WarmUp(new MeshInstance3D { Mesh = new PlaneMesh(), MaterialOverride = dug }));
-        AddChild(new WarmUp([.. ((ShaderMaterial[])[changing, thinning]).Select(paint =>
-            Scatter.Make(SmallMeshes.Bush(3), paint, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.Off))]));
+        // The flat crown of a far tree has its own form of points. The shadow of a near tree changes with the soft look.
+        var (bush, flat) = (SmallMeshes.Bush(3), TreeMeshes.Make(TreeShape.Oak, TreeMeshes.Far + 1));
+        MultiMeshInstance3D One(Mesh mesh, Material paint, GeometryInstance3D.ShadowCastingSetting shadow = GeometryInstance3D.ShadowCastingSetting.Off) =>
+            Scatter.Make(mesh, paint, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], shadow);
+        AddChild(new WarmUp(
+            One(bush, changing),
+            One(bush, thinning),
+            One(bush, changing, GeometryInstance3D.ShadowCastingSetting.ShadowsOnly),
+            One(flat, foliage),
+            One(flat, changing)));
         yield return new(part, trails);
         AddChild(_trails = trails.Result);
         yield return new(part, terrain);

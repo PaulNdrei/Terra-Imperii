@@ -14,9 +14,6 @@ namespace Terra.Game.Land;
 /// <param name="ground">No shadow goes on below it.</param>
 internal sealed partial class DetailWatch(Func<(Vector3 To, float Reach)> light, LowGround ground) : Node
 {
-    // A corner of the picture is this much farther away than its middle.
-    private const float Corner = 1.35f;
-
     private static readonly StringName Clock = "change_clock";
     private static readonly StringName NearLook = "near_look";
     private readonly List<DetailCopies> _all = [];
@@ -76,11 +73,19 @@ internal sealed partial class DetailWatch(Func<(Vector3 To, float Reach)> light,
     {
         var (toLight, dark) = light();
         var (ahead, eye) = (-camera.GlobalBasis.Z, camera.GlobalPosition);
-        var low = ground.Near(eye.X, eye.Z, dark * Corner);
+        var low = ground.Near(eye.X, eye.Z, dark * Corner(camera));
         return new(
             [.. camera.GetFrustum().Select(plane => Side(plane.Normal, plane.D))],
             [Side(ahead, ahead.Dot(eye) + dark), Side(Vector3.Down, -low)],
             new(toLight.X, toLight.Y, toLight.Z));
+    }
+
+    // A corner of the picture is this much farther away than its middle.
+    private static float Corner(Camera3D camera)
+    {
+        var size = camera.GetViewport().GetVisibleRect().Size;
+        var up = Mathf.Tan(Mathf.DegToRad(camera.Fov) / 2);
+        return new Vector3(1, up, up * size.X / Mathf.Max(size.Y, 1)).Length();
     }
 
     private static Vector4 Side(Vector3 way, float distance) => new(way.X, way.Y, way.Z, distance);

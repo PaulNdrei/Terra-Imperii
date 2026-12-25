@@ -102,7 +102,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         _people.Worked += sounds.Work;
         crowd.Stepped += sounds.Step;
         AddChild(_waders = new Waders(land));
-        crowd.Stepped += (_, place) => _waders.Step(place);
+        crowd.Stepped += _waders.Step;
         _people.Struck += (blow, place) =>
         {
             chips.Fly(blow, place.Y);

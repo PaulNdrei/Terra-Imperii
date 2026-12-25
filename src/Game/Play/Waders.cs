@@ -30,6 +30,7 @@ internal sealed partial class Waders : Node3D
     private readonly Splashes _splashes = new(96);
     private readonly Drips _drips = new();
     private readonly Dictionary<int, float> _paces = [];
+    private readonly HashSet<int> _swimmers = [];
 
     public Waders(LandView land)
     {
@@ -51,6 +52,7 @@ internal sealed partial class Waders : Node3D
     {
         var eye = GetViewport().GetCamera3D()?.GlobalPosition ?? default;
         var count = 0;
+        _swimmers.Clear();
         foreach (var person in people)
         {
             var place = person.Place;
@@ -59,6 +61,11 @@ internal sealed partial class Waders : Node3D
                 continue;
             }
             var surface = _land.WaterAround(place.X, place.Z);
+            var isAfloat = person.Move is Move.Swim or Move.Tread;
+            if (isAfloat)
+            {
+                _swimmers.Add(person.Id);
+            }
             var strength = Mathf.SmoothStep(FirstDepth, FullDepth, surface - place.Y) * (1 - Mathf.SmoothStep(Reach * 0.6f, Reach, place.DistanceTo(eye)));
             if (strength <= 0)
             {
@@ -66,7 +73,6 @@ internal sealed partial class Waders : Node3D
                 _drips.From(person, eye, seconds);
                 continue;
             }
-            var isAfloat = person.Move is Move.Swim or Move.Tread;
             if (isAfloat && person.Id == atEyes)
             {
                 continue;
@@ -81,8 +87,15 @@ internal sealed partial class Waders : Node3D
     }
 
     /// <summary>A foot of a person meets the ground.</summary>
-    public void Step(Vector3 place)
+    /// <param name="person">The number of the person.</param>
+    /// <param name="place">The place of the body.</param>
+    public void Step(int person, Vector3 place)
     {
+        // The hands of a swimmer part the water with no splash.
+        if (_swimmers.Contains(person))
+        {
+            return;
+        }
         var surface = _land.WaterAround(place.X, place.Z);
         if (surface - place.Y > FullDepth / 2 && GetViewport().GetCamera3D() is { } camera && camera.GlobalPosition.DistanceSquaredTo(place) < DropsReach * DropsReach)
         {

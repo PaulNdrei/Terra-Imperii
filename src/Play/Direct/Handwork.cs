@@ -69,7 +69,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
     {
         if (SwimRules.IsInDeepWater(world, at))
         {
-            return new([], texts["hand.swims"], false);
+            return new([], texts["hand.deep"], false);
         }
         (_at, _why, _isFull, _tip) = (at, IsStoppedByWater(at, front) ? texts["refusal.TooHeavyToSwim"] : "", false, "");
         _lacks = Hands.HasTool ? null : _lacks;

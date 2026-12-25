@@ -5,7 +5,4 @@ internal static class Swimmers
 {
     /// <summary>From the feet of the model up to the surface of the water, in metres. The script has the same number.</summary>
     public const float Surface = 0.60f;
-
-    /// <summary>From the middle of a swimmer to the hands, in metres.</summary>
-    public const float Hands = 0.7f;
 }

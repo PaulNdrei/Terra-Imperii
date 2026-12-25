@@ -96,7 +96,7 @@ public static class PersonWords
         }
         if (SwimRules.IsInDeepWater(world, world.Get<Position>(entity)))
         {
-            return texts["doing.swims"];
+            return texts["doing.deep"];
         }
         if (world.TryGet<Stay>(entity, out var stay))
         {

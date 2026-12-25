@@ -38,9 +38,9 @@ STROKES = {
 
 
 def tool_on_back(pose):
-    """The hands swim, so a tool lies along the back with its head at the hips."""
+    """The hands swim, so a tool lies across the back. Its head is at the hip, and a long handle goes past the head of the person."""
     chest = pose["Chest"]
-    pose.tool_at(pose.on("Chest", (0.04, 0.165, 1.17)), turned(chest, (-0.18, 0.05, -1)), turned(chest, (-1, 0, 0.18)))
+    pose.tool_at(pose.on("Chest", (0, 0.18, 1.17)), turned(chest, (-0.75, 0.05, -1)), turned(chest, (-1, 0, 0.75)))
 
 
 def swim(row):

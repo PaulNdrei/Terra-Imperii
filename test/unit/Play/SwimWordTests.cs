@@ -94,6 +94,6 @@ public sealed class SwimWordTests
         _town.World.Set(person, new Wet(500, true));
         Assert.Contains("swim", NeedWords.Wetness(_town.World, English, person.Id), StringComparison.Ordinal);
         _town.World.Set(person, SmallTown.At(31, 20));
-        Assert.Contains("Swims", PersonWords.Doing(_town.World, English, person.Id), StringComparison.Ordinal);
+        Assert.Contains("deep water", PersonWords.Doing(_town.World, English, person.Id), StringComparison.Ordinal);
     }
 }

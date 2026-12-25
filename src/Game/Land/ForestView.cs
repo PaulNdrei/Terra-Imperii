@@ -51,6 +51,9 @@ internal sealed partial class ForestView : Node3D
     // The last detail of each tree that is not in a tile any more, by its number.
     private readonly Dictionary<int, int> _last = [];
     private long _shown = -1;
+
+    // The first tiles come one after another. A tree that falls before all are there must wait, or it would stay for ever.
+    private bool _isBeginning;
     private (bool Crown, bool Thinning, bool Limbs) _parts = BareTrees.Shown(0);
 
     /// <param name="world">The trees of the rules.</param>
@@ -135,7 +138,7 @@ internal sealed partial class ForestView : Node3D
     {
         ShowWinter(Winter());
         var revision = _world.Revision<Tree>();
-        if (revision == _shown)
+        if (revision == _shown || _isBeginning)
         {
             return;
         }
@@ -177,7 +180,7 @@ internal sealed partial class ForestView : Node3D
     /// <summary>The first trees of the rules. Another thread makes them.</summary>
     public IEnumerable<WorkStep> Begin()
     {
-        _shown = _world.Revision<Tree>();
+        (_shown, _isBeginning) = (_world.Revision<Tree>(), true);
         ShowWinter(Winter());
         var making = Task.Run(() => InTiles(_changes.Look(_world).New, _layers).AsParallel()
             .Select(tile => (Tiles: tile.Layer.At(tile.Key), Node: new TreeTile(this, tile.Trees, tile.Layer.Make))).ToList());
@@ -188,6 +191,7 @@ internal sealed partial class ForestView : Node3D
             AddChild(node);
             yield return LoadingBar.Land;
         }
+        _isBeginning = false;
     }
 
     // The sun draws a tile up to four times, so the near shadows have the smallest ones. The eye sees thousands of far trees at

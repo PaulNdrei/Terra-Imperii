@@ -8,5 +8,10 @@
     "name": "mayor-2",
     "strength": 1000,
     "lands": 50
+  },
+  {
+    "name": "mayor-3",
+    "strength": 1014,
+    "lands": 100
   }
 ]

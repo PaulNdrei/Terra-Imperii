@@ -5,6 +5,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Deposits;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
@@ -17,10 +18,10 @@ namespace Terra.Sim.Tests;
 // A small flat land that a test fills by hand. It is much faster than a real map.
 internal sealed class SmallTown
 {
-    public SmallTown(int size = 64, Func<int, int, Ground>? ground = null, Func<int, int, int>? height = null, bool hasKnowledge = false,
+    public SmallTown(int size = 64, Func<int, int, Ground>? ground = null, Func<int, int, int>? height = null,
         Func<int, int, (int Zone, int Rich)>? zones = null, Climate? climate = null)
     {
-        World = new World(1, GameRules.Systems(hasKnowledge));
+        World = new World(1, GameRules.Systems());
         var count = (size + 1) * (size + 1);
         var heights = new int[count];
         var water = new int[count];
@@ -108,6 +109,14 @@ internal sealed class SmallTown
         var person = Person(c, r, strength: strength);
         World.Set(person, new Controlled());
         return person;
+    }
+
+    /// <summary>The city knows how to make this building.</summary>
+    public void Know(BuildingType type)
+    {
+        // The first tick gives the city its knowledge.
+        Run(1);
+        KnowledgeRules.Teach(World, [KnowledgeRules.Lacks(World, type)!.Piece]);
     }
 
     public void Order(Order order) => OrderSystem.Give(World, order);

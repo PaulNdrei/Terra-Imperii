@@ -249,6 +249,34 @@ export const showcase: readonly Item[] = [
   },
   {
     ...picture,
+    name: "knowledge",
+    // A young city that works, so the page has known pieces, half learned ones and a wish.
+    options: [
+      "--scene=hamlet",
+      "--citizens=30",
+      "--knows=Mortar,Millstones,Wedges",
+      "--play-for=600",
+      "--time=16.5",
+      "--size=1280x720",
+    ],
+    steps: [
+      "wait 1",
+      "key K",
+      "wait 0.5",
+      "click part:PieceBricks",
+      "expect piece:Bricks",
+      "wait 0.5",
+      "click part:Wish",
+      "move 1100,400",
+      // The words about the music key go away.
+      "wait 5",
+      "expect study:Bricks",
+    ],
+    width: 1400,
+    languages: ["en", "es"],
+  },
+  {
+    ...picture,
     name: "flock",
     // The second day, when the sheep eat on the free grass and the shepherd watches them.
     options: [...town.slice(0, 2), "--play-for=715", "--time=16.8"],

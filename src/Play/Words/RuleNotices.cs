@@ -136,8 +136,8 @@ internal static class RuleNotices
             .Select(item => (int?)item.Entity.Id).FirstOrDefault(),
 
         // The finder can be gone, and a forgotten piece is no thing on the map.
-        NoticeKind.Learned or NoticeKind.NewIdea => world.Has<Citizen>(new(notice.Place)) ? null : 0,
-        NoticeKind.Forgotten => 0,
+        NoticeKind.Learned => world.Has<Citizen>(new(notice.Place)) ? null : 0,
+        NoticeKind.Forgotten or NoticeKind.NewIdea => 0,
         _ => null,
     };
 

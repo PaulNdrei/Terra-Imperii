@@ -44,7 +44,7 @@ When more than 60 issues are open, join or close one before you create one.
 
 ## 4. Labels and order
 
-- **Origin:** `waiting-for-human-check` only when an agent creates the issue by its own idea. When the person asked for it, leave the label out. `make-change` can then take only the issues of the person.
+- **Origin:** `waiting-for-human-check` only when an agent creates the issue by its own idea. When the person asked for it, leave the label out, also when an agent wrote the text. `make-change` can then take only the issues of the person.
 - **One priority,** by what the game loses without it:
   - `priority: high`: the game is not the one that `docs/product.md` promises, or much other work waits for it.
   - `priority: medium`: the game becomes clearly better.

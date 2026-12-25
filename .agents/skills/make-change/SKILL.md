@@ -15,6 +15,7 @@ This is only the procedure. What the game must be, and how to judge your work, s
 - **No input:** ask, one question at a time, with these answers:
   1. "What do I do?" The most important issue, and then stop. Or one issue after another until I say stop. Or one after another until a limit: a time of the day, or a part of the Claude usage.
   2. "Which issues?" All of them. Or only those that you asked for. The label `waiting-for-human-check` marks the ones that an agent created alone.
+- **The request is not clear,** or it assumes something that is not true ("the bakery", but there are five): ask one short question, also for a small change. When nobody can answer, take the meaning that a player sees most often, and say it in the PR.
 - **Nobody can answer,** such as in a cloud session that works alone: take one issue after another, of all kinds, until none is free.
 
 A limit of usage works only where the harness shows the usage. A cloud session cannot see it: say so, and offer a time or a number of issues.
@@ -24,7 +25,7 @@ A limit of usage works only where the harness shows the usage. A cloud session c
 - `bun run next-issue` takes the most important free one. `bun run next-issue --asked` takes only one that the person asked for. `bun run next-issue <number>` takes that one.
 - It adds the label `auto-developing`, which means "an agent works on this now". **When it says no, do not begin.**
 - `--list` shows the state of all issues. `<number> --release` gives one back that nobody finishes.
-- **Finish before you begin.** When an open PR has been still for 12 hours, and it is nearly ready, finish that one first. Write a comment before you touch it.
+- **Finish before you begin.** When an open PR has been still for 12 hours, and it is nearly ready, finish that one first. Write a comment before you touch it. It counts as one issue, and `--asked` counts for it too.
 
 ## 3. Size the work
 
@@ -59,7 +60,7 @@ For each change that a player can see, before the review:
 3. **Judge it as the person does:** "How the person judges" in `AGENTS.md`.
 4. **Put 2 to 6 pictures in the PR:** `bun run pr-picture <n> "<caption>" <new> --before=<old>`. A movement is a short video. Save the best ones with `bun run save-progress <file> <what it shows>`.
 
-**The web page.** `site/AGENTS.md` says what belongs there. Ask two questions: does the page now say or show something false, and is this a feature that makes somebody want to play? If yes, change the texts in this PR. For the films, a computer with a graphics card runs `bun run showcase <name>`. On a cloud machine, add the entry to the list and the label `needs-recording` to the PR, and go on.
+**The web page.** `site/AGENTS.md` says what belongs there. Ask two questions: does the page now say or show something false, and is this a feature that makes somebody want to play? If yes, change the texts in this PR. It also says how to record the films, and what a cloud machine does in place of it.
 
 ## 7. Review
 
@@ -69,10 +70,10 @@ For each change that a player can see, before the review:
 
 ## 8. Merge
 
-1. Delete the plan. Write what changed, why, what a player gets, and `Closes #N`. Name each decision of an agent. Add the label `waiting-for-human-check` to the PR: it only means that the person has not seen it yet.
+1. Delete the plan. Write what changed, why, what a player gets, and `Closes #N`. Name each decision of an agent.
 2. Join `origin/main`, run the whole `bun run check`, mark the PR as ready, and run `gh pr merge <n> --auto --merge`. A cloud session uses the command in `docs/setup.md`. Never bypass the rules of the repository.
-3. **Stay until it is merged.** A red check is yours, also when the test fails by chance or was broken before: find the cause, and repair it in this PR. Run a job again only when it stopped before its steps ran.
-4. Take the label `auto-developing` off the issue and the PR, and delete your clone. Tell the person what a player gets, and in which version.
+3. **Stay until it is merged.** A red check is yours, also when the test fails by chance or was broken before: find the cause, and repair it in this PR. Run a job again only when it stopped before its steps ran. When the repair needs more than a few hours, make it the first issue, `priority: high`, repair it in its own PR, and then come back to yours.
+4. Take the label `auto-developing` off the issue and the PR, and delete your clone. When the web page changed, open the live page once. Tell the person what a player gets, and in which version. When a PR waits with the label `needs-recording` and this computer has a graphics card, say that too.
 
 **Join the work of others.** Many agents work at the same time.
 
@@ -87,8 +88,10 @@ For each change that a player can see, before the review:
 When you do one issue after another:
 
 - **You coordinate, and one new sub-agent does each issue.** Tell it the number, that the issue is taken, and to follow this skill until the merge. Then nothing of one issue fills your memory for the next. On a cloud machine, start it in the foreground and wait: the machine sleeps when its session is idle.
-- **After every fifth issue, look at the whole.** Play or look at one part that nobody looked at for long. Is it calm, clear, beautiful and true to the product brief? Repair the worst thing, or give it to an open issue. Then make the list of issues shorter and true: correct old texts, join, close, set priorities and blocks. When an open or merged PR has the label `needs-recording` and this computer has a graphics card, run the whole `bun run showcase`, look at the sheet, publish it, and take the labels off.
+- **After every fifth issue, look at the whole.** Play or look at one part that nobody looked at for long. Is it calm, clear, beautiful and true to the product brief? Repair the worst thing, or give it to an open issue. Then make the list of issues shorter and true: correct old texts, join, close, set priorities and blocks. When a PR has the label `needs-recording` and this computer has a graphics card, record as `site/AGENTS.md` says. Do this also before you stop.
 - **Never wait for somebody who is not there.** When a tool is refused, do not look for a way around it. Leave that step out, and write it in the PR.
+
+**Near a limit,** take no new issue in the last hour, or in the last 5% of the usage. At the limit, push all. A PR that only waits for the checks gets auto-merge, and GitHub finishes it alone. Any other stays a draft with its exact next step.
 
 Stop when the limit of the person is reached, when no issue is free, or when two issues in a row did not merge. Push the open work first. Then tell the person: each issue with its result, and what waits for them.
 

@@ -2,7 +2,7 @@
 
 A calm city builder with the controls of a strategy game, set in the world before guns, from 2000 BC to AD 1500. This file says why the game exists and how to judge your work. `docs/product.md` has each decision, and who made it. Read the parts that your change touches.
 
-There are two procedures: the skill `make-change` for every change, and the skill `create-issue`. A change goes from the request to a published release with no human approval.
+There are two procedures: the skill `make-change` for every change, and the skill `create-issue`. They are in `.agents/skills`. When your tool does not show them, read the file there. A change goes from the request to a published release with no human approval.
 
 ## Why this game exists
 
@@ -69,7 +69,7 @@ One person makes the game of their dreams, with agents that do the work. No game
 | `docs/speed.md`        | How to make the game faster, with measurements.                                        |
 | `docs/setup.md`        | How to prepare a computer or a cloud machine.                                          |
 
-Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only the line `@AGENTS.md`. Read only the one of the folder that you change.
+Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only the line `@AGENTS.md`. Read those of the folders that you change, and of the folders above them.
 
 ## Commands
 
@@ -80,10 +80,7 @@ Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only t
 - `bun run site-media`: downloads the videos of the page. They are in the release `web-media`, not in git. `--upload` adds the new ones.
 - `bun run benchmark` takes the fixed camera trip and prints its speed as JSON. `--measure=8 --view=x,z,zoom,turn,tilt` measures one view instead. `--movie=trip.mp4` saves the trip as a video instead. No merge needs it.
 - `bun run next-issue --list`: the open issues, and which ones are free.
-- `bun run measure-rules [people] [--runs=5]`: the time and the new memory of each system of the rules, with 100, 300 and 1,000 people. It needs only .NET. No merge needs it.
-- `bun run measure-rules --seeds=20 [--years=5] [--all] [--wood=0]`: plays 20 cities with a good and a careless player. With `--wood=0` the player wants less wood, and with 2 more. With `--materials=2` the stone is scarce. The table says who died, how much wood lay around and how long. It takes some minutes.
-- `bun run measure-rules --costs=20`: compares the promised work of each building with the true work, in 20 cities. It takes two minutes.
-- `bun run rivals`: the computer leads every city on 50 lands for five years, and one table says how they live. `scripts/rivals.ts` lists its other forms. `check` runs the short one. `test/rivals/AGENTS.md` says how to make the computer cities better.
+- `bun run measure-rules --seeds=20 --years=5`: plays 20 cities with a good and a careless player, and says who died and why. Run it after a change of needs, food, wood or work. `bun run rivals` does the same with cities that the computer leads. `docs/speed.md` and `test/rivals/AGENTS.md` list all their forms.
 - `bun run play-test [name]`: a robot plays each game of `test/play/` with real mouse and key events. It needs a screen, so `check` leaves it out. Run it after a change of the controls or the panels.
 - `bun run motion [trip]`: travels with the camera and finds things that flicker or jump.
 - `bun run models [name]`: builds the models from `art/`.

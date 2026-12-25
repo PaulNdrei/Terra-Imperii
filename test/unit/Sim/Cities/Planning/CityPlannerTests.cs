@@ -219,13 +219,15 @@ public sealed class CityPlannerTests
     [Theory]
     [InlineData(RivalSkill.Easy, "easy")]
     [InlineData(RivalSkill.VeryHard, "very-hard")]
-    public void The_choice_of_the_game_says_how_well_the_neighbor_plans(RivalSkill skill, string name)
+    public void The_choice_of_the_game_says_how_well_each_neighbor_plans(RivalSkill skill, string name)
     {
-        var world = NewGame.Create(GameChoices.Land(1) with { Neighbors = [Civilization.Rome], NeighborSkill = skill, NeighborTrait = Trait.Proud }, GameRules.Systems());
-        var city = Ownership.Cities(world)[1];
-        Assert.EndsWith(name, Mayors.Of(world, city)!.Name, StringComparison.Ordinal);
+        var world = NewGame.Create(GameChoices.Land(1) with { Neighbors = [Civilization.Rome, Civilization.Egypt], NeighborSkill = skill, NeighborTrait = Trait.Proud }, GameRules.Systems());
+        var cities = Ownership.Cities(world);
+        Assert.Equal(3, cities.Count);
+        Assert.All(cities.Skip(1), city => Assert.EndsWith(name, Mayors.Of(world, city)!.Name, StringComparison.Ordinal));
+        Assert.All(cities.Skip(1), city => Assert.InRange(Character.Of(world, city).Greed, 0, 20));
         Assert.Null(Mayors.Of(world, Ownership.FirstCity));
-        Assert.InRange(Character.Of(world, city).Greed, 0, 20);
+        var city = cities[1];
         // A city from before the skills is a normal one.
         world.Remove<Leadership>(new(city));
         Assert.EndsWith("normal", Mayors.Of(world, city)!.Name, StringComparison.Ordinal);

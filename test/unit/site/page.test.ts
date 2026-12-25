@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { outputs, showcase } from "../../../scripts/lib/showcase-list.ts";
+import { outputs } from "../../../scripts/lib/showcase-item.ts";
+import { showcase } from "../../../scripts/lib/showcase-list.ts";
 import { readChecksums } from "../../../scripts/lib/site-media.ts";
 
 const site = join(import.meta.dirname, "..", "..", "..", "site");

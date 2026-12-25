@@ -23,7 +23,7 @@ class Model:
         self.interior = Part(self.rng, inside=True)
         self.flame = Part(self.rng, inside=True)  # each flame of a fire, because each fire can go out
         self.body.flame = self.interior.flame = self.flame
-        self.porch = Part(self.rng)  # the lamp at the door. `finish` makes it a part of the body
+        self.porch = Part(self.rng)  # the lamp at the door. `finish` puts it with the small things that nobody sees from far away
         self.stages = [Part(self.rng) for _ in range(3)]
         self.markers = {}
         self.pieces = {}  # a road has these in place of the parts of a building
@@ -90,7 +90,7 @@ class Model:
         if not self.pieces:
             lamps.at_door(self)
             lamps.in_room(self)
-            self.body.faces += self.porch.faces
+            self.interior.faces += self.porch.faces
         settle(self.body, self.roof, self.interior, self.flame)
         everything = bake.tree_of([self.body, self.roof, self.interior])
         open_top = bake.tree_of([self.body, self.interior])

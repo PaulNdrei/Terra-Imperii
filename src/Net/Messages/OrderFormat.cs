@@ -52,7 +52,7 @@ internal static class OrderFormat
                 Start(to, 8, leave.Person);
                 break;
             case Send { Errand: var errand } send:
-                Start(to, 9, send.Person, (int)errand.Kind, errand.To, errand.From, (int)errand.Good, errand.Amount);
+                Start(to, 9, send.Person, (int)errand.Kind, errand.To, errand.From, (int)errand.Good, errand.Amount, errand.By);
                 break;
             case Perform { Act: var act } perform:
                 Start(to, act.Place is null ? 10 : 11, perform.Person, (int)act.Deed, act.Target, (int)act.Good, act.Amount);
@@ -118,7 +118,7 @@ internal static class OrderFormat
             6 => new Replace(from.Int(), Known<BuildingType>(from), People(from)),
             7 => new AssignJob(from.Int(), from.Int()),
             8 => new LeaveJob(from.Int()),
-            9 => new Send(from.Int(), new(Known<ErrandKind>(from), from.Int(), from.Int(), Known<Good>(from), from.Int())),
+            9 => new Send(from.Int(), new(Known<ErrandKind>(from), from.Int(), from.Int(), Known<Good>(from), from.Int(), from.Int())),
             10 => new Perform(from.Int(), Act(from)),
             11 => new Perform(from.Int(), Act(from) with { Place = new Position(from.Int(), from.Int()) }),
             12 => new TakeControl(from.Int()),

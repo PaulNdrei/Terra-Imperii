@@ -117,7 +117,10 @@ internal static class SaveSteps
         // 22: bridges. Each older building has the size of its row.
         saved => saved.AddField("Terra.Sim.Buildings.Building", "Length", _ => 0L),
 
-        // 23: a computer city has a skill and a plan. In an old game, it goes on as a normal one, with no plan yet.
+        // 23: carts. In an old city, everybody still carries by hand, and each store gets its cart when the game goes on.
+        saved => saved.AddField("Terra.Sim.Work.Errand", "By", _ => 0L),
+
+        // 24: a computer city has a skill and a plan. In an old game, it goes on as a normal one, with no plan yet.
         saved =>
         {
             // A save from before the choices has none.

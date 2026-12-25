@@ -217,7 +217,8 @@ public sealed class DeedMenu(Texts texts, SmartClick click)
         var all = click.Offers(_target);
         if (isAgain)
         {
-            return [.. all.Select(Of), new(More, Answer.Go, texts["deed.row.more"], "")];
+            // Without goods there is no next page.
+            return all.Count == 0 ? [] : [.. all.Select(Of), new(More, Answer.Go, texts["deed.row.more"], "")];
         }
         if (all.Count <= SmartClick.MostChoices)
         {

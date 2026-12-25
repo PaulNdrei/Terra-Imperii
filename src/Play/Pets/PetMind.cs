@@ -31,6 +31,9 @@ public abstract class PetMind(PetBody body, PetKindRow kind, Random random)
     /// <summary>The wall where it is, or where it goes.</summary>
     public Perch? On => _on;
 
+    /// <summary>The building below its feet, or 0 on the land.</summary>
+    public int Building => body.OnFloor ? _in?.Id ?? _on?.Building ?? 0 : 0;
+
     /// <summary>It is on a wall or a roof.</summary>
     public bool IsHigh => _on is not null && !body.Goes;
 

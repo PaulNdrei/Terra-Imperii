@@ -175,6 +175,20 @@ public class PetLifeTests
     }
 
     [Fact]
+    public void A_cat_whose_family_moves_leaves_the_old_wall_on_its_own_feet()
+    {
+        var game = new Game(PetKind.Cat, new CatRun());
+        game.Begin(12);
+        Assert.Equal(5, game.Mind.Building);
+        game.Move(6);
+        game.Run(12, 5);
+        Assert.Equal((2, 5), (game.Body.At.Y, game.Mind.Building));
+        game.Run(12, 600);
+        game.Run(23, 120);
+        Assert.Equal(6, game.Mind.Building);
+    }
+
+    [Fact]
     public void A_cat_reaches_the_top_of_a_wall_by_a_box_and_not_the_wall_alone()
     {
         // A wall that is 2.6 m high, and a box of 1.2 m beside it.
@@ -232,8 +246,8 @@ public class PetLifeTests
     /// <summary>The picture of one pet. In each step it proves that nothing jumps and that no wall is in the body.</summary>
     private sealed class Game
     {
-        private readonly PetHouse _house = new(5, new(new(23, 0, 27)), [new(new(23, 0.1f, 25.5f), true), new(new(23, 0.1f, 23), true)],
-            [new(new(new(18.5f, 0, 23)), [new(new(19.6f, 1.2f, 23), true, true), new(new(20.2f, 2, 23), true, true)], Vector2.UnitY)]);
+        private PetHouse _house = new(5, new(new(23, 0, 27)), [new(new(23, 0.1f, 25.5f), true), new(new(23, 0.1f, 23), true)],
+            [new(new(new(18.5f, 0, 23)), [new(new(19.6f, 1.2f, 23), true, true), new(new(20.2f, 2, 23), true, true)], Vector2.UnitY, 5)]);
 
         public Game(PetKind kind, IRun run)
         {
@@ -248,6 +262,9 @@ public class PetLifeTests
         public Dictionary<int, PetPerson> People { get; } = [];
 
         public List<PetPerson> Strangers { get; } = [];
+
+        // The new house stands where the old one did, so the ways are the same.
+        public void Move(int home) => _house = _house with { Id = home };
 
         public void Begin(double hour) => Mind.Begin(Scene(hour));
 

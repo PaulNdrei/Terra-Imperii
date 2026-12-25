@@ -116,8 +116,8 @@ internal sealed partial class PetsView(GameClock clock, LandView land, CityView 
             {
                 continue;
             }
-            // After a move, the old walls are not its home. And the wall below it can be gone.
-            known.IsLost |= known.Body.OnFloor && (pet.Home != known.Pet.Home || known.Mind.On is { Building: var wall } && !city.Views.ContainsKey(wall));
+            // When the family moves, it goes there on its own feet. Only a house that is gone takes the ground from it.
+            known.IsLost |= known.Mind.Building is > 0 and var below && !city.Views.ContainsKey(below);
             known.Pet = pet;
         }
         foreach (var pet in now.Values.Where(pet => !_pets.ContainsKey(pet.Id)))

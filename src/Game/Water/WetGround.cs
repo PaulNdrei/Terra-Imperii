@@ -39,7 +39,8 @@ internal sealed partial class WetGround(SimWorld world, Relief relief, List<Shad
         material.SetShaderParameter("rain", _rain ?? 1);
     }
 
-    public override void _Ready()
+    /// <summary>Looks at the whole land. Another thread does it before the ground is on the screen.</summary>
+    public WetGround Prepare()
     {
         var size = relief.Size;
         var kind = WaterPlaces.Of(WaterPlaceType.River);
@@ -52,8 +53,11 @@ internal sealed partial class WetGround(SimWorld world, Relief relief, List<Shad
         _fertile = Fertile(relief);
         _wet = _river;
         _map = ImageTexture.CreateFromImage(Picture(_wet, _wet));
-        Give("wet_map", _map);
+        return this;
     }
+
+    // Not in the other thread, because two threads must not change one material.
+    public override void _Ready() => Give("wet_map", _map!);
 
     public override void _Process(double delta)
     {

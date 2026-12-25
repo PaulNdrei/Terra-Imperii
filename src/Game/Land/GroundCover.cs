@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Shell;
+using Terra.Play.Loading;
 using Terra.Sim.Terrain;
 
 namespace Terra.Game.Land;
@@ -69,23 +70,32 @@ internal sealed partial class GroundCover : Node3D
         _now = new(none, none, none);
     }
 
-    // The first picture waits for this. The city is there by now, so no flower stands in a field and then goes away.
-    private void Begin()
+    /// <summary>The first plants. The city is there by now, so no flower stands in a field and then goes away.</summary>
+    public IEnumerable<WorkStep> Begin()
     {
+        const string part = LoadingBar.City;
         var size = _relief.Size;
-        var first = Find(_relief, _kinds, [.. _newTrees ?? _trees, .. _country], _now, [.. _newAreas], _flow, (Stirred(), true), true);
-        (_now, _trees, _newTrees) = (first.Now, _newTrees ?? _trees, null);
-        _isStirNew = false;
+        _trees = _newTrees ?? _trees;
+        PlantedTree[] trees = [.. _trees, .. _country];
+        (Vector2[], float)[] areas = [.. _newAreas];
+        var stirred = Stirred();
+        (_newTrees, _isStirNew) = (null, false);
         _newAreas.Clear();
+        var finding = Task.Run(() => Find(_relief, _kinds, trees, _now, areas, _flow, (stirred, true), true));
+        yield return new(part, finding);
+        var first = finding.Result;
+        _now = first.Now;
         _picture = ImageTexture.CreateFromImage(Image.CreateFromData(size, size, false, Image.Format.Rgba8, first.Picture));
         _foam = ImageTexture.CreateFromImage(Image.CreateFromData(size, size, false, Image.Format.R8, first.Foam));
         foreach (var material in _painted)
         {
             Give(material, 1);
         }
+        yield return part;
         foreach (var (tile, found) in first.Tiles)
         {
             Plant(tile, found);
+            yield return part;
         }
     }
 
@@ -150,10 +160,6 @@ internal sealed partial class GroundCover : Node3D
             {
                 Undergrowth.ShowRich(tile, _isRich);
             }
-        }
-        if (_picture is null)
-        {
-            Begin();
         }
         if (_toPlant.TryDequeue(out var next))
         {

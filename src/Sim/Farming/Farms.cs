@@ -11,7 +11,7 @@ namespace Terra.Sim.Farming;
 public static class Farms
 {
     public const int MostCells = 120;
-    private const int LeastFertility = 15;
+    internal const int LeastFertility = 15;
     private const int Farthest = 16;
 
     /// <summary>Checks the building of the farm and each cell of its field, for the city that builds it.</summary>
@@ -65,6 +65,10 @@ public static class Farms
             {
                 taken[Cell.Of(world.Get<Position>(entity))] = true;
             }
+        }
+        foreach (var grave in Placement.KnownGraves(world, asKnown ? city : null))
+        {
+            taken[grave] = true;
         }
         var open = new PriorityQueue<Cell, long>();
         var order = 0;

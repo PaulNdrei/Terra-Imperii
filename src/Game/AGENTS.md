@@ -1,6 +1,7 @@
 # The Godot project
 
 - This project reads the world and sends orders to it. It never changes the world in another way.
+- **A robot game has a steady time.** `play-test` gives `--fixed-fps 30` and `--steady=1`. Then the rules run between the pictures, so they do the same on a slow and on a fast computer. Work in the background still needs real time, so wait for its result with `until`, and never use `Time.GetTicksMsec` for something that a robot tests. The robot shows the land only for a moment after each step, because that saves most of the time. A `shot` still works. The small picture of a save has no land there.
 - Build scenes in C#. A `.tscn` file holds only what the engine needs, because agents merge code better than scenes.
 - Physics is only visual. The rules never read it.
 - **The target is 30 FPS on Intel Arc integrated graphics.** Draw many equal things with `MultiMesh`. A crowd uses animation in the shader, not one skeleton for each person.
@@ -15,13 +16,13 @@
 - **Changes with the distance:** never use `VisibilityRange` alone, because the thing appears in one picture. Use `DetailCopies` for many copies and `Appearance` for one thing.
 - **Changes of a building:** nothing of it may appear or go away in one picture. `StageChange` says how much of each stage stands, and `BuildingView.SetPart` draws it. A person at a site walks around it (`SiteWays`), and goes in only when the building is whole.
 - **Pictures of the light:** `--time=19.5` and `--season=0.6` stop the clock. `--life=now` brings the animals near and soon. `--moment=416,8,392` shows a moment at a place.
-- **Each game is a new scene.** `Session.Go` changes from one city to another one. So a `static` field must not keep a thing of the city.
+- **Each game is a new scene.** `Session.Go` changes from one city to another one. So a `static` field must not keep a thing of the city. Only the music lives outside of the scene (`Audio/MusicPlayer.cs`), so it goes on.
 - With any option except `--language` and `--saves`, the game skips the start menu and saves nothing by itself. `--menu=1` shows the menu, `--saves=folder` uses other saves, and `--save-every=5` saves each 5 seconds.
 - `Play/PlayState.cs` holds one method for each thing that a player can do. A key and a button call the same method.
 - `Play/PeopleView.cs` gives the crowd a new place for each picture, not for each tick. `GameClock` already smooths the ticks, also the slow ones. So the crowd is never one tick late here, and a sound needs no delay.
 - **A body that the player leads is before the rules.** `Terra.Play.Direct.Puppet` moves it on the screen at once and sends a `Stride` to the same place. Both use `Stride.Slide`, so a new kind of wall belongs there.
 - **The camera behind a body** follows `Terra.Play.Direct.CameraArm`. `Play/CameraRoom.cs` tells it what is in the way, so a new thing that can hide a body belongs there. `watch` and then `expect steady` in a robot game prove that the camera did not jump, and `expect clear` that no head filled the picture.
-- **Sounds:** at most 24 play in the world at one time, and the nearest ones win. `Play/Hearing` has the rules, and `Audio/WorkSounds.cs` has the sound of each deed. A sound of a motion needs its moment there, and the length of the motion in `Swing.Cycle`. At a higher speed, play fewer sounds and never faster ones.
+- **Sounds:** at most 24 play in the world at one time, and the nearest ones win. `Play/Hearing` has the rules, and `Audio/WorkSounds.cs` has the sound of each deed. A sound of a motion needs its moment there, and the length of the motion in `Swing.Cycle`. At a higher speed, play fewer sounds and never faster ones. A call for the player has a `Dip`: the music goes down while it sounds.
 - An event of the mouse goes to the panels first. A new panel must let the mouse through where it is empty (`Style.Quiet`).
 - **Roads use a shader and not `road-paved` or `road-dirt`.** The rules build a road cell by cell (2 m), in any shape and with crossings. The paved model is 4.4 m wide, so it would cover ground where a house can stand, and both models need a smooth curve.
 - The trip of the benchmark is `src/Play/Benchmark/Trip.cs`. Its places fit one town after a fixed time, so look at a new `--movie` after a change of the map, the buildings or the rules. Old numbers are then not comparable.

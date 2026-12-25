@@ -46,14 +46,26 @@ public sealed class Mayor(string name)
 
     /// <summary>It digs a canal to a field that is too dry.</summary>
     public bool DigsCanals { get; init; }
+
+    /// <summary>
+    /// The soil that feeds one person: the sum of the fertility of the cells, each with its usual water. A field that feeds
+    /// fewer people than <see cref="PeoplePerFarm"/> counts only for those. Good soil never counts for more, because the
+    /// farmers have no time for more. With 0, the mayor counts the farms and does not look at their soil.
+    /// </summary>
+    public int SoilPerPerson { get; init; }
 }
 
 /// <summary>All versions of the intelligence. The old ones stay, so that a new one can play against them.</summary>
 public static class Mayors
 {
     /// <summary>The oldest version comes first.</summary>
-    public static IReadOnlyList<Mayor> All { get; } = [new("mayor-1"), new("mayor-2") { DigsCanals = true }];
+    public static IReadOnlyList<Mayor> All { get; } =
+    [
+        new("mayor-1"),
+        new("mayor-2") { DigsCanals = true },
+        new("mayor-3") { DigsCanals = true, SoilPerPerson = 130 },
+    ];
 
     /// <summary>The version that leads the neighbors in the game.</summary>
-    public static Mayor Now { get; } = All.Single(mayor => mayor.Name == "mayor-2");
+    public static Mayor Now { get; } = All.Single(mayor => mayor.Name == "mayor-3");
 }

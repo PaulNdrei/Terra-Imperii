@@ -132,11 +132,12 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     private void Finish(Command command, IReadOnlyList<int> selected)
     {
         var waiting = clock.Waiting.ToHashSet();
+        var words = command == Command.Remember && CommandOrders.IsRemembered(world, selected) ? "done.Forget" : $"done.{command}";
         Order[] orders = [.. CommandOrders.Of(world, command, selected).Where(order => !waiting.Contains(order))];
         Give(orders);
         if (selected.FirstOrDefault(id => world.Has<Position>(new(id))) is var first and not 0)
         {
-            Tell(Terra.Play.Orders.Answer.Build, orders.Length > 0 ? $"done.{command}" : "done.already", PlaceOf(first));
+            Tell(Terra.Play.Orders.Answer.Build, orders.Length > 0 ? words : "done.already", PlaceOf(first));
         }
     }
 
@@ -254,7 +255,8 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
             IsRelationOpen = true;
             return;
         }
-        Selection.Set(world.Has<Position>(new(notice.Target)) ? [notice.Target] : []);
+        // The grave of a dead person is nothing to see before the family laid the stone.
+        Selection.Set(world.Has<Position>(new(notice.Target)) && Kind.Of(world, notice.Target).Thing != Thing.None ? [notice.Target] : []);
         if (Selection.Items.Count > 0)
         {
             GoTo(Selection.Items);

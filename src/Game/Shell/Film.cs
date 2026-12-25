@@ -70,7 +70,9 @@ internal sealed partial class Film(string folder, bool hasPictures) : Node
 
         // The card sends the picture some frames later, so the game does not wait for it.
         var view = GetViewport().GetTexture();
-        var (wide, high) = (view.GetWidth(), view.GetHeight());
+
+        // The view itself tells the size of the interface, which can be another one.
+        var (wide, high) = (GetWindow().Size.X, GetWindow().Size.Y);
         var done = new TaskCompletionSource<byte[]>();
         _writes.Add(done.Task.ContinueWith(
             taken =>

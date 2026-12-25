@@ -6,6 +6,7 @@ using Terra.Game.Shell;
 using Terra.Play.Civilizations;
 using Terra.Play.Loading;
 using Terra.Play.Maps.Drawing;
+using Terra.Play.Setup;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
@@ -29,8 +30,13 @@ internal sealed partial class Curtain : CanvasLayer
     // After a long picture, the curtain goes on from where it was. It never jumps.
     private const float LongestStep = 1 / 24f;
 
-    private const float MapShare = 0.52f;
-    private const float TipWidth = 620;
+    private const float MapShare = 0.65f;
+
+    // The room of the words and the bar below the map.
+    private const float BelowMap = 184;
+    private const float UsualHeight = 760;
+    private const float MostGrown = 1.6f;
+    private const float TipWidth = 760;
     private const float BarWidth = 340;
     private const float BarHeight = 4;
 
@@ -53,10 +59,10 @@ internal sealed partial class Curtain : CanvasLayer
         TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
     };
 
-    private readonly ShaderMaterial _unknown = new() { Shader = GD.Load<Shader>("res://Saves/unknown_land.gdshader") };
+    private readonly ShaderMaterial _unknown = LandMap.Cover();
     private readonly Label _name = Words(Style.Page, true);
     private readonly Label _place = Words(Style.Lead);
-    private readonly Label _tip = Words(Style.Lead);
+    private readonly Label _tip = Words(Style.Name);
     private readonly Control _bar = new();
 
     // From 0 (left of the screen) over 1 (it covers all) to 2 (right of the screen).
@@ -88,7 +94,6 @@ internal sealed partial class Curtain : CanvasLayer
         _all.AddChild(_sheet);
         _sheet.MouseFilter = Control.MouseFilterEnum.Stop;
         _cloth.Material = _look;
-        _unknown.SetShaderParameter("rim", (float)LandDrawing.Rim);
         _map.Material = _unknown;
         _bar.Draw += DrawBar;
         foreach (var part in (Control[])[_cloth, _left, _right, _middle])
@@ -160,12 +165,9 @@ internal sealed partial class Curtain : CanvasLayer
         _wanted = new(kind.Palette!.Band);
         _name.Text = start.IsMenu ? "Terra Imperii" : kind.Cities!.Of(start.Header.City);
         _place.Text = start.IsMenu ? "" : place.Length > 0 ? Language.Texts[$"place.{place}"] : GameChoices.Of(world) is { } choices ? Language.Texts["saves.land", choices.Number] : "";
-        var land = world.All<SimLand>()[0].Component;
-        float OnSheet(int place, int cells) => (float)(LandDrawing.Rim + ((double)place / (cells * SimLand.CellSize) * (1 - (2 * LandDrawing.Rim))));
 
         // On a map to explore, the people know only the land around their first huts. The curtain tells no secret.
-        _unknown.SetShaderParameter("paper", new Color(LandDrawing.PaperOf(kind.Map!.Value)));
-        _unknown.SetShaderParameter("known", Vision.Of(world).IsMapKnown ? new Vector3(0, 0, -1) : new Vector3(OnSheet(land.Start.X, land.Columns), OnSheet(land.Start.Z, land.Rows), LandMap.KnownPart));
+        LandMap.CoverUnknown(_unknown, KnownPaper.Of(Vision.Of(world), LandPreview.StartOf(world.All<SimLand>()[0].Component)), kind.Map!.Value);
         Fit();
         var asked = _asked;
         try
@@ -266,20 +268,27 @@ internal sealed partial class Curtain : CanvasLayer
         (_left.Size, _right.Size) = (new(CurtainEdge.Wide, screen.Y), new(CurtainEdge.Wide, screen.Y));
         _right.Position = new(wide - CurtainEdge.Wide, 0);
 
+        // On a large screen, the words grow with the map.
+        var grown = Mathf.Clamp(screen.Y / UsualHeight, 1, MostGrown);
+        foreach (var (words, size) in ((Label, int)[])[(_name, Style.Page), (_place, Style.Lead), (_tip, Style.Name)])
+        {
+            words.AddThemeFontSizeOverride("font_size", Mathf.RoundToInt(size * grown));
+        }
+
         // The map, the name, the tip and the bar stand below each other in the middle of the screen. Each one keeps its
         // room before it comes, so nothing moves.
         var side = screen.Y * MapShare;
         var middle = wide / 2;
-        var y = screen.Y * 0.085f;
-        Lay(_map, middle, ref y, new(side, side), 6);
+        var y = (screen.Y - side - (BelowMap * grown)) / 2;
+        Lay(_map, middle, ref y, new(side, side), 6 * grown);
 
         // A name with no place below it stands in the middle of the room for both.
-        var lower = _place.Text.Length > 0 ? 0 : 14;
+        var lower = _place.Text.Length > 0 ? 0 : 14 * grown;
         y += lower;
-        Lay(_name, middle, ref y, new(wide, 52), -lower);
-        Lay(_place, middle, ref y, new(wide, 26), 16);
-        Lay(_tip, middle, ref y, new(Mathf.Min(TipWidth, screen.X - 40), 56), 22);
-        Lay(_bar, middle, ref y, new(BarWidth, BarHeight), 0);
+        Lay(_name, middle, ref y, new(wide, 52 * grown), -lower);
+        Lay(_place, middle, ref y, new(wide, 26 * grown), 16 * grown);
+        Lay(_tip, middle, ref y, new(Mathf.Min(TipWidth * grown, screen.X - 40), 60 * grown), 20 * grown);
+        Lay(_bar, middle, ref y, new Vector2(BarWidth, BarHeight) * grown, 0);
         Place();
     }
 

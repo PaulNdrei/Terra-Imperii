@@ -20,9 +20,6 @@ internal sealed partial class LandMap : PanelContainer
     private const int MarkPixels = 192;
     private const float MarkSide = 44;
 
-    // The part of the sheet that the first people see.
-    public const float KnownPart = 0.08f;
-
     // A player who types a number does not want a land for each digit.
     private const double Patience = 0.3;
 
@@ -155,7 +152,8 @@ internal sealed partial class LandMap : PanelContainer
         CoverUnknown();
     }
 
-    private static ShaderMaterial Cover()
+    /// <summary>The material of a sheet that can have empty paper.</summary>
+    public static ShaderMaterial Cover()
     {
         var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Saves/unknown_land.gdshader") };
         material.SetShaderParameter("rim", (float)LandDrawing.Rim);
@@ -167,8 +165,14 @@ internal sealed partial class LandMap : PanelContainer
     private void CoverUnknown()
     {
         var land = _shown is { } shown ? _lands.GetValueOrDefault(shown.Land) : null;
-        _cover.SetShaderParameter("paper", new Color(LandDrawing.PaperOf(_shown?.Style ?? Hand)));
-        _cover.SetShaderParameter("known", _wish().Vision.IsMapKnown ? new Vector3(0, 0, -1) : land is null ? Vector3.Zero : new Vector3((float)land.Mine.East, (float)land.Mine.South, KnownPart));
+        CoverUnknown(_cover, KnownPaper.Of(_wish().Vision, land?.Mine), _shown?.Style ?? Hand);
+    }
+
+    /// <summary>Lays empty paper over the land that the player may not see.</summary>
+    public static void CoverUnknown(ShaderMaterial cover, KnownPaper known, MapStyle style)
+    {
+        cover.SetShaderParameter("paper", new Color(LandDrawing.PaperOf(style)));
+        cover.SetShaderParameter("known", new Vector3((float)known.Middle.East, (float)known.Middle.South, (float)known.Radius));
     }
 
     // The new sheet comes over the old one. A quick player waits for the end of the last change, so nothing jumps.

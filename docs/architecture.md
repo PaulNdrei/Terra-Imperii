@@ -198,6 +198,8 @@ Three things are different in a shared city (`GameClock.IsShared`): the speed is
 
 `GameChoices` in `src/Sim` holds all that somebody chose before a game. `NewGame.Create` takes it, and nothing else begins a game: the page, the options of the program, the tests and a shared city all fill it. The land keeps it, so a rule can read it with `GameChoices.Of(world)`, and each save has it.
 
+`GameChoices.Scale` is the size of a new land. `LandDraft.Scale` gives it to each stage of the generator: the number of rivers and fords, the hills, the woods and the far zones of a material. A small land never changes, because its number must always give the same land. The page offers fewer sizes than the rules know, and `GameSetup` says why. Before you offer a larger one, measure it with `bun run benchmark --measure=8 --land=verylarge --neighbor=3 --scene=town --citizens=100 --view=1536,1536,900,0,60`.
+
 To add a choice:
 
 1. A field of `GameChoices`, and what it does in `NewGame` or in a system. The field needs a step in `Sim/Saves/SaveSteps.cs`, with a good value for the older games.

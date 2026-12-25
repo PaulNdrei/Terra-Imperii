@@ -94,7 +94,7 @@ public static class Stride
             var least = Math.Min(wide, Apart(from, trunk));
             if (Apart(to, trunk) < least)
             {
-                // Who wants to stand in the trunk comes as near as possible. Everybody else goes on around it.
+                // Who wants to stand in the trunk comes as near as possible. Everybody else goes around it, if no wall is there.
                 var next = Apart(goal, trunk) < wide ? to : Beside(trunk, from, goal, Apart(from, to));
                 var round = OnRing(trunk, next, least);
                 return round is not null && IsFree(world, ways, from, round) ? round : from;

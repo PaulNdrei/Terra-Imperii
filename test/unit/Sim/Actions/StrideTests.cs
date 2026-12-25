@@ -208,7 +208,7 @@ public sealed class StrideTests
     }
 
     [Fact]
-    public void A_place_inside_a_trunk_does_not_send_it_around_for_ever()
+    public void It_stops_before_a_trunk_when_its_goal_is_there()
     {
         var town = new SmallTown();
         var trunk = town.World.Get<Position>(town.Tree(24, 20))!;

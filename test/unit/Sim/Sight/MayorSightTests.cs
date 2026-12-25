@@ -109,9 +109,7 @@ public sealed class MayorSightTests
         {
             town.Tree(84 + (i % 8), 101 + (i / 8));
         }
-        town.Meet(city);
-        Sights.Begin(town.World, new(IsMapKnown: true, HasFog: true));
-        town.World.Set(new Entity(city), new SightSystem().Story(town.World, Ours, city));
+        HasFog(town, city);
         return (town, city);
     }
 
@@ -126,6 +124,76 @@ public sealed class MayorSightTests
         town.Until(() => Find(town, city, BuildingType.WoodCamp) != null, Calendar.TicksPerDay);
         var camp = town.World.Get<Building>(Find(town, city, BuildingType.WoodCamp)!.Value);
         Assert.True(Outlook.Age(town.World, city, camp.Entrance.Center) < Calendar.TicksPerDay / 2);
+    }
+
+    // A river from north to south, with the only way over it in the north. The neighbor lives on its west bank.
+    private static (SmallTown Town, int City) ByTheRiver(Func<int, int, int>? height = null)
+    {
+        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Tool, 9), (Good.Bread, 60)],
+            ground: (c, r) => c == 98 && r > 4 ? Ground.River : Ground.Grass, height: height);
+        return (town, city);
+    }
+
+    private static void HasFog(SmallTown town, int city)
+    {
+        town.Meet(city);
+        Sights.Begin(town.World, new(IsMapKnown: true, HasFog: true));
+        town.World.Set(new Entity(city), new SightSystem().Story(town.World, Ours, city));
+    }
+
+    private static void WaitsForTheLook(SmallTown town, int city, BuildingType type, int most)
+    {
+        town.Until(() => IsLooking(town) || Find(town, city, type) != null, most);
+        Assert.Null(Find(town, city, type));
+        Assert.True(IsLooking(town));
+    }
+
+    // Two trees on the own bank, and a forest that everybody sees over the river.
+    [Fact]
+    public void No_camp_begins_by_another_forest_while_somebody_looks_at_the_own_bank()
+    {
+        var (town, city) = ByTheRiver();
+        town.Tree(84, 101);
+        town.Tree(85, 101);
+        for (var i = 0; i < 25; i++)
+        {
+            town.Tree(101 + (i % 5), 50 + (i / 5));
+        }
+        HasFog(town, city);
+        WaitsForTheLook(town, city, BuildingType.WoodCamp, 500);
+        town.Until(() => Find(town, city, BuildingType.WoodCamp) != null, Calendar.TicksPerDay);
+        Assert.True(town.World.Get<Building>(Find(town, city, BuildingType.WoodCamp)!.Value).Column < 98);
+    }
+
+    // Beside the trees, the own bank is steep. Its flat ground is far away, and the flat ground over the river is near.
+    [Fact]
+    public void No_camp_begins_over_the_river_while_somebody_looks_at_the_own_bank()
+    {
+        var (town, city) = ByTheRiver((c, r) => 5_000 + (420 * (Math.Clamp(c - 70, 0, 28) + (c > 98 ? 0 : Math.Clamp(r - 58, 0, 40)))));
+        for (var row = 84; row < 92; row++)
+        {
+            town.Tree(96, row);
+        }
+        HasFog(town, city);
+        WaitsForTheLook(town, city, BuildingType.WoodCamp, 500);
+    }
+
+    // Only the south-west of the own bank has soil, and people among trees do not see it. The other bank in the north is all soil.
+    [Fact]
+    public void No_farm_begins_over_the_river_while_somebody_looks_at_the_own_bank()
+    {
+        const int river = 46;
+        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Tool, 9), (Good.Bread, 60)],
+            ground: (c, r) => r == river && c > 4 ? Ground.River : r > river && c > 62 ? Ground.Sand : Ground.Grass);
+        town.Building(BuildingType.WoodCamp, 98, 66).For(town, city);
+        for (var i = 0; i < 9; i++)
+        {
+            town.Tree(88 + (i % 3), 60 + (i / 3));
+        }
+        HasFog(town, city);
+        WaitsForTheLook(town, city, BuildingType.Farm, 3_000);
+        town.Until(() => Find(town, city, BuildingType.Farm) != null, Calendar.TicksPerDay);
+        Assert.True(town.World.Get<Building>(Find(town, city, BuildingType.Farm)!.Value).Row > river);
     }
 
     // Nobody can look: all people sleep badly. A city without wood cannot wait for them.

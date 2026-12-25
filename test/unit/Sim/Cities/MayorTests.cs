@@ -111,6 +111,7 @@ public sealed class MayorTests
     [Theory]
     [InlineData("mayor-2", 20, 1)]
     [InlineData("mayor-3", 20, 2)]
+    [InlineData("mayor-4", 20, 2)]
     [InlineData("mayor-3", 60, 1)]
     public void A_mayor_begins_another_farm_when_the_soil_of_the_first_one_feeds_too_few(string name, int fertility, int farms)
     {
@@ -208,7 +209,8 @@ public sealed class MayorTests
     [InlineData("mayor-1", false)]
     [InlineData("mayor-2", true)]
     [InlineData("mayor-3", true)]
-    public void Only_a_new_row_digs_canals(string name, bool digs) =>
+    [InlineData("mayor-4", true)]
+    public void Only_the_new_rows_dig_canals(string name, bool digs) =>
         Assert.Equal(digs, Mayors.All.Single(mayor => mayor.Name == name).DigsCanals);
 
     [Fact]

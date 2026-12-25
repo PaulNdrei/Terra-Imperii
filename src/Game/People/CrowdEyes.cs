@@ -7,7 +7,7 @@ namespace Terra.Game.People;
 /// <summary>The own arms of the player, when the camera is at the eyes of a person.</summary>
 public sealed partial class Crowd
 {
-    private const float EyeHeight = 1.58f; // of the model
+    internal const float EyeHeight = 1.58f; // of the model
     private const float AimSpeed = 4; // from the look of the player to the work, in parts of a second
 
     // The arms before the eyes are this much higher and farther than in life, in metres.
@@ -42,12 +42,20 @@ public sealed partial class Crowd
         var row = _rows.AsSpan(_people.Count * floats, floats);
         _rows.AsSpan(number * floats, floats).CopyTo(row);
         var camera = GetViewport().GetCamera3D().GlobalTransform;
+        var shift = Gear.ShieldBeforeEyes(person);
+        for (var bone = Bones.LeftArm + 1; bone < Bones.RightArm - 1; bone++)
+        {
+            // The rows of a matrix end with its place.
+            row[(bone * 12) + 3] += shift.X;
+            row[(bone * 12) + 7] += shift.Y;
+            row[(bone * 12) + 11] += shift.Z;
+        }
         foreach (var isLeft in (bool[])[true, false])
         {
             var beside = OwnArm.Shoulder(isLeft);
             var shoulder = camera * new Godot.Vector3(beside.X, beside.Y, beside.Z);
             var own = Vector3.Transform(new Vector3(shoulder.X, shoulder.Y, shoulder.Z) - _own.Place, Spin.Conjugate(_own.Turn)) / person.Scale;
-            _models.Rig.Reach(isLeft ? Bones.LeftArm : Bones.RightArm, own, person.Joints, row);
+            _models.Rig.Reach(isLeft ? Bones.LeftArm : Bones.RightArm, own, person.Joints, row, isLeft ? shift : Vector3.Zero);
         }
     }
 

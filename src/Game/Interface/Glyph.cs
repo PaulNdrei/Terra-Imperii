@@ -196,7 +196,7 @@ internal sealed partial class Glyph : Control
                 DrawCircle(new(16, 8.5f), 5, _color, true, -1, true);
                 Fill(new(3.7f, 11), new(12, 8), new(20.3f, 11), new(12, 21));
                 break;
-            case Sign.Fear:
+            case Sign.Fear or Sign.Hold:
                 Fill(new(4, 4), new(12, 2), new(20, 4), new(19.5f, 13), new(12, 22), new(4.5f, 13));
                 break;
             case Sign.Trade:
@@ -209,6 +209,20 @@ internal sealed partial class Glyph : Control
                 Fill(new(2, 3), new(22, 3), new(22, 16), new(12, 16), new(7, 21.5f), new(7, 16), new(2, 16));
                 DrawLine(new(12, 5.5f), new(12, 10.5f), Style.Marble, 2.4f, true);
                 DrawCircle(new(12, 13.3f), 1.4f, Style.Marble, true, -1, true);
+                break;
+            case Sign.Attack:
+                // Two crossed swords.
+                Line(2.4f, new(4, 3), new(17, 16));
+                Line(2.4f, new(20, 3), new(7, 16));
+                Line(2, new(13.5f, 18.5f), new(19.5f, 12.5f));
+                Line(2, new(10.5f, 18.5f), new(4.5f, 12.5f));
+                Line(2.8f, new(17, 16), new(20.5f, 19.5f));
+                Line(2.8f, new(7, 16), new(3.5f, 19.5f));
+                break;
+            case Sign.Breath:
+                Line(2.2f, new(2, 8), new(15, 8), new(18.5f, 6.5f), new(18.5f, 3.5f), new(15.5f, 3));
+                Line(2.2f, new(4, 13), new(22, 13));
+                Line(2.2f, new(2, 18), new(13, 18), new(16.5f, 19.5f), new(16, 22));
                 break;
             case Sign.Chart:
                 Line(2, new(3, 3), new(3, 21), new(22, 21));
@@ -268,71 +282,5 @@ internal sealed partial class Glyph : Control
                 Line(3, new(5, 12.5f), new(10, 17.5f), new(19.5f, 6.5f));
                 break;
         }
-    }
-
-    private void Fill(params Vector2[] points)
-    {
-        DrawColoredPolygon(points, _color);
-        DrawPolyline([.. points, points[0]], _color, 0.8f, true);
-    }
-
-    private void Line(float width, params Vector2[] points) => DrawPolyline(points, _color, width, true);
-
-    private void Arrow(float x) => Fill(new(x, 6), new(x + 8, 12), new(x, 18));
-
-    private void Head(float x, float y) => DrawCircle(new(x, y), 3.7f, _color, true, -1, true);
-
-    private void Body(float x, float down = 0) =>
-        Fill(new(x - 5.6f, 20.5f), new(x - 4.8f, 14 + down), new(x - 2.2f, 12 + down), new(x + 2.2f, 12 + down), new(x + 4.8f, 14 + down), new(x + 5.6f, 20.5f));
-
-    private void Drop(float x, float top, float middle, float half)
-    {
-        DrawCircle(new(x, middle), half, _color, true, -1, true);
-        Fill(new(x, top), new(x + (half * 0.92f), middle - (half * 0.4f)), new(x - (half * 0.92f), middle - (half * 0.4f)));
-    }
-
-    private void Moon()
-    {
-        List<Vector2> edge = [];
-        for (var i = 0; i <= 14; i++)
-        {
-            edge.Add(new Vector2(11.5f, 12.5f) + (Vector2.FromAngle(Mathf.Lerp(-1.2f, 2.77f, i / 14f)) * 9));
-        }
-        for (var i = 14; i >= 0; i--)
-        {
-            edge.Add(new Vector2(8.2f, 8.8f) + (Vector2.FromAngle(Mathf.Lerp(-0.62f, 2.19f, i / 14f)) * 7.3f));
-        }
-        Fill([.. edge]);
-    }
-
-    private void Face()
-    {
-        DrawCircle(new(12, 12), 10, _color, true, -1, true);
-        DrawCircle(new(8.4f, 9.6f), 1.5f, Style.Marble, true, -1, true);
-        DrawCircle(new(15.6f, 9.6f), 1.5f, Style.Marble, true, -1, true);
-        if (_sign == Sign.Calm)
-        {
-            DrawLine(new(8, 15.6f), new(16, 15.6f), Style.Marble, 2, true);
-        }
-        else if (_sign == Sign.Happy)
-        {
-            DrawArc(new(12, 12.4f), 5, 0.45f, Mathf.Pi - 0.45f, 16, Style.Marble, 2, true);
-        }
-        else
-        {
-            DrawArc(new(12, 19), 4.6f, Mathf.Pi + 0.5f, Mathf.Tau - 0.5f, 16, Style.Marble, 2, true);
-        }
-    }
-
-    private void Hammer()
-    {
-        Line(2.6f, new(5, 20), new(13.5f, 9.5f));
-        Fill(new(9, 6.4f), new(12.4f, 3), new(20.4f, 9.6f), new(17, 13.2f));
-    }
-
-    private void House(float x, float y)
-    {
-        Fill(new(x - 7, y), new(x, y - 6), new(x + 7, y));
-        Fill(new(x - 5, y + 1.6f), new(x + 5, y + 1.6f), new(x + 5, y + 9), new(x - 5, y + 9));
     }
 }

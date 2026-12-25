@@ -83,11 +83,13 @@ A bridge is a building with a `Deck` in its row of `BuildingKinds`, and with a `
 
 ## Combat
 
-`Sim/Combat` has the rules of a fight, and no screen shows them yet. A player and the automatic fighter start the same three deeds, `Strike`, `Guard` and `Dodge`, with the same checks in `ActionRules`. So a new rule for the body goes there, and never into `FightSystem`. `CombatSystem` first finds all hits of the tick and then applies them, so nobody wins because of a lower number.
+`Sim/Combat` has the rules of a fight. A player and the automatic fighter start the same three deeds, `Strike`, `Guard` and `Dodge`, with the same checks in `ActionRules`. So a new rule for the body goes there, and never into `FightSystem`. `CombatSystem` first finds all hits of the tick and then applies them, so nobody wins because of a lower number.
 
 - The orders are `StartDuty` and `EndDuty`. To give a job to a group, send one order for each person. A neighbor uses them too: `OrderSystem.Give(world, order, city: neighbor)`.
-- `Wars.Begin` starts a war. Only then do soldiers fight on their own against another city. Nothing in the game calls it yet.
-- The times of each attack are in `AttackTimes`, in milliseconds. The animations use the same ones.
+- `Wars.Begin` starts a war. Only then do soldiers fight on their own against another city. `Raids` in `Sim/Diplomacy` calls it: a `Raid` goes through a plan, soldiers who gather and soldiers who march. `RaidSystem` leads them, and also the people of a neighbor who defend their own city.
+- The times of each attack are in `AttackTimes`, in milliseconds. The animations use the same ones. It also has the distance at which each movement reaches a body.
+- `Play/Fights/FightPoses` turns the rules into one `FightPose` for each picture: the movement, how far it is, and where the body leans. It only reads the rules, so nothing on the screen can change a fight. A blow knows its target before it lands, so the weapon stops at the body or at the shield. `Game/Play/FightView` only shows that, with the sounds, the stones in the air and the people who fall.
+- `Play/Direct/FightHand` says what the hand of a led fighter can do now. `--duel` shows one movement between two people, for a picture of it.
 
 ## Water
 
@@ -126,6 +128,18 @@ A viewer is the number of a city, or of a person on the way to another city. `Si
 - What happens at the door of the other city is true, because the messenger stands there. What the own city knows changes only when that person is home.
 
 A new game has a known map with fog of war, because the picture and the mind of the neighbor both follow the fog. A test and `bun run capture` have absolute vision without an option. `GameChoices.Land(12) with { Vision = new(IsMapKnown: true, HasFog: true) }` turns the fog on in a test, and `--vision=fog` in the game.
+
+## From one city to another
+
+A new city is a new scene. The node `Passage` (`Game/Curtains`) is outside of the scenes, with the curtain. The music is outside of them too. It does this:
+
+1. The curtain comes in. Another thread opens or makes the world, while the old city still lives. A bad save ends here, and the old city stays.
+2. The old city saves itself and goes away in pieces.
+3. `Main.Build` gives the new city as a list of `WorkStep`. `StepRun` (`Play/Loading`) does as many steps as fit into one picture. A step can wait for a task of another thread.
+4. The parts of the city wake one after another, so the graphics card prepares a few materials in each picture.
+5. The clock of the rules starts (`GameClock.Release`), and the curtain leaves.
+
+A robot, a capture, a measure and a video run the same list at once and have no curtain. So there is one way to build a city, and the rules never know about the curtain. `LoadingBar` remembers how long each part took the last times.
 
 ## Play together
 

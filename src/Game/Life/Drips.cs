@@ -81,7 +81,7 @@ internal sealed partial class Drips : MultiMeshInstance3D
             some = true;
             Multimesh.SetInstanceTransform(i, new(Basis.Identity, place));
         }
-        Visible = some || Engine.GetProcessFrames() < DayLight.WarmFrames;
+        Visible = some || WarmUp.IsOn;
     }
 
     private void Hide(int drop) => Multimesh.SetInstanceTransform(drop, new(Basis.FromScale(Vector3.One * 0.001f), new(0, -100, 0)));

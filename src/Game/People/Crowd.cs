@@ -332,7 +332,7 @@ public sealed partial class Crowd : Node3D
             if (person.Pixels > SmallestTool || isAtEyes)
             {
                 AddTool(person, seen, seenTurn);
-                _gear.AddLeft(person, seen, seenTurn, person.Scale * Grown(person, SmallestTool));
+                _gear.AddLeft(person, isAtEyes ? seen + Vector3.Transform(Gear.ShieldBeforeEyes(person) * person.Scale, seenTurn) : seen, seenTurn, person.Scale * Grown(person, SmallestTool));
             }
             if (person.Pixels > SmallestLoad)
             {
@@ -359,7 +359,8 @@ public sealed partial class Crowd : Node3D
         {
             var joint = person.Joints[Bones.Tool];
             var way = turn * joint.Turn;
-            tools.Add(person, place + Vector3.Transform(joint.Place * person.Scale, turn), tool == Tool.Bucket ? Hanging(way) : way, size);
+            var grip = joint.Place - Vector3.Transform(Vector3.UnitY * view.Slip, joint.Turn);
+            tools.Add(person, place + Vector3.Transform(grip * person.Scale, turn), tool == Tool.Bucket ? Hanging(way) : way, size);
         }
     }
 

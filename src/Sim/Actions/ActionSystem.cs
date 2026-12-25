@@ -2,6 +2,7 @@ using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
@@ -314,11 +315,18 @@ public sealed class ActionSystem(Ways ways) : ISystem
 
     private static void Pace(World world, Ways roads, Entity person, Entity? led, Cell here, Cell goal, int cost)
     {
+        var from = world.Get<Position>(person);
         var next = roads.Next(world, person, here, goal);
         var spot = roads.Cost(world, next) == 0 || led != null ? next.Center
             : roads.IsAlongFloor(world, here, next) ? Reach.Lane(here, next, person)
             : Reach.Spot(next, person);
         Pull(world, roads, person, led, spot, cost);
+        if (world.Has<Flight>(person))
+        {
+            // Nobody runs through the enemy.
+            world.Set(person, Elbows.Past(
+                world, person, from, world.Get<Position>(person), goal.Center, at => roads.IsOpen(world, here, Cell.Of(at)) && Stride.HasRoom(world, roads, at)));
+        }
     }
 
     // A cart needs the middle of a cell, because beside it can be a wall.

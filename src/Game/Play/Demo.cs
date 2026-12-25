@@ -26,9 +26,10 @@ namespace Terra.Game.Play;
 /// `--scene=town` gives forty ready ones, `--citizens=100` adds people, and `--play-for=120` runs the rules for that
 /// many seconds of the game. `--scene=crossing` gives a bridge, and `--bridge=400` stops its work there.
 /// `--deaths=8` lets the oldest people die after `--play-for`. `--neighbors=60` makes the other city larger. `--almost=Crafts` gives all achievements of a branch but the first one.
+/// `--raid=5` begins a raid of the neighbor, and gives us so many trained soldiers with arms.
 /// `--bring=Quarry` puts three people there. `--knows=Mortar,Arch` gives a scene some knowledge.
 /// </summary>
-internal static class Demo
+internal static partial class Demo
 {
     private static readonly (BuildingType Type, int East, int South, int Turn)[] Village =
     [
@@ -55,6 +56,7 @@ internal static class Demo
         }
         static double Number(string name) => double.Parse(Arguments.Value(name) ?? "0", CultureInfo.InvariantCulture);
         GrowNeighbor(world, (int)Number("neighbors"));
+        Raid(world, (int)Number("raid"));
         Prepare(world, Arguments.Value("scene"), (int)Number("citizens"), Number("play-for"), (int)Number("deaths"));
     }
 

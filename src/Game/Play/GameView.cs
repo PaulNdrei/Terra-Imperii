@@ -19,8 +19,10 @@ using Terra.Game.People;
 using Terra.Game.Saves;
 using Terra.Game.Shell;
 using Terra.Game.Transport;
+using Terra.Game.World;
 using Terra.Play.Achievements;
 using Terra.Play.Cities;
+using Terra.Play.Loading;
 using Terra.Play.Orders;
 using Terra.Play.Sight;
 using Terra.Play.Time;
@@ -39,12 +41,11 @@ namespace Terra.Game.Play;
 /// The living city: it runs the rules beside the picture, and draws the buildings, the fields, the goods and the
 /// people. Add it after the land and the camera.
 /// </summary>
-public sealed partial class GameView(Start start, Veil? veil, LandView land, StrategyCamera camera, LampLight light, WildLife life) : Node3D
+public sealed partial class GameView(Start start, GameClock clock, LandView land, StrategyCamera camera, LampLight light, WildLife life, DayLight day) : Node3D
 {
     private readonly SimWorld world = start.World;
 
-    // A video has a fixed time for each picture, so the rules must wait for the pictures.
-    private readonly GameClock _clock = new(start.World, GameRules.Systems(), !Arguments.IsSteady, start.Header.Speed, start.Turns, veil);
+    private readonly GameClock _clock = clock;
 
     private CityView _city = null!;
     private FarmsView _farms = null!;
@@ -76,28 +77,50 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
     /// <summary>The tick of this picture, with its part. The sky moves with it.</summary>
     public double Ticks => _clock.Before.Now + ((_clock.Shown.Now - _clock.Before.Now) * (double)_clock.Blend);
 
-    public override void _Ready()
+    /// <summary>
+    /// The clock of a city, on any thread. It is held until <see cref="GameClock.Release"/>. A video has a fixed time for each
+    /// picture, so there the rules must wait for the pictures.
+    /// </summary>
+    internal static GameClock ClockOf(Start start, Veil? veil) =>
+        new(start.World, GameRules.Systems(), !Arguments.IsSteady, start.Header.Speed, start.Turns, veil, isHeld: true);
+
+    /// <summary>Makes the city, the people and the panels, in small steps. The view must be in the scene.</summary>
+    internal IEnumerable<WorkStep> Build()
     {
+        const string part = LoadingBar.City;
+        var models = PeopleModels.Load();
         var paints = new Paints(land);
+        yield return part;
         AddChild(_city = new CityView(world, land, paints));
         AddChild(_farms = new FarmsView(world, land, paints));
+        yield return part;
         AddChild(_roads = new RoadView(world, land, paints));
         AddChild(_graves = new GraveView(world, land, paints));
+        yield return part;
         AddChild(_canals = new CanalView(world, land, paints));
-        AddChild(_goods = new GoodsView(world, land, _city, paints));
+        yield return part;
+        var goods = Task.Run(() => new GoodsView(world, land, _city, paints));
         AddChild(_smoke = new HearthSmoke(world, _city));
+        yield return new(part, goods);
+        AddChild(_goods = goods.Result);
+        yield return part;
         AddChild(new FlockView(_clock, land, _city));
+        yield return new(part, models);
 
-        var crowd = new Crowd();
+        var crowd = new Crowd(models.Result);
+        yield return part;
         AddChild(crowd);
+        yield return part;
         if (PeopleDemo.CloudsOf(land) is { } clouds)
         {
             crowd.UseClouds(clouds);
         }
-        _people = new PeopleView(_clock, land, _city, crowd);
+        _people = new PeopleView(_clock, land, _city, crowd, new FightView(_clock));
         AddChild(_carts = new CartsView(_clock, land, _people, paints));
+        yield return part;
         var chips = new Chips();
         AddChild(chips);
+        AddChild(new Stones(_clock, land));
         var sounds = new PeopleSounds(_clock, land);
         _people.Worked += sounds.Work;
         crowd.Stepped += sounds.Step;
@@ -118,27 +141,50 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         _roads.Covered += life.LeaveTo;
         _canals.Covered += life.LeaveTo;
         life.Watch(_people.Figures);
-        AddChild(new FallsView(_clock, land, life, paints));
+        yield return part;
+        var falls = Task.Run(() => new FallsView(_clock, land, life, paints).Prepare());
+        yield return new(part, falls);
+        AddChild(falls.Result);
+        yield return part;
         (_lamps, _finished) = (new(world, _city, light), new(world, land));
-        AddPlay(paints, crowd);
-        Follow();
+        AddChild(new RoomLights(_city, light, day));
+        foreach (var step in AddPlay(paints, crowd))
+        {
+            yield return step;
+        }
+
+        // The same as after each tick, one view after another.
+        foreach (var follow in Followers)
+        {
+            follow();
+            yield return part;
+        }
     }
 
     // The control and the panels. A panel comes after the controls, so it gets each click first.
-    private void AddPlay(Paints paints, Crowd crowd)
+    private IEnumerable<WorkStep> AddPlay(Paints paints, Crowd crowd)
     {
+        const string part = LoadingBar.City;
         _play = new PlayState(world, _clock, _city, camera, Language.Texts);
+        yield return part;
         AddChild(_direct = new DirectControl(_play, land, _people, _goods));
+        yield return part;
         _city.IsSelected = _play.Selection.Has;
         var pointer = _pointer = new Pointer(world, land, _city, _people, _carts);
+        yield return part;
         if (Arguments.Value("robot") is { } script)
         {
             AddChild(new Robot(script, _play, land, pointer, _direct, crowd.PlaceOf));
         }
         (_firstPose, _firstTarget) = (camera.Pose, camera.Target);
+        if (Arguments.Value("duel") is not null && Arguments.Value("lead") is null)
+        {
+            AddChild(new DuelScene(_clock, land));
+        }
+        yield return part;
         if (start.IsMenu)
         {
-            return;
+            yield break;
         }
         var rewards = new Rewards(world, start.Header.Wins);
         var keeper = new SaveKeeper(_play, start, rewards);
@@ -156,6 +202,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         };
         _play.Turned += turn => placer.Turn = turn;
         AddChild(marks);
+        yield return part;
         AddChild(new StoneGuide(_play, land));
         AddChild(new BorderView(_play, land));
         var controls = new Controls(_play, pointer, placer, marks);
@@ -164,7 +211,16 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         // The box of the mouse belongs to the city. Without this, it would wait for the player and follow the mouse.
         _play.Led += _ => controls.Cancel();
         AddChild(new Shortcuts(_play, placer, controls));
-        AddChild(new PlayInterface(_play, controls, placer, _direct, paints, _people.Models, place => land.SurfaceAt(place.X, place.Y)));
+        yield return part;
+        var studio = Task.Run(() => new IconStudio(paints, _people.Models));
+        yield return new(part, studio);
+        var panels = new PlayInterface(_play, controls, placer, _direct, _people, studio.Result, place => land.SurfaceAt(place.X, place.Y));
+        yield return part;
+        AddChild(panels);
+        foreach (var step in panels.Build())
+        {
+            yield return step;
+        }
         _play.Answered += (answer, _, _) =>
         {
             // One horn is enough when a player tries a few places.
@@ -176,6 +232,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
             }
         };
         AddChild(_menu = new PauseMenu(_play, keeper));
+        yield return part;
         if (_play.Party is { } party)
         {
             AddChild(new TogetherView(_play, party, keeper));
@@ -184,7 +241,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         if (Arguments.Value("lead") is { } view)
         {
             // `--lead=first` or `--lead=third` starts in the body of a person, for a picture or a measure.
-            _direct.Start(world.Ours<Citizen>().First(item => Body.IsAdult(item.Component, world.Now)).Entity.Id, view == "first");
+            _direct.Start(DuelScene.Mine ?? world.Ours<Citizen>().First(item => Body.IsAdult(item.Component, world.Now)).Entity.Id, view == "first");
         }
     }
 
@@ -270,14 +327,12 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
     // A tree under an axe that is gone after the tick fell.
     private void Follow()
     {
-        _city.Follow();
-        _farms.Follow();
-        _roads.Follow();
-        _graves.Follow();
-        _canals.Follow();
-        _goods.Follow();
-        _lamps.Follow();
-        _smoke.Follow();
-        _finished.Follow();
+        foreach (var follow in Followers)
+        {
+            follow();
+        }
     }
+
+    // Each one reads the world again after a change.
+    private Action[] Followers => field ??= [_city.Follow, _farms.Follow, _roads.Follow, _graves.Follow, _canals.Follow, _goods.Follow, _lamps.Follow, _smoke.Follow, _finished.Follow];
 }

@@ -178,14 +178,15 @@ public sealed class BridgeTests
         Bridge(town);
         var ways = new Ways();
         var at = SmallTown.At(31, 20);
+        var led = town.Puppet(31, 20);
         for (var i = 0; i < 20; i++)
         {
-            at = Stride.Slide(town.World, ways, at, at with { Z = at.Z + 200 });
+            at = Stride.Slide(town.World, ways, led, at, at with { Z = at.Z + 200 });
         }
         Assert.Equal(new Cell(31, 20), Cell.Of(at));
         for (var i = 0; i < 60; i++)
         {
-            at = Stride.Slide(town.World, ways, at, at with { X = at.X + 200 });
+            at = Stride.Slide(town.World, ways, led, at, at with { X = at.X + 200 });
         }
         Assert.Equal(new Cell(37, 20), Cell.Of(at));
     }

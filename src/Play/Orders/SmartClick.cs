@@ -47,13 +47,16 @@ public sealed class SmartClick(World world)
             : Reach.Goal(world, new(target));
         if (kind.Thing is not (Thing.Adult or Thing.Child or Thing.Stone))
         {
-            // To a place on the ground, a person can also swim. Work needs a way on foot for the goods.
-            people = [.. people.Where(id => kind.Thing == Thing.None ? SwimRules.CanReach(world, _ways, new(id), place) : _ways.CanReach(world, Cell.Of(PlaceOf(id)), place))];
+            people = [.. people.Where(id => Reaches(id, kind.Thing, place))];
             adults = [.. adults.Where(people.Contains)];
             if (people.Length == 0)
             {
                 return Response.No("order.no-way");
             }
+        }
+        if (FightClick.At(world, adults, target, place) is { } fight)
+        {
+            return fight;
         }
         _taken.Clear();
         adults = [.. adults.OrderBy(id => Apart(PlaceOf(id), place.Center)).ThenBy(id => id)];
@@ -81,6 +84,28 @@ public sealed class SmartClick(World world)
             Thing.Stone => Response.No("order.stone-needs-quarry"),
             _ => Go(people, ground, place),
         };
+    }
+
+    // To a place on the ground, a person can also swim. Work needs a way on foot for the goods.
+    private bool Reaches(int person, Thing thing, Cell place) =>
+        thing == Thing.None ? SwimRules.CanReach(world, _ways, new(person), place) : _ways.CanReach(world, Cell.Of(PlaceOf(person)), place);
+
+    /// <summary>What the click after the button "Attack" does. It is null when no person is selected.</summary>
+    public Response? Attack(IReadOnlyList<int> selected, int target, Position ground)
+    {
+        int[] adults = [.. selected.Where(id => Kind.Of(world, id) is { Thing: Thing.Adult, IsForeign: false })];
+        target = Kind.Owner(world, target);
+        var kind = Kind.Of(world, target);
+        var place = kind.IsBuilt && !world.Get<Building>(new(target)).Kind.Open ? Reach.Goal(world, new(target)) : Cell.Of(ground);
+        if (!kind.IsPerson && adults.Length > 0)
+        {
+            adults = [.. adults.Where(id => Reaches(id, kind.Thing, place))];
+            if (adults.Length == 0)
+            {
+                return Response.No("order.no-way");
+            }
+        }
+        return selected.Count == 0 ? null : FightClick.Chosen(world, adults, target, place);
     }
 
     // A site on trees needs an empty ground first, so all its people cut.

@@ -100,6 +100,9 @@ internal static class OrderFormat
             case GoOut visit:
                 Start(to, 23, visit.Person, visit.Building);
                 break;
+            case Remember remember:
+                Start(to, 24, remember.Person, remember.IsOn ? 1 : 0);
+                break;
             default:
                 throw new NotSupportedException($"The order {order.GetType().Name} has no format.");
         }
@@ -133,6 +136,7 @@ internal static class OrderFormat
             21 => new PlaceCanal(Cells(from)),
             22 => new PlaceBridge(Known<BuildingType>(from), new(from.Int(), from.Int()), from.Int()),
             23 => new GoOut(from.Int(), from.Int()),
+            24 => new Remember(from.Int(), from.Count(1) == 1),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }

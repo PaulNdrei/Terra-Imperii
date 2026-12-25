@@ -54,6 +54,8 @@ key Esc
 expect leading:0
 expect followed:0
 wait 1.2
+# The person can stand far from the store.
+view Store 40 0 50
 click Store
 key F
 expect followed:0

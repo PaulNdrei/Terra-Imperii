@@ -161,6 +161,7 @@ public static class CanalRoute
                 }
             }
             _taken.Add(world.All<Pile>().Where(item => !Placement.IsUnseenPile(world, item.Entity, asKnown ? city : null)).Select(item => Cell.Of(world.Get<Position>(item.Entity))));
+            _taken.Add(Placement.KnownGraves(world, asKnown ? city : null));
             _trees = new(() => new(world.All<Tree>().Select(item => Cell.Of(world.Get<Position>(item.Entity)))));
         }
 

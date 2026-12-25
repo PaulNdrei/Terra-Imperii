@@ -6,6 +6,7 @@ using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Tests.Living;
@@ -73,6 +74,9 @@ public sealed class GrowthTests
         Assert.Empty(town.World.All<Traveller>());
         Keep(town, store, 420);
         var (person, traveller) = Assert.Single(town.World.All<Traveller>());
+
+        // The story of a life would say that this person came to the city.
+        Assert.False(town.World.Has<Life>(person));
         Assert.Equal((GrowthPart.Wood, false), (traveller.Reason, traveller.Speaks(town.World)));
         Assert.NotEqual(Ownership.FirstCity, Ownership.Of(town.World, person));
         // Only a birth adds somebody to the city.

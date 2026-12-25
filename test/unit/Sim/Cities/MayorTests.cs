@@ -111,6 +111,8 @@ public sealed class MayorTests
     [InlineData("mayor-2", 20, 1)]
     [InlineData("mayor-3", 20, 2)]
     [InlineData("mayor-3", 60, 1)]
+    [InlineData("mayor-4-very-hard", 20, 2)]
+    [InlineData("mayor-4-very-hard", 60, 1)]
     public void A_mayor_begins_another_farm_when_the_soil_of_the_first_one_feeds_too_few(string name, int fertility, int farms)
     {
         var town = new SmallTown(80);
@@ -167,12 +169,14 @@ public sealed class MayorTests
     }
 
     // Without canals, each dry field feeds nearly nobody. The city must not cover the land with them.
-    [Fact]
-    public void A_mayor_stops_at_two_times_the_usual_farms()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_mayor_stops_at_two_times_the_usual_farms(bool plans)
     {
         var town = new SmallTown(80, (c, _) => c < 4 ? Ground.River : Ground.Grass, climate: new(20, 10, 20, 20, 0, 1));
-        var city = Village(town, 17);
-        Assert.Equal(2, Farms(After(town, 4_000, new Mayor("no canals") { SoilPerPerson = 130 }), city));
+        var city = Village(town, 15);
+        Assert.Equal(2, Farms(After(town, 4_000, new Mayor("no canals") { SoilPerPerson = 130, Plans = plans ? Mayors.Skills[^1].Plans : null }), city));
     }
 
     private static int Village(SmallTown town, int people)

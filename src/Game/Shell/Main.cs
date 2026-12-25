@@ -154,7 +154,9 @@ public sealed partial class Main : Node3D
         {
             AddChild(new StartMenu(camera, _game));
         }
-        var center = new Vector2(start.X / 1000f, start.Z / 1000f);
+        // `--at=x,z` shows the people or the animals at another place, away from the village.
+        var at = Arguments.Value("at")?.Split(',').Select(part => float.Parse(part, CultureInfo.InvariantCulture)).ToArray();
+        var center = at is null ? new Vector2(start.X / 1000f, start.Z / 1000f) : new(at[0], at[1]);
         if (Arguments.Value("people") is { } people)
         {
             AddChild(new PeopleDemo(land, center, int.Parse(people, CultureInfo.InvariantCulture), Arguments.Value("parade"), life.IsBuilt));

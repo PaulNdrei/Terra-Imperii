@@ -130,6 +130,28 @@ internal sealed partial class SlotButton : Control
         }
     }
 
+    /// <summary>Somebody waits for the player there. A small person stands on the corner.</summary>
+    public bool HasGuest
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                if (value)
+                {
+                    var side = Size.X * 0.42f;
+                    AddChild(Style.Quiet(new Glyph(Sign.Person, side, Style.Terracotta) { Name = "Guest", Position = new(Size.X - side - 1, Size.Y - side - 2) }));
+                }
+                else
+                {
+                    GetNodeOrNull("Guest")?.QueueFree();
+                }
+            }
+        }
+    }
+
     /// <summary>The key of the button was pressed, so the button moves too.</summary>
     public void Flash()
     {

@@ -57,7 +57,7 @@ internal abstract partial class MenuLayer
         var other = Choice("menu.other-map", () => number.Text = $"{Other(MapOf(number.Text))}", Style.Name);
         var ofNumber = Style.Row(12, Middle(Style.Text(Texts["menu.map"], Style.Lead)), number, other);
         var help = Style.Sentence("", words, Style.Small, Style.SoftInk);
-        List<SetupRow> rows = [.. setup.Choices.Where(choice => choice.Part != SetupPart.Map).Select(choice => new SetupRow(setup, choice, Texts, words, high > RoomForHelp))];
+        List<SetupRow> rows = [.. setup.Choices.Where(choice => choice.Part != SetupPart.Map && (choice.Part != SetupPart.Neighbor || setup.HasNeighborRows)).Select(choice => new SetupRow(setup, choice, Texts, words, high > RoomForHelp))];
         SetupRow[] Rows(SetupPart part) => [.. rows.Where(row => setup.Choices.Single(choice => choice.Key == row.Key).Part == part)];
 
         // A button for more is there only when a part of the game has a choice for it.
@@ -114,6 +114,7 @@ internal abstract partial class MenuLayer
             {
                 row.Refresh(CityFlag.Ours(map.Mine.ToHtml(false)), !isFull || row.Key != GameSetup.Neighbors ? null
                     : map.Room == 0 ? Texts["setup.neighbors.no-room"] : Texts["setup.neighbors.room", map.Room!.Value]);
+                row.ShowFlags(setup.NeighborCount, map.Room);
             }
 
             // The rows that nobody needs are away. They come and go below the number, so nothing moves under the mouse.

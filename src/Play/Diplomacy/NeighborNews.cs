@@ -48,10 +48,16 @@ public static class NeighborNews
     /// <param name="whole">The world.</param>
     /// <param name="last">The last one, or null.</param>
     /// <returns>Null when nobody lives beside us.</returns>
-    public static int? ToOpen(World whole, int? last) => Known(whole) is { Count: > 0 } known ? last is { } city && known.Contains(city) ? city : known[0] : null;
+    public static int? ToOpen(World whole, int? last)
+    {
+        var known = Known(whole);
+        int[] waiting = [.. known.Where(city => MessengerWords.Waiting(whole, city) is not null)];
+        var wanted = waiting.Length > 0 ? waiting : known;
+        return wanted.Count == 0 ? null : last is { } city && wanted.Contains(city) ? city : wanted[0];
+    }
 
-    /// <summary>The flag of a neighbor.</summary>
-    public static CityFlag FlagOf(World whole, int city) => CityFlag.Of(whole, city);
+    /// <summary>The flag of a neighbor on a panel. Its color would tell who comes first, so a city that we do not know has a gray one.</summary>
+    public static CityFlag FlagOf(World whole, int city) => IsMet(whole, city) ? CityFlag.Of(whole, city) : CityFlag.Unknown;
 
     /// <summary>The most important thing, in one sentence.</summary>
     public static string Summary(World whole, Texts texts, int city) =>

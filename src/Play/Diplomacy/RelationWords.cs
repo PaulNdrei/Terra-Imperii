@@ -140,7 +140,7 @@ public static class RelationWords
             var relation = Relations.Of(world, city, other);
             var word = relation.Stance == Stance.Closed ? "closed" : relation.Trust >= Friend ? "friend" : relation.Trust <= Doubt ? "doubt"
                 : world.All<Agreement>().Any(item => item.Component.IsAgreed && item.Component.IsBetween(city, other)) ? "trade"
-                : relation.LastMessage < 0 ? "unknown" : "calm";
+                : Math.Max(relation.LastMessage, Relations.Of(world, other, city).LastMessage) < 0 ? "unknown" : "calm";
             return new Tie(other, texts[$"tie.{word}", Name(world, other)], word switch { "closed" or "doubt" => Level.Bad, "friend" or "trade" => Level.Good, _ => Level.Low });
         }),
     ];

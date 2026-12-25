@@ -310,11 +310,8 @@ internal sealed partial class LandMap : PanelContainer
                 continue;
             }
             _marks.DrawTextureRect(mark, new((float)place.X - (MarkSide / 2), (float)place.Y - (MarkSide * CityMark.FootShare), MarkSide, MarkSide), false);
-            if (wish.Neighbors.Count > 1)
-            {
-                // The figure of the flag too, because the color alone does not tell the neighbors apart for everybody.
-                FlagSign.DrawCloth(_marks, new((float)place.X, (float)place.Y - PoleTop), Cloth, city.Flag, 1.2f, Style.Ink);
-            }
+            // The figure of the flag too, because the color alone does not tell the neighbors apart for everybody.
+            FlagSign.DrawCloth(_marks, new((float)place.X, (float)place.Y - PoleTop), Cloth, city.Flag, 1.2f, Style.Ink);
             var at = new Vector2((float)place.Name.Left + Outline, (float)place.Name.Bottom - 7);
             _marks.DrawStringOutline(Style.Title, at, city.Name, HorizontalAlignment.Left, -1, Letters, 2 * Outline, paper);
             _marks.DrawString(Style.Title, at, city.Name, HorizontalAlignment.Left, -1, Letters, Style.Ink);

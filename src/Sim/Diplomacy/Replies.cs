@@ -1,5 +1,7 @@
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
+using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Orders;
 
@@ -53,6 +55,10 @@ internal static class Replies
             // Two cities that watch the land together. It costs goods, so only a friend says yes.
             Purpose.OfferView => isFriend && !isAngry ? [Choice.Pay, Choice.Refuse] : [Choice.Refuse],
             Purpose.OfferPeace => [Choice.Accept],
+
+            // Who has a place to dig lets the others dig too. Who shares a zone gives some of the stone.
+            Purpose.AskToDig => isAngry ? [Choice.Refuse] : DigRights.HasPlace(world, city, Good.Stone) ? [Choice.Accept] : [Choice.GiveGift, Choice.Refuse],
+            Purpose.AskToShare => isAngry ? [Choice.Refuse] : [Choice.GiveGift, Choice.Refuse],
 
             // A hot city that does not like them gives a hard answer once. Before the doors close, everybody is careful.
             Purpose.Complain => isAngry && character.Temper == Trait.Hot ? [Choice.Refuse] : [Choice.TakeAway, Choice.Apologize],

@@ -19,6 +19,7 @@ internal sealed partial class SetupRow : VBoxContainer
     // Without the sentence, six cities have their room on a small screen.
     private const float SmallSeal = 36;
     private const float FlagSide = 28;
+    private const float Pale = 0.35f;
 
     private readonly GameSetup _setup = null!;
     private readonly SetupChoice _choice = null!;
@@ -26,10 +27,12 @@ internal sealed partial class SetupRow : VBoxContainer
     private readonly float _width;
     private readonly Seal? _seal;
     private readonly FlagSign? _flag;
+    private readonly HBoxContainer? _flags;
     private readonly StoneButton? _option;
     private readonly Label _whose = null!;
     private readonly Label _only = null!;
     private readonly Label? _help;
+    private int? _room;
 
     public SetupRow()
     {
@@ -47,8 +50,9 @@ internal sealed partial class SetupRow : VBoxContainer
         AddThemeConstantOverride("separation", 2);
         var isNeighbor = choice.Part == SetupPart.Neighbor;
 
-        // The number leaves its room to the flags below it, so its sentence is in the tip.
-        hasHelp &= !isNeighbor && choice.Key != GameSetup.Neighbors;
+        // When each neighbor has a row of its own, the number leaves its room to them, and its sentence is in the tip.
+        var isNumber = choice.Key == GameSetup.Neighbors;
+        hasHelp &= !isNeighbor && !(isNumber && setup.HasNeighborRows);
         var seal = hasHelp ? LargeSeal : SmallSeal;
         var row = Style.Row(12);
         if (isNeighbor)
@@ -67,7 +71,13 @@ internal sealed partial class SetupRow : VBoxContainer
         _whose.Visible = !isNeighbor;
         _only = Style.Text("", isNeighbor ? Style.Name : Style.Part, Style.Ink, true);
         _only.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        var words = Style.Column(-5, _whose, _only);
+        Control only = _only;
+        if (isNumber && !setup.HasNeighborRows)
+        {
+            only = Style.Row(16, _only, _flags = Style.Row(8));
+            _only.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
+        }
+        var words = Style.Column(isNumber ? -1 : -5, _whose, only);
         words.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         words.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         row.AddChild(words);
@@ -122,7 +132,9 @@ internal sealed partial class SetupRow : VBoxContainer
     public void Refresh(CityFlag flag, string? problem = null)
     {
         _only.Text = _setup.NameOf(_choice, _texts);
-        _whose.Text = problem ?? _texts[$"setup.{_choice.Topic}"];
+        // The title stays, because a number alone says nothing.
+        var title = _texts[$"setup.{_choice.Topic}"];
+        _whose.Text = problem is null ? title : $"{title}: {problem}";
         _whose.AddThemeColorOverride("font_color", problem is null ? Style.SoftInk : Style.Bad);
         if (_help is not null)
         {
@@ -132,8 +144,23 @@ internal sealed partial class SetupRow : VBoxContainer
         _flag?.Flag = flag;
     }
 
+    /// <summary>Shows the flags of so many neighbors beside the number. One with no room on the land is pale.</summary>
+    public void ShowFlags(int count, int? room)
+    {
+        if (_flags is null || (_flags.GetChildCount() == count && _room == room))
+        {
+            return;
+        }
+        _room = room;
+        Style.Clear(_flags);
+        for (var place = 0; place < count; place++)
+        {
+            _flags.AddChild(new FlagSign(CityFlag.Of(place), FlagSide) { Modulate = new(1, 1, 1, place < (room ?? count) ? 1 : Pale) });
+        }
+    }
+
     /// <summary>The row of a city that the player does not want is away. One with no room on the land is pale.</summary>
-    public void Show(bool isWanted, bool hasRoom) => (Visible, Modulate) = (isWanted, new(1, 1, 1, hasRoom ? 1 : 0.35f));
+    public void Show(bool isWanted, bool hasRoom) => (Visible, Modulate) = (isWanted, new(1, 1, 1, hasRoom ? 1 : Pale));
 
     private StoneButton Arrow(string name, Sign sign, int step)
     {

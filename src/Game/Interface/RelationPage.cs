@@ -76,7 +76,7 @@ internal sealed partial class RelationPage : MarblePlate
         var deals = RelationWords.Deals(World, Texts, city);
         var summary = NeighborNews.Summary(World, Texts, city);
         var shape = string.Join('|', meters.Select(meter => $"{meter.Value},{meter.Change},{string.Join(',', meter.Past)},{string.Join(',', meter.Reasons)}")
-            .Concat(deals.Select(deal => $"{deal}")).Concat(_gifts.Select(gift => $"{gift}")).Append(summary).Append(_obstacle).Append($"{isMet}{place is null}{age}{MessengerWords.Waiting(World, city)} {city} {string.Join(',', _play.Neighbors)} {string.Join(',', RelationWords.Ties(World, Texts, city))}").Concat(RelationWords.Character(World, Texts, city)));
+            .Concat(deals.Select(deal => $"{deal}")).Concat(_gifts.Select(gift => $"{gift}")).Append(summary).Append(_obstacle).Append($"{isMet}{place is null}{age}{string.Join(',', _play.Neighbors.Select(each => MessengerWords.Waiting(World, each)))} {city} {string.Join(',', _play.Neighbors)} {string.Join(',', RelationWords.Ties(World, Texts, city))}").Concat(RelationWords.Character(World, Texts, city)));
         if (shape != _shape)
         {
             _shape = shape;
@@ -99,7 +99,7 @@ internal sealed partial class RelationPage : MarblePlate
     {
         var title = Style.Text(Texts["setup.neighbor"], Style.Head, Style.TerracottaDark, true);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var page = Style.Column(9, [.. Tabs(city), Style.Row(12, new FlagSign(CityFlag.Of(World, city), 38), title, See(city, false, null), Close()), Style.Paragraph(summary, NameWide + ReasonWide, Style.Lead)]);
+        var page = Style.Column(9, [.. Tabs(city), Style.Row(12, new FlagSign(NeighborNews.FlagOf(World, city), 38), title, See(city, false, null), Close()), Style.Paragraph(summary, NameWide + ReasonWide, Style.Lead)]);
         AddTalk(page, city);
         return page;
     }
@@ -140,7 +140,7 @@ internal sealed partial class RelationPage : MarblePlate
         var (stance, isClosed) = RelationWords.StanceOf(World, Texts, city);
         var title = Style.Column(0, Style.Text(RelationWords.Name(World, city), Style.Head, Style.TerracottaDark, true), Style.Text(stance, Style.Small, isClosed ? Style.Bad : Style.SoftInk));
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var head = Style.Row(12, new FlagSign(CityFlag.Of(World, city), 38), title, new Glyph(Style.FaceOf(level), 30, Style.Of(level)), see, Close());
+        var head = Style.Row(12, new FlagSign(NeighborNews.FlagOf(World, city), 38), title, new Glyph(Style.FaceOf(level), 30, Style.Of(level)), see, Close());
         var page = Style.Column(9, [.. Tabs(city), head, Style.Paragraph(summary, NameWide + 170 + ReasonWide, Style.Lead)]);
         if (RelationWords.Ties(World, Texts, city) is { Count: > 0 } ties)
         {
@@ -175,13 +175,17 @@ internal sealed partial class RelationPage : MarblePlate
     private IEnumerable<Control> Tabs(int city) => _play.Neighbors is not { Count: > 1 } known ? [] :
     [
         Style.Row(6, [.. known.Select((each, place) => new WordButton(
-            Style.Row(5, new FlagSign(CityFlag.Of(World, each), 24), Style.Text(NeighborNews.Name(World, Texts, each), 14, each == city ? Style.TerracottaDark : Style.Ink, each == city)),
+            Style.Row(5, [
+                new FlagSign(NeighborNews.FlagOf(World, each), 24),
+                Style.Text(NeighborNews.Name(World, Texts, each), 14, each == city ? Style.TerracottaDark : Style.Ink, each == city),
+                .. MessengerWords.Waiting(World, each) is null ? (Control[])[] : [new Glyph(Sign.Person, 16, Style.Terracotta)],
+            ]),
             () => _play.OpenRelation(each)) { Name = $"Tab{place + 1}" })]),
     ];
 
     // What this city feels about another neighbor.
     private HBoxContainer TieSign(Tie tie) =>
-        Style.Row(4, new FlagSign(CityFlag.Of(World, tie.City), 18), Style.Text(tie.Text, Style.Small, tie.Level == Level.Bad ? Style.Bad : tie.Level == Level.Good ? Style.Good : Style.SoftInk));
+        Style.Row(4, new FlagSign(NeighborNews.FlagOf(World, tie.City), 18), Style.Text(tie.Text, Style.Small, tie.Level == Level.Bad ? Style.Bad : tie.Level == Level.Good ? Style.Good : Style.SoftInk));
 
     private HBoxContainer Row(RelationMeter meter, Sign sign)
     {

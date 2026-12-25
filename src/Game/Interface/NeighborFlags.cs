@@ -51,7 +51,7 @@ internal sealed partial class NeighborFlags : MarblePlate
     {
         var cities = _play.Neighbors;
         Visible = cities.Count > 0;
-        var shape = string.Join(' ', cities);
+        var shape = string.Join(' ', cities.Select(city => (city, NeighborNews.IsMet(_play.Whole, city))));
         if (shape != _shape)
         {
             _shape = shape;
@@ -64,6 +64,7 @@ internal sealed partial class NeighborFlags : MarblePlate
             var level = RelationWords.LevelOf(_play.Whole, city);
             sign.Face.Visible = NeighborNews.IsMet(_play.Whole, city);
             (sign.Face.Sign, sign.Face.Color) = (Style.FaceOf(level), Style.Of(level));
+            sign.Flag.HasGuest = MessengerWords.Waiting(_play.Whole, city) is not null;
             sign.Flag.IsActive = _play.IsRelationOpen && _play.Neighbor == city;
         }
     }
@@ -86,7 +87,14 @@ internal sealed partial class NeighborFlags : MarblePlate
         var row = Style.Row(cities.Count == 1 ? 5 : 7);
         foreach (var (place, city) in cities.Index())
         {
-            var flag = new SlotButton(TopBar.ButtonSide, "", () => _play.ToggleRelation(city), flag: CityFlag.Of(_play.World, city)) { Name = place == 0 ? "Neighbors" : $"Neighbors{place + 1}", Tip = () => TipOf(city) };
+            void Press()
+            {
+                _play.ToggleRelation(city);
+
+                // The page comes to this place, and the tip would lie over its buttons.
+                TipLayer.Show(null, _signs[place].Flag);
+            }
+            var flag = new SlotButton(TopBar.ButtonSide, "", Press, flag: NeighborNews.FlagOf(_play.Whole, city)) { Name = place == 0 ? "Neighbors" : $"Neighbors{place + 1}", Tip = () => TipOf(city) };
             flag.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             var face = new Glyph(Sign.Calm, cities.Count == 1 ? TopBar.SignSide : 18);
             _signs.Add((flag, face));

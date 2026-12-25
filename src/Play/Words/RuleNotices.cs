@@ -107,13 +107,23 @@ internal static class RuleNotices
                     texts[notice.Key, notice.Kind == NoticeKind.LittleLeftToDig ? texts[$"units.{dug.Kind.Digs}", notice.Count] : notice.Count],
                     DigWords.Next(world, texts, dug, next)]).OfType<string>()),
             NoticeKind.SoldiersGather or NoticeKind.SoldiersCome => texts[notice.Key, name, notice.Count],
-            NoticeKind.SoldiersLeft => texts[notice.Key, name],
+            NoticeKind.SoldiersLeft or NoticeKind.MatterSolved => texts[notice.Key, name],
+            NoticeKind.OnForeignLand when Hosts(world, texts, notice.Count) is { } hosts => texts[notice.Count == 1 ? "notice.OnForeignLand.of-one" : "notice.OnForeignLand.of", notice.Count, hosts],
             NoticeKind.Learned or NoticeKind.NewIdea or NoticeKind.Forgotten or NoticeKind.KnowledgeFades => KnowledgeWords.Say(world, texts, notice),
             _ => texts[notice.Key, notice.Count],
         };
         return new(
             help is null ? text : $"{text}. {texts[$"notice.help.{help}"]}",
             (notice.Kind == NoticeKind.SoldiersCome ? null : neighbor) ?? Person(world, notice) ?? notice.Place, help, notice.Severity, notice.At, notice.Key);
+    }
+
+    // The cities on whose land our houses stand, or null when not each of them knows it yet.
+    private static string? Hosts(World world, Texts texts, int houses)
+    {
+        var known = world.All<Grievance>().Select(item => item.Component)
+            .Where(wrong => wrong is { Offender: Ownership.FirstCity, Cause: GrievanceCause.Building } && Grievances.BuildingOf(world, wrong) is not null).ToArray();
+        return known.Select(wrong => wrong.Place).Distinct().Count() == houses
+            ? texts.List([.. known.Select(wrong => wrong.Victim).Distinct().Select(city => NeighborNews.InWords(world, texts, city)).Distinct()]) : null;
     }
 
     // The quarry of a notice about its ground. The guide looks for the next place then.

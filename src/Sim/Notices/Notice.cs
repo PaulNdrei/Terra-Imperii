@@ -159,7 +159,8 @@ public static class News
     /// <summary>The place of such news is the number of the neighbor, so the player reads who it was.</summary>
     public static bool IsOfNeighbor(NoticeKind kind) => kind is NoticeKind.GiftCame or NoticeKind.TradeMissed or NoticeKind.TradeStopped
         or NoticeKind.TradeWaits or NoticeKind.DoorsClosed or NoticeKind.DoorsOpened
-        or NoticeKind.ViewShared or NoticeKind.ViewEnded or NoticeKind.SoldiersGather or NoticeKind.SoldiersLeft;
+        or NoticeKind.ViewShared or NoticeKind.ViewEnded or NoticeKind.SoldiersGather or NoticeKind.SoldiersLeft
+        or NoticeKind.MatterSolved;
 
     /// <summary>Tells it. The same news again makes the count higher. Only the first city has news.</summary>
     internal static void Report(World world, NoticeKind kind, Severity severity, Position at, int place = 0, int count = 1, int city = Ownership.FirstCity)

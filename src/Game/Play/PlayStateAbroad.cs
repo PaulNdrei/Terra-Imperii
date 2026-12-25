@@ -50,7 +50,12 @@ internal sealed partial class PlayState
         }
     }
 
-    public void ToggleRelation() => IsRelationOpen = !IsRelationOpen && Neighbor is not null;
+    /// <summary>The key closes the page, or opens the one that matters most now: see <see cref="NeighborNews.ToOpen"/>.</summary>
+    public void ToggleRelation()
+    {
+        var city = IsRelationOpen ? null : NeighborNews.ToOpen(Whole, _chosen);
+        (_chosen, IsRelationOpen) = (city ?? _chosen, city is not null);
+    }
 
     /// <summary>Opens the page about this neighbor.</summary>
     public void OpenRelation(int city) => (_chosen, IsRelationOpen) = (city, true);

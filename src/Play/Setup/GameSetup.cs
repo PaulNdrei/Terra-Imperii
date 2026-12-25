@@ -77,6 +77,9 @@ public sealed class GameSetup
     /// <summary>The number of the neighbors that the player wants. A small land can have room for fewer.</summary>
     public int NeighborCount => int.Parse(this[Neighbors], CultureInfo.InvariantCulture);
 
+    /// <summary>The player can choose the people of each neighbor. With only one civilization, five rows would all say the same.</summary>
+    public bool HasNeighborRows => Choices.Any(choice => choice is { Part: SetupPart.Neighbor, Options.Count: > 1 });
+
     /// <summary>The option of a choice.</summary>
     public string this[string key]
     {

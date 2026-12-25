@@ -31,7 +31,8 @@ internal static class MayorAnswers
         : !Journey.TakesGoods(choice) || JourneySteps.InStores(world, city, journey.Gets.Good) >= 2 * journey.Price.Amount;
 
     private static bool IsTheLast(World world, int city, Journey journey) =>
-        world.TryGet<Grievance>(new(journey.Subject), out var wrong) && Grievances.BuildingOf(world, wrong) is { } building
-        && !Ownership.All<Building>(world, city).Any(item => item.Entity != building
+        (journey.Purpose == Purpose.AskToShare ? new Entity(journey.Subject)
+            : world.TryGet<Grievance>(new(journey.Subject), out var wrong) ? Grievances.BuildingOf(world, wrong) : null) is { } building
+        && world.Has<Building>(building) && !Ownership.All<Building>(world, city).Any(item => item.Entity != building
             && item.Component.Type == world.Get<Building>(building).Type && Storage.IsReady(world, item.Entity));
 }

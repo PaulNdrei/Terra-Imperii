@@ -78,7 +78,7 @@ internal sealed partial class SelectionPanel
         var head = Style.Row(
             12, Framed(Portrait(id), 84),
             Style.Column(
-                4, Style.Row(6, new FlagSign(CityFlag.Of(World, Ownership.Of(World, new(id))), 20), Style.Text(Texts["of", PersonWords.Name(World, Texts, id), NeighborNews.CityOf(World, Texts, id)], Style.Name, Style.TerracottaDark, true)), words));
+                4, Style.Row(6, new FlagSign(NeighborNews.FlagOf(World, Ownership.Of(World, new(id))), 20), Style.Text(Texts["of", PersonWords.Name(World, Texts, id), NeighborNews.CityOf(World, Texts, id)], Style.Name, Style.TerracottaDark, true)), words));
         var list = Style.Column(7, head);
         if (MessengerWords.Goods(World, Texts, id) is { Count: > 0 } trade)
         {

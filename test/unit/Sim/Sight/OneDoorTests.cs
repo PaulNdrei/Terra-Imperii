@@ -22,7 +22,8 @@ public sealed partial class OneDoorTests
     // Each look at the truth that is right, with its reason.
     private static readonly (string File, string Line, string Reason)[] Permitted =
     [
-        ("Cities/MayorAnswers.cs", "Grievances.BuildingOf(world, wrong) is { } building", "The host answers about the own building."),
+        ("Cities/MayorAnswers.cs", "Grievances.BuildingOf(world, wrong) : null) is { } building", "The host answers about the own building."),
+        ("Cities/MayorAnswers.cs", "world.Has<Building>(building) && !Ownership.All", "The host answers about the own building."),
         ("Cities/MayorAnswers.cs", "world.Get<Building>(building).Type", "The host answers about the own building."),
         ("Cities/MayorSystem.cs", "Placement.Check(world, place, city) == Refusal.None", "A player also hears why an order fails."),
         ("Cities/MayorSystem.cs", "Farms.Check(world, place, farm.Field, city)", "A player also hears why an order fails."),

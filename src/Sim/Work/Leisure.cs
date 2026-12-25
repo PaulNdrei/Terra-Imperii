@@ -13,16 +13,23 @@ internal static class Leisure
 {
     private const int Around = 12_000;
 
+    // Cells. Who stands nearer to an entrance is in the way of all who go in and out.
+    private const int FromDoor = 2;
+
+    // Who is in the way looks so many times for another place.
+    private const int Tries = 8;
+
     public static void Start(World world, Ways ways, Entity person)
     {
-        if (world.Random.Next(3) == 0)
+        var at = world.Get<Position>(person);
+        var tries = IsBeforeDoor(world, Cell.Of(at)) ? Tries : world.Random.Next(3) == 0 ? 1 : 0;
+        for (var i = 0; i < tries; i++)
         {
-            var at = world.Get<Position>(person);
             var center = OwnHome(world, person) ?? Home(world, Ownership.Of(world, person), at) ?? at;
             var place = new Position(
                 center.X + world.Random.Next((2 * Around) + 1) - Around,
                 center.Z + world.Random.Next((2 * Around) + 1) - Around);
-            if (ActionRules.Check(world, person, Act.WalkTo(place)) == Refusal.None
+            if (ActionRules.Check(world, person, Act.WalkTo(place)) == Refusal.None && !IsBeforeDoor(world, Cell.Of(place))
                 && ways.CanReach(world, Cell.Of(at), Cell.Of(place)))
             {
                 ActionRules.Start(world, person, Act.WalkTo(place));
@@ -30,6 +37,18 @@ internal static class Leisure
             }
         }
         ActionRules.Start(world, person, Act.Wait(20 + world.Random.Next(40)));
+    }
+
+    private static bool IsBeforeDoor(World world, Cell at)
+    {
+        foreach (var (_, building) in world.All<Building>())
+        {
+            if (!building.Kind.Open && Math.Abs(building.Entrance.C - at.C) < FromDoor && Math.Abs(building.Entrance.R - at.R) < FromDoor)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static Position? OwnHome(World world, Entity person) =>

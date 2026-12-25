@@ -12,6 +12,7 @@ using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Lives;
 using Terra.Sim.Living;
+using Terra.Sim.Orders;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
 using Terra.Sim.Transport;
@@ -29,6 +30,7 @@ public sealed class PlanSystem(Ways ways) : ISystem
     public void Tick(World world)
     {
         Planner? planner = null;
+        Sent.Tidy(world);
         foreach (var (person, _) in world.All<Visit>())
         {
             if (Visits.IsOver(world, person))

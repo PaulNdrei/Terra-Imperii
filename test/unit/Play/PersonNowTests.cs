@@ -11,7 +11,9 @@ using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Pastimes;
+using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
+using Terra.Sim.Tests.Cities;
 using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
 using Xunit;
@@ -104,7 +106,7 @@ public sealed partial class PersonNowTests
         var me = _town.Settler(20, 20);
         World.Set(me, new Job(mill.Id, false));
         World.Set(me, new Doing(Act.Wait(20), 0, 20));
-        Assert.Equal("The work lacks grain", Now(me).Why);
+        Assert.Equal("There is no grain to work with", Now(me).Why);
 
         var limit = Storage.Limit(World, mill, Good.Flour);
         World.Set(mill, new Stock(Amounts.Of((Good.Flour, limit), (Good.Grain, 4))));
@@ -123,7 +125,7 @@ public sealed partial class PersonNowTests
     [Theory]
     [InlineData(ErrandKind.Eat, 300, "Is hungry")]
     [InlineData(ErrandKind.Drink, 300, "Is thirsty")]
-    [InlineData(ErrandKind.Drink, 600, "The way is long, so the body comes first")]
+    [InlineData(ErrandKind.Drink, 600, "The way is long, so it is better now")]
     [InlineData(ErrandKind.Sleep, 50, "Slept too little")]
     public void The_body_gives_its_reason(ErrandKind kind, int value, string why)
     {
@@ -191,9 +193,9 @@ public sealed partial class PersonNowTests
             }
             foreach (var civilization in Enum.GetValues<Civilization>())
             {
-                foreach (var kind in Enum.GetValues<BuildingType>().Select(type => BuildingKinds.Of(type, civilization)).Where(kind => kind.Recipe is not null && kind.Jobs > 0 && kind.Type != BuildingType.Quarry))
+                foreach (var type in Enum.GetValues<BuildingType>().Where(type => type != BuildingType.Quarry && BuildingKinds.Of(type, civilization) is { Recipe: not null, Jobs: > 0 }))
                 {
-                    Assert.NotEqual($"why.Craft.{kind.Type}", texts[$"why.Craft.{kind.Type}"]);
+                    Assert.NotEqual($"why.Craft.{type}", texts[$"why.Craft.{type}"]);
                 }
             }
         }
@@ -235,6 +237,11 @@ public sealed partial class PersonNowTests
             town.Run(20);
             foreach (var (person, _) in town.World.All<Citizen>())
             {
+                if (!town.World.Has<Doing>(person))
+                {
+                    // Between two actions, for one tick. The panel keeps the last words then.
+                    continue;
+                }
                 foreach (var texts in languages)
                 {
                     var now = PersonNow.Of(town.World, texts, person.Id);

@@ -314,7 +314,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
         }
     }
 
-    private Entity? Home => world.Ours<Building>().Where(item => item.Component.Type == BuildingType.Store)
+    private Entity? Home => world.Ours<Building>().Where(item => item.Component.Role == Role.Store)
         .Select(item => (Entity?)item.Entity).FirstOrDefault();
 
     /// <summary>Does a button of the panel of the selection.</summary>

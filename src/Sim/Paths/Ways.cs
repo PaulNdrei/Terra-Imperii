@@ -39,7 +39,7 @@ public sealed class Ways(Travel travel = Travel.Feet)
     private World? _world;
     private CostMap _map = null!;
     private Blocks _blocks = null!;
-    private (long, long, long, long, long) _seen;
+    private (long, long, long, long, long, long) _seen;
     private long _cleanedAt;
     private readonly Ways?[] _others = new Ways?[Enum.GetValues<Travel>().Length];
 
@@ -103,13 +103,13 @@ public sealed class Ways(Travel travel = Travel.Feet)
     }
 
     /// <summary>
-    /// The next cell on the best way. It is <paramref name="from"/> at the goal. Inside a building, it is the way out.
+    /// The next cell on the best way. It is <paramref name="from"/> at the goal. On closed ground, it is the way out.
     /// </summary>
     public Cell Next(World world, Cell from, Cell goal)
     {
         Refresh(world);
         var start = _map.Index(from);
-        var exit = _map.Exit(start);
+        var exit = _map.WayOut(start);
         return _map.At(exit != start ? exit : Open(world, start, goal) ?? Fresh(world, goal).Next(start));
     }
 
@@ -121,9 +121,9 @@ public sealed class Ways(Travel travel = Travel.Feet)
     {
         Refresh(world);
         var start = _map.Index(from);
-        if (_map.Exit(start) != start)
+        if (_map.WayOut(start) != start)
         {
-            return _map.At(_map.Exit(start));
+            return _map.At(_map.WayOut(start));
         }
         goal = Leading(world, person, start, goal);
         if (!IsLate)
@@ -261,7 +261,7 @@ public sealed class Ways(Travel travel = Travel.Feet)
     {
         // Only wheels care for a tree and its stump.
         var trees = travel == Travel.Feet ? world.Revision<Felling>() : world.Revision<Felling>() + world.Revision<Tree>() + world.Revision<Stump>() + world.Revision<Rotten>();
-        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Field>(), trees, world.Revision<Demolition>() + world.Revision<Barred>());
+        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Field>(), trees, world.Revision<Demolition>() + world.Revision<Barred>(), world.Revision<Lives.Grave>());
         if (_world == world && _seen == now)
         {
             return;

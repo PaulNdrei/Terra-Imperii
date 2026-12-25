@@ -6,6 +6,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Terrain;
 using Terra.Sim.Water;
@@ -74,6 +75,7 @@ public static class Village
         world.Set(person, new Citizen(sex, born, Value(sex == Sex.Male ? 56 : 46), Value(50), Value(sex == Sex.Male ? 48 : 53)));
         world.Set(person, Hands.Empty);
         world.Set(person, Skills.None);
+        LifeBook.Came(world, person);
         world.Set(person, Needs.Fresh with { Food = 600 + random.Next(400), Water = 600 + random.Next(400) });
         return person;
     }

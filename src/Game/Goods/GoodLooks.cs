@@ -92,7 +92,7 @@ internal static class GoodLooks
         [Good.Grain] = Sack(Linen, new("e8b64c"), GoodMeshes.Ears),
         [Good.Flour] = Sack(White, new("fffdf4"), GoodMeshes.OpenSack),
         [Good.Bread] = Basket(GoodMeshes.RomanBread),
-        [Good.Water] = new(GoodMeshes.Jar, new(0.47f, 0.62f, 0.44f), new(3, 3, 1), Load.Amphora, Sound.JarDown) { Tilt = 0.2f },
+        [Good.Water] = new(GoodMeshes.Jar, new(0.47f, 0.62f, 0.44f), new(3, 3, 1), Load.Amphora, Sound.JarDown) { Photo = GoodMeshes.Drop, Tilt = 0.2f },
 
         // It has its own place in the hands, and it is no load.
         [Good.Tool] = new(GoodMeshes.Tool, new(1.02f, 0.06f, 0.37f), new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.12f },

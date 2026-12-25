@@ -19,7 +19,10 @@ window.spanish = {
   "showcase.title": "Lo que ya puedes hacer",
   "person.title": "Cada persona es alguien",
   "person.text":
-    "Haz clic en cualquiera y síguelo. Cada habitante tiene nombre, edad, cara, cuerpo y un oficio que mejora con la práctica.",
+    "Recuerda a cualquiera, desde el primer invierno hasta el último. Cada habitante tiene nombre, cara y oficio, y su propia historia: el nacimiento, el trabajo, la boda, los hijos.",
+  "grave.title": "Nadie cae en el olvido",
+  "grave.text":
+    "Cuando una vida termina, la familia va hasta la tumba y se despide. La lápida se queda para siempre, y sigue contando quién vivió allí contigo.",
   "body.title": "Vive como uno más",
   "body.text":
     "Elige a alguien, baja del cielo y mira el mundo con sus ojos. Pasea por tus calles, lleva un tronco al almacén o cruza el puente que hicieron tus vecinos.",
@@ -94,6 +97,8 @@ window.spanish = {
     "La página sobre la vida de la ciudad, con gráficos de la comida, el pan, el grano y la madera, y una frase sobre cada uno.",
   "person.alt":
     "Una mujer siembra un campo junto al río. El panel muestra su nombre, su edad, su trabajo y su ánimo, y retratos pequeños de su familia.",
+  "grave.alt":
+    "Filas de tumbas en la hierba, fuera del pueblo. El panel de una muestra el nombre, la edad y la historia de esa vida.",
   "different.title": "Un juego de estrategia que te deja respirar",
   "calm.title": "Calma",
   "calm.text":

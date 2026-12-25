@@ -82,6 +82,7 @@ internal sealed partial class TripRun(StrategyCamera camera, GameView game, Vect
     /// <summary>The player wants to go on: Esc, Enter, Space or a click.</summary>
     public static bool IsEnd(InputEvent @event) => @event switch
     {
+        InputEventKey key when Keyboard.IsScreen(key) => false,
         InputEventKey { Pressed: true, Echo: false } key => Trip.IsEndedBy(key.Keycode.ToString(), key.AltPressed || key.CtrlPressed || key.MetaPressed),
         InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } => true,
         _ => false,

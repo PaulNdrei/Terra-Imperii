@@ -65,10 +65,12 @@ A tree has five details (`Game/Land/TreeMeshes.cs`), and `ForestView` has their 
 
 ## The pets
 
-No rule knows a pet. `Play/Pets/PetList` finds the pets of a world from its families and from the `Pets` row of each people, so every computer finds the same ones. The number of a pet is below zero, and it belongs to the oldest couple of the family. `Kind.Of` knows it as `Thing.Pet`, and no order takes it.
+No rule knows a pet. `Play/Pets/PetList` finds the pets of a world from its families and from the `Pets` row of each people, so every computer finds the same ones. The number of a pet is below zero, and it is the one of the mother who founded the family. Her husband, her children and her grave know this number for ever, so nothing that happens to other families, and no fog, changes a pet. Only the first family of the city of the player always has one. The lot decides for all others. `Kind.Of` knows it as `Thing.Pet`, and no order takes it.
 
 - **The mind:** `DogMind` and `CatMind` give a wish and a way. They read only a `PetScene`: the hour, the home, the family, the strangers and where the ground is free. So a test needs no picture.
 - **The body:** `PetBody` goes over the way, turns, jumps and falls. `PetHabit` finds the acts between, so a dog that lies sits before it stands.
+- **The people:** `GiveWay` puts a corner into the way of a pet when it would meet somebody.
+- **The fire:** `Game/Pets/FirePlaces` finds free places beside the fire of each model, away from the beds, the seats and the stock.
 - **The walls:** `ClimbMap` reads the triangles of a building once and finds where a cat can lie, with a way of steps and jumps. `Game/Pets/PetHouses` does that beside the picture. A new building needs nothing.
 - **The picture:** `Game/Pets/PetsView` gives the people and the houses to the minds and draws the nearest 16 of each kind.
 - **The hand:** `Game/Play/DirectControlPets` offers to stroke a pet after all real work. The rules get no act.

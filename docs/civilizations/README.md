@@ -51,7 +51,7 @@ These things are Roman for all, and no civilization can define them yet: the for
 
 These kinds do not exist in the game yet. Whoever makes one of them moves it into the table: units and weapons, and the character of a neighbor.
 
-**The pets of Rome** have no handbook, so their facts are here. Columella (book 7) wants a black dog that guards the farm and a white one for the sheep, and short names such as Lupa, Cerva, Ferox, Lacon and Spoude. See [Roman dogs, Encyclopaedia Romana](https://penelope.uchicago.edu/encyclopaedia_Romana/miscellanea/canes/canes.html).
+**The pets of Rome** have no handbook, so their facts are here. Columella (book 7) wants a black dog that guards the farm and a white one for the sheep, and short names such as Lupa, Cerva, Ferox, Lacon and Spoude. See [Roman dogs, Encyclopaedia Romana](https://penelope.uchicago.edu/encyclopaedia_Romana/miscellanea/canes/canes.html). **Uncertain, no source opened:** the names Celer and Tigris, and all names of the house dogs: Issa, Margarita, Myia, Aura and Roma.
 
 ## Compare all thirteen
 

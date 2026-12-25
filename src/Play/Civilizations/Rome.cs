@@ -69,7 +69,7 @@ internal static class Rome
         // The cornu, a large round horn of bronze.
         Horn = "horn",
 
-        // Columella and Martial give the names.
+        // docs/civilizations/README.md says which names have a source and which ones are uncertain.
         Pets = new(33, [(PetKind.WatchDog, 3), (PetKind.HouseDog, 2)])
         {
             Names = new Dictionary<PetKind, IReadOnlyList<string>>

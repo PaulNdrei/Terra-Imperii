@@ -30,7 +30,7 @@ internal static class Egypt
         Clothes = Clothes.Egyptian,
         Map = MapStyle.Papyrus,
 
-        // The dogs of old inscriptions. Only two cats have a known name, so the others are words such as "gold".
+        // docs/civilizations/egypt.md says which names have a source and which ones are uncertain.
         Pets = new(50, [(PetKind.Cat, 3), (PetKind.SlenderDog, 1)])
         {
             Names = new Dictionary<PetKind, IReadOnlyList<string>>

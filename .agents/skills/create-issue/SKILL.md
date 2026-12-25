@@ -7,6 +7,18 @@ description: Create a clear GitHub issue that an agent can implement later. Use 
 
 An issue states a clear goal. It also shows which parts the person decided and which parts an agent chose, so an implementer and a reviewer can trace each rule to its source.
 
+## Does it earn an issue?
+
+The person asked for this (25 December 2026): the list of open work must become shorter, and only things that are worth the time get an issue. A request of the person always earns one. For each other finding, take the first line that fits:
+
+1. **You can repair it in the change that you make now:** repair it there.
+2. **A player would not notice it, or it helps only the tools or a measurement:** leave it. Say it in one line in the pull request.
+3. **A small fault that a player sees:** add one line to the open list of small faults (search for "one cleaning round"). Say where it is and how to see it. When no such list is open, create one.
+4. **It belongs to the goal of an open issue:** add it to that issue.
+5. **Only what is left gets its own issue:** the game stops or loses the work of the player, or a promise of `docs/product.md` is missing and no issue holds it.
+
+When more than 60 issues are open, close or join one before you create one.
+
 ## Steps
 
 1. **Research first.** Read the related code, docs and issues, so the issue names the real files and behavior. When the request depends on an outside tool or service, read its current documentation. Tell the person what is possible before you ask what they want.

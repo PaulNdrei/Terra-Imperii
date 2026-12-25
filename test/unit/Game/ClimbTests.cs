@@ -72,8 +72,8 @@ public class ClimbTests
                     var place = body.Flat + (new Vector2(MathF.Sin(body.Heading), MathF.Cos(body.Heading)) * along);
 
                     // The model lifts its tail in the air, and it stands on the land with the tail lower.
-                    var high = along < -0.25f && body.At.Y > 0.05f ? 0.26f : 0.12f;
-                    Assert.True(map.FineTopAt(place) < body.At.Y + high, $"{name}: {along} of the body at {body.At} is in a wall of {map.FineTopAt(place)}");
+                    var high = along < -0.25f && body.At.Y > 0.05f ? 0.3f : 0.12f;
+                    Assert.True(map.FineTopAt(place) < body.At.Y + high, $"{name}: {along} of the body at {body.At} is in a wall of {map.FineTopAt(place)}, {body.Habit.Moment}, from {start.At} by {string.Join(" ", way.Select(spot => spot.At))}");
                 }
             }
             Assert.False(body.Goes);

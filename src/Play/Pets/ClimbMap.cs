@@ -25,6 +25,7 @@ public sealed class ClimbMap
     private const float JumpsUp = 2.1f; // a strong cat reaches this without a step between
     private const int JumpsFar = 5; // squares
     private const float FromWall = 0.38f; // from the middle of a cat to the end of its tail, with some air
+    private const float MostEdge = 0.45f; // from the feet to the edge that it jumps over
     private const float Flat = 0.07f;
     private const float LeastHigh = 0.7f;
     private const float Apart = 1.6f;
@@ -185,14 +186,15 @@ public sealed class ClimbMap
         return true;
     }
 
-    // At the lower end, the tail or the nose does not reach into the thing where the cat jumps to or from.
+    // At the lower end, the tail or the nose does not reach into the thing where the cat jumps to or from. At the upper
+    // end, the edge is near and nothing higher stands behind the cat.
     private bool HasAir(int low, int high)
     {
         var (from, to) = (SpotOf(low).Flat, SpotOf(high).Flat);
         var way = Vector2.Normalize(to - from);
-        for (var far = Fine; far < FromWall; far += Fine)
+        for (var far = Fine; far < Math.Max(FromWall, Vector2.Distance(from, to) - MostEdge); far += Fine)
         {
-            if (_fine.At(from + (way * far)) > _tops[low] + 0.1f)
+            if (_fine.At(from + (way * far)) > _tops[low] + 0.1f || (far < FromWall - 0.07f && _fine.At(to + (way * far)) > _tops[high] + 0.1f))
             {
                 return false;
             }

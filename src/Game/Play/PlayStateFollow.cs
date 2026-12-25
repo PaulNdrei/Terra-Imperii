@@ -20,6 +20,20 @@ internal sealed partial class PlayState
     /// <summary>The button says that the camera follows, so the next press ends it.</summary>
     public bool IsFollowOn => Following.IsOn && Selection.Active(world) is var selected && (selected.Count == 0 || Following.Is(selected));
 
+    public void GoTo(IReadOnlyList<int> things)
+    {
+        if (things is [< 0 and var pet] && Pets.Find(pet) is { } living)
+        {
+            camera.GoTo(new(living.Place.X, living.Place.Z));
+            return;
+        }
+        var places = things.Where(id => world.Has<Position>(new(id))).Select(id => world.Get<Position>(new(id))).ToArray();
+        if (places.Length > 0)
+        {
+            camera.GoTo(new((float)places.Average(at => at.X) / 1000, (float)places.Average(at => at.Z) / 1000));
+        }
+    }
+
     // The same press starts and ends it. A thing that cannot walk only gets a look.
     private void Center(IReadOnlyList<int> selected)
     {

@@ -113,7 +113,7 @@ def _garden(b):
 def _kitchen(m):
     """The people cook in the garden, under a mat, because the smoke stays out of the house."""
     b = m.body
-    goods.oven(b, 5.6, -4.3, 0.03, 0.95, turn=-90, fire=True, flame=m.flame)
+    goods.oven(b, 5.6, -4.3, 0.03, 0.95, turn=-90, fire=True)
     goods.quern(b, 2.7, -5.7, 0.03, turn=90)
     goods.table(b, 4.2, -3.9, 0.03, 1.3, 0.6, 0.55)
     for k in range(3):

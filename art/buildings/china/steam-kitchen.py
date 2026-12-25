@@ -67,7 +67,7 @@ def _mill(i):
 
 def _kitchen(i):
     # One long stove with four pots. Towers of steamers stand on them.
-    places, top = goods.stove(i, None, 3.45, 2.1, F, length=4.5, deep=0.95, h=0.66, pots=4, chimney=0)
+    places, top = goods.stove(i, 3.45, 2.1, F, length=4.5, deep=0.95, h=0.66, pots=4, chimney=0)
     for n, u in enumerate(places):
         x = 3.45 + u
         if n == 3:

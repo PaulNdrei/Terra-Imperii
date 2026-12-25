@@ -16,7 +16,7 @@ namespace Terra.Measure;
 /// </summary>
 internal static class Costs
 {
-    public static void Print(int seeds, int years, bool hasAll)
+    public static void Print(int seeds, int first, int years, bool hasAll)
     {
         Console.WriteLine($"{seeds} cities, {years} years. The work is in ticks of one person.");
         Console.WriteLine();
@@ -25,7 +25,7 @@ internal static class Costs
         List<Item> all = [];
         foreach (var isGood in (bool[])[true, false])
         {
-            var games = Enumerable.Range(1, seeds).AsParallel().AsOrdered().Select(seed => Play((ulong)seed, years, isGood)).ToArray();
+            var games = Enumerable.Range(first, seeds).AsParallel().AsOrdered().Select(seed => Play((ulong)seed, years, isGood)).ToArray();
             foreach (var isOwn in (bool[])[true, false])
             {
                 Item[] items = [.. games.SelectMany(game => game).Where(item => item.IsOwn == isOwn)];
@@ -86,7 +86,7 @@ internal static class Costs
 
     private static string Mean(IEnumerable<Item> items, Func<Item, int> of) => items.Average(of).ToString("0", CultureInfo.InvariantCulture);
 
-    private static int Share(IEnumerable<Item> items, Func<Item, bool> isOne) => items.Count(isOne) * 100 / items.Count();
+    private static string Share(IEnumerable<Item> items, Func<Item, bool> isOne) => (items.Count(isOne) * 100.0 / items.Count()).ToString("0.0", CultureInfo.InvariantCulture);
 
     private sealed record Item(BuildingType Type, bool IsOwn, SiteWork Work);
 }

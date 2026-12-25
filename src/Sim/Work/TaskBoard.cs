@@ -218,7 +218,7 @@ internal sealed class TaskBoard
         {
             var start = Reach(source);
             // An old pile goes first, also when the shelf of the store is nearer. Else it lies there for ever.
-            var apart = Apart(start, goal) - Late(source);
+            var apart = Apart(start, goal) - Late(_world, source);
             if (apart < best && _ledger.Available(source, offer.Good) > 0 && _ways.CanReach(_world, start, goal))
             {
                 (best, offer.From, offer.Start) = (apart, source, start);
@@ -271,7 +271,7 @@ internal sealed class TaskBoard
     {
         if (_world.TryGet<Pile>(from, out var pile))
         {
-            return (int)Math.Min(OldestPile, (_world.Now - pile.Since) / 5) + Late(from);
+            return (int)Math.Min(OldestPile, (_world.Now - pile.Since) / 5) + Late(_world, from);
         }
         if (_world.Has<Carrier>(from))
         {
@@ -282,9 +282,9 @@ internal sealed class TaskBoard
         return held * FullShelf / Math.Max(1, Storage.Limit(_world, from, good));
     }
 
-    // Zero for a new pile and for a shelf.
-    private int Late(Entity from) =>
-        _world.TryGet<Pile>(from, out var pile) ? (int)Math.Clamp(_world.Now - pile.Since - OldPile, 0, Forgotten) : 0;
+    /// <summary>How much nearer an old pile seems, in the cost of a way. It is zero for a new pile and for a shelf.</summary>
+    internal static int Late(World world, Entity from) =>
+        world.TryGet<Pile>(from, out var pile) ? (int)Math.Clamp(world.Now - pile.Since - OldPile, 0, Forgotten) : 0;
 
     private Errand? Accept(Offer offer, Entity person)
     {

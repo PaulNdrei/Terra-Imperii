@@ -35,6 +35,7 @@ public sealed class DamageTests
         new StartDuty(4, DutyKind.Patrol, 0, new([new(1, 2), new(3, 4)])), new EndDuty(4), new GoOut(4, 5),
         new ChooseEffort(BuildingType.Quarry, Effort.More),
         new Remember(4, true), new Remember(4, false),
+        new GoFirst(5, true), new GoFirst(5, false),
     ];
 
     private static readonly Message[] Messages =

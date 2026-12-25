@@ -94,6 +94,20 @@ public static class Pantry
         return (Ownership.All<Household>(world, city).Count * LogsPerWinterDay * left / Calendar.TicksPerDay) - Wood(world, city);
     }
 
+    /// <summary>
+    /// The logs that the homes take from the stores soon, before a new site gets them. They begin with the autumn, so the end
+    /// of the summer counts too. Some homes wait, so it is not all that they miss.
+    /// </summary>
+    internal static int WinterWishes(World world, int city)
+    {
+        if (Clock.SeasonOf(world.Now + (Calendar.TicksPerDay / 3)) < Season.Autumn && Clock.SeasonOf(world.Now) < Season.Autumn)
+        {
+            return 0;
+        }
+        var missing = Ownership.All<Household>(world, city).Sum(item => Math.Max(0, WinterLogs - world.Get<Stock>(item.Entity).Held[Good.Wood]));
+        return missing * 3 / 5;
+    }
+
     /// <summary>All the wood that can go into a fire.</summary>
     public static int Wood(World world, int city = Ownership.FirstCity) => Count(world, city, Good.Wood);
 

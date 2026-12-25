@@ -5,7 +5,7 @@ The middle of the yard stays free, because the game puts the sheep there.
 
 import math
 
-from kit import furniture, palette as c, props, roofs, stages, walls
+from kit import furniture, lamps, palette as c, props, roofs, stages, walls
 
 X, Y0, Y1 = 6.3, -4.9, 5.2  # the yard
 HX0, HX1, HY0, HY1, H = -6.3, -2.2, 1.5, 5.2, 2.5  # the room of the shepherd
@@ -19,6 +19,9 @@ def build(m):
     furniture.ground(b, [(-6.8, -5.3), (-1.8, -6.0), (1.8, -6.0), (6.8, -5.3), (7.0, 1), (6.7, 5.6), (-6.7, 5.6), (-7.0, 1)], 0.02)
     _wall(b)
     _gate(b)
+    # The torch hangs on the gate. A stand on the ground would be in the way of the sheep.
+    with m.porch.placed(GATE[0], Y0 - 0.31, 0):
+        m.porch.light(*lamps.torch(m.porch, 1.25), way=(0, -1, 0))
     _room(m)
     _shelter(m)
     _yard(b)

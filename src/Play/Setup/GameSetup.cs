@@ -2,6 +2,7 @@ using Terra.Play.Civilizations;
 using Terra.Play.Maps;
 using Terra.Play.Words;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Deposits;
 using Terra.Sim.Terrain;
 
 namespace Terra.Play.Setup;
@@ -17,6 +18,7 @@ public sealed class GameSetup
     public const string Place = "place";
     public const string People = "people";
     public const string Neighbor = "neighbor";
+    public const string Amount = "materials";
     public const string Map = "map";
     public const string Sight = "sight";
 
@@ -45,6 +47,8 @@ public sealed class GameSetup
                 game with { People = Of(option, offered[(int)(luck % (ulong)offered.Count)]) }),
             new(Neighbor, SetupPart.City, [.. surprise, .. names, Nobody], "civilization", (game, option, luck) =>
                 game with { Neighbor = option == Nobody ? null : Of(option, CivilizationKinds.NeighborOf(game.People, offered, luck)) }),
+            new(Amount, SetupPart.More, [.. Enum.GetNames<Materials>().Select(name => name.ToLowerInvariant())], "setup.materials", (game, option, _) =>
+                game with { Materials = Enum.Parse<Materials>(option, true) }),
             new(Map, SetupPart.More, [Known, Explore], "setup.map", (game, option, _) => game with { Vision = game.Vision with { IsMapKnown = option == Known } }),
             new(Sight, SetupPart.More, [Fog, All], "setup.sight", (game, option, _) => game with { Vision = game.Vision with { HasFog = option == Fog } }),
         ];

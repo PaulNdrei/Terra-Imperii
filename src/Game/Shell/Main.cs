@@ -126,7 +126,7 @@ public sealed partial class Main : Node3D
             : flight?[0] ?? (Arguments.Value("view") is { } view ? CameraView.Parse(view) : CameraView.Saved(_start.Header.View, land.MapSize) ?? FirstView.Of(land, start.X / 1000f, start.Z / 1000f)));
         AddChild(camera);
         yield return new(LoadingBar.City, clock);
-        AddChild(_game = new GameView(_start, clock.Result, land, camera, lamps, life));
+        AddChild(_game = new GameView(_start, clock.Result, land, camera, lamps, life, dayLight));
         foreach (var step in _game.Build())
         {
             yield return step;

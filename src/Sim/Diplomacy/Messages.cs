@@ -1,3 +1,4 @@
+using Terra.Sim.Borders;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -59,6 +60,7 @@ internal static class Messages
             Purpose.Greet or Purpose.Visit => (Market.Present(stores), 1),
             Purpose.AskForFood => Market.Help(stores, [.. GoodKinds.Foods]),
             Purpose.AskForWood => Market.Help(stores, Good.Wood),
+            Purpose.AskToDig or Purpose.AskToShare => Market.Help(stores, Good.Stone),
             Purpose.OfferView => (Market.PriceOfView(world, city, stores), 1),
             _ => null,
         };
@@ -66,7 +68,7 @@ internal static class Messages
     }
 
     // The most important word first. The land comes before food, and food before trade.
-    public static Journey? Next(World world, int city, int other, Relation relation)
+    public static Journey? Next(World world, int city, int other, Relation relation, KnownBorders borders)
     {
         var character = Character.Of(world, city);
         Journey Say(Purpose purpose, int subject = 0, Load? gives = null) => WithPrice(world, city, new(
@@ -99,6 +101,10 @@ internal static class Messages
         if (relation.Trust > -20 && relation.NextAsk <= world.Now && Help(world, city) is { } help)
         {
             return Say(help);
+        }
+        if (!isFirst && DigTalks.Choose(world, city, other, relation, borders) is { } wish)
+        {
+            return Say(wish.Purpose, wish.Subject);
         }
         // A trade feeds more people than a present, so a present comes only when no offer can.
         var offered = Offer();

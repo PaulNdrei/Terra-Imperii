@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Buildings;
+using Terra.Game.Lamps;
 using Terra.Game.Land;
 using Terra.Game.World;
 using Terra.Play.Cities;
@@ -53,13 +54,14 @@ internal sealed partial class GoodsView : Node3D
             {
                 _values[(look, isTheirs)] = [];
                 _many[(look, isTheirs)] = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = look.Mesh };
-                AddChild(new MultiMeshInstance3D { Multimesh = _many[(look, isTheirs)], MaterialOverride = isTheirs ? paints.Theirs : paints.Solid });
+                AddChild(new MultiMeshInstance3D { Multimesh = _many[(look, isTheirs)], MaterialOverride = isTheirs ? paints.Theirs : paints.Solid, Layers = 1 | RoomLights.Layer });
             }
         }
-        AddChild(new MultiMeshInstance3D { Multimesh = _manyPosts, MaterialOverride = paints.Solid });
+        AddChild(new MultiMeshInstance3D { Multimesh = _manyPosts, MaterialOverride = paints.Solid, Layers = 1 | RoomLights.Layer });
         var one = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = GoodLooks.Wood.Mesh, InstanceCount = 1 };
         AddChild(new WarmUp(
             new MeshInstance3D { Mesh = one.Mesh, MaterialOverride = paints.Fading },
+            new MeshInstance3D { Mesh = one.Mesh, MaterialOverride = paints.Fire },
             new MultiMeshInstance3D { Multimesh = one, MaterialOverride = paints.Fading }));
     }
 

@@ -2,6 +2,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
@@ -93,6 +94,10 @@ public static class BuildingWords
         {
             return Farm(world, texts, field);
         }
+        if (!Digging.HasLeft(world, building))
+        {
+            return texts["state.dug-out"];
+        }
         if (EffortWords.Enough(world, building.Type) is { } enough)
         {
             return texts[HireSystem.Workers(world, entity).Count > 0 ? "state.enough.carry" : "state.enough", texts[$"good.{enough}"]];
@@ -142,6 +147,10 @@ public static class BuildingWords
 
     /// <summary>The same as a sentence. A canal takes only work.</summary>
     public static string Costs(Texts texts, Amounts cost) => cost.Total == 0 ? texts["price.work"] : texts["price", Price(texts, cost)];
+
+    /// <summary>What a building makes, or null when it makes nothing: the ground under a quarry can be empty.</summary>
+    public static string? Recipe(World world, Texts texts, Building building) =>
+        Digging.HasLeft(world, building) ? Recipe(world, texts, building.Kind) : null;
 
     /// <summary>What a workshop makes from what, or null when it makes nothing.</summary>
     public static string? Recipe(World world, Texts texts, BuildingKind kind)

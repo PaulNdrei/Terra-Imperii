@@ -25,11 +25,21 @@ expect part:Story:0
 pause off
 back
 
-# The workplace leads to its own panel, and a face there leads back.
+# One click on the lock fixes the person in the job, and the next one opens it.
 catch worker 240
+expect locked:0
+click part:Lock
+expect locked:1
+shot 322-locked.png
+click part:Lock
+expect locked:0
+click part:Lock
+
+# The workplace leads to its own panel, and a face there leads back.
 click part:Workplace
 expect is:Building
 expect near:selected:8
+shot 322-workplace.png
 pause off
 back
 

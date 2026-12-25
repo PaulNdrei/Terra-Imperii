@@ -33,7 +33,7 @@ key Space
 look WoodCamp
 move WoodCamp
 wait 0.7
-expect tells:Wood_camp:_work_here_from_now_on
+expect tells:Works_here,_until_something_urgent_is_short
 right WoodCamp
 key Space
 until job:WoodCamp 5
@@ -42,6 +42,15 @@ move ground:0,24
 move WoodCamp
 wait 0.7
 expect tells:Already_works_here
+
+# A hold offers the lock.
+press WoodCamp
+let-go part:Deedalways
+until locked:1 5
+move ground:0,24
+move WoodCamp
+wait 0.7
+expect tells:and_always_stays
 
 # A road and a house of the neighbor: a walk and a short wait.
 look their-house

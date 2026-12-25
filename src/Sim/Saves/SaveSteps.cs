@@ -186,7 +186,7 @@ internal static class SaveSteps
                 saved.AddField("Terra.Sim.Work.Job", "IsFixed", job => job["ByOrder"]);
             }
             Add(saved, "Terra.Sim.Work.Job", "Until", 0L);
-            Add(saved, "Terra.Sim.Orders.AssignJob", "IsFixed", true);
+            Add(saved, "Terra.Sim.Orders.AssignJob", "IsFixed", 1L);
             if (saved.Kinds.Any(kind => kind.Name == "Terra.Sim.Lives.LifeLine"))
             {
                 saved.AddField("Terra.Sim.Lives.LifeLine", "Place", _ => null);

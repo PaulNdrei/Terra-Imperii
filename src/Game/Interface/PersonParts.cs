@@ -21,6 +21,7 @@ internal sealed partial class SelectionPanel
     private const float NoHomeWide = 82;
     private const float PartHigh = 79;
     private const int Slot = 42;
+    private const float LockSize = 16;
 
     // From 0 to 1000. A little help once is no skill.
     private const int SomeSkill = 50;
@@ -63,7 +64,7 @@ internal sealed partial class SelectionPanel
         return Titled("hands.title", Style.Row(Style.Near, slots, Style.Column(0, text, weight)));
     }
 
-    // The picture of the workplace leads there. The second line is the skill, and the third says who chose the work.
+    // The picture of the workplace leads there. The second line is the skill, and the third says who chose the work, with the lock.
     private VBoxContainer Work(int id)
     {
         var entity = new Entity(id);
@@ -89,13 +90,37 @@ internal sealed partial class SelectionPanel
             }
         });
         var skill = Live(Style.Text("", Style.Small, Style.SoftInk), () => PersonWords.BestSkill(World, id) is { Level: >= SomeSkill } best ? Texts["work.skill", Texts[$"skill.{best.Skill}"], best.Level / 10] : "");
-        var chosen = Live(Style.Text(Texts["work.chosen"], Style.Small, Style.SoftInk), () => World.TryGet<Job>(entity, out var job) && job.ByOrder ? Texts["work.chosen"] : "");
-        _live.Add(() => (skill.Visible, chosen.Visible) = (skill.Text.Length > 0, chosen.Text.Length > 0));
-        var words = Style.Column(0, Live(Style.Paragraph("", WorkWide, Style.Body), () => World.Has<Citizen>(entity) ? PersonWords.Job(World, Texts, id) : ""), skill, chosen);
+        _live.Add(() => skill.Visible = skill.Text.Length > 0);
+        var words = Style.Column(0, Live(Style.Paragraph("", WorkWide, Style.Body), () => World.Has<Citizen>(entity) ? PersonWords.Job(World, Texts, id) : ""), skill);
         TipLayer.For(words, () => World.TryGet<Citizen>(entity, out var citizen)
             ? new(Texts["body"], Texts["body.values", citizen.Strength, citizen.Speed, citizen.Fitness, Body.MostWeight(citizen, World.Now)], Texts[PersonWords.BestSkill(World, id)?.Skill == Skill.Fighting ? "skill.help.Fighting" : "skill.help"])
             : new(""));
-        return Titled("work.title", Style.Row(Style.Near, place, words), Slot + Style.Near + WorkWide);
+        return Titled("work.title", Style.Row(Style.Near, place, Style.Column(0, words, Chosen(id))), Slot + Style.Near + WorkWide);
+    }
+
+    // Who chose the work, and the lock: one click fixes the person in it, or opens it again.
+    private HBoxContainer Chosen(int id)
+    {
+        var sign = new Glyph(Sign.Unlock, LockSize);
+        var lockButton = new SlotButton(LockSize + 4, "", () => _play.TurnLock(id))
+        {
+            Name = "Lock",
+            IsBare = true,
+            Tip = () => _play.HoldOf(id) == Hold.Fixed ? new(Texts["work.unlock"], Texts["work.unlock.help"]) : new(Texts["work.lock"], Texts["work.lock.help"]),
+        };
+        sign.Position = new(2, 2);
+        lockButton.AddChild(sign);
+        var words = Style.Paragraph("", WorkWide - LockSize - 8, Style.Small, Style.SoftInk);
+        TipLayer.For(words, () => _play.HoldOf(id) is not Hold.None and var hold ? new(Texts[$"work.{hold}"], JobWords.Help(World, Texts, hold, id)) : new(""));
+        var row = Style.Row(4, lockButton, words);
+        _live.Add(() =>
+        {
+            var hold = _play.HoldOf(id);
+            row.Visible = hold != Hold.None;
+            words.Text = hold == Hold.None ? "" : Texts[$"work.{hold}"];
+            (sign.Sign, sign.Color) = hold == Hold.Fixed ? (Sign.Lock, Style.TerracottaDark) : (Sign.Unlock, Style.SoftInk);
+        });
+        return row;
     }
 
     // The home first, and then a face for each relative with the word for the kin. A click goes there.

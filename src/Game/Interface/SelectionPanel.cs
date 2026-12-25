@@ -29,6 +29,8 @@ internal sealed partial class SelectionPanel : MarblePlate
     private const float Wide = 292;
     private const int MostFaces = 21;
     private const int FirstPeople = 12;
+    private const float WorkerSize = 38;
+    private const float BadgeSize = 19;
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
@@ -209,7 +211,7 @@ internal sealed partial class SelectionPanel : MarblePlate
         _live.Add(() =>
         {
             var workers = HireSystem.Workers(World, building);
-            var now = string.Join(',', workers.Select(worker => $"{worker.Id}{Looks.IsWarm(World, worker.Id)}"));
+            var now = string.Join(',', workers.Select(worker => $"{worker.Id}{Looks.IsWarm(World, worker.Id)}{_play.HoldOf(worker.Id)}"));
             if (now == before && row.GetChildCount() > 0)
             {
                 return;
@@ -218,7 +220,7 @@ internal sealed partial class SelectionPanel : MarblePlate
             Style.Clear(row);
             foreach (var worker in workers)
             {
-                row.AddChild(Face(worker.Id, 38));
+                row.AddChild(Badged(Face(worker.Id, WorkerSize), _play.HoldOf(worker.Id)));
             }
             for (var i = workers.Count; i < jobs; i++)
             {
@@ -227,6 +229,19 @@ internal sealed partial class SelectionPanel : MarblePlate
             row.AddChild(Style.Text(Texts["workers", workers.Count, jobs], Style.Small, Style.SoftInk));
         });
         return row;
+    }
+
+    // A flag for the choice of the player, and a lock for a person who always stays. Who came alone has no sign.
+    private static SlotButton Badged(SlotButton face, Hold hold)
+    {
+        if (hold is Hold.Yours or Hold.Fixed)
+        {
+            var ground = Style.Quiet(new Panel { Size = Vector2.One * BadgeSize, Position = Vector2.One * (WorkerSize - BadgeSize + 2) });
+            ground.AddThemeStyleboxOverride("panel", Style.Box(Style.StoneLight, Style.Line, BadgeSize / 2));
+            ground.AddChild(new Glyph(hold == Hold.Fixed ? Sign.Lock : Sign.Pennant, BadgeSize - 6, Style.TerracottaDark) { Size = Vector2.One * (BadgeSize - 6), Position = Vector2.One * 3 });
+            face.AddChild(ground);
+        }
+        return face;
     }
 
     // What it needs, makes and keeps. The tip of a sign has its name, and the recipe of a workshop.
@@ -310,7 +325,7 @@ internal sealed partial class SelectionPanel : MarblePlate
         return new SlotButton(size, "", press ?? (() => _play.Selection.Click(id, Input.IsKeyPressed(Key.Shift))), picture)
         {
             Tip = () => Kind.Of(World, id).IsPerson
-                ? new(PersonWords.Name(World, Texts, id), $"{(kin.Length > 0 ? $"{kin}\n" : "")}{PersonWords.Doing(World, Texts, id)}\n{PersonWhy.Of(World, Texts, id)}".TrimEnd(), PersonWords.Job(World, Texts, id))
+                ? new(PersonWords.Name(World, Texts, id), $"{(kin.Length > 0 ? $"{kin}\n" : "")}{PersonWords.Doing(World, Texts, id)}\n{PersonWhy.Of(World, Texts, id)}".TrimEnd(), string.Join(" · ", new[] { PersonWords.Job(World, Texts, id), _play.HoldOf(id) is not Hold.None and var hold ? Texts[$"work.{hold}"] : "" }.Where(part => part.Length > 0)))
                 : World.TryGet<Grave>(new(id), out var stone) ? new(StoryWords.NameOn(World, Texts, id), StoryWords.Years(Texts, stone))
                 : World.TryGet<Building>(new(id), out var building) ? new(BuildingWords.Name(World, Texts, building), BuildingWords.StateBesideGoods(World, Texts, id))
                 {

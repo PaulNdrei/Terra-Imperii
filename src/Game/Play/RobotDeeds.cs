@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Goods;
@@ -11,7 +12,7 @@ namespace Terra.Game.Play;
 // press over a row. `press-away Store` loses the window during the press.
 // `expect tells:Cut_this_tree` finds the words, `feet` bare ground, and `deeds:3` counts the rows.
 // `whole` says that the list, or else the words, are inside the screen.
-// `errand:Haul`, `holds:Wood:2` and `job:WoodCamp` say what the first selected person then does.
+// `errand:Haul`, `holds:Wood:2` and `job:WoodCamp` say what the first selected person then does, and `locked:1` that the job is fixed.
 internal sealed partial class Robot
 {
     private const float HoldSeconds = 0.5f;
@@ -56,6 +57,7 @@ internal sealed partial class Robot
         "errand" => play.World.TryGet<Errand>(new(play.Selection.Items[0]), out var errand) && errand.Kind == Enum.Parse<ErrandKind>(parts[1]) && Says(errand),
         "holds" => play.World.Get<Hands>(new(play.Selection.Items[0])).Holds(Enum.Parse<Good>(parts[1])) == number,
         "job" => play.World.TryGet<Job>(new(play.Selection.Items[0]), out var job) && job.ByOrder && play.World.Get<Building>(new(job.Workplace)).Type == Enum.Parse<BuildingType>(parts[1]),
+        "locked" => (play.HoldOf(play.Selection.Items[0]) == Hold.Fixed) == (number > 0),
         _ => null,
     };
 

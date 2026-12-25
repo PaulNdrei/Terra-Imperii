@@ -9,7 +9,7 @@ namespace Terra.Play.Build;
 public sealed class DeckCrew
 {
     private const float Longest = 0.1f;
-    private const float Forever = 3_000;
+    public const float Forever = 3_000;
 
     // The people walk back to this place on the bank before they leave.
     private const float Bank = 0.6f;

@@ -8,6 +8,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -195,9 +196,11 @@ try {
   await until("the next start opens the new version", () => existsSync(version("0.0.2", ".healthy")));
   checkShortcut("of an old install, after the next start,");
   if (windows) {
-    const launcher = join(installed, launcherProgram(hostPlatform));
-    if (targetOfPin().toLowerCase() !== launcher.toLowerCase())
-      throw new Error(`The pin opens "${targetOfPin()}", not ${launcher}.`);
+    // Windows writes a short path such as `RUNNER~1` in its long form.
+    const launcher = realpathSync.native(join(installed, launcherProgram(hostPlatform)));
+    const target = targetOfPin();
+    if (target.toLowerCase() !== launcher.toLowerCase())
+      throw new Error(`The pin opens "${target}", not ${launcher}.`);
     console.log("ok: an old pin in the task bar opens the launcher");
   }
   // The last game needs a moment to close its files.

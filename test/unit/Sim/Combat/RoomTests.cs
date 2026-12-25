@@ -76,4 +76,33 @@ public sealed class RoomTests
         Assert.InRange(least, 1_250, 1_600);
         Assert.True(_arena.Health(me) + _arena.Health(foe) < 1_900);
     }
+
+    // The winner went to a place of a group, through the shield of the one who gave up.
+    [Theory]
+    [InlineData(61_000)]
+    [InlineData(62_300)]
+    [InlineData(63_700)]
+    public void After_the_win_the_soldier_stays_and_the_beaten_one_runs_around(int x)
+    {
+        var me = _arena.Person(x, 61_000, 0, Good.Sword, Good.Shield, 6_000);
+        var foe = _arena.Person(x + 1_400, 61_000, _arena.Them, Good.Sword, Good.Shield);
+        _arena.Duty(me, DutyKind.Attack, foe.Id, new([]));
+        var at = World.Get<Position>(me);
+        // The way home of the beaten one goes through the winner.
+        var hut = _arena.Town.Building(Terra.Sim.Buildings.BuildingType.Hut, 12, 28);
+        Ownership.Give(World, hut, _arena.Them);
+        World.Set(foe, new Terra.Sim.Homes.Resident(hut.Id));
+        World.Set(foe, World.Get<Terra.Sim.Living.Needs>(foe) with { Health = 200 });
+        Wounds.Hurt(World, foe, 20);
+        World.Remove<Duty>(foe);
+        Fear.Run(World, foe);
+        for (var i = 0; i < 80; i++)
+        {
+            _arena.Town.Run(1);
+            Assert.InRange(Apart(me, foe), 1_250, int.MaxValue);
+        }
+        Assert.Equal(DutyKind.Defend, World.Get<Duty>(me).Kind);
+        Assert.InRange(Aim.Apart(at, World.Get<Position>(me)), 0, 1_500);
+        Assert.True(World.Get<Position>(foe).X < x - 3_000);
+    }
 }

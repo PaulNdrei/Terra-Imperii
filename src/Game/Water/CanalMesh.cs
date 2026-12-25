@@ -20,7 +20,8 @@ internal static class CanalMesh
     /// <param name="cells">The cells to cover, also the ones beside the ditch.</param>
     /// <param name="ground">The height of the ground at a place.</param>
     /// <param name="roads">The cells of the roads. No bank stands on them.</param>
-    public static (ArrayMesh Banks, ArrayMesh Water) Make(ChannelShape shape, IEnumerable<Cell> cells, Func<float, float, float> ground, HashSet<Cell> roads)
+    /// <param name="before">Everything before this moment is over, on the clock of <see cref="ChannelTimes"/>.</param>
+    public static (ArrayMesh Banks, ArrayMesh Water) Make(ChannelShape shape, IEnumerable<Cell> cells, Func<float, float, float> ground, HashSet<Cell> roads, float before = 0)
     {
         var (banks, water) = (new Sheet(), new Sheet());
         // Up to four squares share a corner, and the search of its line is the slow part.
@@ -54,8 +55,11 @@ internal static class CanalMesh
                     {
                         height = Math.Min(height, high - 0.04f);
                     }
-                    bank[corner] = banks.Point(corners[corner], new(x, height, z), new((float)point.Side, height - (float)point.Level));
-                    wave[corner] = water.Point(corners[corner], new(x, (float)point.Level, z), new((float)point.FlowX, (float)point.FlowZ));
+                    // Without a limit, the way from an old time to a new one would be one jump.
+                    var (dug, wet) = (Math.Max((float)point.DugSince, before), Math.Max((float)point.WetSince, before));
+                    var level = (float)point.Level;
+                    bank[corner] = banks.Point(corners[corner], new(x, height, z), new((float)point.Side, height - level), new(dug, high - height, wet, point.HasWater ? 1 : 0));
+                    wave[corner] = water.Point(corners[corner], new(x, level, z), new((float)point.FlowX, (float)point.FlowZ), new(wet, level - height, 0, 0));
                 }
                 if (nearest < ChannelShape.Edge)
                 {
@@ -100,15 +104,17 @@ internal static class CanalMesh
         private readonly Dictionary<(int, int), int> _known = [];
         private readonly List<Vector3> _points = [];
         private readonly List<Vector2> _values = [];
+        private readonly List<float> _more = [];
         private readonly List<int> _faces = [];
 
-        public int Point((int, int) at, Vector3 place, Vector2 value)
+        public int Point((int, int) at, Vector3 place, Vector2 value, Vector4 more)
         {
             if (!_known.TryGetValue(at, out var number))
             {
                 _known[at] = number = _points.Count;
                 _points.Add(place);
                 _values.Add(value);
+                _more.AddRange([more.X, more.Y, more.Z, more.W]);
             }
             return number;
         }
@@ -140,7 +146,8 @@ internal static class CanalMesh
             arrays[(int)Mesh.ArrayType.Normal] = normals.Select(way => way == Vector3.Zero ? Vector3.Up : way.Normalized()).ToArray();
             arrays[(int)Mesh.ArrayType.TexUV] = _values.ToArray();
             arrays[(int)Mesh.ArrayType.Index] = _faces.ToArray();
-            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+            arrays[(int)Mesh.ArrayType.Custom0] = _more.ToArray();
+            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays, flags: (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift));
             return mesh;
         }
     }

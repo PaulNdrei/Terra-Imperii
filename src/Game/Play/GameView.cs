@@ -108,7 +108,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         _city.Covered += land.ClearPlants;
         _farms.Covered += land.ClearPlants;
         _roads.Covered += land.ClearPlants;
-        _canals.Covered += land.ClearPlants;
+        _canals.Covered += land.ClearForWater;
         _city.Covered += life.LeaveTo;
         _farms.Covered += life.LeaveTo;
         _roads.Covered += life.LeaveTo;

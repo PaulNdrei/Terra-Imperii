@@ -102,7 +102,11 @@ public sealed class ChannelShape
 
     public Ways WaysOf(Cell cell) => _parts.TryGetValue(cell, out var part) ? part.Ways : Ways.None;
 
-    public double LevelOf(Cell cell) => _parts.TryGetValue(cell, out var part) ? part.Level : 0;
+    /// <summary>The number of cells from the river.</summary>
+    public int OrderOf(Cell cell) => _parts.TryGetValue(cell, out var part) ? part.Order : int.MaxValue;
+
+    /// <summary>A number that changes when the ditch in or beside this cell looks different.</summary>
+    public int MarkOf(Cell cell) => _near.TryGetValue(cell, out var lines) ? lines.Aggregate(lines.Count, HashCode.Combine) : 0;
 
     /// <summary>The sides to which the water goes. A new mouth can turn it around with no change of its height.</summary>
     public Ways FlowOf(Cell cell) => !_parts.TryGetValue(cell, out var part) ? Ways.None

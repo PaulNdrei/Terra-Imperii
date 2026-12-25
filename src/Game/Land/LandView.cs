@@ -77,6 +77,9 @@ public sealed partial class LandView : Node3D
     /// <summary>How wet the ground looks.</summary>
     internal WetGround Wet { get; private set; } = null!;
 
+    /// <summary>The shapes of the small plants and stones. They are there after the first frame.</summary>
+    internal SmallPlants Small { get; private set; } = null!;
+
     /// <summary>How much the trees in front of a camera hide, for a camera at a place that looks along a way.</summary>
     public float TreesInFront(Vector2 eye, Vector2 way)
     {
@@ -100,6 +103,13 @@ public sealed partial class LandView : Node3D
     public void ClearPlants(params Vector2[] outline)
     {
         _cover?.Clear(outline);
+        _outcrops?.Clear(outline);
+    }
+
+    /// <summary>The same for a canal. The ground beside it stays green.</summary>
+    internal void ClearForWater(Vector2[] outline)
+    {
+        _cover?.ClearForWater(outline);
         _outcrops?.Clear(outline);
     }
 
@@ -181,7 +191,7 @@ public sealed partial class LandView : Node3D
             return material;
         }
         AddChild(_trails = new TrailView(_world, _relief.Land.Columns, _relief.Fords));
-        _ditches.Begin(TerrainMesh.Build(this, _relief, ground), ground, dug);
+        _ditches.Begin(TerrainMesh.Build(this, _relief, ground), ground, dug, grass);
         AddChild(Wet = new WetGround(_world, _relief, [ground, dug, grass]));
         AddChild(new WarmUp(new MeshInstance3D { Mesh = new PlaneMesh(), MaterialOverride = dug }));
         var water = Material("water");
@@ -191,7 +201,8 @@ public sealed partial class LandView : Node3D
         AddChild(watch);
         AddChild(new WarmUp([.. ((ShaderMaterial[])[changing, thinning]).Select(paint =>
             Scatter.Make(SmallMeshes.Bush(3), paint, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.Off))]));
-        _cover = new GroundCover(_relief, _kinds, _trees, country, [ground, dug, grass, water], watch, Undergrowth.Shapes(Low("foliage"), Low("changing_foliage"), Low("stone")), _textures.FlowWays);
+        Small = new(watch, Undergrowth.Shapes(Low("foliage"), Low("changing_foliage"), Low("stone")));
+        _cover = new GroundCover(_relief, _kinds, _trees, country, [ground, dug, grass, water], watch, Small.Shapes, _textures.FlowWays);
         AddChild(_cover);
         var forest = Forest = new ForestView(_world, _relief, watch, foliage, Material("near_foliage"), changing, thinning, country) { Winter = Winter };
         forest.Changed += () =>

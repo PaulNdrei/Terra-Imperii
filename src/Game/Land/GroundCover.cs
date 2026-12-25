@@ -27,6 +27,9 @@ internal sealed partial class GroundCover : Node3D
     // Between two houses the grass stays, so that the paths of the people are easy to see.
     private const float MostWorn = 0.20f;
 
+    // The value of cleared ground with water. A plant goes away from 0.4, and only 1 is worn.
+    internal const float Water = 0.5f;
+
     private readonly Relief _relief;
     private readonly GroundKinds _kinds;
     private readonly IReadOnlyList<PlantedTree> _country;
@@ -39,7 +42,7 @@ internal sealed partial class GroundCover : Node3D
     private readonly Dictionary<int, Vector3[]> _flowers = [];
     private readonly Dictionary<int, (Vector2 Place, float Radius)[]> _solid = [];
     private readonly Queue<(int Tile, List<(PlantKind Kind, Copy Copy)> Plants)> _toPlant = [];
-    private readonly List<Vector2[]> _newAreas = [];
+    private readonly List<(Vector2[] Outline, float Value)> _newAreas = [];
     private readonly Dictionary<object, IReadOnlyList<Vector2>> _stirred = [];
     private bool _isStirNew;
     private Grown _now;
@@ -92,7 +95,10 @@ internal sealed partial class GroundCover : Node3D
     public void Follow(IReadOnlyList<PlantedTree> trees) => _newTrees = trees;
 
     /// <summary>Takes the grass, the flowers and the small stones away inside an outline, in metres.</summary>
-    public void Clear(Vector2[] outline) => _newAreas.Add(outline);
+    public void Clear(Vector2[] outline) => _newAreas.Add((outline, 1));
+
+    /// <summary>The same for a place with water. No feet wear the ground around it, so it stays green.</summary>
+    public void ClearForWater(Vector2[] outline) => _newAreas.Add((outline, Water));
 
     /// <summary>The river makes foam at these places too, in metres. The next call of an owner replaces its places.</summary>
     public void StirAt(object owner, IReadOnlyList<Vector2> places)
@@ -156,7 +162,7 @@ internal sealed partial class GroundCover : Node3D
         {
             _trees = _newTrees ?? _trees;
             PlantedTree[] trees = [.. _trees, .. _country];
-            Vector2[][] areas = [.. _newAreas];
+            (Vector2[], float)[] areas = [.. _newAreas];
             var (relief, kinds, before, flow, stirred) = (_relief, _kinds, _now, _flow, (Stirred(), _isStirNew));
             (_newTrees, _isStirNew) = (null, false);
             _newAreas.Clear();
@@ -204,7 +210,7 @@ internal sealed partial class GroundCover : Node3D
     }
 
     // This runs in a thread. It only reads its input, and it makes new lists.
-    private static Cover Find(Relief relief, GroundKinds kinds, IReadOnlyList<PlantedTree> trees, Grown before, Vector2[][] areas, IReadOnlyList<Vector2> flow, (Vector2[] Places, bool AreNew) stirred, bool all)
+    private static Cover Find(Relief relief, GroundKinds kinds, IReadOnlyList<PlantedTree> trees, Grown before, (Vector2[] Outline, float Value)[] areas, IReadOnlyList<Vector2> flow, (Vector2[] Places, bool AreNew) stirred, bool all)
     {
         var size = relief.Size;
         var wood = new float[size * size];
@@ -221,9 +227,9 @@ internal sealed partial class GroundCover : Node3D
         // Trees fall often and buildings come seldom, so most changes keep the cleared ground, its border and the foam.
         var isCleared = all || areas.Length > 0;
         var cleared = isCleared ? (float[])before.Cleared.Clone() : before.Cleared;
-        foreach (var area in areas)
+        foreach (var (outline, value) in areas)
         {
-            Fill(relief, cleared, area);
+            Fill(relief, cleared, outline, value);
         }
 
         var worn = isCleared ? Around(cleared, size) : before.Worn;
@@ -251,13 +257,14 @@ internal sealed partial class GroundCover : Node3D
     /// <summary>1 on a cleared place, and softly less beside it, where feet and tools wear the grass down.</summary>
     internal static float[] Around(float[] cleared, int size)
     {
-        var worn = (float[])cleared.Clone();
+        float[] trodden = [.. cleared.Select(value => value > Water ? value : 0)];
+        var worn = (float[])trodden.Clone();
         Distances.Blur(worn, size, Worn);
 
         // The blur of a small hut is weak, but as many feet walk around it.
         for (var i = 0; i < worn.Length; i++)
         {
-            worn[i] = Mathf.Max(Mathf.Min(worn[i] * 1.5f, MostWorn), cleared[i]);
+            worn[i] = Mathf.Max(Mathf.Min(worn[i] * 1.5f, MostWorn), trodden[i]);
         }
         return worn;
     }
@@ -310,7 +317,7 @@ internal sealed partial class GroundCover : Node3D
     private const float ToCorner = Relief.Cell * 0.7072f;
 
     // Marks each corner that a plant inside the outline can read.
-    internal static void Fill(Relief relief, float[] cleared, Vector2[] outline)
+    internal static void Fill(Relief relief, float[] cleared, Vector2[] outline, float value = 1)
     {
         var (left, right) = (outline.Min(point => point.X), outline.Max(point => point.X));
         var (top, bottom) = (outline.Min(point => point.Y), outline.Max(point => point.Y));
@@ -321,7 +328,8 @@ internal sealed partial class GroundCover : Node3D
             {
                 if (Outcrops.Touches(outline, new((column - Relief.Border) * Relief.Cell, (row - Relief.Border) * Relief.Cell), ToCorner))
                 {
-                    cleared[(row * relief.Size) + column] = 1;
+                    ref var here = ref cleared[(row * relief.Size) + column];
+                    here = Mathf.Max(here, value);
                 }
             }
         }

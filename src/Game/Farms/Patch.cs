@@ -41,9 +41,7 @@ internal static class Patch
             }
             var (x, z) = (column * Cell / steps, row * Cell / steps);
             var value = Value(inside, spread, x, z);
-            var high = lift + (bump?.Invoke(x, z, value) ?? 0);
-            // At the border it goes into the ground, so nobody sees an edge in the air.
-            places.Add(new(x, land.HeightAt(x, z) + (high * Mathf.SmoothStep(Border * 0.5f, Border * 1.2f, value)), z));
+            places.Add(new(x, land.HeightAt(x, z) + Over(value, lift, bump, x, z), z));
             colors.Add(new Color(1, 1, 1, Mathf.Clamp(value / (2 * Border), 0, 1)));
             return points[(column, row)] = places.Count - 1;
         }
@@ -66,6 +64,14 @@ internal static class Patch
         return Build(places, colors, faces);
     }
 
+    /// <summary>The height of the same surface over the ground at one place.</summary>
+    public static float HeightOver(IReadOnlySet<Cell> cells, float spread, float lift, Func<float, float, float, float>? bump, float x, float z) =>
+        Over(Value(cells, spread, x, z), lift, bump, x, z);
+
+    // At the border it goes into the ground, so nobody sees an edge in the air.
+    private static float Over(float value, float lift, Func<float, float, float, float>? bump, float x, float z) =>
+        (lift + (bump?.Invoke(x, z, value) ?? 0)) * Mathf.SmoothStep(Border * 0.5f, Border * 1.2f, value);
+
     /// <summary>The cells that the surface covers: the ones of the shape, and each small hole that it closes.</summary>
     public static IEnumerable<Cell> Covered(IReadOnlyCollection<Cell> cells, float spread)
     {
@@ -75,7 +81,7 @@ internal static class Patch
     }
 
     // How far a place is inside the shape. The surface shows from the value of the border.
-    private static float Value(HashSet<Cell> inside, float spread, float x, float z)
+    private static float Value(IReadOnlySet<Cell> inside, float spread, float x, float z)
     {
         var (column, row) = (Mathf.FloorToInt(x / Cell), Mathf.FloorToInt(z / Cell));
         var sum = 0f;

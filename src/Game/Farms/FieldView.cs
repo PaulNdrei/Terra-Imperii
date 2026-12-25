@@ -10,11 +10,13 @@ namespace Terra.Game.Farms;
 /// <summary>One field. Its rows are level on a hill, as a farmer makes them.</summary>
 internal sealed partial class FieldView : Node3D
 {
-    private const float Row = 0.8f;
+    /// <summary>The width of a row.</summary>
+    public const float Row = 0.8f;
 
     /// <summary>How far the soil of a plot reaches, for <see cref="Patch"/>.</summary>
     public const float Spread = 1.32f;
     private const float Between = 0.62f;
+    private const float Lift = 0.07f;
 
     // The shader makes each plant small before this distance. The rest of the field gives the room for its size.
     private const float PlantRange = 330 + 80;
@@ -36,14 +38,9 @@ internal sealed partial class FieldView : Node3D
         var across = Across(land, field.Cells);
         soil.SetShaderParameter("across", across);
         soil.SetShaderParameter("row_width", Row);
-        float Furrow(float x, float z, float value)
-        {
-            var row = Mathf.PosMod(new Vector2(x, z).Dot(across) / Row, 1);
-            return (0.5f - (0.5f * Mathf.Cos(row * Mathf.Tau))) * 0.10f * Mathf.SmoothStep(0.4f, 0.8f, value);
-        }
         AddChild(_soil = new MeshInstance3D
         {
-            Mesh = Patch.Over(land, field.Cells, 5, Spread, 0.07f, Furrow),
+            Mesh = Patch.Over(land, field.Cells, 5, Spread, Lift, Bump(across)),
             MaterialOverride = soil,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         });
@@ -111,8 +108,17 @@ internal sealed partial class FieldView : Node3D
         _plants.Buffer = _values;
     }
 
-    // The way down the hill. On flat ground, the rows follow the longer side of the field.
-    private static Vector2 Across(LandView land, CellList cells)
+    /// <summary>How high the earth of a field lies over the ground at a place.</summary>
+    public static float SoilOver(IReadOnlySet<Cell> cells, Vector2 across, float x, float z) => Patch.HeightOver(cells, Spread, Lift, Bump(across), x, z);
+
+    private static Func<float, float, float, float> Bump(Vector2 across) => (x, z, value) =>
+    {
+        var row = Mathf.PosMod(new Vector2(x, z).Dot(across) / Row, 1);
+        return (0.5f - (0.5f * Mathf.Cos(row * Mathf.Tau))) * 0.10f * Mathf.SmoothStep(0.4f, 0.8f, value);
+    };
+
+    /// <summary>The way down the hill. On flat ground, the rows follow the longer side of the field.</summary>
+    internal static Vector2 Across(LandView land, CellList cells)
     {
         var slope = Vector2.Zero;
         var (low, high) = (new Vector2(float.MaxValue, float.MaxValue), new Vector2(float.MinValue, float.MinValue));

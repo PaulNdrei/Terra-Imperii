@@ -62,6 +62,7 @@ internal sealed partial class StartMenu(StrategyCamera camera, GameView game) : 
             if (_isReady)
             {
                 game.Begin();
+                Film.Mark("begun");
                 SetProcess(false);
 
                 // The fade needs its time.
@@ -92,6 +93,7 @@ internal sealed partial class StartMenu(StrategyCamera camera, GameView game) : 
             return;
         }
         _isLeaving = true;
+        Film.Mark("continue");
         IsOpen = false;
         camera.FlyTo(_saved, FlightSeconds);
         var way = CreateTween();

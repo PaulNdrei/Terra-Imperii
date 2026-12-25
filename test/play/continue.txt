@@ -30,7 +30,7 @@ expect same
 wait 2
 key Space
 wait 1
-expect paused:0
+expect speed:1
 key F5
 until saved 20
 key Esc

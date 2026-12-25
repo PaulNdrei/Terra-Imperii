@@ -22,27 +22,6 @@ using SimWorld = Terra.Sim.Core.World;
 
 namespace Terra.Game.Play;
 
-/// <summary>What the next click does.</summary>
-internal enum Mode
-{
-    Normal,
-
-    /// <summary>The menu of buildings is open, and its letters choose a building.</summary>
-    Menu,
-
-    /// <summary>The pointer holds a building.</summary>
-    Placing,
-
-    /// <summary>The pointer looks for a work for the selected people.</summary>
-    GivingWork,
-
-    /// <summary>The menu chooses the new type of the selected buildings.</summary>
-    Replacing,
-
-    /// <summary>The player is one of the people. See <see cref="DirectControl"/>.</summary>
-    Leading,
-}
-
 /// <summary>
 /// What the player does now, for the keys, the mouse and the panels. Each button and each key call the same method
 /// here, so both always do the same.
@@ -67,8 +46,6 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     public Selection Selection { get; } = new();
 
     public Hints Hints { get; } = new();
-
-    public QuarryGround Stone { get; } = new(world);
 
     public SmartClick SmartClick { get; } = new(world);
 
@@ -174,7 +151,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     public void AfterTick()
     {
         Selection.DropGone(world);
-        var needs = Mode switch { Mode.Replacing => Command.Replace, Mode.GivingWork => Command.GiveWork, _ => (Command?)null };
+        var needs = Mode switch { Mode.Replacing => Command.Replace, Mode.GivingWork => Command.GiveWork, Mode.Attacking => Command.Attack, _ => (Command?)null };
         if (needs is { } command && !Commands.Shared(world, Selection.Active(world)).Contains(command))
         {
             SetMode(Mode.Normal);
@@ -223,19 +200,9 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
         (Held, Suggested) = (design, null);
         Page = Math.Max(0, BuildMenu.Pages.ToList().FindIndex(page => page.Entries.Any(entry => entry.Design == design)));
         SetMode(Mode.Placing);
-        if (Type == BuildingType.Quarry)
+        if (Digs)
         {
-            Stone.Look(Home is { } home ? world.Get<Position>(home) : world.All<Terra.Sim.Terrain.Land>()[0].Component.Start);
-        }
-    }
-
-    /// <summary>Moves the camera to the nearest place for a quarry.</summary>
-    public void GoToStone()
-    {
-        if (Stone.Nearest is { } place)
-        {
-            camera.GoTo(new(place.Middle.X / 1000f, place.Middle.Z / 1000f));
-            Turned?.Invoke(place.Turn);
+            Ground.Look();
         }
     }
 
@@ -271,9 +238,9 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
             return;
         }
         Hold(type);
-        if (type == BuildingType.Quarry)
+        if (Digs)
         {
-            await Stone.Look(world.Get<Position>(Home ?? new(notice.Target)));
+            await Ground.Look();
             GoToStone();
         }
     }
@@ -367,6 +334,9 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
         {
             case Command.GiveWork:
                 SetMode(Mode.GivingWork);
+                break;
+            case Command.Attack:
+                SetMode(Mode.Attacking);
                 break;
             case Command.Replace:
                 Page = 0;

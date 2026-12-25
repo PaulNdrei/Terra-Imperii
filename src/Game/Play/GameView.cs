@@ -19,6 +19,7 @@ using Terra.Game.People;
 using Terra.Game.Saves;
 using Terra.Game.Shell;
 using Terra.Game.Transport;
+using Terra.Game.World;
 using Terra.Play.Achievements;
 using Terra.Play.Cities;
 using Terra.Play.Loading;
@@ -40,7 +41,7 @@ namespace Terra.Game.Play;
 /// The living city: it runs the rules beside the picture, and draws the buildings, the fields, the goods and the
 /// people. Add it after the land and the camera.
 /// </summary>
-public sealed partial class GameView(Start start, GameClock clock, LandView land, StrategyCamera camera, LampLight light, WildLife life) : Node3D
+public sealed partial class GameView(Start start, GameClock clock, LandView land, StrategyCamera camera, LampLight light, WildLife life, DayLight day) : Node3D
 {
     private readonly SimWorld world = start.World;
 
@@ -114,11 +115,12 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         {
             crowd.UseClouds(clouds);
         }
-        _people = new PeopleView(_clock, land, _city, crowd);
+        _people = new PeopleView(_clock, land, _city, crowd, new FightView(_clock));
         AddChild(_carts = new CartsView(_clock, land, _people, paints));
         yield return part;
         var chips = new Chips();
         AddChild(chips);
+        AddChild(new Stones(_clock, land));
         var sounds = new PeopleSounds(_clock, land);
         _people.Worked += sounds.Work;
         crowd.Stepped += sounds.Step;
@@ -145,6 +147,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         AddChild(falls.Result);
         yield return part;
         (_lamps, _finished) = (new(world, _city, light), new(world, land));
+        AddChild(new RoomLights(_city, light, day));
         foreach (var step in AddPlay(paints, crowd))
         {
             yield return step;
@@ -174,6 +177,10 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
             AddChild(new Robot(script, _play, land, pointer, _direct, crowd.PlaceOf));
         }
         (_firstPose, _firstTarget) = (camera.Pose, camera.Target);
+        if (Arguments.Value("duel") is not null && Arguments.Value("lead") is null)
+        {
+            AddChild(new DuelScene(_clock, land));
+        }
         yield return part;
         if (start.IsMenu)
         {
@@ -207,7 +214,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         yield return part;
         var studio = Task.Run(() => new IconStudio(paints, _people.Models));
         yield return new(part, studio);
-        var panels = new PlayInterface(_play, controls, placer, _direct, studio.Result, place => land.SurfaceAt(place.X, place.Y));
+        var panels = new PlayInterface(_play, controls, placer, _direct, _people, studio.Result, place => land.SurfaceAt(place.X, place.Y));
         yield return part;
         AddChild(panels);
         foreach (var step in panels.Build())
@@ -234,7 +241,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         if (Arguments.Value("lead") is { } view)
         {
             // `--lead=first` or `--lead=third` starts in the body of a person, for a picture or a measure.
-            _direct.Start(world.Ours<Citizen>().First(item => Body.IsAdult(item.Component, world.Now)).Entity.Id, view == "first");
+            _direct.Start(DuelScene.Mine ?? world.Ours<Citizen>().First(item => Body.IsAdult(item.Component, world.Now)).Entity.Id, view == "first");
         }
     }
 

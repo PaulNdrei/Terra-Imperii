@@ -48,6 +48,7 @@ public sealed class BadOrderTests
         { "bridge far outside", new PlaceBridge(BuildingType.Footbridge, new(int.MaxValue, int.MinValue), 1) },
         { "bridge that is a house", new PlaceBridge(BuildingType.Hut, new(20, 20), 0) },
         { "bridge with no length", new PlaceBuilding(BuildingType.Footbridge, 20, 20, 0) },
+        { "peace with nobody", new GiveIn(Far) },
         { "job for nobody", new AssignJob(Far, Store) },
         { "job for a store", new AssignJob(Store, Store) },
         { "site that is gone", new CancelSite(Far) },

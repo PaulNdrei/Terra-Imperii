@@ -85,11 +85,13 @@ A bridge is a building with a `Deck` in its row of `BuildingKinds`, and with a `
 
 ## Combat
 
-`Sim/Combat` has the rules of a fight, and no screen shows them yet. A player and the automatic fighter start the same three deeds, `Strike`, `Guard` and `Dodge`, with the same checks in `ActionRules`. So a new rule for the body goes there, and never into `FightSystem`. `CombatSystem` first finds all hits of the tick and then applies them, so nobody wins because of a lower number.
+`Sim/Combat` has the rules of a fight. A player and the automatic fighter start the same three deeds, `Strike`, `Guard` and `Dodge`, with the same checks in `ActionRules`. So a new rule for the body goes there, and never into `FightSystem`. `CombatSystem` first finds all hits of the tick and then applies them, so nobody wins because of a lower number.
 
 - The orders are `StartDuty` and `EndDuty`. To give a job to a group, send one order for each person. A neighbor uses them too: `OrderSystem.Give(world, order, city: neighbor)`.
-- `Wars.Begin` starts a war. Only then do soldiers fight on their own against another city. Nothing in the game calls it yet.
-- The times of each attack are in `AttackTimes`, in milliseconds. The animations use the same ones.
+- `Wars.Begin` starts a war. Only then do soldiers fight on their own against another city. `Raids` in `Sim/Diplomacy` calls it: a `Raid` goes through a plan, soldiers who gather and soldiers who march. `RaidSystem` leads them, and also the people of a neighbor who defend their own city.
+- The times of each attack are in `AttackTimes`, in milliseconds. The animations use the same ones. It also has the distance at which each movement reaches a body.
+- `Play/Fights/FightPoses` turns the rules into one `FightPose` for each picture: the movement, how far it is, and where the body leans. It only reads the rules, so nothing on the screen can change a fight. A blow knows its target before it lands, so the weapon stops at the body or at the shield. `Game/Play/FightView` only shows that, with the sounds, the stones in the air and the people who fall.
+- `Play/Direct/FightHand` says what the hand of a led fighter can do now. `--duel` shows one movement between two people, for a picture of it.
 
 ## Water
 
@@ -113,7 +115,7 @@ A viewer is the number of a city, or of a person on the way to another city. `Si
 - A stranger is in `Shown` only while somebody looks, and for two seconds more, while the picture gets pale (`Veil.Linger`).
 - A building of others keeps its form, its site and its field from the last look. It has no goods, no fire and no people.
 - A stranger in sight has no `Resident` and no `Job` while nobody looks at the house. A reader of `Shown` must not expect that a target is there.
-- The trees and the paths also stay as they were. A save keeps only the houses of others, and if each one was ready. So an opened game begins with the trees, the paths, the fields and the progress of the sites of now. A house from the story of a traveller also begins so.
+- The trees, the paths and the zones of materials also stay as they were. We know a zone also when we dig there. A save keeps only the houses of others, and if each one was ready. So an opened game begins with the trees, the paths, the fields and the progress of the sites of now. A house from the story of a traveller also begins so.
 - `GameClock.Whole` has everything. A save reads it, and so do the page of the relation and its button, because the relation is no secret. They ask `Play/Diplomacy/NeighborNews` for the name, the place, the empty houses and the age of our news, and it tells no secret.
 - An order for a remembered building that is gone gets the answer `Gone`. No button gives such an order today. A future one, such as an attack, needs another answer there.
 
@@ -166,6 +168,19 @@ To add a choice:
 4. `src/Play/Maps/LandCharacter.cs` and `src/Play/Maps/WaterLook.cs`: a row with the colors of the place. Without one, it looks like the middle of Italy.
 5. `src/Sim/Water/Climate.cs`: the rain of the place. Without a row, it has enough rain. Then play some years with no player, because a dry land can starve a village.
 6. `bun run capture <file.png> --map=<name>`: look at it.
+
+## Add a material in the ground
+
+A zone is a `Deposit` in `src/Sim/Deposits`: its good, what is left and its heart. The land knows the zone and the richness of each corner (`Land.ZoneAt`, `Land.RichnessAt`). `Digging` answers all questions about a place: how fast, how much, and where next. `DigRights` says which zones a city can use, and `DigTalks` what a neighbor asks. Both know only the quarries of others that somebody saw.
+
+1. `Sim/Deposits/MaterialKinds.cs`: one row with the good, the ground that shows it, where nature puts it, and the sizes of its zones.
+2. A building with a recipe of the deed `Dig` for this good ("Add a building"). Then the shining ground, the texts of the plan and the panel, and the end of a zone work.
+3. A ground with another look: `Ground` in `Sim/Terrain`, and its color in `Game/Land/terrain.gdshaderinc` \*.
+4. Its sign on the drawn map: `Material` and `MaterialOf` in `Play/Maps/Drawing/MaterialZone.cs`, and its form in `LandHand.cs`. Then `bun run maps --pictures`.
+5. The mayor and the talks look only for stone today. Search for `Good.Stone` in `MayorSystem.cs`, `DigTalks.cs` and `Messages.cs` \*.
+6. Some texts name only the quarry and its stone \*: `stone.*`, `state.dug-out`, `notice.LittleLeftToDig` and `notice.NothingLeftToDig`.
+
+A real place can name its famous zones in its recipe (`art/maps/AGENTS.md`).
 
 ## Add a carrier
 

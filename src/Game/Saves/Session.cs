@@ -8,6 +8,7 @@ using Terra.Play.Civilizations;
 using Terra.Play.Saves;
 using Terra.Play.Setup;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Deposits;
 using Terra.Sim.Orders;
 using Terra.Sim.Saves;
 using Terra.Sim.Sight;
@@ -100,6 +101,7 @@ internal static class Session
 
     // `--map=latium` is a real place, and `--seed=2` a new land. `--civilization=egypt` also opens a civilization that is not
     // ready for a player. `--neighbor=egypt` chooses the people of the other city, and `--neighbor=0` leaves it out.
+    // `--materials=scarce` or `--materials=endless` changes what the ground has.
     private static GameChoices OfOptions()
     {
         var people = Arguments.Value("civilization") is { } name ? Enum.Parse<Civilization>(name, true) : Civilization.Rome;
@@ -107,7 +109,7 @@ internal static class Session
         var land = Arguments.Value("map") is { } map
             ? GameChoices.At(map)
             : GameChoices.Land(Arguments.Value("seed") is { } seed ? ulong.Parse(seed, CultureInfo.InvariantCulture) : FirstMap);
-        return land with { People = people, Vision = VisionOfOptions(), Neighbor = NeighborOf(people, land.Number, wished) };
+        return land with { People = people, Vision = VisionOfOptions(), Neighbor = NeighborOf(people, land.Number, wished), Materials = Enum.TryParse<Materials>(Arguments.Value("materials"), true, out var materials) ? materials : Materials.Plenty };
     }
 
     private static Civilization? NeighborOf(Civilization people, ulong number, Civilization? wished = null) =>
@@ -157,6 +159,7 @@ internal static class Session
     {
         var start = Arguments.Value("save") is { } save ? Open(save) : New(OfOptions());
         Demo.Prepare(start.World);
+        DuelScene.Prepare(start.World);
         start = Arguments.Value("shared") is null ? start : Together.Host(start);
 
         // The check of the motion needs a city with no player and with no tick of the rules, so that only its camera moves.

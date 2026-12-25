@@ -8,7 +8,7 @@ namespace Terra.Play.Time;
 
 /// <summary>
 /// Which buildings have light in the evening. A building has it while its people are awake and for a short time after
-/// that. One home of seven keeps a small light for the whole night.
+/// that. One home of seven keeps a small light for the whole night, and a temple always does.
 /// </summary>
 public static class HouseLights
 {
@@ -33,6 +33,7 @@ public static class HouseLights
         var hour = Clock.TimeOfDay(world.Now);
         used.RemoveWhere(id => !world.Has<Building>(new(id)) || !Storage.IsReady(world, new(id))
             || !(awake.Contains(id) || hour < FirstDark + (id * 5 % DarkSteps * DarkStep) || (id % OneStays == 0 && HomeOf(id))));
+        used.UnionWith(TempleFires.Lit(world));
         return used;
 
         bool HomeOf(int id) => HomeKinds.Of(world.Get<Building>(new(id)).Type) is not null;

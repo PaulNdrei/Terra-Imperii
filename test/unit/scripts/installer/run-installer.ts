@@ -134,7 +134,7 @@ export async function runInTerminal(
     rows?: number;
     env?: Record<string, string>;
     command?: string[];
-    /** Looks at the screen after each piece of output. */
+    /** Looks at the screen after each piece of output, and never at half a picture. */
     look?: (seen: Seen, terminal: Bun.Terminal) => void;
   } = {},
 ): Promise<{ screen: TerminalScreen; output: string; code: number }> {
@@ -152,8 +152,11 @@ export async function runInTerminal(
       data(terminal, bytes) {
         const text = decoder.decode(bytes, { stream: true });
         output += text;
-        screen.write(text);
-        options.look?.({ at: performance.now() - started, screen, sent: release.sent, output }, terminal);
+        for (const piece of text.split(/(?<=\x1b\[\?2026l)/)) {
+          screen.write(piece);
+          if (!screen.isWhole) continue;
+          options.look?.({ at: performance.now() - started, screen, sent: release.sent, output }, terminal);
+        }
       },
     },
   });

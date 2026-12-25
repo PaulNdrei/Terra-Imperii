@@ -63,9 +63,10 @@ float cloud_light(vec2 place) {
 }
 
 // The light of the lamps on a thing over the ground: a wall, a roof or a person. The picture of the lamps is from
-// above, so a wall takes the light of the ground in front of it. `way` is its direction, and `over` its height.
+// above, so a wall takes the light of the ground in front of it. A lamp hangs under the roof, so the roof stays dark.
+// `way` is the direction of the surface, and `over` its height.
 vec3 lamp_on(vec3 place, vec3 way, float over) {
-	return lamp_light(place.xz + way.xz * 1.5) * exp(-max(over, 0.0) * 0.32) * mix(1.0, 0.22, clamp(way.y, 0.0, 1.0) * smoothstep(1.2, 2.6, over));
+	return lamp_light(place.xz + way.xz * 1.5) * exp(-max(over, 0.0) * 0.42) * (1.0 - 0.75 * smoothstep(2.1, 3.4, over)) * mix(1.0, 0.08, clamp(way.y * 1.3, 0.0, 1.0) * smoothstep(1.2, 2.4, over));
 }
 
 // The light goes around the shape a little, so no side is black. The edge of the shade is soft but clear.

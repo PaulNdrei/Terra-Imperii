@@ -30,7 +30,7 @@ public static class GoodLines
             Words = cost.Total == 0 && work.Length == 0 ? texts["goods.work"] : each,
             Work = work,
             WorkMore = parts,
-            Name = $"{BuildingWords.Costs(texts, cost)} {each}".TrimEnd() + (missing.Total == 0 ? "" : $". {texts["missing", BuildingWords.Price(texts, missing)]}") + (work.Length == 0 ? "" : $". {texts["work"]}: {work}"),
+            Name = $"{BuildingWords.Costs(texts, cost)} {each}".TrimEnd() + (missing.Total == 0 ? "" : $". {texts["missing", BuildingWords.Price(texts, missing)]}") + (work.Length == 0 ? "" : $"{(missing.Total == 0 ? "." : "")} {texts["work"]}: {work}"),
         };
 
     /// <summary>The price of a building of the menu.</summary>

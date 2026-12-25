@@ -26,6 +26,8 @@ internal sealed partial class PointerWords : Control
     private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(12) { Visible = false });
     private readonly Label _title = Style.Text("", Style.Name, Style.TerracottaDark, true);
     private readonly Label _state = Style.Text("", Style.Body);
+    private readonly Label _ground = Style.Text("", Style.Body);
+    private readonly Label _left = Style.Text("", Style.Small, Style.SoftInk);
     private readonly GoodTable _price;
     private readonly Label _wait = Style.Text("", Style.Small, Style.SoftInk);
     private readonly Label _help = Style.Text("", Style.Small, Style.SoftInk);
@@ -41,7 +43,7 @@ internal sealed partial class PointerWords : Control
         _price = new(studio, MostWide);
         Style.Quiet(this);
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        _plate.AddChild(Style.Column(1, _title, _state, _price, _wait, _help));
+        _plate.AddChild(Style.Column(1, _title, _state, _ground, _left, _price, _wait, _help));
         AddChild(_plate);
         play.Answered += Rise;
     }
@@ -80,10 +82,16 @@ internal sealed partial class PointerWords : Control
 
     private bool Fill()
     {
+        (_ground.Text, _left.Text) = ("", "");
         switch (_play.Mode)
         {
             case Mode.GivingWork:
                 (_title.Text, _state.Text, _wait.Text, _help.Text) = (Texts["command.GiveWork"], Texts["work.pick"], "", Texts["work.help"]);
+                _price.Set([]);
+                _state.AddThemeColorOverride("font_color", Style.Ink);
+                break;
+            case Mode.Attacking:
+                (_title.Text, _state.Text, _wait.Text, _help.Text) = (Texts["command.Attack"], Texts["attack.pick"], "", Texts["attack.help"]);
                 _price.Set([]);
                 _state.AddThemeColorOverride("font_color", Style.Ink);
                 break;
@@ -94,7 +102,10 @@ internal sealed partial class PointerWords : Control
                 return false;
         }
         _price.Visible = _play.Mode == Mode.Placing;
-        _wait.Visible = _wait.Text.Length > 0;
+        foreach (var line in (Label[])[_wait, _ground, _left])
+        {
+            line.Visible = line.Text.Length > 0;
+        }
         return true;
     }
 
@@ -115,6 +126,8 @@ internal sealed partial class PointerWords : Control
             : _trees > 0 ? Texts["place.trees", _trees]
             : Texts["place.fits"];
         _state.AddThemeColorOverride("font_color", !draft.Fits ? Style.Bad : _placer.Host is null ? Style.Good : Style.Care);
+        _ground.Text = draft.Fits ? DigWords.Ground(_play.World, Texts, draft.Building) ?? "" : "";
+        _left.Text = draft.Fits ? DigWords.Left(_play.World, Texts, draft.Building) ?? "" : "";
 
         // The price of this plan, because a longer bridge needs more.
         var cost = draft.Building.Kind.Cost.Times(Math.Max(1, draft.Copies));
@@ -135,7 +148,7 @@ internal sealed partial class PointerWords : Control
         box.SetContentMarginAll(4);
         box.ContentMarginLeft = box.ContentMarginRight = 10;
         plate.AddThemeStyleboxOverride("panel", box);
-        var sign = answer switch { Answer.No => Sign.Warning, Answer.Go => Sign.Center, Answer.Carry => Sign.PutDown, _ => Sign.Build };
+        var sign = answer switch { Answer.No => Sign.Warning, Answer.Go => Sign.Center, Answer.Carry => Sign.PutDown, Answer.Fight => Sign.Attack, Answer.Guard => Sign.Hold, _ => Sign.Build };
         plate.AddChild(Style.Row(6, new Glyph(sign, 17, isNo ? Style.Bad : Style.Good), Style.Text(Texts[text], Style.Body, isNo ? Style.Bad : Style.Ink)));
         AddChild(plate);
 

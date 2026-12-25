@@ -61,20 +61,29 @@ A job has a target. The target is a place or another entity. [P]
 
 ### Combat
 
-The rules exist, but no screen offers them yet. [A]
-
 - The same blow does the same harm, whether a player or the game leads the person. [A]
 - What counts: the moment, the distance, the direction, the breath, the body and the practice. There is only a little luck. [A]
 - A shield stops a blow from the front, and costs breath. A dodge helps only in the short time in which the blow arrives. A tired person strikes weakly. [A]
 - The weapons are a spear, a sword and a sling. A tool or a fist also hurts, but less. The sling throws pebbles that lie everywhere. A shield takes the hand of the tool. [A]
-- Weapons live in the training ground, four of each kind. A soldier fetches them there. Nobody makes them yet, so the menu does not offer the training ground. [A]
+- Weapons live in the training ground, four of each kind. A soldier fetches them there. The builders make them with the training ground, from its wood and stone. [A]
 - People learn to fight in the training ground, where nobody gets hurt. A real fight teaches more. [A]
 - People are afraid. Somebody with a bad wound, or alone against three, runs home, and the soldiers of the other side let this person go. So most people live after a fight. A person with no military job runs at the first wound. Who runs is no soldier any more, until the player gives a new order. [A]
-- A wound heals in some days with food, sleep and a warm home. Without food, it does not heal. [A]
+- A wound heals in some days with food, sleep and a warm home. Without food, it does not heal. When the danger is over, a soldier with a bad wound also goes to bed, and then comes back to the post. [A]
 - The dead leave their goods on the ground, and the family is sad. [A]
 - Nobody can hurt a child, and children never fight. [A]
 - An attack with no war is an incident, and not a war. The first one makes the neighbor sad, and a messenger asks for a payment. A second one before the payment, or a death, closes the doors. Then presents open them again, as for cut trees. Blows of the same city with less than a minute between them are one attack. [A]
 - In a war, soldiers spare the messengers. Else nobody could offer peace. [A]
+- An army comes only behind closed doors, for a wrong that is still open. First a messenger brings an ultimatum. After a refusal, or with no answer, the soldiers gather at home for two and a half minutes, and only then they come. A neighbor with much fear, with few people or with no training ground does not come. A present that opens the doors sends the army home. [A]
+- A player who answers the complaints can live for ever with no war. [A]
+- An army has two to five soldiers. More than two come only when they are at most a third of the adults of the other city. It comes in the morning, and never in winter. It goes home before the night, or when more than half of it is gone. Then the neighbor has no wish for another fight for about two years. [A]
+- The player can end the war at any time on the page of the neighbor: the city gives what the soldiers came for, and they go home. [A]
+- To attack is an order of its own, with its own button. In peace, no other click can begin a fight. In a war, the right button on an enemy attacks too. When the war ends, our soldiers stop at once and hold their place. They also hold it when their target runs, dies or is lost. [A]
+- People with no weapon do not fight. They run home from an enemy with a weapon. A city that somebody attacks calls some of its people, and they go back to work after it. [A]
+- Only free hands practice in the training ground, because work comes first. The player can choose more practice there. [A]
+- Somebody with a bad wound stays at home, and the family there helps the wound to heal. [A]
+- In a body, the left button strikes, the right button holds the shield, and one key dodges. The blow goes where the person looks. A person in a body cannot strike somebody who is no enemy. [A]
+- Nobody steps into the body of an enemy. Two people with shields stay 1.4 m apart, so that no shield goes into the other one. Who runs away goes around the enemy, and the winner stays. The player always sees the weapon of the enemy, except behind the own raised shield. [A]
+- The screen shows no blood. A bar over the head and the movement of the body show who is hurt. [A]
 
 ## Camera and input
 
@@ -113,7 +122,7 @@ The rules exist, but no screen offers them yet. [A]
 - New families come only to a city with free beds, food, a good mood and about two logs for each home. So hunger and cold have a price. [A]
 - Each person has the story of a life in a few lines: the birth, the work, the wedding, the children and the losses. Each line comes from a real event. A person keeps ten lines at most, so a save stays small. The first people have no birth in their story, because nobody saw it. [A]
 - The player can choose to remember a person. Then calm news tells what happens to this person and to the family. The news never blinks and has no sound of its own. [A]
-- A death says the name and what the person did. The family walks to a grave outside the houses. The first visitor lays the stone, and the grave stays for ever. Nobody can build on it. Each people has its own form of a grave. [A]
+- A death says the name and what the person did. The family walks to a grave outside the houses. The first visitor lays the stone, and the grave stays for ever. Nobody can build on it, so no grave lies in a zone of a material. Each people has its own form of a grave. [A]
 - The sign of the people shows these four conditions, and each one with its repair. The page of the city adds the conditions of a birth. No text says that all is well while no family can come. [A]
 - When two beds stay free for a season and nobody comes, a traveller stops at the store, says what is missing, and goes on. The next one comes two seasons later at the earliest. Nobody can command or hurt a traveller. [A]
 - Slavery exists as a historical social status. It brings unrest and the risk of revolt, and a society can end it. [A]
@@ -159,6 +168,19 @@ The rules exist, but no screen offers them yet. [A]
 - Nothing grows again under a building, a road or a field, or where the crown would go through a roof. [A]
 - The plan of a camp shows which ground is good. The game warns when the trees near a camp become few. There is no hard border around a camp, because people walk. [P] (#337)
 - Without an axe, a person hits the tree with a stone. [A]
+
+## Materials in the ground
+
+- Some zones of the land are rich in a material, and a building that digs, such as a quarry, makes sense only there. The place is not fixed: the player chooses it inside of the zones. [P]
+- The materials last very long, but they run out. Then cities want the same places, and conflicts begin. [P]
+- A setting of a new game says how much there is: plenty, scarce or without an end. [P] Plenty is the first choice, and scarce is an eighth of it. [A]
+- Each land has a small, poor zone of stone a short walk from the start, and larger, richer ones farther away. A famous place of the real Earth is a zone too. [A]
+- A zone is rich in its heart and poor at its border. The richness changes only the speed, from about 80% to 145% of the usual one. The player reads the number before the building stands. [A]
+- The zones that the city knows shine softly while such a building is in the hand, green where they are rich. [A]
+- The ground shows its state: the large rocks go away one by one, and pale cuts and holes grow from the heart to the border. [A]
+- A calm message comes when a fifth of a zone is left, and another one at its end. Both name the next zone where a quarry fits, and a click goes there. When we know no such zone, they say to look for one, and never tell a hidden one. The panel says what is left and for about how many years. [A]
+- Nobody is stuck: a neighbor with stone sells it, and a quarry that people take down gives a part of its price back. [A]
+- A neighbor chooses its place with the same rules. It speaks before it feels a wrong: it asks to dig where we dig, or for a part of the stone when we came to its zone later and little is left. With fog, it knows only the quarries that somebody saw. A messenger who finds our quarry gone goes home in peace. Its character decides the words, how much trust it needs to ask, and how soon it asks again. [A]
 
 ## Economy and logistics
 
@@ -277,7 +299,7 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - A game starts with a known map or with a map to explore, and with fog of war or with absolute vision. [P]
 - The computer players must not know where things are when the fog hides them. [P]
 - Unknown land is empty paper under a soft mist, as a map that nobody drew yet. Remembered land is pale and has no people and no animals. The edge is soft. A stranger goes away softly, and nobody can select the stranger from that moment. [A]
-- The trees and the paths also stay as they were at the last look. [A]
+- The trees, the paths and the zones of materials also stay as they were at the last look. [A]
 - Before we meet the neighbor, the screen does not tell their name. "See their city" goes to the houses that we know, and the page says when we last saw them. Nobody tells us that a city is empty before we see it. [A]
 - A place is unknown, remembered or seen. A city remembers the land and the buildings as they were. It sees people, animals and goods only while somebody looks. [A]
 - A known map shows the land, but not the buildings of others. [A]

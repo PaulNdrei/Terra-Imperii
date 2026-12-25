@@ -103,8 +103,11 @@ internal static class OrderFormat
             case Remember remember:
                 Start(to, 24, remember.Person, remember.IsOn ? 1 : 0);
                 break;
+            case GiveIn give:
+                Start(to, 25, give.City);
+                break;
             case GoFirst first:
-                Start(to, 25, first.Site, first.IsOn ? 1 : 0);
+                Start(to, 26, first.Site, first.IsOn ? 1 : 0);
                 break;
             default:
                 throw new NotSupportedException($"The order {order.GetType().Name} has no format.");
@@ -140,7 +143,8 @@ internal static class OrderFormat
             22 => new PlaceBridge(Known<BuildingType>(from), new(from.Int(), from.Int()), from.Int()),
             23 => new GoOut(from.Int(), from.Int()),
             24 => new Remember(from.Int(), from.Count(1) == 1),
-            25 => new GoFirst(from.Int(), from.Count(1) == 1),
+            25 => new GiveIn(from.Int()),
+            26 => new GoFirst(from.Int(), from.Count(1) == 1),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }

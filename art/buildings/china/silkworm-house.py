@@ -121,7 +121,7 @@ def _rack(i, x, y, turn):
 def _thread(i):
     """Hot water loosens the cocoons, and a wheel winds their thread."""
     x = 1.0
-    goods.stove(i, None, x, 2.15, F, length=1.25, deep=0.85, h=0.5, turn=0, pots=1, chimney=0)
+    goods.stove(i, x, 2.15, F, length=1.25, deep=0.85, h=0.5, turn=0, pots=1, chimney=0)
     goods.vat(i, x - 0.08, 2.15, F + 0.6, 0.36, 0.2, p.BRONZE, fill=p.WATER)
     for k in range(6):
         a = k * 2.4

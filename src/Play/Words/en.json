@@ -131,6 +131,7 @@
   "goods.day": "In the last day: {0} came and {1} went",
   "goods.last-day": "Last day",
   "goods.short.winter": "The homes need {0} more for the winter.",
+  "goods.short.gone": "There is none left, and people want it each day.",
   "goods.short.eaten": "It ends soon. People eat about {0} in a day.",
   "bar.Food": "Food",
   "bar.Materials": "Materials",

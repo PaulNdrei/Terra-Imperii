@@ -67,6 +67,7 @@ public sealed class GoodsSheetTests
     public void Bread_that_ends_soon_is_short_although_there_is_much_grain()
     {
         var store = _town.Building(BuildingType.Store, 20, 20, 0, (Good.Bread, 9), (Good.Grain, 80));
+        var bakery = _town.Building(BuildingType.Bakery, 40, 20);
         Tell(GoodsLog.Empty with { Used = Amounts.Of((Good.Bread, 20), (Good.Grain, 200)) });
         Assert.Equal(["Grain 80 +0 -200", "!Bread 9 +0 -20"], Lines(BarGroup.Food));
         Assert.Equal(Good.Bread, _sheet.ShortIn(BarGroup.Food));
@@ -78,6 +79,14 @@ public sealed class GoodsSheetTests
         World.Set(store, new Stock(Amounts.Of((Good.Bread, 16), (Good.Grain, 80))));
         Assert.Equal("Bread 16 +0 -20", Lines(BarGroup.Food)[1]);
         Assert.Equal(Good.None, _sheet.ShortIn(BarGroup.Food));
+
+        World.Set(store, Stock.Empty);
+        Lines(BarGroup.Food);
+        Assert.StartsWith("There is none left", _sheet.Line(World, English, Good.Bread).Why, StringComparison.Ordinal);
+
+        // With no bakery, the bread was a gift, and its end is no lack.
+        World.Destroy(bakery);
+        Assert.Equal("Bread 0 +0 -20", Lines(BarGroup.Food)[1]);
     }
 
     [Fact]
@@ -88,6 +97,12 @@ public sealed class GoodsSheetTests
         Assert.Equal(["!Stone 5 +0 -0"], Lines(BarGroup.Stone));
         Assert.Equal("The city lacks 3 stones.", _sheet.Lines(World, English, BarGroup.Stone)[0].Why);
         Assert.Equal(["Wood 40 +0 -0"], Lines(BarGroup.Wood));
+        World.Set(store, new Stock(Amounts.Of((Good.Wood, 40))));
+
+        // Also a good that the city never had is in the list, when it is short.
+        var fresh = new GoodsSheet();
+        fresh.Look(World);
+        Assert.Equal(Good.Stone, fresh.Lines(World, English, BarGroup.Stone).Single(line => line.IsShort).Good);
         World.Set(store, new Stock(Amounts.Of((Good.Wood, 40), (Good.Stone, 8))));
         Assert.Equal(["Stone 8 +0 -0"], Lines(BarGroup.Stone));
     }

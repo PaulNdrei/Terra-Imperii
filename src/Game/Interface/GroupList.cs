@@ -28,6 +28,7 @@ internal sealed partial class GroupList : MarblePlate
     private Control? _sign;
     private Label? _title;
     private BarGroup _group;
+    private CityState? _state;
     private string _shape = "";
     private float _waited;
     private bool _isPlaced;
@@ -100,7 +101,11 @@ internal sealed partial class GroupList : MarblePlate
     }
 
     /// <summary>The bar calls it with each new look at the city.</summary>
-    public void Refresh() => Refresh(false);
+    public void Refresh(CityState state)
+    {
+        _state = state;
+        Refresh(false);
+    }
 
     private void Refresh(bool isFirst)
     {
@@ -115,7 +120,7 @@ internal sealed partial class GroupList : MarblePlate
             _shape = shape;
             Build(lines);
         }
-        _title!.Text = _group == BarGroup.Food ? Texts["top.food", CityWords.Days(Texts, CityState.Of(_play.World).FoodDays)] : Texts[$"bar.{_group}"];
+        _title!.Text = _group == BarGroup.Food ? Texts["top.food", CityWords.Days(Texts, _state?.FoodDays ?? 0)] : Texts[$"bar.{_group}"];
         foreach (var (row, line) in _rows.Zip(lines))
         {
             row.Show(line, _play.Pins);
@@ -258,13 +263,18 @@ internal sealed partial class GroupRow : PanelContainer
 
     public void Show(BarLine line, PinnedGoods pins)
     {
+        var isPinned = pins.Has(line.Good);
+        if (line == Line && isPinned == _isPinned)
+        {
+            return;
+        }
         Line = line;
+        _amount.AddThemeColorOverride("font_color", line.IsShort ? Style.Care : line.Amount == 0 ? Style.SoftInk : Style.Ink);
         _sign.Mark(line.IsShort);
         _amount.Text = $"{line.Amount}";
-        _amount.AddThemeColorOverride("font_color", line.IsShort ? Style.Care : line.Amount == 0 ? Style.SoftInk : Style.Ink);
         _came.Text = line.Came == 0 ? "" : $"+{line.Came}";
         _went.Text = line.Went == 0 ? "" : $"−{line.Went}";
-        _isPinned = pins.Has(line.Good);
+        _isPinned = isPinned;
         Paint();
     }
 

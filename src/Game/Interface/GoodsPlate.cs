@@ -23,6 +23,7 @@ internal sealed partial class GoodsPlate : MarblePlate
     private readonly HBoxContainer _row = Style.Row(Style.Wide / 2);
     private readonly HBoxContainer _pinned = Style.Row(Style.Wide / 2);
     private string _shown = "";
+    private CityState? _state;
 
     public GoodsPlate()
         : this(null!, null!, null!)
@@ -63,11 +64,14 @@ internal sealed partial class GoodsPlate : MarblePlate
 
     public void Refresh(CityState state)
     {
+        _state = state;
         _sheet.Look(_play.World);
         foreach (var (group, part, sign, number) in _groups)
         {
-            var (shortOne, level) = (_sheet.ShortIn(group), group == BarGroup.Food ? state.Food : Level.Good);
-            sign.Show(shortOne, level);
+            var (shortOne, level) = (_sheet.ShortIn(group), group switch { BarGroup.Food => state.Food, BarGroup.Wood => state.Fuel, _ => Level.Good });
+
+            // People can freeze beside a full store, when nobody brings them the logs.
+            sign.Show(group == BarGroup.Wood && level != Level.Good ? Good.Wood : shortOne, level);
 
             // A city that never had arms does not think of them. Once there, the sign stays.
             part.Visible = group != BarGroup.Arms || BarGroups.GoodsOf(group).Any(_sheet.Knows);
@@ -85,7 +89,7 @@ internal sealed partial class GoodsPlate : MarblePlate
             sign.Show(_sheet.IsShort(good) ? good : Good.None);
             number.Say($"{_sheet.Of(good).Total}", _sheet.IsShort(good) ? Style.Care : null);
         }
-        _list.Refresh();
+        _list.Refresh(state);
     }
 
     private void Pin()
@@ -110,8 +114,7 @@ internal sealed partial class GoodsPlate : MarblePlate
     private Tip TipOf(Good good, BarGroup group)
     {
         var line = _sheet.Line(_play.World, Texts, good);
-        var state = CityState.Of(_play.World);
-        var winter = group == BarGroup.Wood ? $"\n{Texts["top.fuel", CityWords.Days(Texts, state.FuelDays)]}. {Texts["top.fuel.help", Pantry.LogsPerWinterDay]}" : "";
+        var winter = group == BarGroup.Wood ? $"\n{Texts["top.fuel", CityWords.Days(Texts, _state?.FuelDays ?? 0)]}. {Texts["top.fuel.help", Pantry.LogsPerWinterDay]}" : "";
         return new($"{line.Name}: {line.Amount}", $"{Where(Texts, _sheet.Of(good))}\n{Texts["goods.day", line.Came, line.Went]}{winter}", Texts["life.open"], line.Why);
     }
 

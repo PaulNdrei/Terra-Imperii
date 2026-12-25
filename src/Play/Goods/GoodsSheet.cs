@@ -49,16 +49,27 @@ public sealed class GoodsSheet
         }
         _missingLogs = RuleNotices.MissingLogs(world)?.Count ?? 0;
 
-        // Before a city has a weaver, warm clothes are an idea and no lack.
+        // In the first year it is only a remark, and no lack.
         _missingClothes = RuleNotices.Find(world, NoticeKind.FewClothes) is { Severity: > Severity.Info } notice ? notice.Count : 0;
+        if (_lacks.Any(lack => lack > 0))
+        {
+            // The same count as in the panel of a site: the wood of the homes goes to no wall.
+            var there = SiteWords.There(world);
+            foreach (var good in GoodKinds.All)
+            {
+                _lacks[(int)good] -= there[good];
+            }
+        }
         var log = GoodsLog.Of(world);
         var (year, ticks) = Before(world, Calendar.TicksPerYear);
         foreach (var good in GoodKinds.All)
         {
             var i = (int)good;
-            _lacks[i] -= _held[i].Total;
             _known[i] |= _held[i].Total > 0 || log.Made[good] + log.Got[good] + log.Used[good] > 0;
-            _isShort[i] = _lacks[i] > 0 || (good == Good.Wood && _missingLogs > 0) || (good == Good.Clothes && _missingClothes > 0) || EndsSoon(good, log.Used[good] - year.Used[good], ticks);
+            _isShort[i] = _lacks[i] > 0 || (good == Good.Wood && _missingLogs > 0) || (good == Good.Clothes && _missingClothes > 0) || EndsSoon(world, good, log.Used[good] - year.Used[good], ticks);
+
+            // The list must have each good that the bar warns about, also one that the city never had.
+            _known[i] |= _isShort[i];
         }
     }
 
@@ -84,12 +95,15 @@ public sealed class GoodsSheet
 
     public BarLine Line(World world, Texts texts, Good good)
     {
-        var (log, before) = (GoodsLog.Of(world), Before(world, Day).Log);
+        var (log, (before, ticks)) = (GoodsLog.Of(world), Before(world, Day));
+
+        // The samples are some hours apart, so the time can be a little longer than a day.
+        int InOneDay(int amount) => (int)Math.Round(amount * (double)Day / ticks);
         var name = texts[$"good.{good}"];
         return new(
             good, char.ToUpperInvariant(name[0]) + name[1..], Of(good).Total,
-            log.Made[good] + log.Got[good] - before.Made[good] - before.Got[good],
-            log.Used[good] + log.Given[good] - before.Used[good] - before.Given[good],
+            InOneDay(log.Made[good] + log.Got[good] - before.Made[good] - before.Got[good]),
+            InOneDay(log.Used[good] + log.Given[good] - before.Used[good] - before.Given[good]),
             Why(world, texts, good));
     }
 
@@ -111,16 +125,21 @@ public sealed class GoodsSheet
         {
             return texts["goods.short.winter", texts["units.Wood", _missingLogs]];
         }
+        if (Of(good).Total == 0)
+        {
+            return texts["goods.short.gone"];
+        }
         var (before, ticks) = Before(world, Calendar.TicksPerYear);
-        return texts["goods.short.eaten", texts[$"units.{good}", (int)((GoodsLog.Of(world).Used[good] - before.Used[good]) * (long)Day / ticks)]];
+        return texts["goods.short.eaten", texts[$"units.{good}", (int)Math.Max(1, (GoodsLog.Of(world).Used[good] - before.Used[good]) * (long)Day / ticks)]];
     }
 
     // Food that is ready to eat, and that is gone in less than half a day. It stays short until there is a little more, so
-    // the sign does not go on and off with each loaf.
-    private bool EndsSoon(Good good, int used, long ticks) => GoodKinds.Of(good).Home == HomeUse.EachDay && used > 0
-        && (long)Of(good).Total * ticks * 4 < (long)used * Day * (_isShort[(int)good] ? 3 : 2);
+    // the sign does not go on and off with each loaf. A gift that ends is no lack: the city must have a place that makes it.
+    private bool EndsSoon(World world, Good good, int used, long ticks) => GoodKinds.Of(good).Home == HomeUse.EachDay && _known[(int)good]
+        && (Of(good).Total == 0 || (long)Of(good).Total * ticks * 4 < (long)used * Day * (_isShort[(int)good] ? 3 : 2))
+        && world.Ours<Building>().Any(item => (item.Component.Kind.Recipe?.Out == good || item.Component.Kind.Gathers == good) && !world.Has<Site>(item.Entity));
 
-    // The log of a moment in the past, and how long ago it was. A young city has only its start.
+    // The log of a moment in the past, and how long ago it was. A young city has only its first sample.
     private static (GoodsLog Log, long Ticks) Before(World world, int ticks)
     {
         var samples = CityHistory.Of(world)?.Samples.Items ?? [];
@@ -131,6 +150,6 @@ public sealed class GoodsSheet
                 return (samples[i].Goods, Math.Max(Day, world.Now - samples[i].At));
             }
         }
-        return (GoodsLog.Empty, Math.Max(Day, world.Now));
+        return samples.Count > 0 ? (samples[0].Goods, Math.Max(Day, world.Now - samples[0].At)) : (GoodsLog.Empty, Math.Max(Day, world.Now));
     }
 }

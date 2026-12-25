@@ -131,6 +131,7 @@
   "goods.day": "En el último día: han entrado {0} y han salido {1}",
   "goods.last-day": "Último día",
   "goods.short.winter": "Los hogares necesitan {0} más para el invierno.",
+  "goods.short.gone": "No queda nada, y la gente lo quiere cada día.",
   "goods.short.eaten": "Se acaba pronto. La gente come cerca de {0} al día.",
   "bar.Food": "Comida",
   "bar.Materials": "Materiales",

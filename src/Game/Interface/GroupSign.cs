@@ -68,11 +68,9 @@ internal sealed partial class GroupSign : Control
     public void Mark(bool isShort) => _badge.Visible = isShort;
 
     /// <param name="shortOne">The good that is short, or none.</param>
-    /// <param name="level">The state of the whole group. When all food is short, the bowl says it with its color.</param>
+    /// <param name="level">The state of the whole group. The bowl of the food has its color.</param>
     public void Show(Good shortOne, Level level = Level.Good)
     {
-        var isWhole = _glyph is not null && level != Level.Good;
-        shortOne = isWhole ? Good.None : shortOne;
         _glyph?.Color = Style.Of(level);
         if (_short == shortOne)
         {

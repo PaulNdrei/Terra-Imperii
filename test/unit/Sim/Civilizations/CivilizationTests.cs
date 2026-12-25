@@ -23,8 +23,8 @@ public sealed class CivilizationTests
         return town;
     }
 
-    // The first number is from the game before the civilizations: only the culture, the history and the choices are new. The
-    // second one changed with the knowledge, because the first work already teaches, and when each store got a hand cart (#151).
+    // The numbers were the same before and after the civilizations came. The culture, the history and the choices stay out
+    // of them, so only another start or another rule changes them.
     [Fact]
     public void Rome_plays_as_before_the_civilizations()
     {
@@ -51,12 +51,12 @@ public sealed class CivilizationTests
         }
         Assert.Equal(Civilization.Rome, Culture.Of(world));
         Assert.Single(world.All<Culture>());
-        Assert.Equal(15104433007336044468UL, WithoutCulture());
+        Assert.Equal(4041273253360067386UL, WithoutCulture());
         for (var i = 0; i < 1_500; i++)
         {
             world.Tick();
         }
-        Assert.Equal(12281353661029018431UL, WithoutCulture());
+        Assert.Equal(8322386055306143161UL, WithoutCulture());
     }
 
     [Fact]

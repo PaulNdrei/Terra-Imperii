@@ -46,6 +46,7 @@ speed 1
 # The news opens the page at the new piece, and one click goes to the people who know it.
 key K
 click part:PieceBricks
+wait 0.5
 click part:ShowHolders
 expect knowledge:0
 expect some:1

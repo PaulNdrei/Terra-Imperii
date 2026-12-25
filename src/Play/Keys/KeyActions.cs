@@ -101,6 +101,6 @@ public static class KeyActions
             Command.BuildAnother => (KeyGroup.Building, KeyTime.Site | KeyTime.House),
             _ => (KeyGroup.Building, KeyTime.House),
         };
-        return new($"{command}", $"command.{command}", group, at, $"{Commands.Key(command)}");
+        return new($"{command}", command == Command.Center ? "keys.Center" : $"command.{command}", group, at, $"{Commands.Key(command)}");
     }
 }

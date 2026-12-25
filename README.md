@@ -1,3 +1,5 @@
+<img src="site/media/mark.png" alt="An old gold coin with a temple and a wreath of laurel" width="128" align="right" />
+
 # Terra Imperii
 
 **Build a calm Roman city where every citizen is a real person.** Terra Imperii is a free city builder for Windows and Linux, with the controls of a classic strategy game.

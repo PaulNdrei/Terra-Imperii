@@ -81,7 +81,7 @@ public sealed class CityWordTests
         KnowledgeRules.Teach(town.World, [Piece.Arch, Piece.Weights]);
         var goals = new GoalList();
         var site = town.Site(BuildingType.Well, 10, 10);
-        Assert.StartsWith("Well: the site waits for", Goals.Words(town.World, English, 0), StringComparison.Ordinal);
+        Assert.Equal("Well: it needs 6 stones. Build a quarry", Goals.Words(town.World, English, 0));
         town.World.Set(site, new Stock(BuildingKinds.Of(BuildingType.Well, Civilization.Rome).Cost));
         Assert.StartsWith("Well: work in progress", Goals.Words(town.World, English, 0), StringComparison.Ordinal);
         Assert.Equal((-1, 0), (goals.Update(town.World), goals.Current));

@@ -80,6 +80,12 @@ public sealed class ChannelShapeTests
         {
             Assert.InRange(MiddleAt(shape, x, 21), 20.8, 21.2);
         }
+
+        // A turn pulls the line the most.
+        Cell[] turn = [.. Row(4, 20, 10), .. Enumerable.Range(11, 10).Select(r => new Cell(20, r))];
+        double Side(HashSet<Cell> firm) => new ChannelShape(Flat, turn.ToDictionary(cell => cell, _ => new Channel(4_800, true)), new() { Firm = firm }).At(40, 21)!.Value.Side;
+        Assert.InRange(Side([new(20, 9)]), 0, 0.15);
+        Assert.True(Side([]) > 0.25);
     }
 
     [Fact]
@@ -113,16 +119,67 @@ public sealed class ChannelShapeTests
     [Fact]
     public void The_water_comes_from_the_river_and_no_place_waits_twice()
     {
+        // `CanalTimes` gives the cells of one filling moments that are this near.
         var channels = Row(4, 12, 10).ToDictionary(cell => cell, _ => new Channel(4_800, true));
-        var shape = new ChannelShape(Flat, channels, new() { Since = cell => new(cell.C, cell.C * 2) });
-        var before = 0.0;
+        var shape = new ChannelShape(Flat, channels, new() { Since = cell => new(5, 5 + (cell.C * 0.35)) });
+        var before = 6.4;
         for (var x = 9.0; x < 25; x += 0.25)
         {
             var point = shape.At(x, 21)!.Value;
-            Assert.InRange(point.WetSince - before, 0, x > 9 ? 1 : 99);
-            Assert.Equal(point.WetSince, point.DugSince * 2, 3);
+            Assert.InRange(point.WetSince - before, 0, 0.18);
+            Assert.Equal(5, point.DugSince);
             before = point.WetSince;
         }
+        Assert.InRange(before, 9, 9.3);
+    }
+
+    private static ChannelShape Dug(int from, int to, int planned, Func<Cell, ChannelTimes> since) => new(
+        Flat, Row(from, to, 10).ToDictionary(cell => cell, _ => new Channel(4_800, true)), new() { Planned = [.. Row(to + 1, planned, 10)], Since = since });
+
+    [Theory]
+    [InlineData(12)]
+    [InlineData(20)]
+    public void Only_the_new_cell_sinks_and_the_old_ones_stay_as_they_are(int planned)
+    {
+        // A canal with water, and then one more cell, with or without more work behind it.
+        var shape = Dug(4, 12, planned, cell => cell.C == 12 ? new(50, 51) : new(-100, -100));
+        for (var x = 5.0; x < 23.9; x += 0.1)
+        {
+            Assert.Equal((-100, -100), (shape.At(x, 21)!.Value.DugSince, shape.At(x, 21)!.Value.WetSince));
+        }
+        for (var x = 24.1; x < 25.9; x += 0.1)
+        {
+            Assert.Equal((50, 51), (shape.At(x, 21)!.Value.DugSince, shape.At(x, 21)!.Value.WetSince));
+        }
+    }
+
+    [Fact]
+    public void A_ready_cell_ends_with_a_wall_where_people_still_dig()
+    {
+        // If it went on into the next cell, that piece would go up again when the next cell is ready.
+        var shape = Dug(4, 12, 20, _ => default);
+        Assert.InRange(shape.At(25.9, 21)!.Value.Side, 0, 0.5);
+        Assert.True(shape.At(26.5, 21) is null or { Side: > ChannelShape.Cut });
+    }
+
+    [Fact]
+    public void The_mouth_opens_with_the_first_cell_of_the_canal()
+    {
+        var shape = Dug(4, 8, 8, _ => new(50, 51));
+        Assert.True(shape.Has(new(3, 10)));
+        for (var x = 5.0; x < 17; x += 0.1)
+        {
+            Assert.Equal((50, 51), (shape.At(x, 21)!.Value.DugSince, shape.At(x, 21)!.Value.WetSince));
+        }
+    }
+
+    [Fact]
+    public void The_ditch_never_goes_into_a_house_at_its_end()
+    {
+        var channels = Row(4, 12, 10).ToDictionary(cell => cell, _ => new Channel(4_800, true));
+        double Reach(HashSet<Cell> firm) => new ChannelShape(Flat, channels, new() { Firm = firm }).Ends.Single().X;
+        Assert.InRange(Reach([]), 25.7, 26);
+        Assert.InRange(Reach([new(13, 10)]), 24.8, 25.2);
     }
 
     [Fact]

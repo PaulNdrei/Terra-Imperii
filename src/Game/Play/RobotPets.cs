@@ -8,11 +8,12 @@ namespace Terra.Game.Play;
 /// <summary>The dogs and the cats that the robot sees.</summary>
 internal sealed partial class Robot
 {
-    // `pet`, `pet:Cat`, `pet:high` for one on a wall, `pet:friend` for a dog with its person, `pet:open` for one that is not
+    // `pet`, `pet:Cat`, `pet:high` for one on a wall, `pet:low` for one that rests on the land, `pet:friend` for a dog with its person, `pet:open` for one that is not
     // in its home, `pet:home` for one at its fire, or `pet:Wash` for what it does. Several words after each other must all be true.
     private LivingPet? PetOf(string[] parts) => play.Pets.All.FirstOrDefault(pet => parts.Skip(1).All(word => word switch
     {
         "high" => pet.Mind.IsHigh,
+        "low" => pet.Mind.IsNear && !pet.Mind.IsInside && !pet.Body.Goes,
         "friend" => (pet.Mind as DogMind)?.Friend > 0,
         "goes" => pet.Body.Goes,
         "open" => !pet.Mind.IsInside,

@@ -44,18 +44,18 @@ internal static class Market
 
     /// <summary>A trade must help both cities together at least so much, to be worth the walk.</summary>
     private const int LeastHelp = 60;
+
+    /// <summary>The trades of each day with the city of the player.</summary>
+    private const int MostAgreements = 3;
+
+    /// <summary>The trades that a city keeps with other neighbors. Most of its people have work at home.</summary>
+    private const int MostAbroad = 2;
+    private const int MostCarriersAbroad = 2;
     private const int MostLoads = 12;
     private const int MostHelp = 4;
 
-    /// <summary>The trades of each day with one partner.</summary>
-    private const int MostAgreements = 3;
-
     /// <summary>A city of usual greed takes a full load for a hundredth of this, in points of a grievance.</summary>
     internal const int PointsForLoad = 800;
-
-    /// <summary>The carriers have time for one trade more between the two cities.</summary>
-    public static bool HasRoom(World world, int a, int b) => world.All<Agreement>().Count(item => item.Component is { Owed: 0 } trade
-        && ((trade.Carrier == a && trade.Partner == b) || (trade.Carrier == b && trade.Partner == a))) < MostAgreements;
 
     public static int Value(Good good) => GoodKinds.Of(good).Price;
 
@@ -109,6 +109,16 @@ internal static class Market
         return offer with { Carriers = Math.Max(1, Party(world, offer).Carriers) };
     }
 
+    /// <summary>The city has people for one more trade with the other one. The offer on the table does not count.</summary>
+    public static bool HasRoom(World world, int city, int partner, int offer = 0)
+    {
+        var trades = world.All<Agreement>().Where(item => item.Component.Owed == 0 && item.Entity.Id != offer).Select(item => item.Component).ToArray();
+        bool IsAbroad(Agreement deal) => deal.Carrier != Ownership.FirstCity && deal.Partner != Ownership.FirstCity;
+        return city == Ownership.FirstCity || partner == Ownership.FirstCity
+            ? trades.Count(deal => deal.IsBetween(city, partner)) < MostAgreements
+            : !trades.Any(deal => deal.IsBetween(city, partner)) && trades.Count(deal => IsAbroad(deal) && (deal.Carrier == city || deal.Partner == city)) < MostAbroad;
+    }
+
     /// <summary>
     /// The carriers who can go today, or the reason why nobody goes. They leave in each store what its city needs for
     /// itself. Only hungry people give more than that, for food.
@@ -118,7 +128,7 @@ internal static class Market
         var (city, partner) = (deal.Carrier, deal.Partner);
         var people = Ownership.All<Needs>(world, city).Count;
         // A promise has a last day, so more people go.
-        var usual = world.Has<Promise>(new(deal.Reason)) ? CarriersOfPromises(people) : Math.Clamp(people / 10, 2, 7);
+        var usual = world.Has<Promise>(new(deal.Reason)) ? CarriersOfPromises(people) : partner == Ownership.FirstCity ? Math.Clamp(people / 10, 2, 7) : MostCarriersAbroad;
         if (deal is { Owed: > 0, Takes.Amount: 0 })
         {
             // The own people bring what the city promised in a deal.

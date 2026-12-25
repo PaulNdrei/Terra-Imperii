@@ -1,7 +1,7 @@
-// `bun run measure-rules [people ...] [--ticks=5400] [--runs=1] [--fog]`: the time and the new memory of each system in one tick,
+// `bun run measure-rules [people ...] [--ticks=5400] [--runs=1] [--fog] [--neighbors=5] [--their-people=70]`: the time and the new memory of each system in one tick,
 // and the size of a save after them.
 // Compare only runs on the same machine.
-// `bun run measure-rules --seeds=20 [--years=4] [--all] [--wood=0]` plays 20 cities instead, and prints how their people lived. With `--wood=0` the player wants less wood from the start, and with 2 more. With `--materials=2` the materials are scarce, and with 1 endless.
+// `bun run measure-rules --seeds=20 [--years=4] [--all] [--wood=0] [--neighbors=1]` plays 20 cities instead, and prints how their people lived. With `--wood=0` the player wants less wood from the start, and with 2 more. With `--materials=2` the materials are scarce, and with 1 endless.
 // `bun run measure-rules --costs=20 [--first=1] [--years=3] [--all]` compares the promised work of each site with the true work.
 using System.Globalization;
 using Terra.Measure;
@@ -22,7 +22,7 @@ var runs = Option("runs", 1);
 if (Option("seeds", 0) is var seeds and > 0)
 {
     Lives.Print(seeds, Option("years", 4), args.Contains("--all"), (Terra.Sim.Work.Effort)Option("wood", (int)Terra.Sim.Work.Effort.Normal),
-        (Terra.Sim.Deposits.Materials)Option("materials", 0));
+        (Terra.Sim.Deposits.Materials)Option("materials", 0), Option("neighbors", 1));
     return;
 }
 if (Option("costs", 0) is var games and > 0)
@@ -34,7 +34,7 @@ int[] sizes = [.. args.Where(word => !word.StartsWith("--", StringComparison.Ord
 foreach (var size in sizes.Length > 0 ? sizes : [100, 300, 1_000])
 {
     // To build the city takes longer than to run it, so all runs start from one.
-    var city = GrownCity.Create(size, args.Contains("--fog") ? new(false, true) : null);
+    var city = GrownCity.Create(size, args.Contains("--fog") ? new(false, true) : null, Option("neighbors", 1), Option("their-people", 0));
     var results = Enumerable.Range(0, runs).Select(_ => Run(city, ticks)).ToArray();
     Print(results);
 }

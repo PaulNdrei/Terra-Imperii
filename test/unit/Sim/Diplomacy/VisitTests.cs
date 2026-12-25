@@ -27,7 +27,7 @@ public sealed class VisitTests
 
     private static List<string> Year(int seed)
     {
-        var world = NewGame.Create(GameChoices.At("latium") with { Number = (ulong)seed, Neighbor = Civilization.Rome }, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.At("latium") with { Number = (ulong)seed, Neighbors = [Civilization.Rome] }, GameRules.Systems());
         var city = world.All<City>().Single().Entity.Id;
 
         // They want no trade, no help and no deal, so they come only to talk.

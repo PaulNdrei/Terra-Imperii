@@ -101,7 +101,7 @@ public sealed class NeighborSaveTests
     [Fact]
     public void Two_years_after_a_load_are_the_same_as_without_a_load()
     {
-        var world = NewGame.Create(GameChoices.Land(12) with { Neighbor = Civilization.Rome }, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(12) with { Neighbors = [Civilization.Rome] }, GameRules.Systems());
         for (var i = 0; i < 5_000; i++)
         {
             world.Tick();
@@ -137,5 +137,32 @@ public sealed class NeighborSaveTests
         Assert.Empty(world.All<Journey>());
         Assert.Empty(world.All<Relation>());
         Assert.Contains(world.All<Building>(), item => item.Component.Type == BuildingType.Hut);
+    }
+
+    // Format 25 is the last one with a field for only one neighbor.
+    [Fact]
+    public void The_one_neighbor_of_an_older_game_becomes_a_list()
+    {
+        var world = SaveFile.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "../../../Saves/format-25-kinds.terra")), []);
+        Assert.Equal([Civilization.Egypt], GameChoices.Of(world)!.Neighbors);
+    }
+
+    [Fact]
+    public void An_older_game_with_no_neighbor_gets_an_empty_list()
+    {
+        const int WithOneField = 25;
+        using var stream = File.OpenRead(Path.Combine(AppContext.BaseDirectory, $"../../../Saves/format-{WithOneField}-kinds.terra"));
+        SaveFile.ReadHeader(stream);
+        var saved = SavedWorld.Of(SaveFile.Part(stream, (int)stream.Length));
+        var kind = saved.Kinds.Single(kind => kind.Name == typeof(GameChoices).FullName);
+        foreach (var choices in saved.Things[kind])
+        {
+            choices.Values[SavedWorld.Find(kind, "Neighbor")] = null;
+        }
+        foreach (var step in SaveSteps.All.Skip(WithOneField - 1))
+        {
+            step(saved);
+        }
+        Assert.Equal([], GameChoices.Of(saved.Build([]))!.Neighbors);
     }
 }

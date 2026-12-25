@@ -231,6 +231,9 @@ public sealed record Agreement(
     int Carrier, int Partner, Load Brings, Load Takes, int Carriers, bool IsAgreed, long Next, int Done, int Missed,
     int Owed = 0, int Reason = 0, Pause Pause = Pause.None)
 {
+    /// <summary>It joins these two cities, and either of them sends the carriers.</summary>
+    public bool IsBetween(int city, int other) => (Carrier == city && Partner == other) || (Carrier == other && Partner == city);
+
     /// <summary>The key of the reason, such as <c>trade.Winter</c>.</summary>
     public string PauseKey => $"trade.{Pause}";
 }

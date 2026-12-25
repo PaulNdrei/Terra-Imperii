@@ -4,6 +4,7 @@ using Terra.Game.Lamps;
 using Terra.Game.Land;
 using Terra.Play.Build;
 using Terra.Play.Details;
+using Terra.Play.Cities;
 using Terra.Sim.Buildings;
 
 namespace Terra.Game.Buildings;
@@ -70,9 +71,9 @@ internal sealed partial class BuildingView : Node3D
     private float _furnished;
     private bool _isFirst = true;
 
-    public BuildingView(LandView land, Paints paints, Building building, bool isForeign = false, bool isNew = false)
+    public BuildingView(LandView land, Paints paints, Building building, CityFlag? flag = null, bool isNew = false)
     {
-        (_paints, Building, IsForeign) = (paints, building, isForeign);
+        (_paints, Building, IsForeign) = (paints, building, flag is not null);
         _ground = _staked = isNew ? 0 : 1;
         Model = BuildingModel.Of(building.Type, building.Builders);
         var middle = building.Middle;
@@ -96,9 +97,9 @@ internal sealed partial class BuildingView : Node3D
         {
             part.Transform = Model.Fit;
         }
-        if (isForeign)
+        if (flag is not null)
         {
-            _pennant.Mesh = Pennant.At(Model.Ground, Model.Height);
+            _pennant.Mesh = Pennant.At(flag, Model.Ground, Model.Height);
         }
         _interior.CastShadow = _flame.CastShadow = _stakes.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
     }

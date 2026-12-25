@@ -118,6 +118,7 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
         // place of this picture, and a "tick" of the crowd is one picture.
         (crowd.Speed, crowd.TickSeconds) = (speed, Mathf.Max(0.0001f, step * speed));
         crowd.AtEyes = Led is { IsAtEyes: true } led ? led.Person : 0;
+        crowd.Led = Led?.Person ?? 0;
         (crowd.IsNear, crowd.IsBehind) = Camera;
         crowd.Show(fights.WithTheDead(_figures, crowd.GetViewport().GetCamera3D()));
         if (_bodies.Count > _figures.Count)

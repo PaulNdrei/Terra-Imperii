@@ -25,7 +25,7 @@ public static class WorkWords
     {
         var each = ticks / People;
         const int half = CostEstimates.WorkDay / 2;
-        if (each < Hour / 2)
+        if (IsShort(ticks))
         {
             return texts["work.short"];
         }
@@ -39,18 +39,19 @@ public static class WorkWords
             : texts[halves % 2 == 0 ? "work.days" : "work.days-half", halves / 2];
     }
 
-    /// <summary>A cost that nobody paid yet, such as "about 7 hours for two people".</summary>
-    public static string About(Texts texts, CostEstimate cost) => texts["work.for-two", Near(texts, cost.Total)];
+    /// <summary>A cost that nobody paid yet, such as "about 7 hours for two people". It is null when nobody can reach the place.</summary>
+    public static string About(Texts texts, CostEstimate? cost) => cost is null ? texts["work.no-way"] : texts["work.for-two", Near(texts, cost.Total)];
 
     /// <summary>The least that a building costs, for a menu that knows no place yet.</summary>
-    public static string From(Texts texts, CostEstimate cost) => texts["work.for-two", texts["work.from", Time(texts, cost.Total)]];
+    public static string From(Texts texts, CostEstimate cost) => texts["work.for-two", IsShort(cost.Total) ? Time(texts, cost.Total) : texts["work.from", Time(texts, cost.Total)]];
 
     /// <summary>The parts of a cost, such as "3 hours to carry, 2 hours to build".</summary>
-    public static string Parts(Texts texts, CostEstimate cost) => string.Join(", ", new[] { ("work.carry", cost.Carry.Total), ("work.build", cost.Build), ("work.clear", cost.Clear) }
+    public static string Parts(Texts texts, CostEstimate? cost) => cost is null ? "" : string.Join(", ", new[] { ("work.carry", cost.Carry.Total), ("work.build", cost.Build), ("work.clear", cost.Clear) }
         .Where(part => part.Item2 > 0).Select(part => texts[part.Item1, Time(texts, part.Item2)]));
 
     /// <summary>What people did for a site, and what is still to go.</summary>
-    public static string Site(Texts texts, CostEstimate done, CostEstimate left) => done.Total == 0 ? About(texts, left)
+    public static string Site(Texts texts, CostEstimate done, CostEstimate? left) => done.Total == 0 ? About(texts, left)
+        : left is null ? texts["work.site-no-way", Time(texts, done.Total), texts["work.no-way"]]
         : left.Total == 0 ? texts["work.for-two", Time(texts, done.Total)]
         : texts["work.site", Time(texts, done.Total), Near(texts, left.Total)];
 
@@ -77,7 +78,9 @@ public static class WorkWords
         return carry >= Math.Max(build, clear) ? texts["work.reason.carry", texts[$"good.{good}"]] : texts[build >= clear ? "work.reason.build" : "work.reason.clear"];
     }
 
-    private static string Near(Texts texts, int ticks) => ticks / People < Hour / 2 ? Time(texts, ticks) : texts["work.about", Time(texts, ticks)];
+    private static string Near(Texts texts, int ticks) => IsShort(ticks) ? Time(texts, ticks) : texts["work.about", Time(texts, ticks)];
+
+    private static bool IsShort(int ticks) => ticks / People < Hour / 2;
 
     private static int Round(int value, int step) => (value + (step / 2)) / step;
 }

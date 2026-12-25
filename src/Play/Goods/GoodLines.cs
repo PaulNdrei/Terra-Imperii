@@ -55,8 +55,8 @@ public static class GoodLines
     /// <param name="world">The world.</param>
     /// <param name="texts">The words.</param>
     /// <param name="building">The building.</param>
-    /// <param name="left">What a site still needs.</param>
-    public static GoodLine? Work(World world, Texts texts, Entity building, Func<CostEstimate> left)
+    /// <param name="left">What a site still needs, or null when nobody can reach it.</param>
+    public static GoodLine? Work(World world, Texts texts, Entity building, Func<CostEstimate?> left)
     {
         if (!world.TryGet<SiteWork>(building, out var work) || (!world.Has<Site>(building) && work.Done.Total == 0))
         {
@@ -70,7 +70,7 @@ public static class GoodLines
         return new(texts["work"], [])
         {
             Work = WorkWords.Site(texts, work.Done, still),
-            WorkMore = string.Join('\n', new[] { ("work.done", work.Done), ("work.left", still) }.Where(part => part.Item2.Total > 0).Select(part => $"{texts[part.Item1]}: {WorkWords.Parts(texts, part.Item2)}")),
+            WorkMore = string.Join('\n', new[] { ("work.done", work.Done), ("work.left", still) }.Where(part => part.Item2 is { Total: > 0 }).Select(part => $"{texts[part.Item1]}: {WorkWords.Parts(texts, part.Item2)}")),
         };
     }
 

@@ -8,6 +8,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Costs;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
+using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
 using Xunit;
@@ -20,6 +21,8 @@ public sealed class WorkWordTests
     private static readonly Texts Spanish = Texts.Load("es");
     private readonly SmallTown _town = new();
     private readonly WorkAnswers _answers = new();
+
+    public WorkWordTests() => _town.Person(8, 12);
 
     private World World => _town.World;
 
@@ -80,12 +83,12 @@ public sealed class WorkWordTests
 
         // A tree far away makes the same plan again. The number still stays.
         Assert.Same(first, _answers.Of(World, Draft.At(World, BuildingType.Hut, SmallTown.At(14, 6), 0)));
-        Assert.True(_answers.Of(World, far).Total > first.Total * 2);
+        Assert.True(_answers.Of(World, far)!.Total > first!.Total * 2);
         Assert.NotEqual(WorkWords.About(English, first), WorkWords.About(English, _answers.Of(World, far)));
 
         // Ten cells of a road cost more than one.
         var road = _answers.Of(World, Draft.Road(World, new(10, 20), new(19, 20)));
-        Assert.True(road.Total > _answers.Of(World, Draft.Road(World, new(10, 20), new(10, 20))).Total * 5);
+        Assert.True(road!.Total > _answers.Of(World, Draft.Road(World, new(10, 20), new(10, 20)))!.Total * 5);
     }
 
     [Fact]
@@ -97,7 +100,7 @@ public sealed class WorkWordTests
         Assert.Equal([hut.Id], change.Fits);
         var cost = _answers.Of(World, change);
         Assert.Same(cost, _answers.Of(World, change));
-        Assert.True(cost.Build > _answers.Of(World, Draft.At(World, BuildingType.Well, World.Get<Building>(hut).Middle, 0)).Build);
+        Assert.True(cost.Build > CostEstimates.Of(World, new Ways(), Draft.At(World, BuildingType.Well, World.Get<Building>(hut).Middle, 0).Building).Build);
     }
 
     [Fact]

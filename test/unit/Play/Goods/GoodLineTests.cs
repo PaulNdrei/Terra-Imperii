@@ -110,7 +110,7 @@ public sealed class GoodLineTests
         _town.Site(BuildingType.Temple, 60, 20);
         var site = _town.Site(BuildingType.Bakery, 20, 20);
         Assert.Equal(["At the site: Wood 0 of 6, Stone 0 of 8", "Still missing: !Stone 8"], Inside(site));
-        Assert.Equal("The site waits for 8 stones. Older sites come first.", GoodLines.Inside(World, English, site)[1].Signs[0].More);
+        Assert.Equal("The site waits for 8 stones. Other sites come first.", GoodLines.Inside(World, English, site)[1].Signs[0].More);
     }
 
     [Fact]

@@ -35,16 +35,20 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
         return world.All<Tree>().Count(item => cells.Contains(Cell.Of(world.Get<Position>(item.Entity))));
     }
 
-    /// <summary>The work of all of it. A road asks only for its middle cell, because each cell has nearly the same way.</summary>
-    public CostEstimate Work(World world, Ways ways)
+    /// <summary>The work of all of it, or null when nobody can walk there. A road asks only for its middle cell, because each cell has nearly the same way.</summary>
+    public CostEstimate? Work(World world, Ways ways)
     {
         if (!IsLine)
         {
-            return CostEstimates.Of(world, ways, Building, Cells);
+            return CostEstimates.CanReach(world, ways, Building) ? CostEstimates.Of(world, ways, Building, Cells) : null;
         }
         Cell[] good = [.. Cells.Except(Bad)];
-        return good.Length == 0 ? CostEstimate.Nothing
-            : CostEstimates.Of(world, ways, Building with { Column = good[good.Length / 2].C, Row = good[good.Length / 2].R }, good, good.Length);
+        if (good.Length == 0)
+        {
+            return CostEstimate.Nothing;
+        }
+        var middle = Building with { Column = good[good.Length / 2].C, Row = good[good.Length / 2].R };
+        return CostEstimates.CanReach(world, ways, middle) ? CostEstimates.Of(world, ways, middle, good, good.Length) : null;
     }
 
     /// <summary>The number of sites, for the price.</summary>

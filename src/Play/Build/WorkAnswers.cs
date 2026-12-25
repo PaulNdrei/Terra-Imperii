@@ -16,14 +16,14 @@ public sealed class WorkAnswers
     private const int Stays = 2 * World.TicksPerSecond;
 
     private readonly Ways _ways = new();
-    private readonly Dictionary<int, (long At, int WorkDone, CostEstimate Cost)> _sites = [];
-    private (Draft Draft, long At, CostEstimate Cost)? _plan;
+    private readonly Dictionary<int, (long At, int WorkDone, CostEstimate? Cost)> _sites = [];
+    private (Draft Draft, long At, CostEstimate? Cost)? _plan;
     private (Design Design, string Places, long At, CostEstimate Cost)? _change;
 
-    /// <summary>The work of the building at the pointer.</summary>
-    public CostEstimate Of(World world, Draft draft)
+    /// <summary>The work of the building at the pointer, or null when nobody can reach the place.</summary>
+    public CostEstimate? Of(World world, Draft draft)
     {
-        if (_plan is { } last && ReferenceEquals(last.Draft, draft) && last.At == Moment(world))
+        if (_plan is { } last && IsSame(last.Draft, draft) && last.At == Moment(world))
         {
             return last.Cost;
         }
@@ -32,8 +32,8 @@ public sealed class WorkAnswers
         return cost;
     }
 
-    /// <summary>The work that a site still needs.</summary>
-    public CostEstimate Left(World world, Entity site)
+    /// <summary>The work that a site still needs, or null when nobody can reach it.</summary>
+    public CostEstimate? Left(World world, Entity site)
     {
         // The work of the builders changes the answer at once, so the last hour does not stay on a site that is nearly ready.
         var done = Construction.Progress(world, site) / 50;
@@ -45,7 +45,7 @@ public sealed class WorkAnswers
         {
             _sites.Clear();
         }
-        var cost = CostEstimates.Left(world, _ways, site);
+        var cost = CostEstimates.CanReach(world, _ways, world.Get<Building>(site)) ? CostEstimates.Left(world, _ways, site) : null;
         _sites[site.Id] = (Moment(world), done, cost);
         return cost;
     }
@@ -68,6 +68,9 @@ public sealed class WorkAnswers
         _change = (change.Design, places, Moment(world), cost);
         return cost;
     }
+
+    // The pointer makes a new plan after each change of the land, also far away.
+    private static bool IsSame(Draft a, Draft b) => a.Building == b.Building && a.Cells.SequenceEqual(b.Cells) && a.Bad.SequenceEqual(b.Bad);
 
     private static long Moment(World world) => world.Now / Stays;
 }

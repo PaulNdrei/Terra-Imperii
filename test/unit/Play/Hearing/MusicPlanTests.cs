@@ -153,4 +153,18 @@ public sealed class MusicPlanTests
         Assert.Equal("egyptian", plan.People);
         Assert.NotEqual("theme", plan.Piece);
     }
+
+    [Fact]
+    public void A_piece_that_ends_while_the_next_city_loads_does_not_add_a_long_rest()
+    {
+        // The player tells the end of the piece only after the new city or the menu is there.
+        var plan = Plan();
+        plan.Enter("roman", isMenu: false, isPlaying: false);
+        Silence(plan);
+        plan.EndPiece();
+        Silence(plan);
+        plan.Enter("egyptian", isMenu: false, isPlaying: false);
+        plan.EndPiece();
+        Assert.InRange(Silence(plan)!.Value, 0, 2);
+    }
 }

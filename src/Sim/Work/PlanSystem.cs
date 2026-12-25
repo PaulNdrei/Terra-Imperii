@@ -15,6 +15,7 @@ using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
+using Terra.Sim.Swimming;
 using Terra.Sim.Transport;
 
 namespace Terra.Sim.Work;
@@ -89,6 +90,10 @@ internal sealed class Planner
 
     public void Next(Entity person, Citizen citizen)
     {
+        if (SwimRules.First(_world, _ways, person) is { } first && ActionRules.Start(_world, person, first) == Refusal.None)
+        {
+            return;
+        }
         switch (Plan(person, citizen))
         {
             case Turn.Free when !_pastimes.Day(person, citizen):

@@ -230,7 +230,8 @@ internal sealed partial class SelectionPanel
         _mind.Add(() =>
         {
             var isLeaving = MoodWords.ThinksOfLeaving(World, id);
-            var now = $"{Terra.Sim.Moods.Mood.Of(World, new(id)).Reasons}|{isLeaving}";
+            var wetness = NeedWords.Wetness(World, Texts, id);
+            var now = $"{Terra.Sim.Moods.Mood.Of(World, new(id)).Reasons}|{isLeaving}|{wetness}";
             if (now == before)
             {
                 return;
@@ -242,10 +243,17 @@ internal sealed partial class SelectionPanel
                 var warning = Style.Row(7, new Glyph(Sign.Warning, 17, Style.Bad), Style.Text(Texts["mood.leaving"], Style.Body, Style.Bad));
                 list.AddChild(TipLayer.For(warning, () => new(Texts["mood.leaving"], Texts["mood.leaving.help"])));
             }
+            var most = MostReasons;
+            if (wetness.Length > 0)
+            {
+                // It takes the place of one reason, so the panel keeps its size.
+                most--;
+                list.AddChild(TipLayer.For(Style.Row(7, new Glyph(Sign.Water, 13, Style.SoftInk), Style.Text(Texts["need.wet"], Style.Body)), () => new(Texts["need.wet"], wetness)));
+            }
             var reasons = MoodWords.Reasons(World, id);
 
             // One reason alone behind "1 more" would only hide it.
-            var shown = reasons.Count > MostReasons ? MostReasons - 1 : reasons.Count;
+            var shown = reasons.Count > most ? most - 1 : reasons.Count;
             foreach (var reason in reasons.Take(shown))
             {
                 var isGood = reason.Value > 0;

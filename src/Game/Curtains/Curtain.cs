@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Audio;
 using Terra.Game.Interface;
 using Terra.Game.Saves;
 using Terra.Game.Shell;
@@ -135,6 +136,7 @@ internal sealed partial class Curtain : CanvasLayer
     {
         await Go(2);
         Visible = false;
+        AudioBuses.Cover(0);
         _map.Texture = null;
     }
 
@@ -248,6 +250,7 @@ internal sealed partial class Curtain : CanvasLayer
         var soft = _way is 0 or 1 or 2 ? _way : from + (from == 0 ? 1 - Mathf.Pow(1 - part, 2.4f) : part * part * (3 - (2 * part)));
         var x = (soft - 1) * whole;
         _sheet.Position = new(x - CurtainEdge.Wide, 0);
+        AudioBuses.Cover(Visible ? Mathf.Clamp(1 - Mathf.Abs(soft - 1), 0, 1) : 0);
         _look.SetShaderParameter("way", x);
     }
 

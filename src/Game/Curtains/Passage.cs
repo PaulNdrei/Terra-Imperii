@@ -34,7 +34,7 @@ internal sealed partial class Passage : Node
     private LoadingBar _bar = new("");
     private double _entered;
     private bool _wantsToQuit;
-    private bool _isReleased;
+    private Task _opening = Task.CompletedTask;
 
     /// <summary>The player sees a curtain between two cities.</summary>
     public static bool HasCurtain { get; } = (Settings.IsOfPlayer || Arguments.Value("curtain") == "yes") && Engine.GetWriteMoviePath().Length == 0;
@@ -77,7 +77,7 @@ internal sealed partial class Passage : Node
     // While a city goes or comes, no key and no click may reach the menu that the player leaves.
     public override void _Input(InputEvent @event)
     {
-        if (IsBusy && !_isReleased)
+        if (IsBusy)
         {
             GetViewport().SetInputAsHandled();
         }
@@ -143,8 +143,10 @@ internal sealed partial class Passage : Node
     private async Task Leave(Func<Start?> open, Func<Start?, Task<bool>>? canLeave)
     {
         IsBusy = true;
-        _isReleased = false;
         Film.Mark("click");
+
+        // A quick player leaves again while the curtain still goes away.
+        await _opening;
         _bar = new(Settings.Text(Section, "times"));
         Enter(LoadingBar.Rules);
         _curtain.Begin();
@@ -270,11 +272,10 @@ internal sealed partial class Passage : Node
         {
             await _curtain.Fill();
         }
-        _isReleased = true;
+        IsBusy = false;
         main?.Release();
         Film.Mark("opens");
-        await _curtain.Open();
-        IsBusy = false;
+        await (_opening = _curtain.Open());
         Film.Mark("open");
         if (_wantsToQuit)
         {

@@ -13,11 +13,14 @@ public static class WorkWords
     private const int People = 2;
     private const int Hour = Calendar.TicksPerDay / 24;
 
+    /// <summary>A day of work has 14 hours, so the next step after these is one day.</summary>
+    private const int MostHours = 12;
+
     // In half days. A longer time has whole days, and a very long one steps of five: nobody knows it better.
     private const int LastHalf = 10;
     private const int LastDay = 20;
 
-    /// <summary>A time without "about", such as "3 hours" or "half a day". A day is a day of work, and not one with its night.</summary>
+    /// <summary>A time without "about", such as "3 hours" or "2 days". A day is a day of work, and not one with its night.</summary>
     public static string Time(Texts texts, int ticks)
     {
         var each = ticks / People;
@@ -26,18 +29,17 @@ public static class WorkWords
         {
             return texts["work.short"];
         }
-        var halves = Round(each, half);
-        if (each < half && Round(each, Hour) < Round(half, Hour))
+        if (Round(each, Hour) <= MostHours)
         {
             return texts["work.hours", Round(each, Hour)];
         }
-        return halves <= 1 ? texts["work.half"]
-            : halves > LastDay ? texts["work.days", Round(halves, 10) * 5]
+        var halves = Round(each, half);
+        return halves > LastDay ? texts["work.days", Round(halves, 10) * 5]
             : halves > LastHalf ? texts["work.days", Round(halves, 2)]
             : texts[halves % 2 == 0 ? "work.days" : "work.days-half", halves / 2];
     }
 
-    /// <summary>A cost that nobody paid yet, such as "about half a day for two people".</summary>
+    /// <summary>A cost that nobody paid yet, such as "about 7 hours for two people".</summary>
     public static string About(Texts texts, CostEstimate cost) => texts["work.for-two", Near(texts, cost.Total)];
 
     /// <summary>The least that a building costs, for a menu that knows no place yet.</summary>

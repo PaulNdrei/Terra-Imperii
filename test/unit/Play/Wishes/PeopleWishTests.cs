@@ -7,6 +7,7 @@ using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Moods;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
@@ -252,9 +253,24 @@ public sealed class PeopleWishTests
     {
         var town = Quarter(4);
         town.World.Set(town.World.All<Land>()[0].Entity, new Culture(Civilization.Egypt));
+        Learn(town);
         var wish = Assert.Single(PeopleWishes.Find(town.World), item => item.Build == type);
         Assert.Equal(Civilization.Egypt, wish.Place.Builders);
         Assert.True(wish.IsPossible(town.World));
+    }
+
+    // The plate shows the place and gives the building, so such a wish would only end in a refusal.
+    [Fact]
+    public void Nobody_wishes_for_a_building_that_the_city_must_learn_first()
+    {
+        var town = Quarter(4, isSkilled: false);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        Assert.Equal([BuildingType.Well], PeopleWishes.Find(town.World).Select(wish => wish.Build));
+
+        // It must not try each place of the quarter, because all of them would be refused.
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 1_000_000);
+        Learn(town);
+        Assert.Contains(BuildingType.Market, PeopleWishes.Find(town.World).Select(wish => wish.Build));
     }
 
     [Fact]
@@ -309,8 +325,8 @@ public sealed class PeopleWishTests
         }
     }
 
-    // Huts in a row, each with one adult, and no water near.
-    internal static SmallTown Quarter(int huts, Func<int, int, Ground>? ground = null)
+    // Huts in a row, each with one adult, and no water near. The city knows how to build everything.
+    internal static SmallTown Quarter(int huts, Func<int, int, Ground>? ground = null, bool isSkilled = true)
     {
         var town = new SmallTown(ground: ground);
         for (var i = 0; i < huts; i++)
@@ -320,10 +336,19 @@ public sealed class PeopleWishTests
             town.World.Set(person, Sim.Living.Needs.Fresh);
             town.World.Set(person, new Resident(hut.Id));
         }
+
+        // The first tick gives the city its knowledge.
         Describe(town);
+        if (isSkilled)
+        {
+            Learn(town);
+        }
         town.Run(MoodSystem.Interval + 1);
         return town;
     }
+
+    private static void Learn(SmallTown town) => KnowledgeRules.Teach(town.World, Enum.GetValues<BuildingType>()
+        .Select(type => KnowledgeRules.Lacks(town.World, type)).OfType<PieceKind>().Select(kind => kind.Piece));
 
     // The homes look around once in a minute.
     internal static void Describe(SmallTown town)

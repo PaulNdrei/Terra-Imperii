@@ -15,8 +15,10 @@ internal static class TerrainMesh
     /// <summary>A piece of the ground, with the corners that it covers.</summary>
     public readonly record struct Piece(int Column, int Row, int Cells, MeshInstance3D Node);
 
-    public static List<Piece> Build(Node3D parent, Relief relief, Material material)
+    /// <summary>Makes the ground, on any thread. The pieces are children of the node.</summary>
+    public static (Node3D Ground, List<Piece> Pieces) Build(Relief relief, Material material)
     {
+        var parent = new Node3D();
         List<Piece> made = [];
         var map = relief.Land.Columns;
         const int near = 64;
@@ -87,7 +89,7 @@ internal static class TerrainMesh
             parent.AddChild(piece);
             made.Add(new(pieces[i].Column, pieces[i].Row, pieces[i].Cells, piece));
         }
-        return made;
+        return (parent, made);
     }
 
     // Two details of one piece need the same box, because Godot measures the distance from its middle.

@@ -7,6 +7,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Diplomacy;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Terrain;
 using SimLand = Terra.Sim.Terrain.Land;
 
@@ -56,6 +57,21 @@ internal sealed partial class Robot
         : parts[0] == "effort" ? $"{play.EffortOf(Enum.Parse<Sim.Buildings.BuildingType>(parts[1]))}" == parts[2]
         : parts[0] == "flock" ? parts[1] == "home" ? Sim.Herding.Flocks.IsHome(play.World, play.World.All<Sim.Herding.Flock>()[0].Entity) : play.World.All<Sim.Actions.Doing>().Any(item => item.Component.Act.Deed == Sim.Actions.Deed.Herd)
         : parts[0] != "life" ? null : number == 0 ? !play.IsLifeOpen : play.IsLifeOpen && $"{play.LifePage}" == parts[1];
+
+    // `knowledge:1` (the page is open), `piece:Bricks` (it shows this one), `study:Bricks` (the school teaches it next) and `knows:Mortar`.
+    private bool? Knowledge(string[] parts, int number)
+    {
+        Piece Named() => Enum.Parse<Piece>(parts[1]);
+        var known = KnowledgeRules.Of(play.World);
+        return parts[0] switch
+        {
+            "knowledge" => play.IsKnowledgeOpen == (number != 0),
+            "piece" => play.IsKnowledgeOpen && play.Piece == Named(),
+            "study" => known?.Study == Named(),
+            "knows" => known?.Knows(Named()) == true,
+            _ => null,
+        };
+    }
 
     // The plate on the left: `hint:0` (the number of the hint), `wishes:3` (at least so many offers) and `wish:1` (the player follows one).
     private bool? Plate(string[] parts, int number) => parts[0] switch

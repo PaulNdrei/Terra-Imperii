@@ -16,10 +16,11 @@ internal abstract partial class MenuLayer
 
     protected void ShowSound()
     {
+        // Here the horn leaves the music as it is, because the player judges how loud all is together.
         SettingsPage("menu.sounds",
         [
-            Loudness("All", choice => choice.All, (choice, loud) => choice with { All = loud }, () => Sounds.Play(CityLook.GoodNews)),
-            Loudness("Music", choice => choice.Music, (choice, loud) => choice with { Music = loud }, MusicPlayer.Sample),
+            Loudness("All", choice => choice.All, (choice, loud) => choice with { All = loud }, () => Sounds.Play(CityLook.GoodNews with { Dip = 0 })),
+            Loudness("Music", choice => choice.Music, (choice, loud) => choice with { Music = loud }, MusicPlayer.EndRest),
             Loudness("Sounds", choice => choice.Sounds, (choice, loud) => choice with { Sounds = loud }, () => Sounds.Play(Sound.Hammer)),
             Loudness("Nature", choice => choice.Nature, (choice, loud) => choice with { Nature = loud }, () => Sounds.Play(Sound.Blackbird)),
             Style.Row(

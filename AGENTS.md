@@ -21,6 +21,7 @@ Use the `make-change` skill for every change. `bun run next-issue` gives you the
 | `art/maps/`            | The script and the recipes of the maps from the real Earth, in Python.                 |
 | `art/people/`          | The Blender scripts of the people, their tools and their animations.                   |
 | `art/animals/`         | The Blender scripts of the animals with four legs and their movements.                 |
+| `art/installer/`       | The pixel pictures that move in the terminal during the install.                       |
 | `scripts/`             | The build tools and the checks, for Bun.                                               |
 | `install/`             | The install scripts of the player.                                                     |
 | `site/`                | The web page of the game, in plain HTML. It is the showcase of the large features.     |
@@ -44,7 +45,7 @@ Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only t
 - `bun run site-media`: downloads the videos of the page. They are in the release `web-media`, not in git. `--upload` adds the new ones.
 - `bun run benchmark` takes the fixed camera trip and prints its speed as JSON. `--movie=trip.mp4` saves the trip as a video instead. No merge needs it.
 - `bun run measure-rules [people] [--runs=5]`: the time and the new memory of each system of the rules, with 100, 300 and 1,000 people. It needs only .NET. No merge needs it.
-- `bun run measure-rules --seeds=20 [--years=5] [--all] [--wood=0]`: plays 20 cities with a good and a careless player. With `--wood=0` the player wants less wood, and with 2 more. The table says who died, how much wood lay around and how long. It takes some minutes.
+- `bun run measure-rules --seeds=20 [--years=5] [--all] [--wood=0]`: plays 20 cities with a good and a careless player. With `--wood=0` the player wants less wood, and with 2 more. With `--materials=2` the stone is scarce. The table says who died, how much wood lay around and how long. It takes some minutes.
 - `bun run rivals`: the computer leads every city on 50 lands for five years, and one table says how they live. `scripts/rivals.ts` lists its other forms. `check` runs the short one. The skill `improve-rivals` uses it.
 - `bun run play-test [name]`: a robot plays each game of `test/play/` with real mouse and key events. It needs a screen, so `check` leaves it out. Run it after a change of the controls or the panels.
 - `bun run motion [trip]`: travels with the camera and finds things that flicker or jump.
@@ -52,6 +53,7 @@ Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only t
 - `bun run music [name]`: builds all music and sounds, or one, from `art/music/`.
 - `bun run maps [name]`: builds the maps of the real Earth, or one, from `art/maps/`. It downloads 200 MB the first time.
 - `bun run icon`: draws the mark of the game from `scripts/lib/mark`, and writes each icon of the programs, the web page and the README.
+- `bun run installer-art`: writes `art/installer/frieze.txt` into both install scripts. Never change the copy in a script.
 - `bun run people`: makes the people, their tools and their animations again.
 - `bun run build`, then `bun run smoke-install`: export, install, update and start.
 

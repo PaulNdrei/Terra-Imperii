@@ -5,6 +5,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Pastimes;
@@ -52,9 +53,13 @@ public sealed class SmartClick(World world)
                 return Response.No("order.no-way");
             }
         }
+        if (FightClick.At(world, adults, target, place) is { } fight)
+        {
+            return fight;
+        }
         _taken.Clear();
         adults = [.. adults.OrderBy(id => Apart(PlaceOf(id), place.Center)).ThenBy(id => id)];
-        var isWork = kind.Thing is Thing.Tree or Thing.Site or Thing.Demolition or Thing.Pile or Thing.Cart
+        var isWork = kind.Thing is Thing.Tree or Thing.Site or Thing.Demolition or Thing.Pile or Thing.Cart or Thing.Grave
             || kind is { Thing: Thing.Building, HasJobs: true };
         if (isWork && kind.IsForeign)
         {
@@ -70,6 +75,7 @@ public sealed class SmartClick(World world)
             Thing.Site => Raise(adults, new(target)),
             Thing.Demolition => TakeDown(adults, target),
             Thing.Pile => Tidy(adults, new(target)),
+            Thing.Grave => new(Answer.Go, "order.mourn", [.. adults.Take(Graves.Places).Select(id => new Send(id, new(ErrandKind.Mourn, target)))]),
             Thing.Cart => Pull(adults, new(target)),
             Thing.Building when isWork => Employ(adults, new(target)),
             Thing.Building when !kind.IsForeign && Storage.IsStore(world, new(target)) => Deliver(people, new(target)),
@@ -77,6 +83,24 @@ public sealed class SmartClick(World world)
             Thing.Stone => Response.No("order.stone-needs-quarry"),
             _ => Go(people, ground, place),
         };
+    }
+
+    /// <summary>What the click after the button "Attack" does. It is null when no person is selected.</summary>
+    public Response? Attack(IReadOnlyList<int> selected, int target, Position ground)
+    {
+        int[] adults = [.. selected.Where(id => Kind.Of(world, id) is { Thing: Thing.Adult, IsForeign: false })];
+        target = Kind.Owner(world, target);
+        var kind = Kind.Of(world, target);
+        var place = kind.IsBuilt && !world.Get<Building>(new(target)).Kind.Open ? Reach.Goal(world, new(target)) : Cell.Of(ground);
+        if (!kind.IsPerson && adults.Length > 0)
+        {
+            adults = [.. adults.Where(id => _ways.CanReach(world, Cell.Of(PlaceOf(id)), place))];
+            if (adults.Length == 0)
+            {
+                return Response.No("order.no-way");
+            }
+        }
+        return selected.Count == 0 ? null : FightClick.Chosen(world, adults, target, place);
     }
 
     // A site on trees needs an empty ground first, so all its people cut.

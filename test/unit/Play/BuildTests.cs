@@ -174,7 +174,7 @@ public sealed class BuildTests
         Assert.Equal(Civilization.Egypt, Draft.Road(world, new(5, 5), new(8, 5)).Building.Builders);
         OrderSystem.Give(world, new PlaceBuilding(BuildingType.Well, 20, 20, 0));
         Assert.Equal((Civilization.Egypt, 4), (Waiting.Drafts(world)[0].Building.Builders, Waiting.Drafts(world)[0].Building.Columns));
-        Assert.All(new QuarryGround(world).Places(0), place => Assert.Equal(Civilization.Egypt, place.Builders));
+        Assert.All(new DigGround(world).Places(0), place => Assert.Equal(Civilization.Egypt, place.Builders));
     }
 
     // The rules know only the cells of a site, and the picture only the model. This test keeps them together.

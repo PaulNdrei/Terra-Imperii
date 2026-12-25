@@ -4,6 +4,8 @@ using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.History;
+using Terra.Sim.Knowledge;
+using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Saves;
@@ -22,8 +24,8 @@ public sealed class CivilizationTests
         return town;
     }
 
-    // The numbers were the same before and after the civilizations came. The culture, the history and the choices stay out
-    // of them, so only another start or another rule changes them.
+    // The numbers were the same before and after the civilizations came. The culture, the history, the choices, the lives of
+    // the people and the news of a wedding stay out of them, so only another start or another rule changes them.
     [Fact]
     public void Rome_plays_as_before_the_civilizations()
     {
@@ -34,6 +36,14 @@ public sealed class CivilizationTests
             foreach (var (entity, _) in copy.All<Culture>())
             {
                 copy.Remove<Culture>(entity);
+            }
+            foreach (var (entity, _) in copy.All<CityKnowledge>())
+            {
+                copy.Remove<CityKnowledge>(entity);
+            }
+            foreach (var (person, _) in copy.All<Life>())
+            {
+                copy.Remove<Life>(person);
             }
             foreach (var (land, _) in copy.All<Land>())
             {
@@ -46,12 +56,12 @@ public sealed class CivilizationTests
         }
         Assert.Equal(Civilization.Rome, Culture.Of(world));
         Assert.Single(world.All<Culture>());
-        Assert.Equal(4041273253360067386UL, WithoutCulture());
+        Assert.Equal(8164352439246100270UL, WithoutCulture());
         for (var i = 0; i < 1_500; i++)
         {
             world.Tick();
         }
-        Assert.Equal(15845348064175651743UL, WithoutCulture());
+        Assert.Equal(924719798127411513UL, WithoutCulture());
     }
 
     [Fact]
@@ -98,6 +108,7 @@ public sealed class CivilizationTests
 
         // A Roman house in an Egyptian city, such as one that the city took over.
         var foreign = town.Building(BuildingType.Hut, 45, 45);
+        town.Know(BuildingType.BrickHouse);
         town.Order(new Replace(foreign.Id, BuildingType.BrickHouse));
         town.Run(1);
         Assert.Equal(Civilization.Rome, town.World.Get<Building>(foreign).Builders);
@@ -124,6 +135,7 @@ public sealed class CivilizationTests
         var town = Egyptian();
         var house = Construction.Found(town.World, Culture.Plan(town.World, BuildingType.Hut, 30, 30, 0), true);
         var entrance = town.World.Get<Building>(house).Entrance;
+        town.Know(BuildingType.BrickHouse);
         town.Order(new Replace(house.Id, BuildingType.BrickHouse));
         town.Run(1);
         var villa = town.World.Get<Demolition>(house).Next!;

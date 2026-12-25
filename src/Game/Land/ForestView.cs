@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Shell;
+using Terra.Play.Loading;
 using Terra.Sim.Terrain;
 using Tree = Terra.Sim.Terrain.Tree;
 using SimWorld = Terra.Sim.Core.World;
@@ -84,7 +85,10 @@ internal sealed partial class ForestView : Node3D
             ];
         }
         _layers = Layers();
-        Plant([.. country], Layers());
+        foreach (var (layer, _, trees, _) in Changes([.. country], Layers()))
+        {
+            AddChild(new TreeTile(this, trees, layer.Make));
+        }
     }
 
     /// <summary>The trees that the rules have now.</summary>
@@ -125,13 +129,44 @@ internal sealed partial class ForestView : Node3D
         {
             return;
         }
-        var isFirst = _shown < 0;
         _shown = revision;
         Trees = PlantedTrees.OfWorld(_world);
-        Plant(Trees, _layers);
-        if (!isFirst)
+        foreach (var (layer, key, here, mark) in Changes(Trees, _layers))
         {
-            Changed?.Invoke();
+            var old = layer.Tiles.GetValueOrDefault(key).Node;
+            if (old is not null)
+            {
+                if (layer == _layers[0])
+                {
+                    var left = here.Select(tree => tree.Id).ToHashSet();
+                    foreach (var tree in old.Trees.Where(tree => !left.Contains(tree.Id)))
+                    {
+                        _last[tree.Id] = old.DetailOf(tree) ?? 0;
+                    }
+                }
+                old.QueueFree();
+            }
+            Put(layer, key, mark, new TreeTile(this, here, layer.Make, old));
+        }
+        Changed?.Invoke();
+    }
+
+    /// <summary>The first trees of the rules. Another thread makes them.</summary>
+    public IEnumerable<WorkStep> Begin()
+    {
+        _shown = _world.Revision<Tree>();
+        ShowWinter(Winter());
+        var making = Task.Run(() =>
+        {
+            var trees = PlantedTrees.OfWorld(_world);
+            return (trees, Changes(trees, _layers).AsParallel().Select(tile => (tile.Layer, tile.Key, tile.Mark, Node: new TreeTile(this, tile.Trees, tile.Layer.Make))).ToList());
+        });
+        yield return new(LoadingBar.Land, making);
+        (Trees, var tiles) = making.Result;
+        foreach (var (layer, key, mark, node) in tiles)
+        {
+            Put(layer, key, mark, node);
+            yield return LoadingBar.Land;
         }
     }
 
@@ -141,8 +176,14 @@ internal sealed partial class ForestView : Node3D
 
     private static int Part(float value, float side) => Mathf.FloorToInt(value / side);
 
-    // Makes each tile again whose trees are not the same as before.
-    private void Plant(List<PlantedTree> trees, Layer[] layers)
+    private void Put(Layer layer, (int, int) key, long mark, TreeTile node)
+    {
+        AddChild(node);
+        layer.Tiles[key] = (mark, node);
+    }
+
+    // The tiles whose trees are not the same as before.
+    private static IEnumerable<(Layer Layer, (int, int) Key, List<PlantedTree> Trees, long Mark)> Changes(List<PlantedTree> trees, Layer[] layers)
     {
         var small = trees.GroupBy(tree => (Part(tree.X, Tile), Part(tree.Z, Tile))).ToDictionary(tile => tile.Key, tile => tile.ToList());
         foreach (var layer in layers)
@@ -153,25 +194,10 @@ internal sealed partial class ForestView : Node3D
             {
                 var here = now.GetValueOrDefault(key, []);
                 var mark = here.Aggregate(17L, (sum, tree) => unchecked((sum * 31) + tree.Id));
-                if (layer.Tiles.TryGetValue(key, out var old))
+                if (!layer.Tiles.TryGetValue(key, out var old) || old.Mark != mark)
                 {
-                    if (old.Mark == mark)
-                    {
-                        continue;
-                    }
-                    if (layer == _layers[0])
-                    {
-                        var left = here.Select(tree => tree.Id).ToHashSet();
-                        foreach (var tree in old.Node.Trees.Where(tree => !left.Contains(tree.Id)))
-                        {
-                            _last[tree.Id] = old.Node.DetailOf(tree) ?? 0;
-                        }
-                    }
-                    old.Node.QueueFree();
+                    yield return (layer, key, here, mark);
                 }
-                var node = new TreeTile(this, here, layer.Make, old.Node);
-                AddChild(node);
-                layer.Tiles[key] = (mark, node);
             }
         }
     }

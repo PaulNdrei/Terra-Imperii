@@ -30,7 +30,6 @@ internal sealed partial class GrassCarpet : Node3D
     public GrassCarpet(Relief relief, ShaderMaterial material)
     {
         (_relief, _material) = (relief, material);
-        material.SetShaderParameter("reach", (Reach * Tile) - 1);
         var mesh = Patch(1);
         for (var i = 0; i < _tiles.Length; i++)
         {
@@ -44,6 +43,9 @@ internal sealed partial class GrassCarpet : Node3D
             AddChild(_tiles[i]);
         }
     }
+
+    // Not in the constructor, because another thread runs it, and two threads must not change one material.
+    public override void _Ready() => _material.SetShaderParameter("reach", (Reach * Tile * _far) - 1);
 
     public override void _Process(double delta)
     {

@@ -18,7 +18,7 @@ internal static class Match
     public static Game? Play(ulong land, Mayor first, Mayor second, int years, Action<World>? atTheEnd = null)
     {
         var clock = new DecisionClock(first, second);
-        ISystem[] systems = [.. GameRules.Systems(KnowledgeRules.IsOn, clock.Leader).Select(clock.Of)];
+        ISystem[] systems = [.. GameRules.Systems(clock.Leader).Select(clock.Of)];
         var world = NewGame.Create(GameChoices.Land(land) with { Neighbor = Civilization.Rome }, systems);
         var cities = Ownership.Cities(world);
         if (cities.Count < 2)

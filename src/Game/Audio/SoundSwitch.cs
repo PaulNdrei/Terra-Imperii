@@ -45,8 +45,12 @@ public sealed partial class SoundSwitch(Action<string> say) : Node
         (_musicOff, _allOff) = (Settings.Is(Section, "music_off"), Settings.Is(Section, "all_off"));
         AudioBuses.SetLoudness(Loudness);
         Apply();
-        say(_allOff ? "sound.start-all-off" : _musicOff ? "sound.start-music-off" : "sound.start");
     }
+
+    /// <summary>A city begins, so the player reads which key stops the sound.</summary>
+    public static void Greet() => _current?.Say();
+
+    private void Say() => say(_allOff ? "sound.start-all-off" : _musicOff ? "sound.start-music-off" : "sound.start");
 
     public override void _UnhandledKeyInput(InputEvent @event)
     {
@@ -92,6 +96,11 @@ public sealed partial class SoundSwitch(Action<string> say) : Node
             say(_allOff ? "sound.start-all-off" : _musicOff ? "sound.music-off" : "sound.music-on");
         }
         Apply();
+        if (!_allOff && !_musicOff)
+        {
+            // Without this, the music could seem broken for the minutes of a rest.
+            MusicPlayer.EndRest();
+        }
         Settings.Set(Section, isAll ? "all_off" : "music_off", isAll ? _allOff : _musicOff);
     }
 

@@ -2,6 +2,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Farming;
 using Terra.Sim.Forests;
 using Terra.Sim.Goods;
@@ -56,7 +57,8 @@ public static class Supply
     public static bool IsNeeded(World world, Entity workplace)
     {
         var type = world.Get<Building>(workplace).Type;
-        return Of(world, Ownership.Of(world, workplace), type) != SupplyLevel.Plenty && (type != BuildingType.Farm || HasFieldWork(world, workplace));
+        return Of(world, Ownership.Of(world, workplace), type) != SupplyLevel.Plenty && (type != BuildingType.Farm || HasFieldWork(world, workplace))
+            && Digging.HasLeft(world, world.Get<Building>(workplace));
     }
 
     /// <summary>In winter nothing grows, but ripe grain still waits.</summary>

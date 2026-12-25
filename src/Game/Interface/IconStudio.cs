@@ -1,7 +1,9 @@
 using Godot;
 using Terra.Game.Buildings;
+using Terra.Game.Curtains;
 using Terra.Game.Water;
 using Terra.Game.Goods;
+using Terra.Game.Graves;
 using Terra.Play.Build;
 using Terra.Game.People;
 using Terra.Game.Shell;
@@ -10,6 +12,7 @@ using Terra.Play.Pictures;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Goods;
+using Terra.Sim.Lives;
 
 namespace Terra.Game.Interface;
 
@@ -53,6 +56,9 @@ internal sealed partial class IconStudio : Node
     /// <summary>Some photos still wait, so a panel can show a gray sign.</summary>
     public bool IsBusy => _open is not null || _queue.Count > 0;
 
+    /// <summary>The player still sees a gray sign in the place of a photo.</summary>
+    public bool IsAsked => _open is not null || _queue.IsAsked;
+
     public override void _Ready()
     {
         AddChild(_things);
@@ -64,6 +70,9 @@ internal sealed partial class IconStudio : Node
 
     /// <summary>A building of the world, with the look of the people who built it.</summary>
     public Texture2D Of(Building building) => Of(building.Type, building.Builders);
+
+    /// <summary>The grave of the people who made it.</summary>
+    public Texture2D Of(Grave grave) => Made(("grave", grave.Builders), SignShape.Ground, () => Parts(GraveModel.Of(grave.Builders).Mound, GraveModel.Of(grave.Builders).Stone), 0.35f, isAsked: true);
 
     /// <summary>A good as the city makes it.</summary>
     public Texture2D Of(Good good) => Of(good, CityLook.Civilization);
@@ -131,7 +140,8 @@ internal sealed partial class IconStudio : Node
         }
         if (_waiting.ContainsKey(key))
         {
-            _queue.Ask(key, isAsked ? (long)Engine.GetProcessFrames() : PhotoOrder<object>.Never);
+            // The panels come one after another below the curtain. That is one moment, and the first one goes first.
+            _queue.Ask(key, !isAsked ? PhotoOrder<object>.Never : Passage.IsBusy ? 0 : (long)Engine.GetProcessFrames());
         }
         return photo;
     }
@@ -177,12 +187,14 @@ internal sealed partial class IconStudio : Node
         (_open, _satAt) = (next, Engine.GetFramesDrawn());
     }
 
-    private Node3D House(BuildingModel model)
+    private Node3D House(BuildingModel model) => Parts(model.Part("Body"), model.Part("Roof"));
+
+    private Node3D Parts(params Mesh?[] meshes)
     {
         var node = new Node3D();
-        foreach (var part in (string[])["Body", "Roof"])
+        foreach (var mesh in meshes)
         {
-            node.AddChild(new MeshInstance3D { Mesh = model.Part(part), MaterialOverride = _paint });
+            node.AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = _paint });
         }
         return node;
     }

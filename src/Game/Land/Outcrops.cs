@@ -12,6 +12,8 @@ internal sealed partial class Outcrops : Node3D
 {
     // The sides of a rock are cut, so it is a little smaller than its size.
     private const float Side = 0.8f;
+    private const float BreakSeconds = 6;
+    private const int Shapes = 3;
 
     // From here, a rock is less than 30 pixels high, and a quarter of the triangles shows the same cuts.
     private const float FarFrom = 150;
@@ -19,16 +21,19 @@ internal sealed partial class Outcrops : Node3D
     private readonly List<(DetailCopies Many, int Number, int Entity, Copy Copy, float Radius)> _rocks = [];
     private readonly HashSet<int> _gone = [];
 
+    // The large rocks of each zone, in the order in which people break them.
+    private readonly Dictionary<int, List<int>> _zones = [];
+    private readonly List<(DetailCopies Many, int Number, Copy Whole, float Age)> _broken = [];
+
     public Outcrops(SimWorld world, Relief relief, DetailWatch watch, Material stone)
     {
-        var rocks = new List<(int Entity, Copy Copy)>[3];
-        for (var i = 0; i < rocks.Length; i++)
-        {
-            rocks[i] = [];
-        }
+        var rocks = new Dictionary<(int Zone, int Shape), List<(int Entity, Copy Copy)>>();
         foreach (var (entity, outcrop) in world.All<StoneOutcrop>())
         {
             var place = world.Get<Terra.Sim.Core.Position>(entity);
+            var zone = relief.Land.ZoneAt(place.X, place.Z);
+            _zones.TryAdd(zone, []);
+            _zones[zone].Add(entity.Id);
             var (x, z, size) = (place.X / 1000f, place.Z / 1000f, outcrop.SizePermille / 1000f);
             for (var i = 0; i < 6; i++)
             {
@@ -38,24 +43,24 @@ internal sealed partial class Outcrops : Node3D
                 var scale = size * (i == 0 ? 3.3f : 0.45f + (Any(192) * Any(192) * 1.9f));
                 var shape = new Vector3(scale * (0.9f + (Any(193) * 0.4f)), scale * (0.75f + (Any(194) * 0.5f)), scale);
                 var tint = 0.9f + (Any(195) * 0.16f);
-                rocks[(entity.Id + i) % rocks.Length].Add((i == 0 ? entity.Id : 0, new(
+                var group = (zone, (entity.Id + i) % Shapes);
+                rocks.TryAdd(group, []);
+                rocks[group].Add((i == 0 ? entity.Id : 0, new(
                     new(atX, relief.HeightAt(atX, atZ) + (scale * 0.18f), atZ),
                     Mathf.DegToRad(outcrop.Turn) + (i * 1.3f),
                     shape,
                     new(tint, tint * 0.985f, tint * 0.96f))));
             }
         }
-        for (var i = 0; i < rocks.Length; i++)
+        // Each zone has its own groups, so the card leaves out the zones that the player does not see.
+        DetailShape[] Shape(int i, int detail) => [new(SmallMeshes.Rock(21 + i, detail, 9), stone, Shadow: GeometryInstance3D.ShadowCastingSetting.On)];
+        var shapes = Enumerable.Range(0, Shapes).Select(i => new[] { Shape(i, 2), Shape(i, 1) }).ToArray();
+        foreach (var ((_, shape), copies) in rocks)
         {
-            if (rocks[i].Count == 0)
-            {
-                continue;
-            }
-            DetailShape[] Shape(int detail) => [new(SmallMeshes.Rock(21 + i, detail, 9), stone, Shadow: GeometryInstance3D.ShadowCastingSetting.On)];
-            var details = new[] { Shape(2), Shape(1) };
-            var drawn = new DetailCopies(watch, [.. rocks[i].Select(rock => rock.Copy)], details, [FarFrom], details[0][0].Mesh);
+            var details = shapes[shape];
+            var drawn = new DetailCopies(watch, [.. copies.Select(rock => rock.Copy)], details, [FarFrom], details[0][0].Mesh);
             AddChild(drawn);
-            _rocks.AddRange(rocks[i].Select((rock, number) => (
+            _rocks.AddRange(copies.Select((rock, number) => (
                 drawn, number, rock.Entity, rock.Copy, Mathf.Max(rock.Copy.Size.X, rock.Copy.Size.Z) * Side)));
         }
     }
@@ -63,8 +68,43 @@ internal sealed partial class Outcrops : Node3D
     /// <summary>The place and the radius of each rock that is there.</summary>
     public IEnumerable<(Vector2, float)> Rocks => _rocks.Select(rock => (new Vector2(rock.Copy.Place.X, rock.Copy.Place.Z), rock.Radius));
 
-    /// <summary>The builders took the large rock of this entity away.</summary>
+    /// <summary>The builders or the people of a quarry took the large rock of this entity away.</summary>
     public bool IsGone(int entity) => _gone.Contains(entity);
+
+    /// <summary>The people of a quarry break the rocks of its zone one after another. The last one goes with the last stone.</summary>
+    /// <param name="used">The part of a zone that people took, in percent.</param>
+    /// <param name="atOnce">In a game that begins, they are gone already.</param>
+    public void Dig(Func<int, int> used, bool atOnce)
+    {
+        foreach (var (zone, rocks) in _zones)
+        {
+            foreach (var entity in rocks.Take(rocks.Count * used(zone) / 100).Where(_gone.Add))
+            {
+                foreach (var rock in _rocks.Where(rock => rock.Entity == entity))
+                {
+                    _broken.Add((rock.Many, rock.Number, rock.Copy, atOnce ? BreakSeconds : 0));
+                }
+                _rocks.RemoveAll(rock => rock.Entity == entity);
+            }
+        }
+    }
+
+    // A rock sinks slowly, because nothing may go away in one picture.
+    public override void _Process(double delta)
+    {
+        for (var i = _broken.Count - 1; i >= 0; i--)
+        {
+            var (many, number, whole, age) = _broken[i];
+            age += (float)delta;
+            var rest = 1 - Mathf.SmoothStep(0, BreakSeconds, age);
+            many.Change(number, whole with { Size = whole.Size * rest });
+            _broken[i] = (many, number, whole, age);
+            if (rest <= 0)
+            {
+                _broken.RemoveAt(i);
+            }
+        }
+    }
 
     /// <summary>Takes each rock away that touches an outline, in metres.</summary>
     public void Clear(Vector2[] outline)

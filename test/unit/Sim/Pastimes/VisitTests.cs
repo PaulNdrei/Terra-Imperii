@@ -125,6 +125,45 @@ public sealed class VisitTests
         Assert.Null(Worth(town, stranger, MoodCause.Temple));
     }
 
+    // Others go in and out there, and they would walk through somebody who stands.
+    [Theory]
+    [InlineData(BuildingType.Market)]
+    [InlineData(BuildingType.Temple)]
+    [InlineData(BuildingType.Well)]
+    public void Nobody_waits_before_a_door(BuildingType type)
+    {
+        var (town, place) = Around(type, 20);
+        var doors = town.World.All<Building>().Select(item => item.Component.Entrance).ToArray();
+        var (waits, visits) = (0, 0);
+        for (var i = 0; i < Day; i++)
+        {
+            town.Run(1);
+            foreach (var (person, doing) in town.World.All<Doing>())
+            {
+                visits += doing.Act.Target == place.Id ? 1 : 0;
+                if (doing.Act.Deed != Deed.Wait)
+                {
+                    continue;
+                }
+                waits++;
+                var at = Cell.Of(town.World.Get<Position>(person));
+                Assert.DoesNotContain(doors, door => Math.Abs(door.C - at.C) <= 1 && Math.Abs(door.R - at.R) <= 1);
+            }
+        }
+        Assert.True(visits > 100 && waits > 100, $"{visits} visits, {waits} waits.");
+    }
+
+    [Fact]
+    public void A_person_with_no_home_does_not_sleep_before_a_door()
+    {
+        var town = new SmallTown();
+        var door = town.World.Get<Building>(town.Building(BuildingType.Market, 30, 30)).Entrance;
+        var person = town.Settler(door.C, door.R, needs: Needs.Fresh with { Sleep = 0 });
+        town.Until(() => town.Does(person) == Deed.Sleep, 200);
+        var at = Cell.Of(town.World.Get<Position>(person));
+        Assert.True(Math.Max(Math.Abs(at.C - door.C), Math.Abs(at.R - door.R)) is > 1 and < 6, $"{at} at {door}");
+    }
+
     [Fact]
     public void A_visitor_goes_to_work_when_work_comes()
     {

@@ -11,5 +11,6 @@
     <Compile Include="../Sim/Cities/Neighbors.cs" />
     <Compile Include="../Sim/Civilizations/MaizePeople.cs" />
     <Compile Include="../Sim/Living/Settlers.cs" />
+    <Compile Include="../Sim/Combat/Arena.cs" />
   </ItemGroup>
 </Project>

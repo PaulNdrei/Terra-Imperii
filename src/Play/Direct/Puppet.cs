@@ -153,7 +153,8 @@ public sealed class Puppet
             return;
         }
         var wish = new Position((int)MathF.Round(goal.X * 1000), (int)MathF.Round(goal.Y * 1000));
-        var next = Stride.Slide(_world, ways, from, wish);
+        var end = _goal is { } place ? new Position((int)MathF.Round(place.X * 1000), (int)MathF.Round(place.Y * 1000)) : Far(from, way);
+        var next = Stride.Slide(_world, ways, _me, from, wish, end);
 
         // The parts of a millimetre count, or a fast screen would make the body slow.
         Place = new(next.X == wish.X ? goal.X : next.X / 1000f, next.Z == wish.Z ? goal.Y : next.Z / 1000f);
@@ -166,9 +167,10 @@ public sealed class Puppet
         {
             return null;
         }
-        var far = new Position(from.X + (int)(way.X * Ahead), from.Z + (int)(way.Y * Ahead));
-        return Hitch.Around(wheels, from, far, step, _world.Get<Carrier>(cart).Kind.Pole, place => Stride.HasRoom(_world, ways, place));
+        return Hitch.Around(wheels, from, Far(from, way), step, _world.Get<Carrier>(cart).Kind.Pole, place => Stride.HasRoom(_world, ways, place));
     }
+
+    private static Position Far(Position from, Vector2 way) => new(from.X + (int)(way.X * Ahead), from.Z + (int)(way.Y * Ahead));
 
     private static Vector2 Toward(Vector2 from, Vector2 to, float most) =>
         Vector2.Distance(from, to) is var apart && apart <= most ? to : from + ((to - from) * (most / apart));

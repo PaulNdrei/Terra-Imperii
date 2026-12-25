@@ -8,20 +8,23 @@ expect option:people=Egypt
 click menu.setup.neighbor.next
 expect option:neighbor=Rome
 click setup.more
+wait 0.5
+click menu.setup.materials.next
+click menu.setup.materials.next
+expect option:materials=scarce
 expect option:map=known
 expect option:sight=fog
 click menu.setup.map.next
 # The facts would tell what the paper hides.
 expect says:land.unknown
+# With these letters, the last row is below the edge of the list.
+wheel -6
+wait 0.5
 click menu.setup.sight.next
 expect option:sight=all
 click menu.place.alexandria
 expect chosen:alexandria
 expect option:people=Egypt
-wait 0.5
-click menu.setup.materials.next
-click menu.setup.materials.next
-expect option:materials=scarce
 click menu.begin
 reload
 expect menu:0

@@ -19,6 +19,9 @@ internal sealed partial class StoneGuide : Node3D
     // The words of a pause come first.
     private const float UnderWords = 32;
 
+    // In metres.
+    private const float Near = 25;
+
     private static readonly (int Least, string Color, float Weight)[] Bands = [(70, "2f9a1e", 2.2f), (45, "a2c21c", 1.9f), (0, "e0a81c", 1.7f)];
 
     private readonly PlayState _play;
@@ -74,7 +77,7 @@ internal sealed partial class StoneGuide : Node3D
             var middle = _play.Camera.Target;
             var way = new Vector2(place.Middle.X / 1000f, place.Middle.Z / 1000f) - middle;
             // Another zone can be nearer to the city than the one that the player looks at.
-            var isHere = way.Length() < 25 || _shining.Contains(Cell.Of(new((int)(middle.X * 1000), (int)(middle.Y * 1000))));
+            var isHere = way.Length() < Near || Shines(middle);
             _arrow.Visible = !isHere;
             _words.Text = isHere ? _play.Texts["stone.here"] : _play.Texts["stone.far", Mathf.RoundToInt(way.Length() / 10) * 10];
             var right = GetViewport().GetCamera3D().GlobalBasis.X;
@@ -82,6 +85,23 @@ internal sealed partial class StoneGuide : Node3D
         }
         _plate.ResetSize();
         _plate.Position = new((_plate.GetViewportRect().Size.X - _plate.Size.X) / 2, Mathf.Max(62, TopBar.End + 8) + UnderWords);
+    }
+
+    // A steep strip in the middle of a zone does not shine, so it looks around a little.
+    private bool Shines(Vector2 middle)
+    {
+        var cell = Cell.Of(new((int)(middle.X * 1000), (int)(middle.Y * 1000)));
+        for (var c = -8; c <= 8; c += 4)
+        {
+            for (var r = -8; r <= 8; r += 4)
+            {
+                if (_shining.Contains(new(cell.C + c, cell.R + r)))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     // Rich ground is green and strong, and poor ground is yellow and weak.

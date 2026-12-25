@@ -19,6 +19,7 @@ public sealed class KnowledgeTradeTests
     {
         var (town, city, _, _) = Neighbors.Two([(Good.Stone, 80), (Good.Bread, 80)], [(Good.Wood, 80), (Good.Bread, 80)]);
         town.Meet(city);
+        town.KnowsAll(city);
         town.World.Set(town.World.Create(), new Agreement(city, 0, new(Good.Wood, 1), new(Good.Stone, 1), 1, true, 0, 0, 0));
         return (town, city);
     }
@@ -56,6 +57,16 @@ public sealed class KnowledgeTradeTests
         Assert.Equal((Way.Trade, true), (found.By, found.IsKnown));
         Assert.NotNull(found.Finder);
         Assert.Equal(Refusal.None, KnowledgeRules.Check(town.World, opens, Ownership.FirstCity));
+    }
+
+    // The same rules for both: a computer city gets no knowledge as a gift, and it must learn before it can teach.
+    [Fact]
+    public void A_new_neighbor_knows_no_more_than_a_new_player()
+    {
+        var (town, city, _, _) = Neighbors.Two([], []);
+        KnowledgeSystem.Begin(town.World);
+        Assert.Equal((0, 0), (KnowledgeRules.Of(town.World)!.Pieces.Items.Count, KnowledgeRules.Of(town.World, city)!.Pieces.Items.Count));
+        Assert.Equal(Refusal.NotKnown, KnowledgeRules.Check(town.World, BuildingType.Temple, city));
     }
 
     [Fact]

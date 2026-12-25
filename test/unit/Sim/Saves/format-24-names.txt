@@ -134,9 +134,11 @@ record Terra.Sim.Cities.Owner
   City Number
 record Terra.Sim.Cities.Planning.CityPlan
   Goal Name Terra.Sim.Buildings.BuildingType
-  NoPlace Number
+  NoPlace Thing Terra.Sim.Cities.Planning.TypeList
   NoPlaceUntil Number
   Since Number
+record Terra.Sim.Cities.Planning.TypeList
+  _types List Name Terra.Sim.Buildings.BuildingType
 enum Terra.Sim.Cities.RivalSkill
   Easy
   Hard

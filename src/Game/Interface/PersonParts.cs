@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.People;
+using Terra.Play.Pets;
 using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
@@ -106,7 +107,8 @@ internal sealed partial class SelectionPanel
         {
             var home = FamilyWords.HomeOf(World, id);
             var family = FamilyWords.Of(World, id);
-            var now = $"{home}|{string.Join(',', family.Select(relative => $"{relative.Id}{Looks.IsWarm(World, relative.Id)}{Kind.Of(World, relative.Id).Thing}"))}";
+            var pet = PetList.With(World, id).FirstOrDefault();
+            var now = $"{home}|{pet?.Id}|{string.Join(',', family.Select(relative => $"{relative.Id}{Looks.IsWarm(World, relative.Id)}{Kind.Of(World, relative.Id).Thing}"))}";
             if (now == before)
             {
                 return;
@@ -126,20 +128,23 @@ internal sealed partial class SelectionPanel
             {
                 row.AddChild(Style.Row(5, new Glyph(Sign.Bed, 20, Style.Bad), Style.Paragraph(Texts["home.none"], NoHomeWide, Style.Body, Style.Bad)));
             }
-            foreach (var (relative, number) in family.Take(MostRelatives).Select((relative, number) => (relative, number)))
+
+            // A pet is one of the family, so it takes the last place.
+            var room = pet is null ? MostRelatives : MostRelatives - 1;
+            foreach (var (relative, number) in family.Take(room).Select((relative, number) => (relative, number)))
             {
-                var word = Style.Text(Texts[$"kin.{relative.Kin}"], Style.Small, Style.SoftInk);
-                word.HorizontalAlignment = HorizontalAlignment.Center;
                 var face = Face(relative.Id, Slot, Texts[$"kin.{relative.Kin}"], () => Visit(relative.Id));
-                (face.Name, face.SizeFlagsHorizontal) = ($"Relative{number}", SizeFlags.ShrinkCenter);
-                var cell = Style.Column(0, face, word);
-                cell.CustomMinimumSize = new(KinWide, 0);
-                row.AddChild(cell);
+                face.Name = $"Relative{number}";
+                row.AddChild(Member(face, Texts[$"kin.{relative.Kin}"]));
             }
-            if (family.Count > MostRelatives)
+            if (pet is not null)
             {
-                var rest = string.Join('\n', family.Skip(MostRelatives).Select(relative => $"{PersonWords.Name(World, Texts, relative.Id)}: {Texts[$"kin.{relative.Kin}"]}"));
-                row.AddChild(TipLayer.For(Style.Text($"+{family.Count - MostRelatives}", Style.Body, Style.SoftInk), () => new(Texts["kin"], rest)));
+                row.AddChild(Member(Face(pet.Id, Slot), pet.Name));
+            }
+            if (family.Count > room)
+            {
+                var rest = string.Join('\n', family.Skip(room).Select(relative => $"{PersonWords.Name(World, Texts, relative.Id)}: {Texts[$"kin.{relative.Kin}"]}"));
+                row.AddChild(TipLayer.For(Style.Text($"+{family.Count - room}", Style.Body, Style.SoftInk), () => new(Texts["kin"], rest)));
             }
             else if (family.Count == 0)
             {
@@ -147,6 +152,17 @@ internal sealed partial class SelectionPanel
             }
         });
         return Titled("kin.title", row, Slot + ((KinWide + Style.Tight) * MostRelatives));
+    }
+
+    // A face with its word below.
+    private static VBoxContainer Member(SlotButton face, string word)
+    {
+        face.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+        var label = Style.Text(word, Style.Small, Style.SoftInk);
+        label.HorizontalAlignment = HorizontalAlignment.Center;
+        var cell = Style.Column(0, face, label);
+        cell.CustomMinimumSize = new(KinWide, 0);
+        return cell;
     }
 
     // The player wants to see the place or the person, and not only its panel.

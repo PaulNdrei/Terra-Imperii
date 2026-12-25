@@ -12,8 +12,11 @@ public sealed class StepRun(IEnumerable<WorkStep> steps, Func<double> clock) : I
     private Task? _wait;
     private bool _isDone;
 
-    /// <summary>A step ended, with its part and its seconds. The time of a <see cref="WorkStep.Wait"/> does not count.</summary>
-    public event Action<string, double>? Ended;
+    /// <summary>A step ended, with its seconds. The time of a <see cref="WorkStep.Wait"/> does not count.</summary>
+    public event Action<WorkStep, double>? Ended;
+
+    /// <summary>The next step waits for another thread.</summary>
+    public bool IsWaiting => _wait is { IsCompleted: false };
 
     /// <summary>
     /// Works for about this time. One step is never cut, so the longest one decides how long a picture stands still. It is
@@ -22,7 +25,7 @@ public sealed class StepRun(IEnumerable<WorkStep> steps, Func<double> clock) : I
     public bool Go(double seconds)
     {
         var end = clock() + seconds;
-        while (!_isDone && (_wait?.IsCompleted ?? true))
+        while (!_isDone && !IsWaiting)
         {
             Next();
             if (clock() >= end)
@@ -62,6 +65,6 @@ public sealed class StepRun(IEnumerable<WorkStep> steps, Func<double> clock) : I
             return;
         }
         _wait = _steps.Current.Wait;
-        Ended?.Invoke(_steps.Current.Part, clock() - from);
+        Ended?.Invoke(_steps.Current, clock() - from);
     }
 }

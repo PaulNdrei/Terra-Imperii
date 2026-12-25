@@ -6,6 +6,7 @@ using Terra.Game.People;
 using Terra.Game.Play;
 using Terra.Game.Shell;
 using Terra.Play.Diplomacy;
+using Terra.Play.Loading;
 using Terra.Play.Panels;
 
 namespace Terra.Game.Interface;
@@ -34,10 +35,10 @@ internal sealed partial class PlayInterface : CanvasLayer
     private Mode _seenMode;
     private bool _isHalfDone;
 
-    public PlayInterface(PlayState play, Controls controls, Placer placer, DirectControl direct, Paints paints, PeopleModels models, Func<Vector2, float> height)
+    public PlayInterface(PlayState play, Controls controls, Placer placer, DirectControl direct, IconStudio studio, Func<Vector2, float> height)
     {
         _play = play;
-        _studio = new IconStudio(paints, models);
+        _studio = studio;
         _top = new TopBar(play, _studio);
         _selection = new SelectionPanel(play, _studio);
         _commands = new CommandCard(play, _studio);
@@ -49,24 +50,30 @@ internal sealed partial class PlayInterface : CanvasLayer
     }
 
     public PlayInterface()
-        : this(null!, null!, null!, null!, null!, null!, _ => 0)
+        : this(null!, null!, null!, null!, null!, _ => 0)
     {
     }
 
-    public override void _Ready()
+    /// <summary>Puts the panels on the screen, one after another. The interface must be in the scene.</summary>
+    public IEnumerable<WorkStep> Build()
     {
+        const string part = LoadingBar.City;
         Visible = Arguments.HasPanels;
         AddChild(_studio);
-        foreach (var part in (Control[])[_top, _notes, _selection, _commands, _words, _hand, _relation, _life])
+        yield return part;
+        foreach (var panel in (Control[])[_top, _notes, _selection, _commands, _words, _hand, _relation, _life])
         {
-            AddChild(part);
+            AddChild(panel);
+            yield return part;
         }
 
         if (Arguments.Value("capture") is null)
         {
             // A single picture opens no menu, and a machine with no graphics card needs seconds for each photo.
             _selection.Prepare();
+            yield return part;
             _commands.Prepare();
+            yield return part;
         }
 
         // Above the card of an achievement, which comes at any moment, also while the player reads a tip.

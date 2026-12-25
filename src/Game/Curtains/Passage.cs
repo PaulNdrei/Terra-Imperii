@@ -67,6 +67,10 @@ internal sealed partial class Passage : Node
             AddChild(_curtain = new());
             _curtain.CloseAtOnce();
             IsBusy = true;
+            if (Arguments.Value("robot") is not null)
+            {
+                Capture.SetSize();
+            }
         }
     }
 
@@ -222,25 +226,38 @@ internal sealed partial class Passage : Node
     private async Task WarmUp(Main main)
     {
         Enter(LoadingBar.Picture);
-        List<Node3D> hidden = [.. main.GetChildren().SelectMany(child => child is Node3D ? child.GetChildren().Prepend(child) : [child]).OfType<Node3D>().Where(part => part.Visible && part is not Camera3D)];
-        hidden.ForEach(part => part.Visible = false);
-        main.Visible = true;
+        List<(Node Node, bool IsShown, ProcessModeEnum Mode)> parts = [.. main.GetChildren().SelectMany(child => child is Node3D ? child.GetChildren().Prepend(child) : [child]).Select(part => (part, part is Node3D { Visible: true } and not Camera3D, part.ProcessMode))];
+        foreach (var (node, isShown, _) in parts)
+        {
+            node.ProcessMode = ProcessModeEnum.Disabled;
+            if (isShown)
+            {
+                ((Node3D)node).Visible = false;
+            }
+        }
+        (main.Visible, main.ProcessMode) = (true, ProcessModeEnum.Inherit);
         GetViewport().Disable3D = false;
         await Picture();
-        foreach (var part in hidden.Where(IsInstanceValid))
+        foreach (var (part, isShown, mode) in parts.Where(part => IsInstanceValid(part.Node)))
         {
-            part.Visible = true;
+            part.ProcessMode = mode;
+            if (isShown)
+            {
+                ((Node3D)part).Visible = true;
+            }
+            var from = Now;
             await Picture();
+            Film.Step(new(LoadingBar.Picture, What: part.GetType().Name), Now - from);
         }
 
         // Now the first pictures with all, until they are as fast as in the game.
-        main.ProcessMode = ProcessModeEnum.Inherit;
         World.WarmUp.Begin();
         var last = Now;
         for (var (i, calm) = (0, 0); i < MostPictures && (i < LeastPictures || calm < 3); i++)
         {
             await Picture();
             var now = Now;
+            Film.Step(new(LoadingBar.Picture), now - last);
             calm = now - last < Calm ? calm + 1 : 0;
             last = now;
         }
@@ -278,13 +295,19 @@ internal sealed partial class Passage : Node
     private async Task Do(IEnumerable<WorkStep> steps)
     {
         using var run = new StepRun(steps, () => Now);
-        run.Ended += (part, seconds) =>
+        run.Ended += (step, seconds) =>
         {
-            Enter(part);
-            Film.Step(part, seconds);
+            Enter(step.Part);
+            Film.Step(step, seconds);
         };
-        while (!run.Go(Turn))
+        for (var from = Now; !run.Go(Turn); from = Now)
         {
+            // Another thread can need the engine, which answers only in this thread.
+            while (run.IsWaiting && Now - from < Turn)
+            {
+                RenderingServer.ForceSync();
+                Thread.Sleep(1);
+            }
             await Picture();
         }
     }

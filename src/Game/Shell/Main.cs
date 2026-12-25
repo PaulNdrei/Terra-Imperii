@@ -55,6 +55,7 @@ public sealed partial class Main : Node3D
     internal IEnumerable<WorkStep> Build(Action<Start>? tell = null)
     {
         _times.End("engine");
+        var clouds = DayLight.Clouds();
         var opening = Task.Run(() =>
         {
             // The land and the views read only what the city sees, from the first picture on.
@@ -62,12 +63,18 @@ public sealed partial class Main : Node3D
             var veil = Veil.Of(start.World);
             return (Whole: start, Start: start with { World = veil?.First ?? start.World }, Veil: veil);
         });
+        foreach (var step in Passage.HasCurtain ? ShaderShelf.Fill() : [])
+        {
+            yield return step;
+        }
         yield return new(LoadingBar.Rules, opening);
         (var whole, _start, var veil) = opening.Result;
         tell?.Invoke(whole);
+        yield return LoadingBar.Rules;
         CityLook.Begin(_start.World);
         GameAudio.Follow(CityLook.Kind.Music!);
         _times.End("rules");
+        var models = ModelShelf.Load(_start.World);
         yield return LoadingBar.Land;
         var capture = Arguments.Value("capture");
         var measure = Arguments.Value("measure");
@@ -75,6 +82,7 @@ public sealed partial class Main : Node3D
         AddChild(hud);
         AddChild(new Letters());
         AddChild(new Picture((key, quality) => hud.Say(Language.Texts[key, Language.Texts[$"quality.{quality}"]])));
+        yield return new(LoadingBar.Land, clouds);
         var dayLight = new DayLight(new WorldClock(() => _game?.Ticks ?? World.Now));
         AddChild(dayLight);
         yield return LoadingBar.Land;
@@ -97,7 +105,10 @@ public sealed partial class Main : Node3D
         var lamps = new LampLight(dayLight, land.MapSize);
         AddChild(lamps);
         yield return LoadingBar.Land;
-        var life = new WildLife(land, dayLight, _start.IsTrip ? 7 : null);
+        yield return new(LoadingBar.Land, models);
+        var wild = Task.Run(() => new WildLife(land, dayLight, _start.IsTrip ? 7 : null).Prepare());
+        yield return new(LoadingBar.Land, wild);
+        var life = wild.Result;
         AddChild(life);
         yield return LoadingBar.Land;
         AddChild(new Soundscape(World, land, dayLight));

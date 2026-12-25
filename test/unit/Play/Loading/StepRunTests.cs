@@ -79,7 +79,7 @@ public sealed class StepRunTests
         }
         var run = new StepRun(Steps(), () => _now);
         List<string> parts = [];
-        run.Ended += (part, seconds) => parts.Add($"{part} {seconds}");
+        run.Ended += (step, seconds) => parts.Add($"{step.Part} {seconds}");
         run.Finish(() => { });
 
         Assert.Equal(["land 1", "city 3", "city 2"], parts);

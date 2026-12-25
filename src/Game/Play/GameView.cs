@@ -95,8 +95,10 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         yield return part;
         AddChild(_canals = new CanalView(world, land, paints));
         yield return part;
-        AddChild(_goods = new GoodsView(world, land, _city, paints));
+        var goods = Task.Run(() => new GoodsView(world, land, _city, paints));
         AddChild(_smoke = new HearthSmoke(world, _city));
+        yield return new(part, goods);
+        AddChild(_goods = goods.Result);
         yield return part;
         AddChild(new FlockView(_clock, land, _city));
         yield return new(part, models);
@@ -134,7 +136,9 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         _canals.Covered += life.LeaveTo;
         life.Watch(_people.Figures);
         yield return part;
-        AddChild(new FallsView(_clock, land, life, paints));
+        var falls = Task.Run(() => new FallsView(_clock, land, life, paints).Prepare());
+        yield return new(part, falls);
+        AddChild(falls.Result);
         yield return part;
         (_lamps, _finished) = (new(world, _city, light), new(world, land));
         foreach (var step in AddPlay(paints))
@@ -155,9 +159,12 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
     {
         const string part = LoadingBar.City;
         _play = new PlayState(world, _clock, _city, camera, Language.Texts);
+        yield return part;
         AddChild(_direct = new DirectControl(_play, land, _people, _goods));
+        yield return part;
         _city.IsSelected = _play.Selection.Has;
         var pointer = _pointer = new Pointer(world, land, _city, _people, _carts);
+        yield return part;
         if (Arguments.Value("robot") is { } script)
         {
             AddChild(new Robot(script, _play, land, pointer, _direct, id => _people.Figures.Where(figure => figure.Id == id).Select(figure => (Vector3?)figure.Place).FirstOrDefault()));
@@ -194,8 +201,15 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         _play.Led += _ => controls.Cancel();
         AddChild(new Shortcuts(_play, placer, controls));
         yield return part;
-        AddChild(new PlayInterface(_play, controls, placer, _direct, paints, _people.Models, place => land.SurfaceAt(place.X, place.Y)));
+        var studio = Task.Run(() => new IconStudio(paints, _people.Models));
+        yield return new(part, studio);
+        var panels = new PlayInterface(_play, controls, placer, _direct, studio.Result, place => land.SurfaceAt(place.X, place.Y));
         yield return part;
+        AddChild(panels);
+        foreach (var step in panels.Build())
+        {
+            yield return step;
+        }
         _play.Answered += (answer, _, _) =>
         {
             // One horn is enough when a player tries a few places.

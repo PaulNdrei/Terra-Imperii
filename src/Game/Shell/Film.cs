@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using Godot;
+using Terra.Play.Loading;
 
 namespace Terra.Game.Shell;
 
@@ -16,7 +17,7 @@ internal sealed partial class Film(string folder, bool hasPictures) : Node
 
     private static Film? _current;
     private readonly List<string> _lines = ["picture,milliseconds,mark"];
-    private readonly List<string> _steps = ["picture,part,milliseconds"];
+    private readonly List<string> _steps = ["picture,part,milliseconds,what"];
     private readonly ConcurrentQueue<string> _marks = new();
     private readonly List<Task> _writes = [];
     private int _count;
@@ -38,8 +39,8 @@ internal sealed partial class Film(string folder, bool hasPictures) : Node
     }
 
     /// <summary>A step of the loading ended. The file `steps.csv` shows the long ones.</summary>
-    public static void Step(string part, double seconds) =>
-        _current?._steps.Add(string.Create(CultureInfo.InvariantCulture, $"{_current._count},{part},{seconds * 1000:F1}"));
+    public static void Step(WorkStep step, double seconds) =>
+        _current?._steps.Add(string.Create(CultureInfo.InvariantCulture, $"{_current._count},{step.Part},{seconds * 1000:F1},{step.What}"));
 
     /// <summary>Writes a word beside the next picture.</summary>
     public static void Mark(string what) => _current?._marks.Enqueue(what);
@@ -49,9 +50,11 @@ internal sealed partial class Film(string folder, bool hasPictures) : Node
     public override void _ExitTree()
     {
         RenderingServer.FramePostDraw -= Take;
-        Task.WaitAll([.. _writes]);
         File.WriteAllLines(Path.Combine(folder, "pictures.csv"), _lines);
         File.WriteAllLines(Path.Combine(folder, "steps.csv"), _steps);
+
+        // The card does not send the last pictures any more, so do not wait for ever.
+        Task.WaitAll([.. _writes], TimeSpan.FromSeconds(2));
     }
 
     private void Take()
@@ -60,7 +63,7 @@ internal sealed partial class Film(string folder, bool hasPictures) : Node
         _lines.Add(string.Create(CultureInfo.InvariantCulture, $"{number},{Time.GetTicksUsec() / 1000.0:F1},{string.Join(' ', _marks)}"));
         _marks.Clear();
         _writes.RemoveAll(write => write.IsCompleted);
-        if (!hasPictures || _writes.Count >= MostWaiting)
+        if (!hasPictures || Closing.HasBegun || _writes.Count >= MostWaiting)
         {
             return;
         }

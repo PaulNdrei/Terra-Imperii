@@ -50,7 +50,8 @@ public sealed partial class WildLife(LandView land, DayLight day, int? start = n
     /// <summary>The list of the people of each picture. The animals keep away from them.</summary>
     public void Watch(IReadOnlyList<PersonView> people) => _around.Town.People = people;
 
-    public override void _Ready()
+    /// <summary>Makes all animals. Another thread does it before they are in the scene.</summary>
+    public WildLife Prepare()
     {
         _birds = new TreeBirds(_around);
         _grazers = [new Grazers(_around, HerdKind.Deer), new Grazers(_around, HerdKind.Rabbits)];
@@ -67,6 +68,7 @@ public sealed partial class WildLife(LandView land, DayLight day, int? start = n
         AddChild(new Drifters(_around, "firefly", Drifters.Dot, 170, 75, () => Mathf.SmoothStep(0.55f, 1, day.Night) * Seasons.Bloom(Year()) * Low(), Meadow));
         AddChild(new Drifters(_around, "leaf", Drifters.Leaf(), 170, 80, () => Mathf.SmoothStep(0.15f, 0.7f, Seasons.Autumn(Year())) * Low(), BareTree));
         AddChild(new Drifters(_around, "snowflake", Drifters.Dot, 420, 1e9f, () => Mathf.SmoothStep(0.55f, 1, Seasons.Winter(Year())) * 0.8f, () => null));
+        return this;
     }
 
     public override void _Process(double delta) => _around.Look(GetViewport().GetCamera3D());

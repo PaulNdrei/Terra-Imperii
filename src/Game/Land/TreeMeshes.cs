@@ -14,7 +14,7 @@ internal static class TreeMeshes
     /// <summary>A simple shape a little inside the leaves. It makes the shadow of a near tree, and nobody sees it.</summary>
     public const int Shadow = 7;
 
-    /// <summary>The same with a straight trunk and three balls, for a tree that is not next to the camera.</summary>
+    /// <summary>The same with a straight trunk, for a tree that is not next to the camera. The crown stays, because the eye sees its shadow jump.</summary>
     public const int MiddleShadow = 8;
 
     /// <summary>The detail of a far tree. From far, it also makes the shadow.</summary>
@@ -167,7 +167,7 @@ internal static class TreeMeshes
         var high = balls.Max(ball => ball.Center.Y + (ball.Radius * flat));
         var middle = balls.Aggregate(Vector3.Zero, (sum, ball) => sum + ball.Center) / balls.Length;
         middle.Y = Mathf.Lerp(low, high, 0.3f);
-        var used = detail is Far or Tiny or Speck ? Few(balls, flat) : detail is 3 or Shadow or MiddleShadow ? [.. balls.OrderByDescending(ball => ball.Radius).Take(detail == MiddleShadow ? 3 : 4)] : balls;
+        var used = detail is Far or Tiny or Speck ? Few(balls, flat) : detail is 3 or Shadow or MiddleShadow ? [.. balls.OrderByDescending(ball => ball.Radius).Take(4)] : balls;
 
         // The leaves cover the line between two balls, so less of each ball must go into the next one.
         var inside = detail <= 1 ? 0.97f : 0.86f;
@@ -198,7 +198,7 @@ internal static class TreeMeshes
                 Disc(sculpt, used[i].Center, used[i].Radius, used[i].Radius * flat, detail == Tiny ? 8 : 6, Paint);
                 continue;
             }
-            var radius = used[i].Radius * detail switch { <= 2 => 1, Shadow => 0.86f, MiddleShadow => 0.93f, _ => 1.07f };
+            var radius = used[i].Radius * detail switch { <= 2 => 1, Shadow or MiddleShadow => 0.86f, _ => 1.07f };
             sculpt.Lump(used[i].Center, new(radius, radius * flat, radius), detail <= 2 ? 1 : 0, detail is Shadow or MiddleShadow ? 0 : bumps, seed + i, Paint, Hidden);
         }
         if (detail == 2)

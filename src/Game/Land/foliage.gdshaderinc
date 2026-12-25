@@ -15,8 +15,6 @@ varying vec3 place;
 varying float leaf;
 varying float cloud;
 varying vec3 turned;
-// A flat tree is as steep as the round one that it shows, so the snow lies on its top.
-varying float lift;
 varying float mist;
 varying flat vec2 sight;
 // The light of a lamp is on the ground, so the top of a tree gets less of it.
@@ -25,6 +23,15 @@ varying float lamp_part;
 varying float falls;
 #ifdef NEAR
 varying float gone;
+#endif
+#if !defined(NEAR) || defined(MIXED)
+#define FLAT
+// The round body of a flat crown: its middle, its size, the direction to the camera, and the way from the middle of the
+// picture of it to the border. The size is 0 for all other shapes.
+varying flat vec3 body;
+varying flat vec2 body_size;
+varying flat vec3 front;
+varying vec3 across;
 #endif
 #ifdef MIXED
 varying flat float mark;
@@ -63,7 +70,7 @@ float any_of(vec3 root) {
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
 	vec3 facing = vec3(0.0);
-	lift = 0.0;
+	vec3 crown = VERTEX;
 	if (CUSTOM0.z > 0.0) {
 		// A far tree is flat and looks at the camera: see `Sculpt.Flat`. The point goes to the outline of a round body, so
 		// the tree has the right form from each side. Its middle looks at the camera and its border to the side.
@@ -77,7 +84,10 @@ void vertex() {
 		VERTEX += (rim + eye_way * CUSTOM0.w) * turn;
 		NORMAL = normalize(way * 0.8 + eye_way * 0.6) * turn;
 		facing = eye_way * 0.9 + way * 0.3;
-		lift = CUSTOM0.w > 0.0 ? 0.05 + way.y * 0.5 : 0.0;
+#ifdef FLAT
+		front = eye_way;
+		across = way;
+#endif
 	}
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	leaf = COLOR.a;
@@ -111,6 +121,10 @@ void vertex() {
 #endif
 	float back = max(bare * is_far * 0.26, is_limb * falls * (1.0 - smoothstep(0.0, 0.3, winter())));
 	VERTEX = mix(VERTEX, vec3(0.0, 3.3, 0.0), back);
+#ifdef FLAT
+	body = (MODEL_MATRIX * vec4(mix(crown, vec3(0.0, 3.3, 0.0), back), 1.0)).xyz;
+	body_size = CUSTOM0.w > 0.0 ? CUSTOM0.zw * vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz)) * (1.0 - back) : vec2(0.0);
+#endif
 #ifdef FALLING
 	// The leaves and the limbs become smaller, until they are in the trunk.
 	vec2 out_of = VERTEX.xz - core.xy;
@@ -190,6 +204,28 @@ void fragment() {
 #endif
 	NORMAL = normalize(mix(NORMAL, face, edge));
 
+	float up = normalize(turned).y;
+	vec3 leaves = COLOR.rgb;
+#ifdef FLAT
+	if (body_size.x > 0.0) {
+		// Each point of a flat crown gets the light of its point on the round body. So the evening has a dark side, and the
+		// next trees throw their shadow on it.
+		float near_part = sqrt(max(1.0 - dot(across, across), 0.0));
+		vec3 side_of = normalize(across + front * near_part);
+		// The camera looks a little from above, so the middle shows more of the light top.
+		leaves *= 1.0 + 0.2 * front.y * near_part;
+		vec3 size = body_size.xyx;
+		vec3 point = size * size * side_of / length(size * side_of);
+		// The ball that makes the shadow has few faces and lies further inside. Without the 0.65, no crown would have its own
+		// dark side at a low sun.
+		LIGHT_VERTEX = (VIEW_MATRIX * vec4(body + point * 0.65, 1.0)).xyz;
+		// The normal of the round crowns of `TreeMeshes.Crown`.
+		vec3 round = side_of * 0.55 + normalize(point + vec3(0.0, size.y * 0.4, 0.0)) * 0.6;
+		NORMAL = normalize(mat3(VIEW_MATRIX) * round);
+		up = normalize(round).y;
+	}
+#endif
+
 	// Dabs of light and dark, as from a brush.
 	vec3 side = abs(turned);
 	vec2 around = side.y > max(side.x, side.z) ? place.xz : side.x > side.z ? place.zy : place.xy;
@@ -201,10 +237,9 @@ void fragment() {
 	dab = mix(dab, 0.5 + (smoothstep(0.42, 0.58, small) - 0.5) * mix(0.3, 1.2, smoothstep(near_look.x * 0.8, near_look.y, far)), near);
 #endif
 	dab *= smoothstep(0.1, 0.4, leaf);
-	vec3 color = COLOR.rgb * mix(0.88, 1.12, dab);
+	vec3 color = leaves * mix(0.88, 1.12, dab);
 	color.r += dab * 0.025 * step(0.1, leaf);
 	// Snow lies on the top of the leaves.
-	float up = normalize(turned).y + lift;
 	color = mix(color, SNOW, snow(0.62 + up * 0.36, place.y, dabs) * smoothstep(0.0, 0.5, up));
 	vec3 paint = painted(clamp(color, 0.0, 1.0));
 	ALBEDO = seen(paint);

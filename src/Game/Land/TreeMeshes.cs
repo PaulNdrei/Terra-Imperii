@@ -218,13 +218,13 @@ internal static class TreeMeshes
         };
     }
 
-    // The outline of the ball of a far tree. The camera looks at it a little from above, so it sees more of the light top.
+    // The outline of the ball of a far tree. The shader makes its middle lighter, because the camera looks at it a little from above.
     private static void Disc(Sculpt sculpt, Vector3 center, float wide, float high, int corners, Func<Vector3, Vector3, (Color Color, Vector3, float Sway)> paint)
     {
         var outline = Enumerable.Range(0, corners).Select(i => (center, Vector2.Right.Rotated((i + 0.5f) * Mathf.Tau / corners))).ToArray();
         sculpt.Flat(outline, wide, high, way =>
         {
-            var normal = new Vector3(way.X, (way.Y * 0.9f) + 0.25f, 0);
+            var normal = new Vector3(way.X, way.Y * 0.87f, 0);
             var (color, _, sway) = paint(center + (normal * new Vector3(wide, high, 0)), normal);
             return (color, sway);
         });

@@ -18,7 +18,7 @@ internal sealed partial class Waders : Node3D
     private const float Chest = 0.27f;
 
     // Full waves would hide the back of a swimmer.
-    private const float Foam = 0.55f;
+    private const float Foam = 0.45f;
 
     // Farther away, the waves are smaller than some pixels.
     private const float Reach = 130;

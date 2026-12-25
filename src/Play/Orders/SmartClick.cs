@@ -10,6 +10,7 @@ using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
+using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
 using Terra.Sim.Work;
@@ -47,7 +48,7 @@ public sealed class SmartClick(World world)
             : Reach.Goal(world, new(target));
         if (kind.Thing is not (Thing.Adult or Thing.Child or Thing.Stone))
         {
-            people = [.. people.Where(id => _ways.CanReach(world, Cell.Of(PlaceOf(id)), place))];
+            people = [.. people.Where(id => Reaches(id, kind.Thing, place))];
             adults = [.. adults.Where(people.Contains)];
             if (people.Length == 0)
             {
@@ -86,6 +87,10 @@ public sealed class SmartClick(World world)
         };
     }
 
+    // To a place on the ground, a person can also swim. Work needs a way on foot for the goods.
+    private bool Reaches(int person, Thing thing, Cell place) =>
+        thing == Thing.None ? SwimRules.CanReach(world, _ways, new(person), place) : _ways.CanReach(world, Cell.Of(PlaceOf(person)), place);
+
     /// <summary>What the click after the button "Attack" does. It is null when no person is selected.</summary>
     public Response? Attack(IReadOnlyList<int> selected, int target, Position ground)
     {
@@ -95,7 +100,7 @@ public sealed class SmartClick(World world)
         var place = kind.IsBuilt && !world.Get<Building>(new(target)).Kind.Open ? Reach.Goal(world, new(target)) : Cell.Of(ground);
         if (!kind.IsPerson && adults.Length > 0)
         {
-            adults = [.. adults.Where(id => _ways.CanReach(world, Cell.Of(PlaceOf(id)), place))];
+            adults = [.. adults.Where(id => Reaches(id, kind.Thing, place))];
             if (adults.Length == 0)
             {
                 return Response.No("order.no-way");
@@ -332,7 +337,7 @@ public sealed class SmartClick(World world)
                 for (var c = -ring; c <= ring; c++)
                 {
                     var cell = new Cell(goal.C + c, goal.R + r);
-                    if (Math.Max(Math.Abs(c), Math.Abs(r)) == ring && _ways.CanReach(world, Cell.Of(PlaceOf(people[0])), cell))
+                    if (Math.Max(Math.Abs(c), Math.Abs(r)) == ring && SwimRules.CanReach(world, _ways, new(people[0]), cell))
                     {
                         places.Add(ring == 0 && Cell.Of(ground) == cell ? ground : cell.Center);
                     }

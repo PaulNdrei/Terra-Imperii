@@ -2,6 +2,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
@@ -36,6 +37,10 @@ internal static class Outcomes
         {
             return Refusal.NothingThere;
         }
+        if (choice == Choice.Accept && world.TryGet<Deal>(new(journey.Subject), out var deal) && DealTalks.Check(world, host, deal.From, deal.Gets) is not Refusal.None and var refusal)
+        {
+            return refusal;
+        }
         if (choice == Choice.TakeAway && world.TryGet<Grievance>(new(journey.Subject), out var wrong) && Grievances.BuildingOf(world, wrong) is { } building)
         {
             Demolishing.Clear(world, building);
@@ -49,8 +54,13 @@ internal static class Outcomes
     }
 
     /// <summary>The goods are in the store of the host.</summary>
-    public static void Delivered(World world, int from, Journey journey)
+    public static void Delivered(World world, int from, Journey journey, Entity person = default)
     {
+        if (journey.Purpose is Purpose.Teach or Purpose.Settle)
+        {
+            Movers.Arrive(world, person, journey);
+            return;
+        }
         if (journey.Purpose != Purpose.BringGift)
         {
             return;
@@ -75,6 +85,10 @@ internal static class Outcomes
     /// <summary>The messenger or the carrier is home and tells what happened.</summary>
     public static void Home(World world, int city, Entity person, Journey journey)
     {
+        if (journey.Purpose == Purpose.Propose)
+        {
+            DealTalks.Home(world, journey);
+        }
         if (city == Ownership.FirstCity)
         {
             return; // The player already knows, and decides what to feel.
@@ -95,7 +109,7 @@ internal static class Outcomes
             Relations.Change(world, city, host, relation => relation with { Talks = relation.Talks + 1, Ignored = 0 });
         }
         // They came only to talk. Next time they wait longer.
-        else if (journey.Purpose == Purpose.Visit)
+        else if (journey.Purpose is Purpose.Visit or Purpose.Propose)
         {
             Relations.Change(world, city, host, relation => relation with { Ignored = relation.Ignored + 1 });
         }
@@ -171,6 +185,7 @@ internal static class Outcomes
     /// <summary>The city stops all trade. Its people come back only with words.</summary>
     public static void Close(World world, int city, int host)
     {
+        DealRules.DropAll(world, city, host);
         foreach (var (entity, agreement) in world.All<Agreement>())
         {
             if (agreement.Carrier == city && agreement.Partner == host)
@@ -313,6 +328,7 @@ internal static class Outcomes
             }
             if (agreement.Owed > 0)
             {
+                Promises.Carried(world, new(agreement.Reason));
                 return;
             }
             Discovery.Trade(world, journey.Host, city);
@@ -345,6 +361,7 @@ internal static class Outcomes
                 world.Set(new(agreement.Reason), wrong with { Talks = Talks.Refused, Since = world.Now });
                 trust(RelationCause.BrokenPromise, -10);
             }
+            Promises.Missed(world, new(agreement.Reason));
             return;
         }
         trust(RelationCause.BrokenAgreement, -5);

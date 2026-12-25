@@ -306,7 +306,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
             {
                 // After these, silence closes the doors.
                 Purpose.Warn or Purpose.WarnOfTrees or Purpose.Threaten or Purpose.ThreatenForHarm => Severity.Danger,
-                Purpose.Complain or Purpose.ComplainOfTrees or Purpose.ComplainOfViolence => Severity.Warning,
+                Purpose.Complain or Purpose.ComplainOfTrees or Purpose.ComplainOfViolence or Purpose.ComplainOfDeal => Severity.Warning,
                 _ => Severity.Info,
             };
             add(NoticeKind.MessengerWaits, severity, world.Get<Position>(person), waiting.Length, person.Id);

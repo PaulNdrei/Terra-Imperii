@@ -242,6 +242,40 @@ internal static class GoodMeshes
         }
     }
 
+    /// <summary>Only for a small button: a drop says "water" there, and a jar can hold all things.</summary>
+    public static void Drop(Sculpt sculpt)
+    {
+        const int sides = 32;
+        const int rings = 24;
+        var (deep, clear, shine) = (new Color("1f6fae"), new Color("58b4e4"), new Color("eefaff"));
+
+        // The light comes from the left of the photo. The paint has no gloss, so the shine is a color.
+        var toLight = new Vector3(0.08f, 0.35f, 0.94f).Normalized();
+        var toShine = new Vector3(0.02f, 0.28f, 0.96f).Normalized();
+        static Vector2 At(float turn) => new(Mathf.Sin(turn) * Mathf.Pow(Mathf.Sin(turn / 2), 1.4f) * 0.29f, 0.36f + (Mathf.Cos(turn) * 0.36f));
+        for (var ring = 0; ring <= rings; ring++)
+        {
+            var turn = Mathf.Pi * ring / rings;
+            var along = At(Mathf.Min(Mathf.Pi, turn + 0.01f)) - At(Mathf.Max(0, turn - 0.01f));
+            for (var i = 0; i <= sides; i++)
+            {
+                var way = Vector3.Back.Rotated(Vector3.Up, Mathf.Tau * i / sides);
+                var normal = ((way * -along.Y) + (Vector3.Up * along.X)).Normalized();
+                var paint = deep.Lerp(clear, Mathf.SmoothStep(-0.7f, 0.9f, normal.Dot(toLight)));
+                sculpt.Add((way * At(turn).X) + new Vector3(0, At(turn).Y, 0), normal, paint.Lerp(shine, 0.9f * Mathf.SmoothStep(0.93f, 0.975f, normal.Dot(toShine))));
+            }
+        }
+        for (var ring = 0; ring < rings; ring++)
+        {
+            for (var i = 0; i < sides; i++)
+            {
+                var (above, below) = ((ring * (sides + 1)) + i, ((ring + 1) * (sides + 1)) + i);
+                sculpt.Face(above, below, above + 1);
+                sculpt.Face(above + 1, below, below + 1);
+            }
+        }
+    }
+
     public static void Disc(Sculpt sculpt, Vector3 center, Vector3 way, float radius, int sides, Color middle, Color edge)
     {
         var side = way.Cross(Mathf.Abs(way.X) > 0.8f ? Vector3.Forward : Vector3.Right).Normalized();

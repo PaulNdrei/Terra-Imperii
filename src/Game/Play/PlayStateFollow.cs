@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Pets;
 using Terra.Play.Selections;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
@@ -9,6 +10,9 @@ namespace Terra.Game.Play;
 internal sealed partial class PlayState
 {
     public Following Following { get; } = new();
+
+    /// <summary>The dogs and the cats of the picture. The rules do not know them.</summary>
+    public required PetsView Pets { get; init; }
 
     /// <summary>The buttons of this moment. Each has its key.</summary>
     public IReadOnlyList<Command> Offered => Following.Commands(world, Selection.Active(world));
@@ -42,7 +46,7 @@ internal sealed partial class PlayState
     /// Moves the camera with the people. Call it after the people have their place in this picture, because the rules move them
     /// only ten times in a second.
     /// </summary>
-    public void Follow(PeopleView people, float seconds)
+    public void Follow(PeopleView people, PetsView pets, float seconds)
     {
         if (!Following.IsOn)
         {
@@ -64,6 +68,11 @@ internal sealed partial class PlayState
         }
         foreach (var id in Following.Things)
         {
+            if (pets.Find(id) is { } pet)
+            {
+                (sum, count) = (sum + pet.Place, count + 1);
+                continue;
+            }
             if (!world.Has<Citizen>(new(id)) && world.TryGet<Position>(new(id), out var at))
             {
                 (sum, count) = (sum + new Vector3(at.X / 1000f, 0, at.Z / 1000f), count + 1);

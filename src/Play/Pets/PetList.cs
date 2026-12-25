@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Terra.Play.Civilizations;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
@@ -16,7 +17,19 @@ namespace Terra.Play.Pets;
 /// </summary>
 public static class PetList
 {
-    public static IReadOnlyList<Pet> Of(World world) => Of(world, city => CivilizationKinds.Of(Culture.Of(world, city)).Pets);
+    private static readonly ConditionalWeakTable<World, Last> Known = [];
+
+    /// <summary>The pets of the world at this moment. Many parts of a picture ask for them, so it counts only once in a tick.</summary>
+    public static IReadOnlyList<Pet> Of(World world)
+    {
+        if (!Known.TryGetValue(world, out var last) || last.At != (world.Now, world.Revision<Citizen>(), world.Revision<Resident>()))
+        {
+            Known.AddOrUpdate(world, last = new((world.Now, world.Revision<Citizen>(), world.Revision<Resident>()), Find(world)));
+        }
+        return last.Pets;
+    }
+
+    private static IReadOnlyList<Pet> Find(World world) => Of(world, city => CivilizationKinds.Of(Culture.Of(world, city)).Pets);
 
     /// <param name="world">The world of the picture.</param>
     /// <param name="books">The pets of the people of a city.</param>
@@ -64,6 +77,12 @@ public static class PetList
     /// <summary>The pet with this number, or null when it is gone.</summary>
     public static Pet? Find(World world, int id) => id >= 0 ? null : Of(world).FirstOrDefault(pet => pet.Id == id);
 
+    /// <summary>The pet of this home, or null.</summary>
+    public static Pet? AtHome(World world, int home) => home == 0 ? null : Of(world).FirstOrDefault(pet => pet.Home == home);
+
+    /// <summary>The pet of the family of this person, or null.</summary>
+    public static Pet? With(World world, int person) => Of(world).FirstOrDefault(pet => pet.Owners.Contains(new(person)));
+
     // The smaller number of the couple. A dead relative keeps the number, so a widow and the orphans keep their pet.
     private static int KeyOf(World world, Entity person)
     {
@@ -95,6 +114,8 @@ public static class PetList
         mixed = unchecked((mixed ^ (mixed >> 12)) * 0x297A_2D39);
         return (int)((mixed ^ (mixed >> 15)) & 0x7FFF_FFFF);
     }
+
+    private sealed record Last((long, long, long) At, IReadOnlyList<Pet> Pets);
 
     private sealed class Unit(int city, List<Entity> people)
     {

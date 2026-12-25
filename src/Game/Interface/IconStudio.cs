@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Animals;
 using Terra.Game.Buildings;
 using Terra.Game.Water;
 using Terra.Game.Goods;
@@ -6,6 +7,7 @@ using Terra.Play.Build;
 using Terra.Game.People;
 using Terra.Game.Shell;
 using Terra.Game.Transport;
+using Terra.Play.Pets;
 using Terra.Play.Pictures;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
@@ -77,6 +79,9 @@ internal sealed partial class IconStudio : Node
 
     /// <summary>A hand cart with no load.</summary>
     public Texture2D OfCart() => Photo("cart", SignShape.Good, _things, () => true, () => _things.Sit(Cart(), 0.45f));
+
+    /// <summary>A dog or a cat, from the side.</summary>
+    public Texture2D Of(PetKind pet) => Photo(pet, SignShape.Good, _things, () => true, () => _things.Sit(Animal(pet), 0.12f));
 
     /// <summary>A person from the chest up.</summary>
     public Texture2D Of(int id, Look look)
@@ -184,6 +189,13 @@ internal sealed partial class IconStudio : Node
         {
             node.AddChild(new MeshInstance3D { Mesh = model.Part(part), MaterialOverride = _paint });
         }
+        return node;
+    }
+
+    private Node3D Animal(PetKind pet)
+    {
+        var node = new Node3D();
+        node.AddChild(new MeshInstance3D { Mesh = AnimalModel.Of(pet.ToString()).Meshes[0], MaterialOverride = _paint });
         return node;
     }
 

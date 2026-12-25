@@ -15,6 +15,7 @@ using Terra.Game.Life;
 using Terra.Game.Moments;
 using Terra.Game.Net;
 using Terra.Game.People;
+using Terra.Game.Pets;
 using Terra.Game.Saves;
 using Terra.Game.Shell;
 using Terra.Game.Transport;
@@ -52,6 +53,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
     private GoodsView _goods = null!;
     private PeopleView _people = null!;
     private CartsView _carts = null!;
+    private PetsView _pets = null!;
     private Waders _waders = null!;
     private PlayState _play = null!;
     private DirectControl _direct = null!;
@@ -93,6 +95,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         }
         _people = new PeopleView(_clock, land, _city, crowd);
         AddChild(_carts = new CartsView(_clock, land, _people, paints));
+        AddChild(_pets = new PetsView(_clock, land, _city, _people));
         var chips = new Chips();
         AddChild(chips);
         var sounds = new PeopleSounds(_clock, land);
@@ -123,10 +126,10 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
     // The control and the panels. A panel comes after the controls, so it gets each click first.
     private void AddPlay(Paints paints, Crowd crowd)
     {
-        _play = new PlayState(world, _clock, _city, camera, Language.Texts);
+        _play = new PlayState(world, _clock, _city, camera, Language.Texts) { Pets = _pets };
         AddChild(_direct = new DirectControl(_play, land, _people, _goods));
         _city.IsSelected = _play.Selection.Has;
-        var pointer = _pointer = new Pointer(world, land, _city, _people, _carts);
+        var pointer = _pointer = new Pointer(world, land, _city, _people, _carts, _pets);
         if (Arguments.Value("robot") is { } script)
         {
             AddChild(new Robot(script, _play, land, pointer, _direct, crowd.PlaceOf));
@@ -140,7 +143,7 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         var keeper = new SaveKeeper(_play, start, rewards);
         AddChild(keeper);
         var placer = new Placer(_play, land, paints);
-        var marks = new Marks(_play, land, _people, _carts);
+        var marks = new Marks(_play, land, _people, _carts, _pets);
         AddChild(placer);
         var petals = new Petals(land);
         AddChild(petals);
@@ -200,8 +203,9 @@ public sealed partial class GameView(Start start, Veil? veil, LandView land, Str
         _direct.Move(delta);
         _people.Show(delta);
         _carts.Show((float)delta, _clock.IsPaused ? 0 : _clock.Speed);
+        _pets.Show((float)delta);
         _direct.Look(delta);
-        _play.Follow(_people, (float)delta);
+        _play.Follow(_people, _pets, (float)delta);
         land.Wet.IsHelp = _play is { Mode: Mode.Placing, Type: BuildingType.Farm or BuildingType.Canal };
         _waders.Show(_people.Figures, _clock.IsPaused ? 0 : (float)delta);
         if (_play.Hints.Current == 0 && (camera.Pose.DistanceTo(_firstPose) > 0.25f || camera.Target.DistanceTo(_firstTarget) > 12))

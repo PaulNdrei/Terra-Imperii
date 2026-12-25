@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Land;
+using Terra.Game.Pets;
 using Terra.Game.Transport;
 using Terra.Play.Orders;
 using Terra.Play.Selections;
@@ -32,14 +33,15 @@ internal sealed partial class Marks : Node3D
     private readonly LandView _land;
     private readonly PeopleView _people;
     private readonly CartsView _carts;
+    private readonly PetsView _pets;
     private readonly ShaderMaterial _ring = new() { Shader = GD.Load<Shader>("res://Play/mark.gdshader") };
     private readonly ShaderMaterial _band = new() { Shader = GD.Load<Shader>("res://Play/mark.gdshader") };
     private readonly MultiMesh _rings = new() { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = Quad(), InstanceCount = 512 };
     private readonly Dictionary<int, MeshInstance3D> _outlines = [];
 
-    public Marks(PlayState play, LandView land, PeopleView people, CartsView carts)
+    public Marks(PlayState play, LandView land, PeopleView people, CartsView carts, PetsView pets)
     {
-        (_play, _land, _people, _carts) = (play, land, people, carts);
+        (_play, _land, _people, _carts, _pets) = (play, land, people, carts, pets);
         _band.SetShaderParameter("is_band", true);
         AddChild(new MultiMeshInstance3D
         {
@@ -85,6 +87,10 @@ internal sealed partial class Marks : Node3D
             {
                 Ring(figure.Place, radius, Helper);
             }
+        }
+        foreach (var pet in _pets.Shown.Where(pet => pet.Pet.Id == Hover || _play.Selection.Has(pet.Pet.Id)))
+        {
+            Ring(pet.Place, Mathf.Max(0.4f, eye.DistanceTo(pet.Place) * 0.0085f), _play.Selection.Has(pet.Pet.Id) ? Selected : Hovered);
         }
         foreach (var (id, place) in _carts.Places)
         {

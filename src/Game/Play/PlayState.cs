@@ -323,6 +323,11 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
 
     public void GoTo(IReadOnlyList<int> things)
     {
+        if (things is [< 0 and var pet] && Pets.Find(pet) is { } living)
+        {
+            camera.GoTo(new(living.Place.X, living.Place.Z));
+            return;
+        }
         var places = things.Where(id => world.Has<Position>(new(id))).Select(id => world.Get<Position>(new(id))).ToArray();
         if (places.Length > 0)
         {

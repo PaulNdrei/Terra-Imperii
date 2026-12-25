@@ -1,0 +1,50 @@
+using Godot;
+using Terra.Play.Pets;
+using Terra.Sim.Citizens;
+
+namespace Terra.Game.Interface;
+
+/// <summary>The panel of a dog or a cat, and its line on the card of a home and of a person.</summary>
+internal sealed partial class SelectionPanel
+{
+    // It has a name, a family and something to do. It has no needs, because it is only a picture.
+    private HBoxContainer Pet(int id)
+    {
+        var first = PetList.Find(World, id)!;
+        Pet Now() => PetList.Find(World, id) ?? first;
+        var faces = Style.Row(4);
+        foreach (var owner in first.Owners.Where(World.Has<Citizen>).Take(MostRelatives))
+        {
+            faces.AddChild(Face(owner.Id, 38));
+        }
+        return Card(
+            _studio.Of(first.Kind),
+            () => first.Name,
+            () => _play.Pets.Find(id) is { } pet ? PetWords.Doing(World, Texts, pet.Body.Habit.Act, (pet.Mind as DogMind)?.Friend ?? 0, pet.Mind.IsHigh) : "",
+            PersonWide,
+            Live(Style.Paragraph("", PersonWide, Style.Body, Style.SoftInk), () => PetWords.Kind(Texts, first)),
+            Live(Style.Paragraph("", PersonWide, Style.Body, Style.SoftInk), () => PetWords.Family(World, Texts, Now())),
+            faces);
+    }
+
+    // The picture of the pet with its name. A click selects it. A family without a pet has no line.
+    private HBoxContainer PetOf(Func<Pet?> find)
+    {
+        var row = Style.Row(6);
+        var before = 0;
+        _live.Add(() =>
+        {
+            var pet = find();
+            row.Visible = pet is not null;
+            if (pet is null || pet.Id == before)
+            {
+                return;
+            }
+            before = pet.Id;
+            Style.Clear(row);
+            row.AddChild(Face(pet.Id, 38));
+            row.AddChild(Style.Text(PetWords.Title(Texts, pet), Style.Body, Style.SoftInk));
+        });
+        return row;
+    }
+}

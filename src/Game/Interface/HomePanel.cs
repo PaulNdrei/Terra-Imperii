@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Play.Pets;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
@@ -51,7 +52,7 @@ internal sealed partial class SelectionPanel
             }
         });
         return Style.Column(
-            5, beds, faces,
+            5, beds, faces, PetOf(() => PetList.AtHome(World, home.Id)),
             TipLayer.For(food, () => new(Texts["home.pantry"], Texts["home.pantry.help"])),
             TipLayer.For(Style.Row(4, Supply(home, Good.Wood), words), () => new(Texts["fire"], Texts["fire.help"])));
     }

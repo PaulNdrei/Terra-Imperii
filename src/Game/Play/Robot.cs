@@ -254,10 +254,11 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         {
             Thing.Adult => 0.9f,
             Thing.Tree => 1.5f,
+            Thing.Pet => 0.2f,
             _ when text == "wheels" => 0.7f,
             _ => text.Split(':')[0] is "ground" or "place" or "theirs" or "their-place" or "bridge" or "shore" or "bank" ? 0 : 1.2f,
         };
-        var floor = Kinds(text) is Thing.Adult ? _floor : land.SurfaceAt(at.X, at.Y);
+        var floor = Kinds(text) is Thing.Adult or Thing.Pet ? _floor : land.SurfaceAt(at.X, at.Y);
         var pixel = GetViewport().GetCamera3D().UnprojectPosition(new(at.X, floor + high, at.Y));
         return GetViewport().GetVisibleRect().HasPoint(pixel) ? pixel : throw new InvalidOperationException($"\"{text}\" is not on the screen.");
     }
@@ -292,6 +293,11 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return Birds(parts[0] == "landing");
             case "gulls":
                 return GetTree().Root.FindChildren("*", owned: false).OfType<Life.Gulls>().Single().Middle;
+            case "pet":
+                // `pet:Cat` is the first one of its kind that shows.
+                var pet = play.Pets.Shown.First(pet => parts.Length < 2 || $"{pet.Pet.Kind}" == parts[1]).Place;
+                _floor = pet.Y;
+                return new(pet.X, pet.Z);
             case "flock":
                 return Flock();
             case "family":

@@ -25,6 +25,9 @@ public abstract class PetMind(PetBody body, Random random)
     /// <summary>The wall where it is, or where it goes.</summary>
     protected Perch? On => _on;
 
+    /// <summary>It is on a wall or a roof.</summary>
+    public bool IsHigh => _on is not null && !body.Goes;
+
     /// <summary>It found no way to the place where it must be. The picture lets it go away softly and calls <see cref="Begin"/>.</summary>
     public bool IsLost { get; protected set; }
 

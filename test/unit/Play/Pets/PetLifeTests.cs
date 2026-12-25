@@ -67,7 +67,7 @@ public class PetLifeTests
     {
         var game = new Game(PetKind.WatchDog, new DogRun());
         var walked = new Vector2(30, 23);
-        game.People[7] = new(7, On(walked), false, false, true, false, false);
+        game.People[7] = new(7, On(walked), false, false, true, false);
         game.Begin(10);
         for (var i = 0; i < 400; i++)
         {
@@ -88,14 +88,14 @@ public class PetLifeTests
     public void A_dog_waits_outside_of_the_work_and_sleeps_at_the_fire_of_its_home()
     {
         var game = new Game(PetKind.HouseDog, new DogRun());
-        game.People[7] = new(7, On(new(40, 23)), false, false, false, false, false);
+        game.People[7] = new(7, On(new(40, 23)), false, false, false, false);
         game.Begin(10);
         var waits = game.Body.Flat;
         game.People[7] = game.People[7] with { IsInside = true, At = On(new(44, 23)) };
         game.Run(10, 30);
         Assert.Equal(waits, game.Body.Flat);
 
-        game.People[7] = new(7, On(new(23, 23)), true, true, false, false, false);
+        game.People[7] = new(7, On(new(23, 23)), true, true, false, false);
         game.Run(22, 60);
         Assert.Equal(new Vector2(23, 23), game.Body.Flat);
         Assert.True(game.Body.OnFloor);
@@ -106,7 +106,7 @@ public class PetLifeTests
         for (var i = 0; i < 500; i++)
         {
             walked += new Vector2(0, 1.2f * Step);
-            game.People[7] = new(7, On(walked), false, false, true, false, false);
+            game.People[7] = new(7, On(walked), false, false, true, false);
             game.Live(8);
         }
         Assert.InRange(Vector2.Distance(game.Body.Flat, walked), 0.35f, 4);
@@ -116,11 +116,11 @@ public class PetLifeTests
     public void A_dog_barks_at_a_stranger_and_greets_a_friend_who_was_away()
     {
         var game = new Game(PetKind.WatchDog, new DogRun());
-        game.People[7] = new(7, On(new(40, 23)), false, false, false, false, false);
-        game.People[8] = new(8, On(new(41, 23)), false, false, false, false, false);
+        game.People[7] = new(7, On(new(40, 23)), false, false, false, false);
+        game.People[8] = new(8, On(new(41, 23)), false, false, false, false);
         game.Begin(10);
         game.Run(10, 3);
-        game.Strangers.Add(new(90, On(new(44, 26)), false, false, true, false, true));
+        game.Strangers.Add(new(90, On(new(44, 26)), false, false, true, false));
         Assert.Contains(Act.Bark, game.Run(10, 6));
         game.Strangers.Clear();
         game.People[8] = game.People[8] with { At = On(new(80, 23)) };

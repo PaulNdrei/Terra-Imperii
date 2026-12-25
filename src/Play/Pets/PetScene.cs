@@ -9,8 +9,7 @@ namespace Terra.Play.Pets;
 /// <param name="IsHome">In the home of the pet.</param>
 /// <param name="Goes">On the way.</param>
 /// <param name="Plays">A child that plays.</param>
-/// <param name="IsStranger">Somebody of another city.</param>
-public readonly record struct PetPerson(int Id, Vector3 At, bool IsInside, bool IsHome, bool Goes, bool Plays, bool IsStranger)
+public readonly record struct PetPerson(int Id, Vector3 At, bool IsInside, bool IsHome, bool Goes, bool Plays)
 {
     public Vector2 Flat => new(At.X, At.Z);
 }

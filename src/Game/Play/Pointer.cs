@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Land;
+using Terra.Game.Pets;
 using Terra.Game.Transport;
 using Terra.Play.Selections;
 using Terra.Sim.Buildings;
@@ -19,7 +20,7 @@ namespace Terra.Game.Play;
 internal readonly record struct Aim(int Target, Vector3 Ground, int Below = 0);
 
 /// <summary>Finds the thing below a pixel. It uses the shapes of the picture, because the rules have no height.</summary>
-internal sealed class Pointer(SimWorld world, LandView land, CityView city, PeopleView people, CartsView carts)
+internal sealed class Pointer(SimWorld world, LandView land, CityView city, PeopleView people, CartsView carts, PetsView pets)
 {
     private const float Farthest = 2_500;
 
@@ -60,6 +61,12 @@ internal sealed class Pointer(SimWorld world, LandView land, CityView city, Peop
             // A person before a wall or in an open house is what the player wants.
             var hit = Post(from, way, figure.Place, figure.Look.Height, 0.35f);
             See(figure.Id, hit - (hit < Farthest ? 2.5f : 0));
+        }
+        foreach (var pet in pets.Shown)
+        {
+            // A small body gets the same help as a person, but a person beside it comes first.
+            var hit = Ball(from, way, pet.Place + (Vector3.Up * 0.2f), 0.3f);
+            See(pet.Pet.Id, hit - (hit < Farthest ? 2.3f : 0));
         }
         if (best == 0)
         {

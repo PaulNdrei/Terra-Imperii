@@ -38,7 +38,8 @@ public sealed class SmartClick(World world)
             return null;
         }
         var adults = people.Where(id => Kind.Of(world, id).Thing == Thing.Adult).ToList();
-        target = Kind.Owner(world, target);
+        // A dog is in the way of a click on the ground, but nobody works on it.
+        target = Kind.Owner(world, Math.Max(0, target));
         var kind = Kind.Of(world, target);
         var place = kind.Thing is Thing.None || (kind.Thing == Thing.Building && BuildingKinds.IsOpen(kind.Type))
             ? Cell.Of(ground)

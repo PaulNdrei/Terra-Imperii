@@ -214,12 +214,16 @@ The rules exist, but no screen offers them yet. [A]
 
 ## Money
 
-The person wants to explore this part. [P] The coins come with #353, #354 and #355, and reach the player only when #357 turns them on.
+The person wants to explore this part. [P] The coins come with #408, #353, #354 and #355, and reach the player only when #357 turns them on.
 
 - People are paid for work and pay for goods. A family shares its money. They can work at any hour. [P]
-- The player has a budget and taxes, and the taxes pay for the work. Taxes can make people less happy. [P]
+- The player has a budget and taxes, and the taxes pay for the work. The player sets the taxes, and they can make people less happy. [P] The tax is a percent of the savings, each evening. [A] (#354)
+- To carry goods to a site and to build there are two paid jobs. A building costs goods and coins, and each summary shows both. [P] The game says "about" before the click, and the true cost at the end. Before coins exist, it shows time. An empty chest never stops a site: all earn less. [A] (#408)
+- People buy in shops, and never in a public store. Public stores feed the sites and the shops. What lies in a home is private. [P] The city has one chest: no coins move between a store and a shop, and a shop has no purse of its own. [A]
+- A home with no shop near gets plain food and winter wood from the city for nothing, but no comforts. A small stall is the answer. [A] (#353)
+- New coins come only when the city has more families than ever before, never for a building. [A]
 - A city must not work only because its buildings stand. The player manages it, calmly and step by step. [P]
-- The city begins with a common store. Coins come with the first market, and only together with taxes and something nice to buy. [A]
+- The city begins with a common store. Coins come when the first market has a seller and bread, and only together with taxes and something nice to buy. [A]
 - The person thought of pay for each log. We chose pay for time, so that slow people do not get poor. The screen says about what one unit costs. [A]
 - People choose between the store and the forest by distance, need and wealth. A family with no money can hunt, gather or cut its own wood. [P] Below that, the city gives bread and winter wood. An empty purse kills nobody. [A]
 - Nobody owns a business: all belong to the player. Carriers do not pay for what they carry, for now. [P]
@@ -402,7 +406,7 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - The benchmark is never a merge requirement, because work can run on a cloud machine. [P]
 - The `optimize-game` skill uses the benchmark on a real computer to improve speed. It changes no feature and no rule of play. [P]
 - The speed test is on the page of the picture settings, because there the player wants to know if the game runs well. [P]
-- The game opens in full screen. [P] (#312)
+- The game opens in full screen. [P] F11 or Alt+Enter changes to a window and back, everywhere, and the game keeps the choice. The player cannot change these two keys. [A] (#312)
 - A panel opens at once. Its pictures can come later, with a gray sign in their place. [P] (#301)
 - The page has few settings in plain words: one quality, full screen or window, and a limit of pictures in a second. The high quality is the full picture and the default. When a computer stays under 27 FPS, the game takes the next lower one until it closes, and says so. After two such starts in a row, the lower one stays. A choice of the player always wins. [A]
 - The player can start the speed test during a game. The city is saved first, and it comes back at the same moment. [A]
@@ -433,7 +437,7 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - After two crashes in a row, the launcher opens the version before. [A]
 - The button for a check on request does not exist yet.
 - The game does not start with Windows. [A, approved by the person]
-- The installer in the terminal shows moving drawings of the ancient world, a loading bar, and what it does now. [P] The bar never invents progress. [A] (#311)
+- The installer in the terminal shows moving drawings of the ancient world, a loading bar, and what it does now. [P] The bar never invents progress. [A] All drawings move on one slow common beat of 200 ms, because other movement makes a person dizzy. [P] (#311)
 - The game has one mark in a classical style, also in the Windows search and on the web page. [P] It is an old gold coin with a temple and a wreath on terracotta. Below 64 pixels it is a simpler drawing with three columns. [A] (#320)
 - The web page says what the game is, and it is a showcase of the large features. Each change that is worth an announcement, or that changes something on the page, updates it. Small changes stay out. [P]
 - Windows can show a blue SmartScreen warning. The person accepts it. The README explains it. [P]

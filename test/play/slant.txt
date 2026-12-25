@@ -9,18 +9,17 @@ move place:Hut:4,14
 expect mode:Placing
 key R
 wait 0.5
-shot slant-tap.png
-click place:Hut:4,14
+shot ../../captures/slant-tap.png
+shift-click place:Hut:4,14
 move place:Hut:-8,14
 wait 0.4
 hold R 1.6 to place:Hut:-14,22
 wait 0.4
-shot slant-hold.png
+shot ../../captures/slant-hold.png
 click place:Hut:-14,22
-key Esc
-key Esc
 key Space
-until site:2 5
+wait 1
+until site:Hut:2 5
 expect angle:45
 expect slanted:2
 speed 60
@@ -28,6 +27,6 @@ until ready:Hut:5 400
 speed 1
 wait 1
 look Hut:3
-shot slant-huts.png
+shot ../../captures/slant-huts.png
 look Hut:4
-shot slant-free.png
+shot ../../captures/slant-free.png

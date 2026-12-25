@@ -62,3 +62,11 @@ test("one command makes every picture and video that the page and the README sho
     videos.map((path) => path.slice(6)).sort(),
   );
 });
+
+// page.js loads the picture of an element with data-picture from a file that has the language in its name.
+test("each picture that follows the language has a file for both languages", () => {
+  const followed = [...page.matchAll(/data-picture="([^"]+)"/g)].map((match) => match[1] ?? "");
+  expect(followed.length).toBeGreaterThan(0);
+  const files = followed.flatMap((name) => ["en", "es"].map((language) => `media/${name}-${language}.webp`));
+  expect(files.filter((file) => !existsSync(join(site, file)))).toEqual([]);
+});

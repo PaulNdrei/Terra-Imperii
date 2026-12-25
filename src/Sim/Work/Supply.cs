@@ -93,6 +93,9 @@ public static class Supply
             : Math.Max(own, Wished(world, city, good));
     }
 
+    /// <summary>The player fixed how much of it a store keeps.</summary>
+    public static bool IsOwn(World world, int city, Good good) => Asked(world, city, good) is var asked && asked.Free < asked.Stores;
+
     /// <summary>The player wants less wood in all stores than the homes burn in a winter, so the city works for the homes only.</summary>
     public static bool IsOnlyForHomes(World world, int city) =>
         Asked(world, city, Good.Wood) is { Stores: > 0, Free: 0 } asked && asked.Own < ForHomes(world, city, Good.Wood);

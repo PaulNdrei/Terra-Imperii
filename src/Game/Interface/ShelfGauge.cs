@@ -48,7 +48,7 @@ internal sealed partial class ShelfGauge : Control
         Resized += Place;
     }
 
-    // The mouse can leave the bar while it moves a mark, so the numbers come from its place and not from the bar.
+    /// <summary>The player holds a mark, so nothing else may change the numbers.</summary>
     public bool IsMoving => _least?.IsHeld == true || _most?.IsHeld == true;
 
     public void Set(ShelfRow row)
@@ -77,7 +77,7 @@ internal sealed partial class ShelfGauge : Control
         }
         var ink = _row.IsOwn ? Style.TerracottaDark : Style.SoftInk;
         var size = _isOpen ? LargeMark : SmallMark;
-        if (_row.HasLeast && (_isOpen || _row.Least > 0))
+        if (_row.HasLeast && (_isOpen || _row.IsOwn || (_row.Least > 0 && _row.Least < _row.Most)))
         {
             Triangle(new(At(_row.Least), top + BarHigh + 1), size, 1, ink);
         }
@@ -113,6 +113,7 @@ internal sealed partial class ShelfGauge : Control
         {
             if (mark is not null)
             {
+                mark.Tip = X(number);
                 mark.Size = new(26, LargeMark + 6);
                 mark.Position = new(Mathf.Clamp(X(number), 7, Size.X - 7) - 13, y);
             }
@@ -126,6 +127,10 @@ internal sealed partial class ShelfGauge : Control
 internal sealed partial class ShelfMark : Control
 {
     private readonly Action<float, bool> _move;
+    private bool _hasMoved;
+
+    // How far from the tip of the mark the mouse took it. The mark must not jump then.
+    private float _aside;
 
     public ShelfMark()
         : this((_, _) => { })
@@ -142,34 +147,36 @@ internal sealed partial class ShelfMark : Control
 
     public bool IsHeld { get; private set; }
 
+    /// <summary>The place of its number on the bar.</summary>
+    public float Tip { get; set; }
+
     public override void _GuiInput(InputEvent input)
     {
         if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left } button)
         {
             var wasHeld = IsHeld;
             IsHeld = button.Pressed;
+            if (IsHeld)
+            {
+                _aside = Tip - Position.X - button.Position.X;
+            }
             AcceptEvent();
 
             // A click with no movement changes nothing.
             if (wasHeld && !IsHeld && _hasMoved)
             {
-                _move(Share(), true);
+                _move(Share(button), true);
             }
             _hasMoved = false;
         }
-        else if (input is InputEventMouseMotion && IsHeld)
+        else if (input is InputEventMouseMotion motion && IsHeld)
         {
             _hasMoved = true;
-            _move(Share(), false);
+            _move(Share(motion), false);
             AcceptEvent();
         }
     }
 
-    private bool _hasMoved;
-
-    private float Share()
-    {
-        var bar = GetParent<Control>();
-        return Mathf.Clamp(bar.GetLocalMousePosition().X / Mathf.Max(1, bar.Size.X), 0, 1);
-    }
+    // The mark moves with the mouse, so its own place counts too.
+    private float Share(InputEventMouse mouse) => Mathf.Clamp((Position.X + mouse.Position.X + _aside) / Mathf.Max(1, GetParent<Control>().Size.X), 0, 1);
 }

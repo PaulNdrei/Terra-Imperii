@@ -21,7 +21,7 @@ internal sealed partial class ShelfList : VBoxContainer
     private readonly Entity _place;
     private readonly float _width;
     private readonly Func<ShelfRow, Tip> _tip;
-    private readonly List<(ShelfGauge Gauge, Label Number, Glyph Warning)> _lines = [];
+    private readonly List<(ShelfGauge Gauge, Label Number, Glyph? Warning)> _lines = [];
     private Label? _least;
     private Label? _most;
     private Label? _note;
@@ -96,8 +96,8 @@ internal sealed partial class ShelfList : VBoxContainer
             var number = Style.Text("", Style.Small);
             number.HorizontalAlignment = HorizontalAlignment.Right;
             number.CustomMinimumSize = new(NumberWide, 0);
-            var warning = new Glyph(Interface.Sign.Warning, 15, Style.Care);
             var head = Style.Row(Style.Near);
+            Glyph? warning = titleWide > 0 ? new(Interface.Sign.Warning, 15, Style.Care) : null;
             if (titleWide > 0)
             {
                 var title = Style.Text(row.Title == before ? "" : row.Title, Style.Small, Style.SoftInk);
@@ -105,10 +105,14 @@ internal sealed partial class ShelfList : VBoxContainer
                 before = row.Title;
                 head.AddChild(title);
             }
-            foreach (var part in (Control[])[TopBar.Picture(_studio.Of(row.Good), PictureSide), gauge, warning, number])
+            head.AddChild(TopBar.Picture(_studio.Of(row.Good), PictureSide));
+            head.AddChild(gauge);
+            if (warning is not null)
             {
-                head.AddChild(part);
+                // It keeps its place, so all bars of a workshop have the same length.
+                head.AddChild(warning);
             }
+            head.AddChild(number);
             head.Name = $"Good{row.Good}";
             _lines.Add((gauge, number, warning));
             AddChild(TipLayer.For(head, () => _rows.FirstOrDefault(now => now.Good == row.Good) is { } now ? _tip(now) : new("")));
@@ -175,12 +179,12 @@ internal sealed partial class ShelfList : VBoxContainer
         }
     }
 
-    private void Say(ShelfRow row, (ShelfGauge Gauge, Label Number, Glyph Warning) line)
+    private void Say(ShelfRow row, (ShelfGauge Gauge, Label Number, Glyph? Warning) line)
     {
         line.Gauge.Set(row);
         line.Number.Text = row.Most > 0 && row.Held <= row.Most ? Texts["goods.of", row.Held, row.Most] : $"{row.Held}";
         line.Number.AddThemeColorOverride("font_color", row.IsMissing ? Style.Care : row.IsOwn ? Style.TerracottaDark : Style.Ink);
-        line.Warning.Visible = row.IsMissing;
+        line.Warning?.Set(CanvasItem.PropertyName.Modulate, row.IsMissing ? Colors.White : Colors.Transparent);
     }
 
     private void Say(ShelfRow row)

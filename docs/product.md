@@ -341,6 +341,7 @@ The person wants to explore this part. [P] The coins come with #353, #354 and #3
 - Everything makes physical sense. Nothing floats, sinks or goes through another thing. [P]
 - Agents check the game in motion, with many pictures in a row, and not only in single pictures. [P]
 - Costs and products are signs with numbers. Each building in the menu has a sign for its purpose. [P] Reasons and consequences stay words. [A] (#318)
+- A missing good shows what the city has of it, such as "2 of 8", with a warning sign. A workshop shows what it needs, makes and keeps, each with its limit. [A] (#318)
 - The commands of a selected person or building look like a part of their panel. [P] (#333)
 - Things in a room have a use. They never only fill the room. [P] (#315)
 - Each light comes from a lamp or a fire that the player can see. Fires light their room. [P] (#359)

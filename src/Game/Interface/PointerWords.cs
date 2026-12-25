@@ -27,7 +27,7 @@ internal sealed partial class PointerWords : Control
     private readonly Label _title = Style.Text("", Style.Name, Style.TerracottaDark, true);
     private readonly Label _state = Style.Text("", Style.Body);
     private readonly GoodTable _price;
-    private readonly Label _wait = Style.Text("", Style.Small, Style.Care);
+    private readonly Label _wait = Style.Text("", Style.Small, Style.SoftInk);
     private readonly Label _help = Style.Text("", Style.Small, Style.SoftInk);
     private readonly List<(PanelContainer Plate, Vector2 Place, float Age, float Life)> _answers = [];
 

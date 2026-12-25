@@ -34,7 +34,7 @@ internal sealed partial class GoodTable : Container
     public GoodTable(IconStudio studio, float width, Func<GoodSign?, Tip>? tip = null)
     {
         (_studio, _width, _tip) = (studio, width, tip);
-        SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        SizeFlagsVertical = SizeFlags.ShrinkCenter;
         SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         Style.Quiet(this);
     }

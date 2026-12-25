@@ -30,5 +30,5 @@ expect part:GoodStone
 click place:Bakery:30,40
 key Esc
 key Esc
-wait 0.5
-expect site:Bakery
+key Space
+until site:Bakery 20

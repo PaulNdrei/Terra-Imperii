@@ -13,6 +13,7 @@ Read `docs/look.md` first. The thinking and the texts of a panel are in `src/Pla
 - **Quiet first.** Show what the player needs now. Details go in a tip, which appears under the mouse. A panel never hides the middle of the screen during play.
 - **Buttons in play are quiet.** Only the active one has a strong color. Buttons that belong together share one ground: `SlotStrip`, or the plate itself, with `IsBare`.
 - **The top bar has one line.** Its letters, signs and pictures have the same height in each plate. A thin mark hangs below that line and moves nothing.
+- **Goods are signs with numbers, never a sentence.** `GoodLines` in `src/Play/Goods` makes the lines of a price, a recipe, a stock or a trade, and `GoodTable` draws them. A missing good shows "2 of 8" and a warning sign. `Tip.Goods` puts lines in a tip. The sentence stays as the name of the line for a screen reader.
 - **Each button** has a picture, its key and a tip, and it says why it is not possible.
 - **Let the mouse through** where a panel is empty (`Style.Quiet`). Else the player cannot click the world behind it.
 - **Large letters leave little room:** 1066x600 units, in Spanish too. `--letters=VeryLarge` at 1600x900 shows it. The top bar and the buttons of a selection then use two rows.

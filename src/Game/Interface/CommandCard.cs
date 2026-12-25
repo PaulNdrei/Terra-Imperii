@@ -155,8 +155,9 @@ internal sealed partial class CommandCard : MarblePlate
         return new(
             BuildingWords.Name(Texts, design),
             (design.People is { } people ? Texts.In(people) : Texts)[$"about.{design.Type}"],
-            Missing: fits.Length > 0 ? fits : KnowledgeWords.Missing(_play.World, Texts, design) is { } unknown ? unknown : missing.Total > 0 ? Texts["missing.wait"] : "",
-            Key: Texts.KeyOf(action))
+            missing.Total > 0 ? Texts["missing.wait"] : "",
+            fits.Length > 0 ? fits : KnowledgeWords.Missing(_play.World, Texts, design) ?? "",
+            Texts.KeyOf(action))
         {
             Goods = new([.. new[] { GoodLines.Recipe(_play.World, Texts, kind), GoodLines.Costs(Texts, kind.Cost.Times(copies), missing) }.OfType<GoodLine>()]),
         };

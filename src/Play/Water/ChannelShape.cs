@@ -23,8 +23,9 @@ public enum Ways : byte
 /// <param name="Deep">The part of the usual depth. The end of a canal is shallow.</param>
 /// <param name="DugSince">When people were ready with this place: see <see cref="ChannelTimes"/>.</param>
 /// <param name="WetSince">When the water came.</param>
+/// <param name="Own">1 in the canal. It goes down to 0 where the ditch ends in the river, so that nobody sees that end.</param>
 public readonly record struct ChannelPoint(
-    double Side, double Level, bool HasWater, double FlowX, double FlowZ, double Deep = 1, double DugSince = 0, double WetSince = 0);
+    double Side, double Level, bool HasWater, double FlowX, double FlowZ, double Deep = 1, double DugSince = 0, double WetSince = 0, double Own = 1);
 
 /// <summary>
 /// The form of all ready canals. The rules know only cells. Here they become soft lines: <see cref="ChannelLines"/> makes

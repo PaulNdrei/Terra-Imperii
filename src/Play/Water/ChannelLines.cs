@@ -15,19 +15,19 @@ internal readonly record struct ChannelLine(ChannelNode From, ChannelNode To, bo
         var here = From.Toward(To, share);
         var side = Math.Sqrt(Math.Pow(x - here.X, 2) + Math.Pow(z - here.Z, 2)) / here.Wide;
         var way = length == 0 ? 0 : Math.Sign(To.Order - From.Order) / length;
-        return new(side, here.Level, HasWater, dx * way, dz * way, here.Deep, here.DugSince, here.WetSince);
+        return new(side, here.Level, HasWater, dx * way, dz * way, here.Deep, here.DugSince, here.WetSince, here.Own);
     }
 }
 
 /// <summary>What the ditch is like at one point of its middle line.</summary>
-internal readonly record struct ChannelNode(double X, double Z, double Level, double Order, double Wide, double Deep, double DugSince, double WetSince)
+internal readonly record struct ChannelNode(double X, double Z, double Level, double Order, double Wide, double Deep, double DugSince, double WetSince, double Own)
 {
     public ChannelNode Toward(ChannelNode other, double share)
     {
         double Mix(double from, double to) => from + ((to - from) * share);
         return new(
             Mix(X, other.X), Mix(Z, other.Z), Mix(Level, other.Level), Mix(Order, other.Order),
-            Mix(Wide, other.Wide), Mix(Deep, other.Deep), Mix(DugSince, other.DugSince), Mix(WetSince, other.WetSince));
+            Mix(Wide, other.Wide), Mix(Deep, other.Deep), Mix(DugSince, other.DugSince), Mix(WetSince, other.WetSince), Mix(Own, other.Own));
     }
 }
 
@@ -84,10 +84,11 @@ internal sealed class ChannelLines
         }
         var places = Soften();
         var toRiver = StepsFrom(_next.Keys.Where(IsInRiver));
+        var toOpen = StepsFrom(_next.Keys.Where(point => IsInRiver(point) && _next[point].Count == 1));
         var toEnd = StepsFrom(hasEnds ? _next.Keys.Where(IsEnd) : []);
         foreach (var point in _next.Keys)
         {
-            _nodes[point] = Node(point, places[point], toRiver.GetValueOrDefault(point, 99), toEnd.GetValueOrDefault(point, 99));
+            _nodes[point] = Node(point, places[point], toRiver.GetValueOrDefault(point, 99), toEnd.GetValueOrDefault(point, 99)) with { Own = Math.Min(1, toOpen.GetValueOrDefault(point, 99) / 2.0) };
         }
         foreach (var point in toEnd.Where(item => item.Value == 0).Select(item => item.Key))
         {
@@ -264,7 +265,8 @@ internal sealed class ChannelLines
             wide * (toEnd < EndWide.Length ? EndWide[toEnd] : 1),
             toEnd < EndDeep.Length ? EndDeep[toEnd] : 1,
             Math.Min(since.Dug, then.Dug),
-            Math.Min(since.Wet, then.Wet));
+            Math.Min(since.Wet, then.Wet),
+            1);
     }
 
     // The last point goes to the border of the next cell, where a field can begin.

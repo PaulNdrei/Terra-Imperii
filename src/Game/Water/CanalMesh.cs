@@ -59,7 +59,7 @@ internal static class CanalMesh
                     var (dug, wet) = (Math.Max((float)point.DugSince, before), Math.Max((float)point.WetSince, before));
                     var level = (float)point.Level;
                     bank[corner] = banks.Point(corners[corner], new(x, height, z), new((float)point.Side, height - level), new(dug, high - height, wet, point.HasWater ? 1 : 0));
-                    wave[corner] = water.Point(corners[corner], new(x, level, z), new((float)point.FlowX, (float)point.FlowZ), new(wet, level - height, 0, 0));
+                    wave[corner] = water.Point(corners[corner], new(x, level, z), new((float)point.FlowX, (float)point.FlowZ), new(wet, level - height, (float)point.Side, (float)point.Own));
                 }
                 if (nearest < ChannelShape.Edge)
                 {

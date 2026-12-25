@@ -36,6 +36,7 @@ public sealed partial class Ways(Travel travel = Travel.Feet)
     // Dropped fields and their pages, for the next goals.
     private readonly Stack<FlowField> _spare = new();
     private readonly Stack<int[]> _pages = new();
+    private FlowField? _around;
     private World? _world;
     private CostMap _map = null!;
     private Blocks _blocks = null!;
@@ -109,6 +110,28 @@ public sealed partial class Ways(Travel travel = Travel.Feet)
         // The way can be so new that the field does not know it yet.
         cost = about <= Far ? Fresh(world, goal).Cost(start, Far) : cost;
         return cost != FlowField.NoWay ? cost : Math.Max(Far + 1, about);
+    }
+
+    /// <summary>
+    /// Says of a cell if one of these places is so near, with one search for all of them. Ask it only in the same tick, and
+    /// before the next call.
+    /// </summary>
+    internal Func<Cell, bool> Around(World world, IEnumerable<Cell> places, int most)
+    {
+        Refresh(world);
+        FlowField? field = null;
+        foreach (var place in places.Select(_map.Index))
+        {
+            if (field == null)
+            {
+                field = (_around ??= New()).Start(place, Now);
+            }
+            else
+            {
+                field.Add(place);
+            }
+        }
+        return cell => field?.Cost(_map.Index(cell), most) is not (null or FlowField.NoWay);
     }
 
     /// <summary>
@@ -280,6 +303,7 @@ public sealed partial class Ways(Travel travel = Travel.Feet)
         {
             _fields.Clear();
             _fresh.Clear();
+            _around = null;
             _spare.Clear();
             _changes.Clear();
             _map = new(Placement.TheLand(world), travel);

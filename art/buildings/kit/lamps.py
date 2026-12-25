@@ -81,8 +81,8 @@ def at_door(model):
             if found:
                 _hang(model.porch, *found, draw)
                 return
-    for shift in (1.05, -1.05, 1.4, -1.4):
-        foot = Vector((x + shift, y + 0.45, 1.3))
+    for back, shift in ((back, shift) for back in (0.45, 0.2, -0.05) for shift in (1.05, -1.05, 1.4, -1.4, 1.75, -1.75)):
+        foot = Vector((x + shift, y + back, 1.3))
         floor = tree.ray_cast(foot, Vector((0, 0, -1)), 1.5)[0]
         low = floor.z if floor else 0.0
         around = [Vector((math.cos(a), math.sin(a), 0)) for a in (math.tau * k / 8 for k in range(8))]

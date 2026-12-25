@@ -183,24 +183,26 @@ public sealed partial class SmartClick(World world)
             return first;
         }
         List<Order> orders = [];
-        var missing = Missing(site, people);
+        var coming = new Coming(world, site);
         var builders = 0;
         foreach (var id in people)
         {
+            var own = coming.Take(id);
             var canBuild = Construction.CanBuild(world, site) && builders < Construction.MostBuilders;
             var load = world.Get<Hands>(new(id));
-            if (load.Load != Good.None && missing.GetValueOrDefault(load.Load) > 0)
+            Errand? errand = null;
+            if (load.Load != Good.None && coming.Missing(load.Load) > 0)
             {
-                missing[load.Load] -= load.Amount;
-                orders.Add(new Send(id, new(ErrandKind.Haul, site.Id, 0, load.Load, load.Amount)));
+                errand = new(ErrandKind.Haul, site.Id, 0, load.Load, load.Amount);
             }
-            else if (canBuild && (builders == 0 || missing.Values.All(units => units <= 0)))
+            else if (!canBuild || (builders > 0 && GoodKinds.All.Any(good => coming.Missing(good) > 0)))
             {
-                builders++;
-                orders.Add(new Send(id, new(ErrandKind.Build, site.Id)));
+                // Without a better way to bring something, the old promise goes on. A cart never stays on the road.
+                errand = own is { By: not 0 } ? own : (load.Load == Good.None ? Fetch(id, site, coming) : null) ?? own;
             }
-            else if (load.Load == Good.None && Fetch(id, site, missing) is { } errand)
+            if (errand is not null)
             {
+                coming.Set(id, errand);
                 orders.Add(new Send(id, errand));
             }
             else if (canBuild)
@@ -213,7 +215,7 @@ public sealed partial class SmartClick(World world)
         {
             return new(Answer.Build, "order.build", orders);
         }
-        if (!Construction.CanBuild(world, site) && missing.Values.Any(units => units > 0))
+        if (!Construction.CanBuild(world, site) && GoodKinds.All.Any(good => coming.Missing(good) > 0))
         {
             return Response.No("order.site-waits");
         }

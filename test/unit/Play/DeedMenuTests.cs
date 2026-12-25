@@ -3,6 +3,7 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Orders;
@@ -169,6 +170,58 @@ public sealed class DeedMenuTests
         _menu.Follow(7);
         Assert.True(_menu.IsOpen);
         _menu.Follow(8);
+        Assert.False(_menu.IsOpen);
+    }
+
+    [Fact]
+    public void Without_goods_there_are_no_more_goods()
+    {
+        var store = _town.Building(BuildingType.Store, 30, 30, 0, [.. GoodKinds.All.Where(good => GoodKinds.Of(good).Stored).Select(good => (good, 5))]);
+        Open(store);
+        Choose("take");
+        _town.World.Set(store, new Stock(Amounts.Empty));
+        Assert.Null(Choose("more"));
+        Assert.True(Row("more").IsOff);
+        Assert.Equal(SmartClick.MostChoices, _menu.Rows.Count);
+    }
+
+    [Fact]
+    public void Who_leaves_the_city_while_the_list_is_open_takes_no_order()
+    {
+        var store = _town.Building(BuildingType.Store, 30, 30, 0, (Good.Bread, 9));
+        Open(store);
+        _town.World.Set(new(_me), new Leaving(SmallTown.At(0, 28), 0));
+        _menu.Refresh();
+        Assert.All(_menu.Rows, row => Assert.True(row.IsOff));
+        Assert.False(Open(store));
+    }
+
+    [Theory]
+    [InlineData("take")]
+    [InlineData("take", "Bread")]
+    [InlineData("take", "Bread", "1")]
+    public void An_open_list_always_has_a_row_on_each_page(params string[] steps)
+    {
+        var store = _town.Building(BuildingType.Store, 30, 30, 0, (Good.Bread, 9), (Good.Wood, 9));
+        Open(store);
+        Assert.All(steps, step => Assert.Null(Choose(step)));
+
+        // Who begins to leave the city can choose nothing any more.
+        _town.World.Set(new(_me), new Leaving(SmallTown.At(0, 28), 0));
+        _menu.Refresh();
+        Assert.All(_menu.Rows, row => Assert.True(row.IsOff));
+        Assert.Null(_menu.Choose(0));
+        Assert.NotEmpty(_menu.Rows);
+        _town.World.Remove<Leaving>(new(_me));
+
+        // The way back leads past the pages that are empty now.
+        _town.World.Set(store, new Stock(Amounts.Empty));
+        _menu.Refresh();
+        Assert.All(_menu.Rows, row => Assert.True(row.IsOff));
+        _menu.Back();
+        Assert.True(_menu.IsOpen);
+        Assert.Equal("first", _menu.Rows[0].Key);
+        _menu.Back();
         Assert.False(_menu.IsOpen);
     }
 }

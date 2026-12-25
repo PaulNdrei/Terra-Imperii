@@ -85,7 +85,18 @@ public sealed class DeedMenu(Texts texts, SmartClick click)
             Close();
             return;
         }
+        Show();
+    }
+
+    // Each new page comes from here. The game goes on, so a page can be empty now. Then the page before it comes, and an open
+    // list always has a row.
+    private void Show()
+    {
         Rows = Fresh();
+        if (Rows.Count == 0)
+        {
+            Back();
+        }
     }
 
     /// <summary>Asks the rules again. Each row keeps its place.</summary>
@@ -134,7 +145,7 @@ public sealed class DeedMenu(Texts texts, SmartClick click)
             Close();
             return new(response, null);
         }
-        Rows = Fresh();
+        Show();
         return null;
     }
 
@@ -214,17 +225,19 @@ public sealed class DeedMenu(Texts texts, SmartClick click)
     // More goods than rows go on the next page, and after the last page comes the first one.
     private List<MenuRow> Goods(bool isAgain)
     {
-        var all = click.Offers(_target);
+        // Nobody can take a good that is too heavy for all of them, and who leaves the city takes nothing.
+        var all = click.Offers(_target).Where(item => click.Most(_selected, _target, item.Good) > 0).ToArray();
         if (isAgain)
         {
-            return [.. all.Select(Of), new(More, Answer.Go, texts["deed.row.more"], "")];
+            // Without goods there is no next page.
+            return all.Length == 0 ? [] : [.. all.Select(Of), new(More, Answer.Go, texts["deed.row.more"], "")];
         }
-        if (all.Count <= SmartClick.MostChoices)
+        if (all.Length <= SmartClick.MostChoices)
         {
             return [.. all.Select(Of)];
         }
         const int each = SmartClick.MostChoices - 1;
-        var page = (_page - 1) % ((all.Count + each - 1) / each);
+        var page = (_page - 1) % ((all.Length + each - 1) / each);
         return [.. all.Skip(page * each).Take(each).Select(Of), new(More, Answer.Go, texts["deed.row.more"], "")];
 
         MenuRow Of((Good Good, int Amount) item) => new($"{item.Good}", Answer.Carry, Upper(texts[$"good.{item.Good}"]), texts["deed.good.there", texts[$"units.{item.Good}", item.Amount]]);
@@ -235,6 +248,10 @@ public sealed class DeedMenu(Texts texts, SmartClick click)
 
     private List<MenuRow> Places()
     {
+        if (click.Most(_selected, _target, _good) <= 0)
+        {
+            return [];
+        }
         var portion = new Portion(_target, _good, _each);
         return
         [

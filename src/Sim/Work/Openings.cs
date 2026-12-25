@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 
 namespace Terra.Sim.Work;
 
@@ -131,6 +132,6 @@ internal sealed class Openings
         {
             BuildingType.WoodCamp => _woods.HasTree(_world, place.Entity),
             BuildingType.Farm => Supply.HasFieldWork(_world, place.Entity),
-            _ => true,
+            _ => Digging.HasLeft(_world, place.Building),
         };
 }

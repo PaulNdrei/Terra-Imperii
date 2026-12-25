@@ -90,7 +90,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
             (BuildingType.Canal, _) => Draft.Canal(world, start ?? cell, cell, drafts),
             (BuildingType.Farm, { } first) when start != cell => Draft.Farm(world, Millimetres(first), Millimetres(_at)),
             _ when Culture.PeopleOf(world).Of(play.Type).Deck is not null => Draft.Bridge(world, play.Type, start ?? cell, start is null ? null : cell, _ways),
-            (BuildingType.Quarry, _) => play.Stone.Snap(Millimetres(_at), Turn),
+            _ when play.Digs => play.Ground.Snap(Millimetres(_at), Turn),
             _ when _free is { } good && good.Turn == Turn && Millimetres(_at) is var spot && Math.Abs(spot.X - good.Middle.X) < Magnet && Math.Abs(spot.Z - good.Middle.Z) < Magnet => Draft.At(world, good.Type, good.Middle, good.Turn),
             _ => Draft.At(world, play.Held, Millimetres(_at), Turn),
         };

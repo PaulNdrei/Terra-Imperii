@@ -1,4 +1,8 @@
 using Godot;
+using Terra.Play.Cities;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
 
 namespace Terra.Game.Play;
 

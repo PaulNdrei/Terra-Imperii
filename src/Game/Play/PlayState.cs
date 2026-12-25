@@ -47,8 +47,6 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
 
     public Hints Hints { get; } = new();
 
-    public QuarryGround Stone { get; } = new(world);
-
     public SmartClick SmartClick { get; } = new(world);
 
     public Mode Mode { get; private set; }
@@ -205,19 +203,9 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
         (Held, Suggested) = (design, null);
         Page = Math.Max(0, BuildMenu.Pages.ToList().FindIndex(page => page.Entries.Any(entry => entry.Design == design)));
         SetMode(Mode.Placing);
-        if (Type == BuildingType.Quarry)
+        if (Digs)
         {
-            Stone.Look(Home is { } home ? world.Get<Position>(home) : world.All<Terra.Sim.Terrain.Land>()[0].Component.Start);
-        }
-    }
-
-    /// <summary>Moves the camera to the nearest place for a quarry.</summary>
-    public void GoToStone()
-    {
-        if (Stone.Nearest is { } place)
-        {
-            camera.GoTo(new(place.Middle.X / 1000f, place.Middle.Z / 1000f));
-            Turned?.Invoke(place.Turn);
+            Ground.Look();
         }
     }
 
@@ -253,9 +241,9 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
             return;
         }
         Hold(type);
-        if (type == BuildingType.Quarry)
+        if (Digs)
         {
-            await Stone.Look(world.Get<Position>(Home ?? new(notice.Target)));
+            await Ground.Look();
             GoToStone();
         }
     }

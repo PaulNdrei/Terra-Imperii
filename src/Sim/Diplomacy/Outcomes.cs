@@ -40,6 +40,10 @@ internal static class Outcomes
         {
             Demolishing.Clear(world, building);
         }
+        if (choice == Choice.TakeAway && journey.Purpose == Purpose.AskToShare && world.Has<Building>(new(journey.Subject)))
+        {
+            Demolishing.Clear(world, new(journey.Subject));
+        }
         world.Set(messenger, journey with { Answer = choice });
         return Refusal.None;
     }
@@ -134,6 +138,14 @@ internal static class Outcomes
                 {
                     Trust(RelationCause.RefusedHelp, -10);
                 }
+                break;
+            case (Purpose.AskToDig or Purpose.AskToShare, _):
+                var hasGoods = world.Get<Hands>(person).Amount > 0;
+                if (journey.Answer == Choice.GiveGift && hasGoods)
+                {
+                    Owe(world, city, journey, 0);
+                }
+                DigTalks.Home(world, city, journey, hasGoods, Trust);
                 break;
             case var (purpose, _) when Journey.IsAboutLand(purpose):
                 Land(world, city, person, journey, Trust);

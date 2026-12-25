@@ -205,6 +205,7 @@ public sealed partial class LandView : Node3D
         var wet = Task.Run(() => new WetGround(_world, _relief, [ground, dug, grass]).Prepare());
         var trails = Task.Run(() => new TrailView(_world, _relief.Land.Columns, _relief.Fords).Prepare());
         var rocks = Task.Run(() => new Outcrops(_world, _relief, stone));
+        var digs = Task.Run(async () => new DugView(_world, [ground, dug], await rocks.ConfigureAwait(false)));
         var carpet = Task.Run(() => new GrassCarpet(_relief, grass));
         var fords = Task.Run(() => new FordStones(_relief, stone));
 
@@ -237,6 +238,8 @@ public sealed partial class LandView : Node3D
         AddChild(new Regrowth(_world, forest, Watch, foliage));
         yield return new(part, rocks);
         AddChild(_outcrops = rocks.Result);
+        yield return new(part, digs);
+        AddChild(digs.Result);
         yield return new(part, carpet);
         AddChild(carpet.Result);
         yield return new(part, fords);

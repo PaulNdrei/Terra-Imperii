@@ -113,7 +113,7 @@ A viewer is the number of a city, or of a person on the way to another city. `Si
 - A stranger is in `Shown` only while somebody looks, and for two seconds more, while the picture gets pale (`Veil.Linger`).
 - A building of others keeps its form, its site and its field from the last look. It has no goods, no fire and no people.
 - A stranger in sight has no `Resident` and no `Job` while nobody looks at the house. A reader of `Shown` must not expect that a target is there.
-- The trees and the paths also stay as they were. A save keeps only the houses of others, and if each one was ready. So an opened game begins with the trees, the paths, the fields and the progress of the sites of now. A house from the story of a traveller also begins so.
+- The trees, the paths and the zones of materials also stay as they were. We know a zone also when we dig there. A save keeps only the houses of others, and if each one was ready. So an opened game begins with the trees, the paths, the fields and the progress of the sites of now. A house from the story of a traveller also begins so.
 - `GameClock.Whole` has everything. A save reads it, and so do the page of the relation and its button, because the relation is no secret. They ask `Play/Diplomacy/NeighborNews` for the name, the place, the empty houses and the age of our news, and it tells no secret.
 - An order for a remembered building that is gone gets the answer `Gone`. No button gives such an order today. A future one, such as an attack, needs another answer there.
 
@@ -141,6 +141,8 @@ A new city is a new scene. The node `Passage` (`Game/Curtains`) is outside of th
 
 A robot, a capture, a measure and a video run the same list at once and have no curtain. So there is one way to build a city, and the rules never know about the curtain. `LoadingBar` remembers how long each part took the last times.
 
+"Continue" needs no new scene, because the city of the save already lives behind the start menu (`GameViewMenu`). Its clock stays held, so the rules never run there. The menu adds the panels and the controls with the same `GameView.AddPlay` as a normal game, in steps of a few milliseconds, and they sleep until the click. `CalmWalk` (`Play/Time`) lets people walk in the picture only: a copy of the rules says once where they go, so the picture and the rules meet again after the click. A save that is not behind the menu goes through the curtain.
+
 ## Play together
 
 `src/Net` sends only orders, never the world. `GameClock` gets its orders from an `ITurns` (`Sim/Orders`), and it runs a tick only when all orders of the tick are here. `Host` and `Guest` in `Net/Sharing` are the two kinds of `ITurns`. `Game/Net/Together` keeps the connection from one scene to the next one. Each other change of the scene ends it, and so does the start menu.
@@ -166,6 +168,19 @@ To add a choice:
 4. `src/Play/Maps/LandCharacter.cs` and `src/Play/Maps/WaterLook.cs`: a row with the colors of the place. Without one, it looks like the middle of Italy.
 5. `src/Sim/Water/Climate.cs`: the rain of the place. Without a row, it has enough rain. Then play some years with no player, because a dry land can starve a village.
 6. `bun run capture <file.png> --map=<name>`: look at it.
+
+## Add a material in the ground
+
+A zone is a `Deposit` in `src/Sim/Deposits`: its good, what is left and its heart. The land knows the zone and the richness of each corner (`Land.ZoneAt`, `Land.RichnessAt`). `Digging` answers all questions about a place: how fast, how much, and where next. `DigRights` says which zones a city can use, and `DigTalks` what a neighbor asks. Both know only the quarries of others that somebody saw.
+
+1. `Sim/Deposits/MaterialKinds.cs`: one row with the good, the ground that shows it, where nature puts it, and the sizes of its zones.
+2. A building with a recipe of the deed `Dig` for this good ("Add a building"). Then the shining ground, the texts of the plan and the panel, and the end of a zone work.
+3. A ground with another look: `Ground` in `Sim/Terrain`, and its color in `Game/Land/terrain.gdshaderinc` \*.
+4. Its sign on the drawn map: `Material` and `MaterialOf` in `Play/Maps/Drawing/MaterialZone.cs`, and its form in `LandHand.cs`. Then `bun run maps --pictures`.
+5. The mayor and the talks look only for stone today. Search for `Good.Stone` in `MayorSystem.cs`, `DigTalks.cs` and `Messages.cs` \*.
+6. Some texts name only the quarry and its stone \*: `stone.*`, `state.dug-out`, `notice.LittleLeftToDig` and `notice.NothingLeftToDig`.
+
+A real place can name its famous zones in its recipe (`art/maps/AGENTS.md`).
 
 ## Add a carrier
 

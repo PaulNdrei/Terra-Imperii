@@ -35,6 +35,12 @@ public sealed partial record Land
     /// <summary>The ground of the nearest corner.</summary>
     public Ground GroundAt(int x, int z) => _ground[NearestCorner(x, z)];
 
+    /// <summary>The number of the zone with a material, or 0.</summary>
+    public int ZoneAt(int x, int z) => _zone?[NearestCorner(x, z)] ?? 0;
+
+    /// <summary>From 1 at the poor border of a zone to 100 in its heart, and 0 outside.</summary>
+    public int RichnessAt(int x, int z) => _rich?[NearestCorner(x, z)] ?? 0;
+
     /// <summary>The distance to the nearest river, from the nearest corner. The sea is salt water, so it does not count.</summary>
     public int FreshWaterDistance(int x, int z) => _fresh[NearestCorner(x, z)];
 

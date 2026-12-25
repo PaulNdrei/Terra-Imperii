@@ -15,6 +15,9 @@ internal sealed class LandWatch
 
     private readonly KnownBorders _borders = new();
 
+    /// <summary>It is a cache, so the whole mind of the cities shares this one.</summary>
+    public KnownBorders Borders => _borders;
+
     public void Look(World world, int city, int other, bool isNewDay)
     {
         // The old claims first: one of them can move to a new building, and then that building is no second wrong.

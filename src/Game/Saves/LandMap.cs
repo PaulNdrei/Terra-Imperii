@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Curtains;
 using Terra.Game.Interface;
+using Terra.Game.Shell;
 using Terra.Play.Maps;
 using Terra.Play.Maps.Drawing;
 using Terra.Play.Setup;
@@ -207,7 +208,7 @@ internal sealed partial class LandMap : PanelContainer
         _isOpening = true;
         try
         {
-            var image = await Task.Run(() => Opened(RealPlaces.MapOf(place, style)));
+            var image = await Closing.Work(() => Opened(RealPlaces.MapOf(place, style)));
             if (IsInstanceValid(this) && IsInsideTree())
             {
                 _sheets[(new(place, 0), style)] = TextureOf(image) is { } large ? new(large, null) : null;
@@ -228,10 +229,10 @@ internal sealed partial class LandMap : PanelContainer
         Sheets? sheets = null;
         try
         {
-            land ??= await Task.Run(() => LandPreview.Of(wish));
+            land ??= await Closing.Work(() => LandPreview.Of(wish));
             if (wish.Place.Length == 0)
             {
-                var (large, small) = await Task.Run(() => (Smooth(ImageOf(land.Drawing.Large(style))), Smooth(ImageOf(land.Drawing.Small(style)))));
+                var (large, small) = await Closing.Work(() => (Smooth(ImageOf(land.Drawing.Large(style))), Smooth(ImageOf(land.Drawing.Small(style)))));
                 sheets = new(ImageTexture.CreateFromImage(large), ImageTexture.CreateFromImage(small));
             }
         }
@@ -332,7 +333,7 @@ internal sealed partial class LandMap : PanelContainer
 
     private async Task DrawMark(Color color, MapStyle style)
     {
-        var image = await Task.Run(() => Smooth(ImageOf(CityMark.Draw(MarkPixels, color.ToHtml(false), style))));
+        var image = await Closing.Work(() => Smooth(ImageOf(CityMark.Draw(MarkPixels, color.ToHtml(false), style))));
         if (IsInstanceValid(this) && IsInsideTree())
         {
             _markPictures[(color, style)] = TextureOf(image);

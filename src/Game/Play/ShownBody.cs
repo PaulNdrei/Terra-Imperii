@@ -17,6 +17,9 @@ internal sealed class ShownBody
     // The place in the last picture.
     public Vector2? At { get; set; }
 
+    /// <summary>The place of the last picture on a calm walk behind a menu.</summary>
+    public Vector2? Calm { get; set; }
+
     public float? High { get; set; }
 
     public float Direction { get; set; }

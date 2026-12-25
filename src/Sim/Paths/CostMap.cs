@@ -46,6 +46,7 @@ internal sealed class CostMap
     private const int Ring = 1;
 
     private readonly Travel _travel;
+    private readonly Land _ground;
     private readonly byte[] _land;
     private readonly int[] _steps;
     private byte[] _cost;
@@ -59,7 +60,7 @@ internal sealed class CostMap
 
     public CostMap(Land land, Travel travel)
     {
-        _travel = travel;
+        (_travel, _ground) = (travel, land);
         (Width, Height) = (land.Columns + (2 * Ring), land.Rows + (2 * Ring));
         _steps = [Width, -1, -Width, 1, Width + 1, Width - 1, -Width - 1, -Width + 1];
         _land = new byte[Width * Height];
@@ -108,6 +109,15 @@ internal sealed class CostMap
 
     // The exit of the door is outside, and the exit of each other cell of the building is the door.
     private int DoorOf(int cell) => Exit(cell) is var exit && Exit(exit) != exit ? exit : cell;
+
+    /// <summary>Deep water with no floor over it. Feet can only swim there.</summary>
+    public bool IsDeep(int cell) => _cost[cell] == 0 && _land[cell] == 0 && !_exits.ContainsKey(cell) && _ground.IsDeep((cell % Width) - Ring, (cell / Width) - Ring);
+
+    /// <summary>A floor over the ground, such as a bridge.</summary>
+    public bool IsFloor(int cell) => _cost[cell] > CostBits;
+
+    /// <summary>A swimmer can go on from one cell to a cell of deep water beside it. A floor over the water is in the way.</summary>
+    public bool LetsSwim(int from, int to) => IsDeep(to) && Exit(from) == from && _cost[from] <= CostBits;
 
     /// <summary>The step goes along a floor over the ground.</summary>
     public bool IsAlongFloor(int from, int to) => _cost[to] > CostBits && Joins(_cost[from], _cost[to], from, to)

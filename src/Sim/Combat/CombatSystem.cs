@@ -98,7 +98,7 @@ public sealed class CombatSystem(Ways ways) : ISystem
         if (tick < ticks && apart > 0)
         {
             var step = Math.Min(AttackTimes.DodgeMillimetres / ticks, apart);
-            world.Set(person, Stride.Slide(world, ways, from, Aim.From(from, toward).Ahead(from, step), world.Has<Work.Controlled>(person)));
+            world.Set(person, Stride.Slide(world, ways, from, Aim.From(from, toward).Ahead(from, step), world.Has<Work.Controlled>(person), false));
         }
     }
 

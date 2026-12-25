@@ -64,8 +64,11 @@ public sealed class MusicPlan(Func<string, IReadOnlyList<string>> piecesOf, Func
     /// <summary>The piece of the people before is gone.</summary>
     public void EndFade() => _rest = SecondsAfterFade;
 
-    /// <summary>A piece came to its end.</summary>
-    public void EndPiece() => _rest = _rests.AfterPiece();
+    /// <summary>
+    /// A piece came to its end. The news can come after <see cref="Enter"/>, when it ended while the city loaded. Then the
+    /// silence has already begun.
+    /// </summary>
+    public void EndPiece() => _rest ??= _rests.AfterPiece();
 
     /// <summary>The player wants to hear the music now, so it waits for nothing. It does nothing while a piece plays.</summary>
     public void EndRest()

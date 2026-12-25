@@ -1,5 +1,5 @@
 // The commands that turn the video of the game into the files of the page.
-import type { Item } from "./showcase-list.ts";
+import type { Item } from "./showcase-item.ts";
 
 export const fadeSeconds = 0.8;
 const lastFrame = 1 / 30;

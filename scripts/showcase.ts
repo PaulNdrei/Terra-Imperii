@@ -8,7 +8,8 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, wri
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { importAssets } from "./lib/import-assets.ts";
-import { outputs, showcase, type Item } from "./lib/showcase-list.ts";
+import type { Item } from "./lib/showcase-item.ts";
+import { outputs, showcase } from "./lib/showcase-list.ts";
 import { change, contrast, ffmpeg, look, secondsOf } from "./lib/showcase-look.ts";
 import { drawSheet, type Made } from "./lib/showcase-sheet.ts";
 import { publish } from "./lib/showcase-publish.ts";

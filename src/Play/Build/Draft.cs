@@ -51,15 +51,24 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
         return CostEstimates.CanReach(world, ways, middle) ? CostEstimates.Of(world, ways, middle, good, good.Length) : null;
     }
 
+    /// <summary>
+    /// It fits, but nobody can walk there from the first people of the city. A swimmer carries no goods, so the site would wait
+    /// for ever.
+    /// </summary>
+    public bool HasNoWay(World world, Ways ways) => Fits && !IsLine && Building.Kind.Deck == null
+        && !ways.CanReach(world, FirstPlace(world), Building.Entrance);
+
+    private static Cell FirstPlace(World world) => Ownership.All<Citizen>(world, Ownership.FirstCity).Select(item => Cell.Of(world.Get<Position>(item.Entity))).DefaultIfEmpty(Cell.Of(world.All<Land>()[0].Component.Start)).First();
+
     /// <summary>The number of sites, for the price.</summary>
     public int Copies => IsLine ? Cells.Count - Bad.Count : 1;
 
-    public Order Order => Building.Type switch
+    public Order Order => Building.Role switch
     {
-        BuildingType.Road => new PlaceRoad(Cells),
-        BuildingType.Canal => new PlaceCanal(Cells),
+        Role.Road => new PlaceRoad(Cells),
+        Role.Canal => new PlaceCanal(Cells),
         _ when Building.Kind.Deck is not null => new PlaceBridge(Building.Type, Building.Entrance, Building.Turn),
-        BuildingType.Farm => new PlaceFarm(Building.Column, Building.Row, Building.Turn, Cells),
+        Role.Farm => new PlaceFarm(Building.Column, Building.Row, Building.Turn, Cells, Building.Type),
         _ => new PlaceBuilding(Building.Type, Building.Column, Building.Row, Building.Turn, Building.Builders),
     };
 
@@ -67,11 +76,11 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
     public static Draft At(World world, Design design, Position spot, int turn)
     {
         var building = Centered(world, design, spot, turn);
-        return design.Type switch
+        return building.Role switch
         {
-            BuildingType.Road => Road(world, Cell.Of(spot), Cell.Of(spot)),
-            BuildingType.Canal => Canal(world, Cell.Of(spot), Cell.Of(spot)),
-            BuildingType.Farm => WithField(world, building, Farms.Suggest(world, building, UsualField)),
+            Role.Road => Road(world, Cell.Of(spot), Cell.Of(spot)),
+            Role.Canal => Canal(world, Cell.Of(spot), Cell.Of(spot)),
+            Role.Farm => WithField(world, building, Farms.Suggest(world, building, UsualField)),
             _ => new(building, new([]), Placement.Check(world, building, Ownership.FirstCity), []),
         };
     }
@@ -91,7 +100,7 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
         int[] turns = to is not { } goal || goal == from ? [0, 1, 2, 3]
             : Math.Abs(goal.C - from.C) > Math.Abs(goal.R - from.R) ? [goal.C > from.C ? 1 : 3]
             : [goal.R > from.R ? 2 : 0];
-        var people = Ownership.All<Citizen>(world, Ownership.FirstCity).Select(item => Cell.Of(world.Get<Position>(item.Entity))).DefaultIfEmpty(Cell.Of(world.All<Land>()[0].Component.Start)).First();
+        var people = FirstPlace(world);
         return turns.Select(turn => Crossings.Plan(world, type, from, turn))
             .SelectMany(plan => (Building[])[plan, plan with { Turn = (plan.Turn + 2) % 4 }])
             .Select(plan => new Draft(plan, new([]), Placement.Check(world, plan, Ownership.FirstCity), []))
@@ -103,11 +112,11 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
     }
 
     /// <summary>A farm at the start of the drag. Its front turns to the pointer, and its field grows that way.</summary>
-    public static Draft Farm(World world, Position start, Position spot)
+    public static Draft Farm(World world, BuildingType type, Position start, Position spot)
     {
         var (east, south) = (spot.X - start.X, spot.Z - start.Z);
         var turn = Math.Abs(east) > Math.Abs(south) ? (east > 0 ? 3 : 1) : south > 0 ? 0 : 2;
-        var building = Centered(world, BuildingType.Farm, start, turn);
+        var building = Centered(world, type, start, turn);
         var goal = Cell.Of(spot);
         var length = Math.Max(Math.Abs(goal.C - building.Entrance.C), Math.Abs(goal.R - building.Entrance.R));
         var count = Math.Clamp(length * 7, LeastField, Farms.MostCells);
@@ -118,10 +127,10 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
     public static Draft Road(World world, Cell from, Cell to)
     {
         var cells = Line(from, to);
-        var checks = cells.Select(cell => (cell, Reason: Placement.Check(world, Culture.Plan(world, BuildingType.Road, cell.C, cell.R, 0), Ownership.FirstCity))).ToArray();
+        var checks = cells.Select(cell => (cell, Reason: Placement.Check(world, Culture.First(world, Role.Road, cell.C, cell.R, 0), Ownership.FirstCity))).ToArray();
         var bad = checks.Where(check => check.Reason != Refusal.None).ToArray();
         return new(
-            Culture.Plan(world, BuildingType.Road, from.C, from.R, 0),
+            Culture.First(world, Role.Road, from.C, from.R, 0),
             new(cells),
             bad.Length == cells.Count ? bad[0].Reason : Refusal.None,
             [.. bad.Select(check => check.cell)]);
@@ -137,9 +146,9 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
     /// <param name="waiting">The plans that wait. A canal can go on from one of them.</param>
     public static Draft Canal(World world, Cell from, Cell to, IReadOnlyList<Draft>? waiting = null)
     {
-        Cell[] planned = [.. (waiting ?? []).Where(draft => draft.Building.Type == BuildingType.Canal).SelectMany(draft => draft.Cells)];
+        Cell[] planned = [.. (waiting ?? []).Where(draft => draft.Building.Role == Role.Canal).SelectMany(draft => draft.Cells)];
         var cells = CanalRoute.Between(world, from, to, planned) ?? new(Line(from, to));
-        return new(Culture.Plan(world, BuildingType.Canal, cells[0].C, cells[0].R, 0), cells, Canals.Check(world, cells, planned: planned), []);
+        return new(Culture.First(world, Role.Canal, cells[0].C, cells[0].R, 0), cells, Canals.Check(world, cells, planned: planned), []);
     }
 
     private static List<Cell> Line(Cell from, Cell to)

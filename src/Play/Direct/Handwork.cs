@@ -4,14 +4,16 @@ using Terra.Play.Words;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Forests;
 using Terra.Sim.Goods;
-using Terra.Sim.Knowledge;
 using Terra.Sim.Homes;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
+using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
 
@@ -43,6 +45,9 @@ public sealed partial class Handwork(World world, Texts texts, int person)
     // In millimetres, from the foot of a tree that falls.
     private const int Fall = 4_000;
 
+    // In millimetres, from the body to the deep water that stops it.
+    private const int AtBank = 1_200;
+
     // Metres. The rules have the exact reach. Farther things only get the words "come closer".
     private const float Seen = 3.5f;
     private const float Beside = 0.7f;
@@ -68,7 +73,11 @@ public sealed partial class Handwork(World world, Texts texts, int person)
     /// <param name="front">The side where the player looks. X is east and Y is south.</param>
     public Hand Look(Position at, Vector2 front)
     {
-        (_at, _why, _isFull, _tip) = (at, "", false, "");
+        if (SwimRules.IsInDeepWater(world, at))
+        {
+            return new([], texts["hand.deep"], false);
+        }
+        (_at, _why, _isFull, _tip) = (at, IsStoppedByWater(at, front) ? texts["refusal.TooHeavyToSwim"] : "", false, "");
         _lacks = Hands.HasTool ? null : _lacks;
         _choices.Clear();
         _led = Carriers.Led(world, _me);
@@ -116,6 +125,10 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         }
         return new([.. _choices], _why, isSure, _tip);
     }
+
+    // Deep water is before the feet, and this body cannot swim.
+    private bool IsStoppedByWater(Position at, Vector2 front) => SwimRules.Check(world, _me) != Refusal.None
+        && SwimRules.IsInDeepWater(world, new(at.X + (int)(front.X * AtBank), at.Z + (int)(front.Y * AtBank)));
 
     /// <summary>How far the work of this moment is, from 0 to 1, or null when the hands rest.</summary>
     public float? Progress()
@@ -200,7 +213,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         }
         else if (world.TryGet<Tree>(thing, out _))
         {
-            Offer(Act.Work(Deed.Chop, thing), WithTool("hand.Chop", BuildingType.WoodCamp));
+            Offer(Act.Work(Deed.Chop, thing), WithTool("hand.Chop", Culture.PeopleOf(world).First(Role.Wood)));
         }
         else if (world.TryGet<Pile>(thing, out var pile))
         {
@@ -210,7 +223,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         {
             var isRipe = plot.Stage(world) == PlotStage.Ripe;
             var deed = isRipe ? Deed.Harvest : Deed.Sow;
-            Offer(Act.Work(deed, thing), WithTool($"hand.{deed}", BuildingType.Farm), isRipe || plot.IsBare ? null : texts["hand.grows"]);
+            Offer(Act.Work(deed, thing), WithTool($"hand.{deed}", Culture.PeopleOf(world).First(Role.Farm)), isRipe || plot.IsBare ? null : texts["hand.grows"]);
         }
         else if (world.TryGet<Building>(thing, out var building))
         {
@@ -243,12 +256,12 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         {
             var words = kind.NeedsTool ? WithTool($"hand.{recipe.Deed}", building.Type) : texts[$"hand.{recipe.Deed}"];
             Work(thing, recipe.Deed, words, Storage.CanCraft(world, thing));
-            if (building.Type == BuildingType.School)
+            if (building.Role == Role.School)
             {
                 Work(thing, Deed.Learn, texts["hand.Learn"], Schools.HasSeat(world, thing, new(_me.Id)));
             }
         }
-        else if (building.Type == BuildingType.TrainingGround)
+        else if (building.Role == Role.Training)
         {
             Work(thing, Deed.Train, texts["hand.Train"], Drills.HasPlace(world, thing, new(_me.Id)));
         }
@@ -326,7 +339,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         else
         {
             // A well has no room and no roof.
-            var isWell = world.Get<Building>(thing).Type == BuildingType.Well;
+            var isWell = world.Get<Building>(thing).Role == Role.Water;
             Offer(Act.Enter(thing), isWell ? texts["hand.to-well"] : texts["hand.enter", words]);
         }
     }
@@ -354,7 +367,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
     private string WithTool(string key, BuildingType home)
     {
         var hands = Hands;
-        var isRight = hands.HasTool && (hands.ToolHome == 0 || PersonWords.ToolOf(world, person) == home);
+        var isRight = hands.HasTool && (hands.ToolHome == 0 || (PersonWords.ToolOf(world, person) is { } mine && BuildingKinds.RoleOf(mine) == BuildingKinds.RoleOf(home)));
         if (isRight)
         {
             return texts[key];

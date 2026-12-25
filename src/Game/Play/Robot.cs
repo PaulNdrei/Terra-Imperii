@@ -358,6 +358,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return new Vector2(bridge.X / 1000f, bridge.Z / 1000f) + (parts.Length > 1 ? Pair(parts[1]) : Vector2.Zero);
             case "quarry" or "bank":
                 return Nature(parts, middle);
+            case "swim":
+                return Swim(world, number);
             case "place":
                 // The nearest place where a building fits, such as `place:WoodCamp:-20,14`.
                 var wish = Pair(parts[2]);
@@ -365,7 +367,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return new(draft.Building.Middle.X / 1000f, draft.Building.Middle.Z / 1000f);
             case "traveller" or "messenger" or "theirs" or "their-place" or "their-person" or "their-tree" or "cart" or "wheels":
                 return Abroad(parts);
-            case "small-child" or "told" or "grave":
+            case var who when who is "small-child" or "told" or "grave" || Who(who) is not null:
                 return LifePlace(parts[0]) ?? throw new InvalidOperationException($"No {parts[0]} here.");
             default:
                 var type = Enum.Parse<BuildingType>(parts[0]);

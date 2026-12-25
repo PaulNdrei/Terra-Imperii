@@ -7,6 +7,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Sight;
+using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -207,7 +208,7 @@ internal static class Duties
     }
 
     private static bool IsAtArms(World world, Entity person) => world.TryGet<Doing>(person, out var doing)
-        && world.TryGet<Building>(new(doing.Act.Target), out var building) && building.Type == BuildingType.TrainingGround;
+        && world.TryGet<Building>(new(doing.Act.Target), out var building) && building.Role == Role.Training;
 
     /// <summary>The next action of a soldier with no enemy near, or null for a person with no military job.</summary>
     public static Act? Next(World world, Ways ways, Entity person)
@@ -242,7 +243,8 @@ internal static class Duties
             }
             return Act.Wait(Rest);
         }
-        if (ways.CanReach(world, Cell.Of(at), Cell.Of(post)))
+        // An order can lead over a river. A patrol goes for ever, so it stays dry.
+        if (duty.Kind == DutyKind.Patrol ? ways.CanReach(world, Cell.Of(at), Cell.Of(post)) : SwimRules.CanReach(world, ways, person, Cell.Of(post)))
         {
             return Act.WalkTo(post);
         }
@@ -287,7 +289,7 @@ internal static class Duties
         var (best, nearest, good) = (default(Entity), int.MaxValue, Good.None);
         foreach (var (ground, stock) in Ownership.All<Stock>(world, Ownership.Of(world, person)))
         {
-            if (world.Get<Building>(ground).Type != BuildingType.TrainingGround || !Storage.IsReady(world, ground))
+            if (world.Get<Building>(ground).Role != Role.Training || !Storage.IsReady(world, ground))
             {
                 continue;
             }

@@ -156,7 +156,17 @@ export const showcase: readonly Item[] = [
     name: "grave",
     // The oldest people die at the end, so their graves tell what they did in the city.
     options: ["--scene=town", "--citizens=60", "--deaths=8", "--play-for=250", "--time=16.5"],
-    steps: ["until meets:grave 60", "view grave 13 25 27", "wait 1", "click grave", "wait 1"],
+    steps: [
+      ...noPlate,
+      // The news and the line about the sound would lie over the calm picture.
+      "notices closed",
+      "wait 6",
+      "until meets:grave 60",
+      "view grave 11 25 25",
+      "wait 1",
+      "click grave",
+      "wait 2",
+    ],
     width: 1400,
     quality: 66,
     languages: ["en", "es"],

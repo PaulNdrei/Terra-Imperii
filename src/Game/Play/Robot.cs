@@ -157,13 +157,6 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 play.Camera.Show(CameraView.Parse(string.Create(CultureInfo.InvariantCulture, $"{middle.X},{middle.Y},{words[2]},{words[3]},{words[4]}")));
                 await Seconds(0.8f);
                 break;
-            case "glide":
-                await Glide(Ground(words[1]), Number(words[2]), Number(words[3]), Number(words[4]), Number(words[5]));
-                break;
-            case "roofs":
-                // `roofs closed` keeps every roof for a film from near, as the trip of the benchmark does. `roofs open` ends it.
-                play.City.OnlyOpen = words[1] == "closed" ? 0 : null;
-                break;
             case "speed":
                 // Only the robot is so fast. It saves time in a test.
                 play.Clock.Speed = (int)Number(words[1]);
@@ -182,7 +175,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 await Until(words[1], Number(words[2]));
                 break;
             default:
-                if (!await DoBody(words) && !await DoSave(words) && !await DoLife(words))
+                if (!await DoFilm(words) && !await DoBody(words) && !await DoSave(words) && !await DoLife(words))
                 {
                     throw new FormatException($"The robot does not know \"{words[0]}\".");
                 }
@@ -363,21 +356,6 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             default:
                 var type = Enum.Parse<BuildingType>(parts[0]);
                 return Of(world.Ours<Building>().Where(item => item.Component.Type == type).ElementAt(number).Entity);
-        }
-    }
-
-    // `glide family 5 110 48 6`: the camera goes to a view slowly, in 6 seconds, for a film.
-    private async Task Glide(Vector2 to, float zoom, float turn, float tilt, float seconds)
-    {
-        var from = play.Camera.View;
-        var (nearFrom, nearTo) = (Mathf.Log(from.Zoom), Mathf.Log(zoom));
-        for (var began = _passed; _passed < began + seconds;)
-        {
-            var part = (float)((_passed - began) / seconds);
-            play.Camera.Show(new(
-                Mathf.Lerp(from.X, to.X, part), Mathf.Lerp(from.Z, to.Y, part), Mathf.Exp(Mathf.Lerp(nearFrom, nearTo, part)),
-                Mathf.LerpAngle(from.Turn, Mathf.DegToRad(turn), part), Mathf.Lerp(from.Tilt, Mathf.DegToRad(tilt), part)));
-            await Frames(1);
         }
     }
 

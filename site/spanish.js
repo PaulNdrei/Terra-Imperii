@@ -98,7 +98,7 @@ window.spanish = {
   "person.alt":
     "Una mujer siembra un campo junto al río. El panel muestra su nombre, su edad, su trabajo y su ánimo, y retratos pequeños de su familia.",
   "grave.alt":
-    "Filas de tumbas en la hierba, fuera del pueblo. El panel de una muestra el nombre, la edad y la historia de esa vida.",
+    "Una persona está junto a una tumba en la hierba, fuera del pueblo, entre otras tumbas. El panel muestra el nombre, la edad y la historia de esa vida.",
   "different.title": "Un juego de estrategia que te deja respirar",
   "calm.title": "Calma",
   "calm.text":

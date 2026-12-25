@@ -154,6 +154,16 @@ public sealed class ChannelShapeTests
     }
 
     [Fact]
+    public void The_ditch_makes_no_pit_before_a_cell_where_people_still_dig()
+    {
+        var shape = Dug(4, 12, 20, _ => new(-100, -100));
+        for (var x = 11.0; x < 25.9; x += 0.1)
+        {
+            Assert.Equal(4.8, shape.At(x, 21)!.Value.Level, 0.1);
+        }
+    }
+
+    [Fact]
     public void A_ready_cell_ends_with_a_wall_where_people_still_dig()
     {
         // If it went on into the next cell, that piece would go up again when the next cell is ready.

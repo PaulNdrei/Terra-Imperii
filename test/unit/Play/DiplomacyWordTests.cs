@@ -1,3 +1,4 @@
+using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
@@ -9,6 +10,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Sight;
+using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
 using Terra.Sim.Tests.Cities;
 using Xunit;
@@ -56,7 +58,7 @@ public sealed class DiplomacyWordTests
         town.Run(2);
         Assert.Null(MessengerWords.Waiting(town.World));
         Assert.DoesNotContain(CityWords.AllNotices(town.World, English), notice => notice.Text.Contains("waits for your answer", StringComparison.Ordinal));
-        Assert.StartsWith("Your answer is on its way to Veii", RelationWords.Summary(town.World, English, RelationWords.Neighbor(town.World)!.Value), StringComparison.Ordinal);
+        Assert.StartsWith("Your answer is on its way to Veii", RelationWords.Summary(town.World, English, NeighborNews.Known(town.World).Single()), StringComparison.Ordinal);
         Assert.Equal("Goes home with the answer", PersonWords.Doing(town.World, English, person));
     }
 
@@ -79,7 +81,7 @@ public sealed class DiplomacyWordTests
     public void The_page_shows_each_part_with_its_reasons_and_its_change()
     {
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
-        Assert.Equal((city, "Veii"), (RelationWords.Neighbor(town.World), RelationWords.Name(town.World, city)));
+        Assert.Equal((city, "Veii"), (NeighborNews.Known(town.World).Single(), RelationWords.Name(town.World, city)));
         Assert.StartsWith("You do not know each other", RelationWords.Summary(town.World, English, city), StringComparison.Ordinal);
         town.Building(BuildingType.Quarry, 68, 53);
         town.Answer(Purpose.Greet, Choice.Welcome);
@@ -272,7 +274,7 @@ public sealed class DiplomacyWordTests
         Assert.Empty(MessengerWords.Answers(town.World, English, person));
         town.Run(120);
         Assert.Contains(CityWords.AllNotices(town.World, English), notice => notice.Key == "notice.MatterSolved");
-        Assert.False(MessengerWords.IsAnswerOnTheWay(town.World));
+        Assert.False(MessengerWords.IsAnswerOnTheWay(town.World, city));
     }
 
     [Fact]
@@ -305,7 +307,7 @@ public sealed class DiplomacyWordTests
     {
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
         town.Meet(city);
-        IReadOnlyList<Deal> Deals() => RelationWords.Deals(town.World, English, city);
+        IReadOnlyList<TradeLine> Deals() => RelationWords.Deals(town.World, English, city);
         Assert.Equal(English["deal.none"], RelationWords.NextDeal(town.World, English, Deals()));
         Sights.Begin(town.World, new(IsMapKnown: true, HasFog: true));
         var trade = town.World.Create();

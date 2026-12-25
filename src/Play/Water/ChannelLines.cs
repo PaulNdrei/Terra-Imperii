@@ -108,6 +108,7 @@ internal sealed class ChannelLines
                 Own = IsInRiver(point) && toOpen.TryGetValue(point, out var open) ? open / (double)Math.Max(1, open + toShore.GetValueOrDefault(point)) : 1,
             };
         }
+        LevelPlanned();
         foreach (var point in toEnd.Where(item => item.Value == 0).Select(item => item.Key))
         {
             Finish(point);
@@ -298,11 +299,27 @@ internal sealed class ChannelLines
         return steps;
     }
 
+    // A planned cell has no water yet, but the curve of the ready cell before it looks at its points too. So each one takes the
+    // height of the nearest ready point, else the ditch would fall into a pit there.
+    private void LevelPlanned()
+    {
+        var known = _next.Keys.Where(point => CellsAt(point) is var (one, other) && (_parts.ContainsKey(one) || _parts.ContainsKey(other))).ToHashSet();
+        var open = new Queue<(int X, int Z)>(known);
+        while (open.TryDequeue(out var point))
+        {
+            foreach (var next in _next[point].Where(known.Add))
+            {
+                _nodes[next] = _nodes[next] with { Level = _nodes[point].Level, Order = _nodes[point].Order };
+                open.Enqueue(next);
+            }
+        }
+    }
+
     private ChannelNode Node((int X, int Z) point, (double X, double Z) place, int toRiver, int toEnd)
     {
         var (one, other) = CellsAt(point);
         var (isOne, isOther) = (_parts.TryGetValue(one, out var a), _parts.TryGetValue(other, out var b));
-        // Only a planned cell is here. Nobody sees this point yet.
+        // Only a planned cell is here: `LevelPlanned` gives this point its height.
         (a, b) = (isOne ? a : b, isOther ? b : a);
         var wide = 1 + ((IsBesideHouse(point) ? 0 : MouthWide - 1) * ChannelShape.Soft(MouthLength, 0, toRiver));
         return new(

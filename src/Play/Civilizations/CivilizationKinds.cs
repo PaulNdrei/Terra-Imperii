@@ -16,13 +16,17 @@ public static class CivilizationKinds
     public static IReadOnlyList<Civilization> Offered => Ready.Value;
 
     /// <summary>
-    /// The civilization of a neighbor: another one than the own, when a player can meet more than one. The number of the
-    /// land decides, so the same land always has the same neighbor.
+    /// The civilization of the next neighbor: one that this land has the least, so a player meets as many as possible. The
+    /// number of the land decides, so the same land always has the same neighbors.
     /// </summary>
-    public static Civilization NeighborOf(Civilization people, IReadOnlyList<Civilization> offered, ulong number)
+    /// <param name="there">The own civilization, and the ones of the neighbors before this one.</param>
+    /// <param name="offered">The civilizations that a player can meet.</param>
+    /// <param name="number">The number of the land.</param>
+    public static Civilization NeighborOf(IReadOnlyList<Civilization> there, IReadOnlyList<Civilization> offered, ulong number)
     {
-        Civilization[] others = [.. offered.Where(other => other != people)];
-        return others.Length == 0 ? people : others[number % (ulong)others.Length];
+        var least = offered.Min(each => there.Count(other => other == each));
+        Civilization[] rare = [.. offered.Where(each => there.Count(other => other == each) == least)];
+        return rare[number % (ulong)rare.Length];
     }
 
     /// <summary>The sentences that name grain, although each people has its own crop. The mill and its words are only for grain.</summary>

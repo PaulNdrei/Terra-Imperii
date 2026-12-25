@@ -6,12 +6,14 @@ using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
 using Terra.Play.Goods;
 using Terra.Play.Keys;
+using Terra.Play.Pets;
 using Terra.Play.Selections;
 using Terra.Play.Stories;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Costs;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Lives;
@@ -95,6 +97,7 @@ internal sealed partial class SelectionPanel : MarblePlate
 
     private Control One(int id) => Kind.Of(World, id) switch
     {
+        { Thing: Thing.Pet } => Pet(id),
         { Thing: Thing.Grave } => GraveOf(id),
         { IsForeign: true } kind => Foreign(id, kind),
         { IsPerson: true } => Person(id),
@@ -167,6 +170,10 @@ internal sealed partial class SelectionPanel : MarblePlate
         {
             parts.Add(Home(entity));
         }
+        if (World.Has<SiteWork>(entity))
+        {
+            parts.Add(Work(entity));
+        }
         if (World.TryGet<Field>(entity, out var field))
         {
             var water = Style.Text("", Style.Body, Style.SoftInk);
@@ -179,6 +186,14 @@ internal sealed partial class SelectionPanel : MarblePlate
             () => BuildingWords.Name(World, Texts, building),
             () => World.Has<Building>(entity) ? BuildingWords.StateBesideGoods(World, Texts, id) : "",
             [.. parts]);
+    }
+
+    // The work that is done and to go, and later the true cost.
+    private GoodTable Work(Entity building)
+    {
+        var table = new GoodTable(_studio, Wide, workTip: parts => new(Texts["work"], parts));
+        _live.Add(() => table.Set(GoodLines.Work(World, Texts, building, () => _play.Work.Left(World, building)) is { } line ? [line] : []));
+        return table;
     }
 
     // One face for each worker, and an empty place for each open job.
@@ -250,6 +265,7 @@ internal sealed partial class SelectionPanel : MarblePlate
     private string NameOf(Kind kind, int count) => kind.Thing switch
     {
         Thing.Adult or Thing.Child or Thing.Site or Thing.Demolition => Texts[$"many.{kind.Thing}", count],
+        Thing.Pet => Texts["many.Pet", count],
         Thing.Building => $"{BuildingWords.Name(World, Texts, kind.Type, kind.Builders)} ×{count}",
         _ => Texts["many.things", count],
     };
@@ -257,6 +273,14 @@ internal sealed partial class SelectionPanel : MarblePlate
     // A small picture that selects its thing.
     private SlotButton Face(int id, float size, string kin = "")
     {
+        if (PetList.Find(World, id) is { } pet)
+        {
+            return new SlotButton(size, "", () => _play.Selection.Click(id, Input.IsKeyPressed(Key.Shift)), _studio.Of(pet.Kind))
+            {
+                Name = "Pet",
+                Tip = () => new(PetWords.Title(Texts, pet), PetWords.Family(World, Texts, pet)),
+            };
+        }
         var kind = Kind.Of(World, id);
         var picture = kind.IsPerson
             ? Portrait(id)

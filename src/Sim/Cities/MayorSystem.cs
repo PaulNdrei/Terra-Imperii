@@ -2,6 +2,7 @@ using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Deposits;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
@@ -54,7 +55,11 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
         {
             if (_leaders(city) is { } mayor && (world.Now + (city * 7L)) % mayor.Interval == 0 && Ownership.HasPeople(world, city))
             {
-                MayorAnswers.Give(world, city);
+                // Each other city has a mind of its own for this: see Replies. Only one of the two may answer.
+                if (city == Ownership.FirstCity)
+                {
+                    MayorAnswers.Give(world, city);
+                }
                 new Town(world, city, mayor, Cell.Of(Ownership.Middle(world, city)), _borders.For(world, city), _woods).Decide();
             }
         }
@@ -160,8 +165,14 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
         private bool CanPay(BuildingType type)
         {
             var cost = _people.Of(type).Cost;
-            return _people.Builds(type) && Pantry.Wood(world, city) >= cost[Good.Wood] + mayor.WoodReserve
-                && GoodKinds.All.All(good => good == Good.Wood || cost[good] == 0 || Pantry.Count(world, city, good) >= cost[good]);
+            var homes = _buildings.Select(item => item.Building.Type).Append(type).Count(home => HomeKinds.Of(home) != null);
+            return _people.Builds(type) && IsFree(Good.Wood) && Pantry.Wood(world, city) >= cost[Good.Wood] + mayor.WoodReserve
+                && GoodKinds.All.All(good => good == Good.Wood || cost[good] == 0 || (IsFree(good) && Pantry.Count(world, city, good) >= cost[good]));
+
+            // The goods that a deal gives to another city are not for the own houses. Each home also burns wood in winter,
+            // and one that waits for its family will do it too.
+            bool IsFree(Good good) => DealRules.Owed(world, city, good, DealParts.None, true) is var promised && (promised == 0
+                || Supply.Spare(world, city, good) >= promised + cost[good] + (good == Good.Wood ? mayor.WoodReserve + (homes * Pantry.LogsPerWinterDay) : 0));
         }
 
         private bool Build(BuildingType type, int from)

@@ -97,7 +97,7 @@ internal sealed partial class CanalView : Node3D
         }
         _opened = [.. shape.Cells.Select(item => item.Cell)];
         var bridges = ready.Keys.Where(roads.Contains).ToHashSet();
-        _land.Dig(new CanalFloor(shape, bridges) { Now = () => _times.Now }, sites);
+        _land.Dig(new CanalFloor(shape, bridges) { Now = () => _times.Now, Sites = sites }, sites);
         Cross(bridges, roads, shape);
 
         // A cell beside the ditch belongs to one square only, so no bank is there two times.

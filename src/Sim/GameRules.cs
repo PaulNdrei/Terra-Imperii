@@ -3,6 +3,8 @@ using Terra.Sim.Actions;
 using Terra.Sim.Cities;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Costs;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Forests;
@@ -33,10 +35,10 @@ public static class GameRules
         var ways = new Ways();
         return
         [
-            new MapSystem(ways), new KnowledgeSystem(), new HardTimesSystem(), new MayorSystem(ways, leaders), new DiplomacySystem(ways), new RaidSystem(), new RelationDiary(),
-            new OrderSystem(ways), new WaterSystem(), new HireSystem(ways),
+            new MapSystem(ways), new KnowledgeSystem(), new HardTimesSystem(), new MayorSystem(ways, leaders), new DiplomacySystem(ways), new RaidSystem(), new DealSystem(), new RelationDiary(),
+            new OrderSystem(ways), new SitePlanSystem(ways), new WaterSystem(), new HireSystem(ways),
             new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new TravellerSystem(ways), new HomeSystem(ways), new MoodSystem(), new NoticeSystem(ways), new GraveSystem(ways),
-            new FightSystem(ways), new PlanSystem(ways), new ActionSystem(ways), new CombatSystem(ways), new TransportSystem(ways), new FlockSystem(ways), new ForestSystem(),
+            new FightSystem(ways), new PlanSystem(ways), new ActionSystem(ways), new CombatSystem(ways), new SiteWorkSystem(), new TransportSystem(ways), new FlockSystem(ways), new ForestSystem(),
             new AchievementSystem(), new HistorySystem(), new SightSystem(), new TrailSystem(ways),
             new WaySystem(ways),
         ];

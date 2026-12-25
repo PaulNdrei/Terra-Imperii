@@ -59,4 +59,24 @@ public sealed class CanalFloorTests
         Assert.InRange(Floor.At(21, 31, Ground), 4, 4.5f);
         Assert.Equal(Ground, Floor.At(21, 21, Ground));
     }
+
+    [Fact]
+    public void Nobody_sinks_into_the_earth_of_a_cell_that_people_still_dig()
+    {
+        // The ready part ends at Z = 40, and the earth of the site lies over its last metre.
+        HashSet<Cell> sites = [new(10, 20)];
+        var shape = new ChannelShape(null, Enumerable.Range(0, 20).ToDictionary(row => new Cell(10, row), _ => new Channel(4_600, true)), new() { Planned = sites });
+        Assert.InRange(new CanalFloor(shape, []).At(21, 39.3f, Ground), 4, 4.5f);
+        var floor = new CanalFloor(shape, []) { Sites = sites };
+        Assert.InRange(floor.At(21, 39.6f, Ground), Ground - 0.12f, Ground);
+        var last = floor.At(21, 38, Ground);
+        for (var z = 38f; z < 42; z += 0.1f)
+        {
+            var next = floor.At(21, z, Ground);
+            Assert.InRange(next - last, -0.03f, 0.2f);
+            Assert.True(z < 40 || next == Ground);
+            last = next;
+        }
+        Assert.InRange(floor.At(21, 38, Ground), 4, 4.5f);
+    }
 }

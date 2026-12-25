@@ -25,6 +25,19 @@ public sealed class CanalCityTests
     }
 
     [Fact]
+    public void A_cell_stays_a_site_until_the_rules_look_at_its_water()
+    {
+        // The work ends some ticks before that. Without this, the ditch beside it would get an end and lose it again.
+        var city = new CanalCity(_town.World);
+        var canal = _town.Building(BuildingType.Canal, 10, 10);
+        Assert.True(city.Follow());
+        Assert.Equal([new Cell(10, 10)], city.Sites);
+        _town.World.Set(canal, new Channel(4_800, false));
+        Assert.True(city.Follow());
+        Assert.Empty(city.Sites);
+    }
+
+    [Fact]
     public void Only_a_change_near_a_canal_counts()
     {
         var city = new CanalCity(_town.World);

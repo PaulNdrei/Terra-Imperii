@@ -46,8 +46,9 @@ public sealed class CanalCity(World world)
         var isFirst = _seen is null;
         _seen = now;
         var ready = world.All<Channel>().ToDictionary(item => world.Get<Building>(item.Entity).Entrance, item => item.Component);
-        var sites = world.All<Site>().Select(item => world.Get<Building>(item.Entity)).Where(building => building.Type == BuildingType.Canal)
-            .Select(building => building.Entrance).ToHashSet();
+        // The rules look at the water some ticks after the end of the work. Until then, the cell is no site and no canal.
+        var sites = world.All<Building>().Where(item => item.Component.Type == BuildingType.Canal).Select(item => item.Component.Entrance)
+            .Where(cell => !ready.ContainsKey(cell)).ToHashSet();
         var isNew = isFirst || !sites.SetEquals(Sites) || ready.Count != Ready.Count || ready.Any(item => !Ready.TryGetValue(item.Key, out var old) || old != item.Value);
         if (isNew)
         {

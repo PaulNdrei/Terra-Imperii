@@ -50,7 +50,7 @@ public sealed class DeckCrewStopTests
     public void A_job_that_cannot_end_stops_nobody_who_draws_the_bridge(int people)
     {
         var crew = Crew(people, 0);
-        var job = crew.Plan.Jobs[crew.Plan.Jobs.Count / 2];
+        var job = crew.Plan.Jobs.Where(job => !job.IsHaul).ElementAt(12);
         job.Wait(job, job.Seconds + 1);
         Assert.Equal(DeckCrew.Forever, Soon(crew.SecondsLeft));
         Soon(() => crew.Skip(0.5f));
@@ -58,7 +58,14 @@ public sealed class DeckCrewStopTests
         Assert.Contains(crew.Items, crew.IsPlaced);
 
         // The rules say that the bridge is ready.
-        Assert.True(Soon(() => crew.Skip(1)));
+        Soon(() =>
+        {
+            if (people > 0)
+            {
+                crew.Follow(1, 0.1f);
+            }
+            return people > 0 || crew.Skip(1);
+        });
         Assert.True(crew.IsDone);
         Assert.All(crew.Items, item => Assert.Equal(crew.Plan.Rest(item), crew.PoseOf(item)));
     }

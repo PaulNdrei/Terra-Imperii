@@ -9,7 +9,12 @@ namespace Terra.Play.Build;
 public sealed class DeckCrew
 {
     private const float Longest = 0.1f;
+
+    /// <summary>The seconds that are left when the work has no end.</summary>
     public const float Forever = 3_000;
+
+    // No walk on a bridge takes so long, also behind slow people.
+    private const float LongestWalk = 60;
 
     // The people walk back to this place on the bank before they leave.
     private const float Bank = 0.6f;
@@ -74,19 +79,30 @@ public sealed class DeckCrew
         {
             return known;
         }
-        var copy = Copy();
-        if (!copy.HasWorkers)
+        if (!HasWorkers)
         {
             return Forever;
         }
-        var passed = 0f;
-        while (!copy.IsDone && passed < Forever)
+        var (seconds, ends) = LookAhead();
+        _left = ends ? seconds : Forever;
+        return _left.Value;
+    }
+
+    // Does the work in a copy. When no job goes on for a long time, it never ends, and the seconds are the ones of the rest.
+    private (float Seconds, bool Ends) LookAhead()
+    {
+        var copy = Copy();
+        var (passed, last, done) = (0f, 0f, copy._state.At.Sum());
+        while (!copy.IsDone && passed < Forever && passed - last < LongestWalk)
         {
             copy.Step(Longest, Longest);
             passed += Longest;
+            if (copy._state.At.Sum() is var now && now != done)
+            {
+                (last, done) = (passed, now);
+            }
         }
-        _left = passed;
-        return passed;
+        return copy.IsDone ? (passed, true) : (last, false);
     }
 
     /// <summary>Somebody comes to work, from a place on the bank or on the floor.</summary>
@@ -147,6 +163,28 @@ public sealed class DeckCrew
         }
     }
 
+    /// <summary>
+    /// The people do a part of the work that is left. When a job cannot end, they do what they can, and the last part puts
+    /// the other things at their places. So the bridge is ready when the rules say it.
+    /// </summary>
+    /// <param name="share">The part, from 0 to 1.</param>
+    /// <param name="real">The seconds for the people who only finish something and leave.</param>
+    public void Follow(float share, float real)
+    {
+        if (SecondsLeft() is var left && left < Forever)
+        {
+            Pass(share * left, real);
+        }
+        else
+        {
+            Pass(real, real);
+            if (share >= 1)
+            {
+                Finish();
+            }
+        }
+    }
+
     /// <summary>Does a part of the work that is left, when nobody is there. No thing is in a hand after it.</summary>
     /// <returns>False when the share is too small for a whole job.</returns>
     public bool Skip(float share)
@@ -156,16 +194,33 @@ public sealed class DeckCrew
         {
             Join(-i, new(0, -1));
         }
-        var all = SecondsLeft();
-        while (!IsDone && SecondsLeft() > all * (1 - share))
+
+        // The people who leave get time too: the others can wait for the piece that one of them still has.
+        var seconds = LookAhead().Seconds * share;
+        Pass(seconds, seconds);
+        if (share >= 1 && !IsDone)
         {
-            Pass(Longest);
+            Finish();
         }
         foreach (var person in _people.Keys.Where(person => person < 0).ToArray())
         {
             Drop(person);
         }
         return _state.IsDone.Count(done => done) > before;
+    }
+
+    // Each thing goes to its last place, and nobody has one in the hands any more.
+    private void Finish()
+    {
+        foreach (var worker in _people.Values)
+        {
+            (worker.Job, worker.Returns) = (null, false);
+        }
+        foreach (var job in Plan.Jobs)
+        {
+            (_state.At[job.Number], _state.IsDone[job.Number], _state.Holder[job.Number]) = (_state.GoalOf(job), true, 0);
+        }
+        _left = 0;
     }
 
     /// <summary>Where a thing is, or null when it is still in the wood on the bank.</summary>

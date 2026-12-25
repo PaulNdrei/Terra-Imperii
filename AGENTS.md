@@ -10,7 +10,9 @@ One person makes the game of their dreams, with agents that do the work. No game
 
 **The player should think:** "this is my town, I know these people, and it became beautiful because of me."
 
-**The person describes a change in few words, and has no time to list everything.** Find out why they want it, and where else it is true. Make what they hoped for, not only what they said.
+**The person describes a change in few words, and has no time to list everything.** Find out why they want it, and where else it is true. Make what they hoped for, not only what they said. A solution that they name is an idea: when you know a better way to the same wish, take it, and say so in the PR. A decision with [P] in `docs/product.md` stays.
+
+**The person plays an installed version, which can be old.** When they report a fault, first look if `main` still has it.
 
 ## How the person judges
 
@@ -21,24 +23,24 @@ One person makes the game of their dreams, with agents that do the work. No game
 - **Each citizen is somebody.** What a person does has a reason, and the player can see it.
 - **The words on the screen are true,** each time. A game that says something false is worse than one that says nothing.
 - **Fair.** The computer cities have the rules of the player, and know only what they saw.
-- **Fluid.** At least 30 pictures each second at 2560x1600 on Intel Arc graphics, and never under 15.
+- **Fluid.** At least 30 pictures each second at 2560x1600 on Intel Arc graphics, and never under 15. A panel opens at once, and heavy work never stops the picture.
 - **One design.** A new good, building or people is a row of data in the systems that exist. Few systems, no special case.
-- **Never open a window before the person,** never publish a secret, and never lose the work of another agent.
+- **Never publish a secret,** and never lose the work of another agent.
 
 **Should. Do it unless you have a good reason, and name the reason in the PR:**
 
-- **Easy to understand.** Little text, the most important thing first, and the same sign for the same thing in each place. A player who understands one panel understands the next one.
+- **Easy to understand.** Little text, the most important thing first, and the same sign for the same thing in each place. A player who understands one panel understands the next one. Before each click, the player can know what will happen.
 - **Start humble, grow slowly.** A town begins with mud, straw and hands. Better tools and houses are earned by work, not by a gate.
-- **Everything is possible by hand** that the game does by itself.
+- **Everything is possible by hand** that the game does by itself. A player who changes no number still has a good city.
 - **Shapes look made by hand:** soft curves, no round thing from a few straight pieces, no village in a perfect grid.
 - **Leave the place a little more beautiful** than you found it, at the same speed.
 - **Joy in small things:** a gesture, a sound, a light in a window, a dog at the door.
 
 **Nice to have. Only when it costs little:** more variety of small things, rare events, more peoples than Rome before Rome is finished, a larger world.
 
-**The person does not want:** guns, a rush to win, timers, long lists of notices, many equal circles of light, pictures that copy another game, systems that only an expert understands, and work on things that no player notices.
+**The person does not want:** guns, a rush to win, timers, long lists of notices, many equal circles of light, fast movements that each have their own beat (they make the person dizzy), pictures that copy another game, systems that only an expert understands, and work on things that no player notices.
 
-**When two wishes meet,** the order is: calm, clear, true, beautiful, deep. Rome comes before the other peoples, and one deep town comes before many places. When the brief has no answer, ask how the games above solve it, and choose the calm way.
+**When two wishes meet,** the order is: calm, clear, true, beautiful, deep. The rules of play come before polish, and polish before more content. Rome comes before the other peoples, and one deep town before many places. When the brief has no answer, ask how the games above solve it, and choose the calm way.
 
 ## Map
 
@@ -88,7 +90,7 @@ Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only t
 - `bun run maps [name]`: builds the maps of the real Earth, or one, from `art/maps/`. It downloads 200 MB the first time.
 - `bun run icon`: draws the mark of the game from `scripts/lib/mark`, and writes each icon of the programs, the web page and the README.
 - `bun run installer-art`: writes `art/installer/frieze.txt` into both install scripts. Never change the copy in a script.
-- `bun run people`: makes the people, their tools and their animations again.
+- `bun run people` and `bun run animals`: make the people, their tools, the animals and all their movements again.
 - `bun run build`, then `bun run smoke-install`: export, install, update and start.
 
 Use `bun run dotnet`, `bun run godot` and `bun run blender`.

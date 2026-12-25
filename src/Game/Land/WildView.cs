@@ -16,10 +16,10 @@ internal sealed partial class WildView(SimWorld world, Relief relief, ForestView
     public const float Room = 1.1f;
 
     // Metres to the end of each detail.
-    private const float SmallEnd = 130;
+    private const float SmallEnd = 80;
     private const float BerryChange = 45;
-    private const float BerryEnd = 200;
-    private const float BushEnd = 280;
+    private const float BerryEnd = 140;
+    private const float BushEnd = 220;
 
     // What grows is too slow for the eye, so it does not need each tick.
     private const int TicksBetweenLooks = 20;
@@ -46,6 +46,9 @@ internal sealed partial class WildView(SimWorld world, Relief relief, ForestView
     public override void _Ready()
     {
         DetailShape[][] Large(Mesh mesh) => [[new(mesh, plants, Shadow: GeometryInstance3D.ShadowCastingSetting.On)], []];
+
+        // The shadow of thin stalks is hard to see from far, and it costs as much as the stalks.
+        DetailShape[][] Stalks(Mesh mesh) => [Large(mesh)[0], [new(mesh, plants)], []];
         DetailShape[][] Small(Mesh mesh, Material paint) => [[new(mesh, paint)], []];
         DetailShape[][] Fruit(Mesh near, Mesh far, Material paint) => [[new(near, paint)], [new(far, plants)], []];
         (DetailShape[][], float[])[] Parts(WildType type, Func<int, int, DetailShape[][]> make, params float[] limits) =>
@@ -57,8 +60,8 @@ internal sealed partial class WildView(SimWorld world, Relief relief, ForestView
             .. Parts(WildType.BerryBush, (part, parts) => Fruit(WildMeshes.Berries(bush, part, parts, false), WildMeshes.Berries(bush, part, parts, true), plants), BerryChange, BerryEnd)];
         _shapes[WildType.FruitTree] = Parts(WildType.FruitTree, (part, parts) => Fruit(WildMeshes.Apples(tree, part, parts, false), WildMeshes.Apples(tree, part, parts, true), nearTree), BerryChange, BerryEnd);
         _shapes[WildType.Greens] = [(Small(WildMeshes.Nest(), plants), [SmallEnd]), .. Parts(WildType.Greens, (part, parts) => Small(WildMeshes.Greens(part, parts), plants), SmallEnd)];
-        _shapes[WildType.HighGrass] = [(Small(WildMeshes.Stubble(false), plants), [SmallEnd]), .. Parts(WildType.HighGrass, (part, parts) => Large(WildMeshes.Grass(part, parts)), BerryEnd)];
-        _shapes[WildType.Reeds] = [(Small(WildMeshes.Stubble(true), plants), [SmallEnd]), .. Parts(WildType.Reeds, (part, parts) => Large(WildMeshes.Reeds(part, parts)), BerryEnd)];
+        _shapes[WildType.HighGrass] = [(Small(WildMeshes.Stubble(false), plants), [SmallEnd]), .. Parts(WildType.HighGrass, (part, parts) => Stalks(WildMeshes.Grass(part, parts)), BerryChange, BerryEnd)];
+        _shapes[WildType.Reeds] = [(Small(WildMeshes.Stubble(true), plants), [SmallEnd]), .. Parts(WildType.Reeds, (part, parts) => Stalks(WildMeshes.Reeds(part, parts)), BerryChange, BerryEnd)];
         _shapes[WildType.LooseStones] = Parts(WildType.LooseStones, (part, parts) => Small(WildMeshes.Stones(part, parts), stone), BerryEnd);
     }
 

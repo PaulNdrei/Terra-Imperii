@@ -141,7 +141,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         AddChild(falls.Result);
         yield return part;
         (_lamps, _finished) = (new(world, _city, light), new(world, land));
-        foreach (var step in AddPlay(paints))
+        foreach (var step in AddPlay(paints, crowd))
         {
             yield return step;
         }
@@ -155,7 +155,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
     }
 
     // The control and the panels. A panel comes after the controls, so it gets each click first.
-    private IEnumerable<WorkStep> AddPlay(Paints paints)
+    private IEnumerable<WorkStep> AddPlay(Paints paints, Crowd crowd)
     {
         const string part = LoadingBar.City;
         _play = new PlayState(world, _clock, _city, camera, Language.Texts);
@@ -167,7 +167,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         yield return part;
         if (Arguments.Value("robot") is { } script)
         {
-            AddChild(new Robot(script, _play, land, pointer, _direct, id => _people.Figures.Where(figure => figure.Id == id).Select(figure => (Vector3?)figure.Place).FirstOrDefault()));
+            AddChild(new Robot(script, _play, land, pointer, _direct, crowd.PlaceOf));
         }
         (_firstPose, _firstTarget) = (camera.Pose, camera.Target);
         yield return part;
@@ -251,6 +251,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         _people.Show(delta);
         _carts.Show((float)delta, _clock.IsPaused ? 0 : _clock.Speed);
         _direct.Look(delta);
+        _play.Follow(_people, (float)delta);
         land.Wet.IsHelp = _play is { Mode: Mode.Placing, Type: BuildingType.Farm or BuildingType.Canal };
         _waders.Show(_people.Figures, _clock.IsPaused ? 0 : (float)delta);
         if (_play.Hints.Current == 0 && (camera.Pose.DistanceTo(_firstPose) > 0.25f || camera.Target.DistanceTo(_firstTarget) > 12))

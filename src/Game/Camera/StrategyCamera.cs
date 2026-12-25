@@ -115,6 +115,11 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
         {
             Steer(step);
         }
+        if (IsFollowing)
+        {
+            // The people do not have their new place yet, so the picture waits for `Follow`.
+            return;
+        }
         var blend = 1 - Mathf.Exp(-Snap * step);
         _shownFocus = _shownFocus.Lerp(Focus, blend);
         _shownView = _shownView.Lerp(Angles, blend);
@@ -129,7 +134,10 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
         var back = Mathf.Clamp((letters * Keyboard.Axis(KeyActions.CameraBack, KeyActions.CameraAhead)) + Keyboard.Arrows.Y, -1, 1);
         _turn += letters * Keyboard.Axis(KeyActions.TurnRight, KeyActions.TurnLeft) * 1.8f * step;
         var move = new Vector3(side, 0, back).Rotated(Vector3.Up, _turn) * _zoom * 0.9f * step;
-        _focus = (_focus + new Vector2(move.X, move.Z)).Clamp(Vector2.Zero, Vector2.One * land.MapSize);
+        if (move != Vector3.Zero)
+        {
+            GoTo(_focus + new Vector2(move.X, move.Z));
+        }
     }
 
     /// <summary>The game goes to a view, softly, and takes the camera from the player.</summary>
@@ -140,7 +148,11 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
     }
 
     /// <summary>Goes to a view, softly.</summary>
-    public void Show(CameraView view) => (_focus, _zoom, _turn, _tilt) = (new(view.X, view.Z), view.Zoom, view.Turn, view.Tilt);
+    public void Show(CameraView view)
+    {
+        IsFollowing = false;
+        (_focus, _zoom, _turn, _tilt) = (new(view.X, view.Z), view.Zoom, view.Turn, view.Tilt);
+    }
 
     /// <summary>Goes to a view with no way to it.</summary>
     public void ShowAtOnce(CameraView view)

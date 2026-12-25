@@ -40,7 +40,7 @@ internal sealed class CityLamps(SimWorld world, CityView city, LampLight light)
     {
         var (view, lit, burning) = (city.Views[id], _shown.GetValueOrDefault(id), _burning.GetValueOrDefault(id));
         return Lamp.OfBuilding(view.Model.Places.All, view.Transform, burning > 0)
-            .Select(lamp => lamp with { Strength = lamp.Strength * (lamp.Kind == LampKind.Fire ? burning : lit) }).Where(lamp => lamp.Strength > 0);
+            .Select(lamp => lamp with { Strength = lamp.Strength * (lamp.Kind is LampKind.Fire or LampKind.Hearth ? burning : lit) }).Where(lamp => lamp.Strength > 0);
     }
 
     private bool Follow(Dictionary<int, float> shown, IReadOnlySet<int> lit)

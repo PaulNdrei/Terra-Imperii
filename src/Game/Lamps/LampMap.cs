@@ -36,7 +36,7 @@ internal sealed class LampMap
         foreach (var lamp in lamps)
         {
             // The roof keeps the light of a room.
-            if (lamp.Kind == LampKind.Room)
+            if (lamp.Kind is LampKind.Room or LampKind.Hearth)
             {
                 continue;
             }

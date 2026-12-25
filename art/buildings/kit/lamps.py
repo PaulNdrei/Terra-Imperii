@@ -18,33 +18,28 @@ FREE = 0.16  # the half width of the flat wall that a lamp needs
 
 
 def torch(part, z=0.0):
-    """A torch that leans out of its ring. The wall is at y = 0, and -y looks away from it. Returns the place of the flame."""
-    part.box(0, -0.012, z - 0.36, 0.09, 0.03, 0.3, c.IRON, bevel=0.0, bottom=True)
-    for height, far in ((z - 0.32, 0.075), (z - 0.12, 0.13)):
-        part.beam((0, -0.02, height), (0, -far, height), 0.03, 0.025, c.IRON)
-        ring = [(math.cos(a) * 0.05, -far - 0.035 + math.sin(a) * 0.05, height) for a in (math.tau * k / 6 for k in range(6))]
-        part.bar(ring, 0.016, c.IRON, sides=3, closed=True)
-    part.rod((0, -0.09, z - 0.46), (0, -0.2, z - 0.02), 0.026, c.DARK_WOOD, sides=5, radius_b=0.036)
-    part.rod((0, -0.18, z - 0.1), (0, -0.2, z), 0.05, c.SOOT, sides=6, radius_b=0.055)
-    return (0, -0.2, z)
+    """A torch that leans out of its iron. The wall is at y = 0, and -y looks away from it. Returns the place of the flame."""
+    part.box(0, -0.012, z - 0.36, 0.09, 0.03, 0.3, c.IRON, bevel=0.0)
+    part.beam((0, -0.02, z - 0.13), (0, -0.14, z - 0.13), 0.035, 0.03, c.IRON, ends=False)
+    part.box(0, -0.172, z - 0.15, 0.1, 0.1, 0.035, c.IRON, bevel=0.0, bottom=True)
+    part.beam((0, -0.085, z - 0.46), (0, -0.19, z - 0.06), 0.045, 0.045, c.DARK_WOOD, ends=False)
+    part.lathe(0, -0.195, z - 0.1, [(0.034, 0), (0.058, 0.07), (0.045, 0.1)], c.SOOT, sides=5)
+    return (0, -0.195, z)
 
 
 def bowl(part, z=0.0, color=c.CLAY):
-    """A bowl of oil on a bracket of wood."""
-    part.box(0, -0.015, z - 0.34, 0.08, 0.035, 0.32, c.DARK_WOOD, bevel=0.0, bottom=True)
-    part.beam((0, -0.02, z - 0.1), (0, -0.3, z - 0.1), 0.06, 0.04, c.DARK_WOOD)
-    part.beam((0, -0.03, z - 0.3), (0, -0.22, z - 0.11), 0.045, 0.035, c.DARK_WOOD)
-    part.lathe(0, -0.2, z - 0.082, [(0.045, 0), (0.09, 0.045), (0.1, 0.075), (0.082, 0.075), (0.04, 0.05)], color, sides=7)
-    return (0, -0.2, z - 0.01)
+    """A bowl of oil on a shelf of wood."""
+    part.beam((0, 0.0, z - 0.105), (0, -0.29, z - 0.105), 0.13, 0.04, c.DARK_WOOD, ends=False)
+    part.lathe(0, -0.18, z - 0.085, [(0.05, 0), (0.1, 0.07), (0.06, 0.055)], color, sides=6)
+    return (0, -0.18, z - 0.03)
 
 
 def stand(part, z=0.0):
     """A bowl of fire on three legs. It stands beside a door that has no flat wall."""
     for k in range(3):
         a = math.tau * k / 3 + math.pi / 2
-        part.beam((math.cos(a) * 0.24, math.sin(a) * 0.24, 0), (math.cos(a) * 0.09, math.sin(a) * 0.09, z - 0.09), 0.035, 0.035, c.IRON)
-    part.lathe(0, 0, z - 0.13, [(0.07, 0), (0.17, 0.06), (0.19, 0.13), (0.16, 0.13), (0.06, 0.07)], c.BRONZE, sides=10)
-    part.lathe(0, 0, z - 0.06, [(0.15, 0), (0.05, 0.05)], c.SOOT, sides=8)
+        part.beam((math.cos(a) * 0.24, math.sin(a) * 0.24, 0), (math.cos(a) * 0.09, math.sin(a) * 0.09, z - 0.07), 0.035, 0.035, c.IRON, ends=False)
+    part.lathe(0, 0, z - 0.13, [(0.07, 0), (0.17, 0.06), (0.18, 0.13), (0.012, 0.09)], lambda ring, _side: c.BRONZE if ring < 2 else c.SOOT, sides=5, smooth=False, top=False)
     return (0, 0, z)
 
 
@@ -104,7 +99,7 @@ def in_room(model):
     tree = tree_of([model.body, model.interior])
     fires = [fire for part in model.drawn() for fire in part.fires]
     # The lamp hangs where the family sits, or beside the work.
-    kinds = ("Seat", "Work", "Bed", "Mat", "Store")
+    kinds = ("Seat", "Bed", "Mat", "Work", "Store")
     spots = sorted((kinds.index(name.rstrip("0123456789")), name) for name in model.markers if name.rstrip("0123456789") in kinds)
     starts = [Vector((*model.markers[name][:2], 0)) for _kind, name in spots]
     floor = model.markers["Bed1"][2] - 0.5 if "Bed1" in model.markers else min(model.markers[name][2] for _kind, name in spots)

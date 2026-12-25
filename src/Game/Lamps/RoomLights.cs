@@ -16,8 +16,8 @@ internal sealed partial class RoomLights(CityView city, LampLight lamps, DayLigh
     private const int Most = 6;
     private const float FireReach = 5.2f;
     private const float LampReach = 3.6f;
-    private const float FireEnergy = 1.9f;
-    private const float LampEnergy = 0.75f;
+    private const float FireEnergy = 3.0f;
+    private const float LampEnergy = 1.1f;
 
     // By day the sun is stronger, but a fire still warms the wall behind it.
     private const float ByDay = 0.3f;
@@ -40,7 +40,7 @@ internal sealed partial class RoomLights(CityView city, LampLight lamps, DayLigh
     {
         for (var i = 0; i < Most; i++)
         {
-            _lights[i] = new OmniLight3D { LightCullMask = Layer, ShadowEnabled = false, LightSpecular = 0, OmniAttenuation = 1.1f, Visible = false };
+            _lights[i] = new OmniLight3D { LightCullMask = Layer, ShadowEnabled = false, LightSpecular = 0, OmniAttenuation = 1.5f, Visible = false };
             AddChild(_lights[i]);
         }
     }

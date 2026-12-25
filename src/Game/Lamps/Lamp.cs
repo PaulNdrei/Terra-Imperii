@@ -15,6 +15,9 @@ public enum LampKind
 
     /// <summary>A small flame in a room. The roof keeps its light, and <see cref="RoomLights"/> shows it in an open room.</summary>
     Room,
+
+    /// <summary>The glow around the fire of a room. The flames are a part of the model.</summary>
+    Hearth,
 }
 
 /// <summary>
@@ -59,6 +62,9 @@ public readonly record struct Lamp(LampKind Kind, Transform3D Place, Vector2 Siz
                     break;
                 case "RoomLamp":
                     yield return new(LampKind.Room, flame, Vector2.One * Flame * 0.8f, OfOil, 0.7f, 2.6f, 0.2f);
+                    break;
+                case "Fire" when isBurning:
+                    yield return new(LampKind.Hearth, straight, Vector2.One * 0.3f, OfFire, 0.8f, 3.4f, 0.4f);
                     break;
                 case "YardFire" when isBurning:
                     yield return new(LampKind.Fire, straight, Vector2.One * 0.3f, OfFire, 0.9f, 6.2f, 0.4f);

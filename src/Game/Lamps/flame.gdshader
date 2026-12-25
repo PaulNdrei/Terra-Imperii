@@ -17,7 +17,7 @@ void vertex() {
 	beat = 1.0 + INSTANCE_CUSTOM.g * (0.16 * sin(time * 11.0) * sin(time * 6.3) + 0.08 * sin(time * 23.0));
 	float kind = INSTANCE_CUSTOM.b;
 	// The flames of a fire are a part of the model, so it has only a glow here, as a window has.
-	flame = step(0.5, kind) * (1.0 - step(1.5, kind)) + step(2.5, kind);
+	flame = step(0.5, kind) * (1.0 - step(1.5, kind)) + step(2.5, kind) * (1.0 - step(3.5, kind));
 	// Nobody sees a flame through the wall behind it. A window has light on both sides.
 	vec3 back = CAMERA_POSITION_WORLD - middle;
 	float seen_from_front = mix(1.0, smoothstep(-0.05, 0.2, dot(normalize(back), normalize(MODEL_MATRIX[2].xyz))), flame);
@@ -25,7 +25,7 @@ void vertex() {
 
 	// From far, the glow keeps a small size on the screen, so a city shines on the map.
 	float size = INSTANCE_CUSTOM.a * mix(0.24, 0.30, flame);
-	// A lamp in a room stays small, because the roof hides its glow from far away.
+	// A light in a room stays small, because the roof hides its glow from far away.
 	float shown = max(size, far * 0.011 * (1.0 - step(2.5, kind)));
 	float power = mix(0.30, 0.55, flame) * COLOR.a * (size / shown) * (1.0 + smoothstep(200.0, 700.0, far));
 	glow = vec4(COLOR.rgb * power * on * beat * seen_from_front * (1.0 - air_at(middle, CAMERA_POSITION_WORLD).a), length(MODEL_MATRIX[1].xyz) / shown);

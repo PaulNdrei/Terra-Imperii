@@ -168,10 +168,10 @@ internal static class GrownCity
         var place = Find(world, middle, type, city) ?? throw new InvalidOperationException($"The map has no place for a {type}.");
         if (type != BuildingType.Farm)
         {
-            return Own(world, Village.Put(world, type, new(place.Column, place.Row), place.Turn), city);
+            return Own(world, Village.Put(world, place, city), city);
         }
         var field = Farms.Suggest(world, place, FieldCells);
-        var farm = Own(world, Village.Put(world, type, new(place.Column, place.Row), place.Turn), city);
+        var farm = Own(world, Village.Put(world, place, city), city);
         Farms.AddField(world, farm, field);
         return farm;
     }

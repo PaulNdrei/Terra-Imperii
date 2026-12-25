@@ -34,6 +34,9 @@ internal static class Doors
         [(BuildingType.Weaver, Civilization.Egypt)] = -2_250,
     };
 
+    // For each byte of a type and of a people, because each person at a wall asks in each tick.
+    private static readonly int[] Table = [.. Enumerable.Range(0, 1 << 16).Select(i => Asides.GetValueOrDefault(((BuildingType)(i >> 8), (Civilization)(i & 255))))];
+
     /// <summary>A building that is not in the list has its door in the middle.</summary>
-    public static int AsideOf(BuildingType type, Civilization builders) => Asides.GetValueOrDefault((type, builders));
+    public static int AsideOf(BuildingType type, Civilization builders) => Table[((byte)type << 8) | (byte)builders];
 }

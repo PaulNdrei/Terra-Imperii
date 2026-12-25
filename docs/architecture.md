@@ -49,6 +49,14 @@ A dead person becomes an entity with a `Grave` and the same `Life`. `Graveyard` 
 
 `FirstSite` marks the one site that the player wants before all others. `SiteOrder.IsBefore` says which site gets its goods first. The task board, the estimate and the words of a site ask it.
 
+## The least and the most of a place
+
+`Sim/Buildings/Shelves.cs` has one rule for all places. `ShelfRules.Of` gives the least and the most of a good in a store, a workshop, a site or a home. `Storage.Limit` is the most, and `Storage.Wants` compares with the least. The component `Shelves` exists only when a player fixed a number. Without it, a store has its part of the goal of the city (`Supply.Part`), and a workshop asks until it is full.
+
+`Supply.Goal` is the sum of the stores. `TaskBoard` makes three kinds of offers from the numbers. A place below its least calls for a good. Goods that lie outside go to a store, and one with too little seems nearer. A store over its most gives the rest away. Goods go from store to store only for a number of the player, and never below the number of the other store. So two stores cannot push the same goods back and forth.
+
+A new wish for goods is one of these two numbers, and never a second system. `Play/Goods/ShelfRows` makes the bars of a panel, and `Game/Interface/ShelfList` draws them.
+
 ## Carts, animals and boats
 
 `Sim/Transport/CarrierKinds.cs` has one row for each carrier, and `PeopleKind.Carriers` says who has it. The hand cart is the only row today. `Carrier` is the only component: it holds the load, the leader and the place of the poles. Nobody else keeps a copy, so nothing can get lost when the leader dies. An errand names its carrier in `By`, and the same `Haul`, `Take` and `Put` work with hands and with a cart. `Haulage` chooses between both. `Ways.For(Travel.Wheels)` is a second map of the same land, where steep ground, trees and houses are closed. `Hitch` moves the wheels behind the leader, and the screen uses it too for the person whom the player leads (`Puppet.Wheels`).
@@ -209,6 +217,8 @@ Three things are different in a shared city (`GameClock.IsShared`): the speed is
 
 `GameChoices` in `src/Sim` holds all that somebody chose before a game. `NewGame.Create` takes it, and nothing else begins a game: the page, the options of the program, the tests and a shared city all fill it. The land keeps it, so a rule can read it with `GameChoices.Of(world)`, and each save has it.
 
+`GameChoices.Scale` is the size of a new land. `LandDraft.Scale` gives it to each stage of the generator: the number of rivers and fords, the hills, the woods and the far zones of a material. A small land never changes, because its number must always give the same land. The page offers fewer sizes than the rules know, and `GameSetup` says why. Before you offer a larger one, measure it with `bun run benchmark --measure=8 --land=verylarge --neighbor=3 --scene=town --citizens=100 --view=1536,1536,900,0,60`.
+
 To add a choice:
 
 1. A field of `GameChoices`, and what it does in `NewGame` or in a system. The field needs a step in `Sim/Saves/SaveSteps.cs`, with a good value for the older games.
@@ -249,7 +259,7 @@ A real place can name its famous zones in its recipe (`art/maps/AGENTS.md`).
 
 The rules read a good from its row, and a test names each place that is missing. A rule about one special thing still names it, such as the fire and its wood.
 
-1. `Sim/Goods/Good.cs`: the name at the end of the list, and its row. The row says the group (food, building, raw material, tools or arms), the weight, the price, how much it feeds, the mood of the meal, how homes keep it, which peoples grow it, and if people wear it or fight with it. A meal with a new mood needs a `MoodCause` in `Sim/Moods/Mood.cs` and its `mood.*` words. A weapon needs its numbers in `Sim/Combat/Weapons.cs`. `test/unit/Goods` adds such a row and plays with it.
+1. `Sim/Goods/Good.cs`: the name at the end of the list, and its row. The row says the group (food, building, raw material, tools or arms: the top bar and the stores show it there, and the number of the tools is the sum of that group without the clothes), the weight, the price, how much it feeds, the mood of the meal, how homes keep it, which peoples grow it, and if people wear it or fight with it. A meal with a new mood needs a `MoodCause` in `Sim/Moods/Mood.cs` and its `mood.*` words. A weapon needs its numbers in `Sim/Combat/Weapons.cs`. `test/unit/Goods` adds such a row and plays with it.
 2. `Play/Words/en.json` and `es.json`: `good.*` and `units.*`, and `life.chart.*` for food. A people can have another word, such as `good.Bread@Egypt` in its own file `en/egypt.json`.
 3. `Game/Goods/GoodLooks.cs`: its row, with the form, the pile, the load of a person, the sound and the picture of the buttons. A people can have its own row.
 4. Each model of a building that keeps it needs a marker with its form, such as `StockBread_4x2x2` (`art/buildings/AGENTS.md`). A good that a market shows is also in `StockPlaces.OnStalls`, and each market has a marker for it.
@@ -304,7 +314,7 @@ To see all places, search for `BuildingType.Bakery`, and for a new role also for
 1. `Sim/Buildings/BuildingKinds.cs`: the name and its row, with a `Role` and a `Stage`. A new role that gathers a good also needs its line in `Supply.Of` \*, so that people go there when the good is short. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `Game/Play/Motions.cs` \*. Then add it to the list of each people that builds it, in `Sim/Civilizations/Peoples`.
 2. `Play/Build/BuildMenu.cs`, and `Models` in `Play/Civilizations/Rome.cs`. Each other people with this building and no own model has a gap: add it to the list in `CivilizationKindTests`. A people that starts to work in an old building, such as cooks in a market, needs the texts of the work too: `goes.Craft.*` and `does.Craft.*`, and `job.*` and `state.*` with the end `@<Name>`. Without them, the cook is called "Free".
 3. `Play/Words/en.json` and `es.json`: the keys of `building.Bakery` and all others that end with `.Bakery`. A test names the missing ones, but not `goes.Craft.*`, `does.Craft.*` and `hand.*` \*.
-4. `art/buildings/<name>.py` and its model. The size must fit the cells of the row in `BuildingKinds`. It needs a marker for each good that it keeps, and a home also for its mats, seats and smoke (`art/buildings/AGENTS.md`). Add it to `STREET` in `preview.py` \*.
+4. `art/buildings/<name>.py` and its model. When its door is not in the middle of the front, `DoorTests` says the row for `Sim/Buildings/Doors.cs`. The size must fit the cells of the row in `BuildingKinds`. It needs a marker for each good that it keeps, and a home also for its mats, seats and smoke (`art/buildings/AGENTS.md`). Add it to `STREET` in `preview.py` \*.
 5. Its sound \* (`art/music/recipes.py`, `Game/Audio/Sound.cs`). A new `Deed` needs its sound in `Game/Audio/WorkSounds.cs`, and a test names a missing one. A place that sounds all the time goes in `Play/Hearing/TownEar.cs`. Then add its place in the pictures \* (`Demo.cs`), and the web page when it is a large feature \*.
 
 6. If the city must learn it first: `Opens` in a row of `PieceKinds`. See the next part.

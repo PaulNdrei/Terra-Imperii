@@ -91,7 +91,6 @@ record Terra.Sim.Buildings.Building
   Column Number
   Length Number
   Row Number
-  Slant Thing Terra.Sim.Buildings.Slant
   Turn Number
   Type Name Terra.Sim.Buildings.BuildingType
 enum Terra.Sim.Buildings.BuildingType
@@ -147,10 +146,6 @@ enum Terra.Sim.Buildings.Role
   Wood
 record Terra.Sim.Buildings.Site
   Since Number
-record Terra.Sim.Buildings.Slant
-  Degrees Number
-  East Number
-  South Number
 record Terra.Sim.Cities.City
   Middle Thing Terra.Sim.Core.Position
   Name Text
@@ -1022,7 +1017,6 @@ record Terra.Sim.Orders.PlaceBuilding
   Builders Name Terra.Sim.Civilizations.Civilization
   Column Number
   Row Number
-  Slant Thing Terra.Sim.Buildings.Slant
   Turn Number
   Type Name Terra.Sim.Buildings.BuildingType
 record Terra.Sim.Orders.PlaceCanal
@@ -1031,7 +1025,6 @@ record Terra.Sim.Orders.PlaceFarm
   Column Number
   Field Thing Terra.Sim.Terrain.CellList
   Row Number
-  Slant Thing Terra.Sim.Buildings.Slant
   Turn Number
   Type Name Terra.Sim.Buildings.BuildingType
 record Terra.Sim.Orders.PlaceRoad
@@ -1158,6 +1151,7 @@ record Terra.Sim.Terrain.GameChoices
   Number Number
   People Name Terra.Sim.Civilizations.Civilization
   Place Text
+  Scale Name Terra.Sim.Terrain.LandScale
   Vision Thing Terra.Sim.Sight.Vision
 enum Terra.Sim.Terrain.Ground
   Grass
@@ -1176,6 +1170,10 @@ record Terra.Sim.Terrain.Land
   _rich Numbers
   _water Numbers
   _zone Numbers
+enum Terra.Sim.Terrain.LandScale
+  Large
+  Small
+  VeryLarge
 record Terra.Sim.Terrain.StoneOutcrop
   SizePermille Number
   Turn Number

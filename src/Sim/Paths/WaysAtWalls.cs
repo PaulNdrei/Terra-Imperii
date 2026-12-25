@@ -50,6 +50,12 @@ public sealed partial class Ways
     }
 
     /// <summary>
+    /// The cell from which a walker looks for the way. In a cell that a slanted wall cuts, it is the nearest open one, but
+    /// nobody goes back to it: the wall can push a walker out of its cell, and that would go on for ever.
+    /// </summary>
+    internal Cell StartOf(Position at) => Cell.Of(at) is var cell && _map.HasSlants && _map.IsSoft(_map.Index(cell)) ? _map.At(_map.Nearest(_map.Index(cell), at)) : cell;
+
+    /// <summary>
     /// The end of a walk to this cell. Nobody walks into a cell that a slanted wall cuts, so the walk ends beside it.
     /// It asks the last map, as <see cref="HasWalls"/> does.
     /// </summary>
@@ -63,20 +69,46 @@ public sealed partial class Ways
         return _map[_map.Index(cell)] > 0 || _map.IsSoft(_map.Index(cell));
     }
 
-    /// <summary>The place itself, or the nearest one with some air to a slanted wall. A place inside stays.</summary>
-    internal Position KeepOff(World world, Position at, int air)
+    /// <summary>
+    /// The place itself, or the nearest one with some air to the slanted walls. Only who was in a building stays in it: one
+    /// step past a corner can end some millimetres inside.
+    /// </summary>
+    internal Position KeepOff(World world, Position from, Position at, int air)
     {
         foreach (var building in Walls(world, Cell.Of(at)))
         {
-            at = building.Holds(at) ? at : building.Walls.Clear(at, air);
+            at = building.Holds(from) ? at : building.Walls.Clear(at, air);
         }
         return at;
     }
 
     /// <summary>
-    /// The next place of a person in a slanted building or on the closed ground at its walls, or null everywhere else. A wall can cut a cell, so
-    /// the cell does not say if the person is inside. From inside, the way goes through the door. From outside, it goes to
-    /// the next open cell. It asks the last map, as <see cref="HasWalls"/> does.
+    /// A good place for a walker near this one, in the same open cell. In another cell, the walker would never come to the
+    /// next one and stand there for ever. The middle of an open cell always has enough air.
+    /// </summary>
+    internal Position Beside(World world, Position place, int air)
+    {
+        var cell = Cell.Of(place);
+        if (_map[_map.Index(cell)] == 0)
+        {
+            return place;
+        }
+        var free = place;
+        foreach (var building in Walls(world, cell))
+        {
+            free = building.Walls.Clear(free, air);
+        }
+        foreach (var building in Walls(world, cell))
+        {
+            // In a narrow lane, the air to one house can be the wall of the other one.
+            free = building.Holds(free) ? cell.Center : free;
+        }
+        return Cell.Of(free) == cell ? free : cell.Center;
+    }
+
+    /// <summary>
+    /// The next place of a person in a slanted building or before its door, or null everywhere else. A wall can cut a cell, so
+    /// the cell does not say if the person is inside. It asks the last map, as <see cref="HasWalls"/> does.
     /// </summary>
     internal Position? OutOfSlant(Position at)
     {
@@ -99,6 +131,6 @@ public sealed partial class Ways
                 return building.Entrance.Center;
             }
         }
-        return _map.IsSoft(cell) && _map.Nearest(cell, at) is var open && open != cell ? _map.At(open).Center : null;
+        return null;
     }
 }

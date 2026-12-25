@@ -175,7 +175,10 @@ internal static class SaveSteps
             }
         },
 
-        // 29: a building can stand aslant. All older ones look straight to one side.
+        // 29: a new land has a size. All lands before it were small.
+        saved => Add(saved, "Terra.Sim.Terrain.GameChoices", "Scale", "Small"),
+
+        // 30: a building can stand aslant. All older ones look straight to one side.
         saved =>
         {
             Add(saved, "Terra.Sim.Buildings.Building", "Slant", null);
